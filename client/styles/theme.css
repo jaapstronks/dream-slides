@@ -1,0 +1,36 @@
+:root {
+  /* Theme overrides (admin-editable). Keep this file in source control. */
+
+  /* Colors */
+  /* Slide backgrounds */
+  --slide-bg-lime: #e2fe52;
+  --slide-bg-mist: #e0e6e2;
+
+  /* Default slide colors */
+  --color-background: var(--slide-bg-lime);
+  --color-text: #0b0b0b;
+  --color-text-muted: rgba(11, 11, 11, 0.65);
+  --color-accent: #385c5c;
+
+  /* Quote slide */
+  --quote-author-color: #daff02;
+  --quote-text-color: #ffffff;
+
+  /* Typography */
+  --font-heading: 'GT America Extended', Arial, sans-serif;
+  --font-body: Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+  /* Slide sizing */
+  --slide-padding: 64px;
+  --font-size-title: 72px;
+  --font-size-subtitle: 26px;
+  --font-size-heading: 44px;
+  --font-size-body: 28px;
+  --line-height-body: 1.35;
+
+  /* Presenter */
+  --presenter-topbar-height: 56px;
+}
+
+

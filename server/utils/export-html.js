@@ -1,0 +1,171 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { renderSlideHtml } from './render-slide.js';
+import { SLIDE_TYPES } from '../../shared/slide-types.js';
+import {
+  buildEmbeddedFontCss,
+  stripFontFacesFromCss,
+} from './embed-fonts.js';
+
+async function readTextIfExists(p) {
+  try {
+    return await fs.readFile(p, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+async function toDataUrlIfLocal(repoRoot, urlOrPath) {
+  const s = String(urlOrPath || '');
+  if (!s.startsWith('/uploads/')) return s;
+  const abs = path.join(
+    repoRoot,
+    'server',
+    'uploads',
+    s.replace('/uploads/', '')
+  );
+  try {
+    const buf = await fs.readFile(abs);
+    const ext = path.extname(abs).slice(1).toLowerCase();
+    const mime =
+      ext === 'png'
+        ? 'image/png'
+        : ext === 'jpg' || ext === 'jpeg'
+        ? 'image/jpeg'
+        : ext === 'gif'
+        ? 'image/gif'
+        : ext === 'webp'
+        ? 'image/webp'
+        : 'application/octet-stream';
+    return `data:${mime};base64,${buf.toString('base64')}`;
+  } catch {
+    return s;
+  }
+}
+
+export async function buildStandaloneHtml(repoRoot, pres) {
+  const baseCss = await readTextIfExists(
+    path.join(repoRoot, 'css', 'ciiic-base.css')
+  );
+  const appCss = await readTextIfExists(
+    path.join(repoRoot, 'client', 'styles', 'base.css')
+  );
+  const themeCss = await readTextIfExists(
+    path.join(repoRoot, 'client', 'styles', 'theme.css')
+  );
+  const slidesCss = await readTextIfExists(
+    path.join(repoRoot, 'client', 'styles', 'slides.css')
+  );
+  const fontCss = await buildEmbeddedFontCss(repoRoot);
+
+  const imageFieldKeysForType = (type) => {
+    const def = SLIDE_TYPES?.[type];
+    if (!def?.fields) return [];
+    return def.fields
+      .filter(
+        (f) =>
+          f?.type === 'image' && typeof f?.key === 'string'
+      )
+      .map((f) => f.key);
+  };
+
+  // Embed uploads
+  const slides = [];
+  for (const slide of pres.slides || []) {
+    const cloned = structuredClone(slide);
+    const imgKeys = imageFieldKeysForType(cloned?.type);
+    for (const k of imgKeys) {
+      if (cloned?.content?.[k]) {
+        cloned.content[k] = await toDataUrlIfLocal(
+          repoRoot,
+          cloned.content[k]
+        );
+      }
+    }
+    slides.push(cloned);
+  }
+
+  const slidesHtml = slides
+    .map(
+      (s) =>
+        `<section class="deck-slide" data-slide-id="${
+          s.id
+        }">${renderSlideHtml(s)}</section>`
+    )
+    .join('\n');
+  const title = escapeHtml(pres.title || 'Presentation');
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${title}</title>
+    <style>
+${fontCss}
+${stripFontFacesFromCss(baseCss)}
+${stripFontFacesFromCss(appCss)}
+${themeCss}
+${slidesCss}
+    </style>
+  </head>
+  <body class="export-body">
+    <div class="presenter-shell">
+      <div class="presenter-topbar">
+        <div class="presenter-title">${title}</div>
+        <div class="presenter-help">←/→ or Space · F fullscreen · Esc</div>
+      </div>
+      <div id="deck" class="deck" aria-live="polite">
+        ${slidesHtml}
+      </div>
+      <div class="presenter-progress">
+        <div id="progressText" class="presenter-progress-text"></div>
+        <div class="presenter-progress-bar"><div id="progressFill" class="presenter-progress-fill"></div></div>
+      </div>
+    </div>
+    <script>
+      (function() {
+        const slides = Array.from(document.querySelectorAll('.deck-slide'));
+        let idx = 0;
+        function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
+        function show(i) {
+          idx = clamp(i);
+          slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
+          const txt = document.getElementById('progressText');
+          const fill = document.getElementById('progressFill');
+          if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
+          if (fill) fill.style.width = (slides.length ? ((idx + 1) / slides.length * 100) : 0) + '%';
+          history.replaceState(null, '', '#slide=' + idx);
+        }
+        function next() { show(idx + 1); }
+        function prev() { show(idx - 1); }
+        function toggleFullscreen() {
+          const d = document.documentElement;
+          if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
+          else document.exitFullscreen && document.exitFullscreen();
+        }
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+          if (e.key === 'Home') { e.preventDefault(); show(0); }
+          if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+          if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
+          if (e.key === 'Escape' && document.fullscreenElement) { e.preventDefault(); document.exitFullscreen(); }
+        });
+        const m = location.hash.match(/slide=(\d+)/);
+        if (m) idx = clamp(parseInt(m[1], 10));
+        show(idx);
+      })();
+    </script>
+  </body>
+</html>`;
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}

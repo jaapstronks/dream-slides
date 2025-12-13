@@ -1,0 +1,27 @@
+let renderFn = () => {};
+
+export function setRenderer(fn) {
+  renderFn = fn;
+}
+
+export function startRouter() {
+  window.addEventListener('popstate', () => renderFn());
+}
+
+export function nav(to) {
+  history.pushState(null, '', to);
+  renderFn();
+}
+
+export function route() {
+  const url = new URL(location.href);
+  const p = url.pathname;
+  if (p === '/' || p === '/app') return { name: 'list' };
+  const m = p.match(/^\/app\/([^/]+)$/);
+  if (m) return { name: 'edit', id: m[1] };
+  const pm = p.match(/^\/present\/([^/]+)$/);
+  if (pm) return { name: 'present', id: pm[1] };
+  return { name: 'list' };
+}
+
+

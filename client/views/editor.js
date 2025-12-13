@@ -1,0 +1,422 @@
+import { SLIDE_TYPES as LOCAL_SLIDE_TYPES } from '../../shared/slide-schemas.js';
+import { api } from '../lib/api.js';
+import { $, $$, h } from '../lib/dom.js';
+import { attachThumbScale } from '../lib/thumb-scale.js';
+import { renderSlideElement } from '../lib/slide-render.js';
+
+function slideLabel(slide, slideTypes) {
+  const def = slideTypes?.[slide.type];
+  if (slide.type === 'title-slide') return slide.content.title || def?.label || 'Title slide';
+  if (slide.type === 'content-slide') return slide.content.title || def?.label || 'Content slide';
+  if (slide.type === 'image-text-slide') return slide.content.title || def?.label || 'Image + text (split)';
+  if (slide.type === 'quote-slide') return slide.content.quote || def?.label || 'Quote slide';
+  if (slide.type === 'image-slide') return slide.content.caption || def?.label || 'Image slide';
+  return def?.label || slide.type;
+}
+
+function deepClone(v) {
+  return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+}
+
+function makeNewSlide(type, slideTypes) {
+  const def = slideTypes?.[type];
+  if (!def) throw new Error(`Unknown slide type: ${type}`);
+  const id = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Math.random()).slice(2);
+  return { id, type, content: deepClone(def.defaults || {}) };
+}
+
+export async function renderEditor(root, id, { nav } = {}) {
+  const pres = await api(`/api/presentations/${id}`);
+  // Load slide type meta from server so the editor UI can't get out of sync with validation.
+  let SLIDE_TYPES = null;
+  try {
+    SLIDE_TYPES = await api('/api/slide-types');
+  } catch {
+    // Back-compat fallback (older server).
+    SLIDE_TYPES = Object.fromEntries(
+      Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [k, { label: v.label, fields: v.fields, defaults: v.defaults }])
+    );
+  }
+  let selectedSlideId = pres.slides?.[0]?.id || null;
+  let dirty = false;
+  let saving = false;
+  let lastError = '';
+  let autosaveTimer = null;
+  let uiRaf = null;
+  let detachThumbScale = () => {};
+  let editVersion = 0;
+  let savedVersion = 0;
+  let saveInFlight = null;
+  let saveQueued = false;
+
+  const shell = h('div', { class: 'app-shell' });
+  const titleInput = h('input', { class: 'form-input title-input', value: pres.title });
+
+  const statusPill = h('div', { class: 'pill', text: 'Saved' });
+  const errorPill = h('div', { class: 'pill', style: 'display:none' });
+  const updatePills = () => {
+    statusPill.textContent = saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'Saved';
+    if (lastError) {
+      errorPill.style.display = '';
+      errorPill.textContent = lastError;
+      errorPill.classList.add('danger');
+    } else {
+      errorPill.style.display = 'none';
+      errorPill.textContent = '';
+      errorPill.classList.remove('danger');
+    }
+  };
+
+  const scheduleAutosave = () => {
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      if (dirty) requestSave();
+    }, 1100);
+  };
+
+  const scheduleUiRefresh = () => {
+    if (uiRaf) return;
+    uiRaf = requestAnimationFrame(() => {
+      uiRaf = null;
+      rerenderSlideList();
+      rerenderPreview();
+    });
+  };
+
+  const markDirty = () => {
+    editVersion += 1;
+    dirty = true;
+    updatePills();
+    scheduleAutosave();
+  };
+
+  titleInput.addEventListener('input', () => {
+    pres.title = titleInput.value;
+    markDirty();
+  });
+
+  const applyServerMeta = (updated) => {
+    // Only apply server-enforced metadata; never overwrite local edits with a stale response.
+    if (!updated || typeof updated !== 'object') return;
+    if (typeof updated.modified === 'string') pres.modified = updated.modified;
+    if (typeof updated.created === 'string') pres.created = updated.created;
+    if (typeof updated.id === 'string') pres.id = updated.id;
+    if (typeof updated.theme === 'string') pres.theme = updated.theme;
+  };
+
+  const requestSave = async () => {
+    if (!dirty) return;
+    if (saveInFlight) {
+      saveQueued = true;
+      return;
+    }
+
+    const savingVersion = editVersion;
+    saving = true;
+    lastError = '';
+    updatePills();
+
+    saveInFlight = (async () => {
+      const payload = JSON.stringify(pres);
+      const updated = await api(`/api/presentations/${id}`, { method: 'PUT', body: payload });
+      applyServerMeta(updated);
+      return updated;
+    })();
+
+    try {
+      await saveInFlight;
+      savedVersion = Math.max(savedVersion, savingVersion);
+    } catch (e) {
+      lastError = String(e.message || e);
+    } finally {
+      saveInFlight = null;
+      saving = false;
+
+      dirty = editVersion > savedVersion;
+      updatePills();
+
+      if (saveQueued || dirty) {
+        saveQueued = false;
+        // If edits happened during the save, immediately persist the latest state.
+        // If the user is still typing, the debouncer will keep collapsing saves.
+        requestSave();
+      }
+    }
+  };
+
+  const topbar = h('div', { class: 'topbar' }, [
+    h('button', { class: 'btn btn-secondary', text: '← Back', onclick: () => nav?.('/app') }),
+    titleInput,
+    statusPill,
+    errorPill,
+    h('button', { class: 'btn btn-secondary', text: 'Save', onclick: () => requestSave() }),
+    h('button', {
+      class: 'btn btn-primary',
+      text: 'Present',
+      onclick: () => window.open(`/present/${id}`, '_blank', 'noopener,noreferrer'),
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Export HTML',
+      onclick: () => (location.href = `/api/presentations/${id}/export/html`),
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Print / PDF',
+      onclick: () => window.open(`/api/presentations/${id}/export/pdf`, '_blank', 'noopener,noreferrer'),
+    }),
+  ]);
+  shell.append(topbar);
+
+  const left = h('div', { class: 'panel' });
+  left.append(h('h2', { text: 'Slides' }));
+  const slideList = h('div', { class: 'list' });
+  left.append(slideList);
+  const addRow = h('div', { class: 'row', style: 'margin-top:12px' });
+  const addType = h('select', { class: 'form-input', style: 'flex:1' });
+  for (const t of Object.keys(SLIDE_TYPES)) addType.append(h('option', { value: t, text: SLIDE_TYPES[t].label }));
+  addRow.append(
+    addType,
+    h('button', {
+      class: 'btn btn-primary',
+      text: 'Add',
+      onclick: () => {
+        const s = makeNewSlide(addType.value, SLIDE_TYPES);
+        pres.slides.push(s);
+        selectedSlideId = s.id;
+        markDirty();
+        rerenderSlideList();
+        rerenderEditor();
+        rerenderPreview();
+      },
+    })
+  );
+  left.append(addRow);
+
+  const middle = h('div', { class: 'panel' });
+  middle.append(h('h2', { text: 'Editor' }));
+  const editorMount = h('div');
+  middle.append(editorMount);
+
+  const preview = h('div', { class: 'panel preview-panel' });
+  preview.append(h('h2', { text: 'Preview' }));
+  const thumb = h('div', { class: 'thumb' });
+  preview.append(thumb, h('div', { class: 'help', text: 'Preview is live while you type.' }));
+  detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
+
+  const layout = h('div', { class: 'layout' }, [left, middle, preview]);
+  shell.append(layout);
+  root.append(shell);
+
+  const rerenderSlideList = () => {
+    slideList.innerHTML = '';
+    for (const s of pres.slides || []) {
+      const item = h('div', { class: 'list-item' });
+      if (s.id === selectedSlideId) item.classList.add('is-active');
+      item.append(
+        h('div', { text: slideLabel(s, SLIDE_TYPES) }),
+        h('div', { class: 'small', text: SLIDE_TYPES[s.type]?.label || s.type })
+      );
+      item.addEventListener('click', () => {
+        selectedSlideId = s.id;
+        rerenderSlideList();
+        rerenderEditor();
+        rerenderPreview();
+      });
+
+      item.setAttribute('draggable', 'true');
+      item.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', s.id);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      });
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const fromId = e.dataTransfer.getData('text/plain');
+        const toId = s.id;
+        if (!fromId || fromId === toId) return;
+        const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
+        const toIdx = pres.slides.findIndex((x) => x.id === toId);
+        if (fromIdx < 0 || toIdx < 0) return;
+        const [moved] = pres.slides.splice(fromIdx, 1);
+        pres.slides.splice(toIdx, 0, moved);
+        markDirty();
+        rerenderSlideList();
+      });
+
+      slideList.append(item);
+    }
+  };
+
+  const fieldText = (label, value, onChange) => {
+    const input = h('input', { class: 'form-input', value });
+    input.addEventListener('input', () => onChange(input.value));
+    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), input]);
+  };
+
+  const fieldTextarea = (label, value, helpText, onChange) => {
+    const ta = h('textarea', { class: 'form-input', style: 'min-height:220px; resize:vertical' });
+    ta.value = value;
+    ta.addEventListener('input', () => onChange(ta.value));
+    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), ta, h('div', { class: 'help', text: helpText })]);
+  };
+
+  const fieldSelect = (label, value, options, onChange) => {
+    const sel = h('select', { class: 'form-input' });
+    for (const o of options) sel.append(h('option', { value: o, text: o }));
+    sel.value = value;
+    sel.addEventListener('change', () => onChange(sel.value));
+    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), sel]);
+  };
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+
+  const fieldImage = (slide, onUploadedUrl) => {
+    const wrap = h('div', { class: 'stack' });
+    wrap.append(h('div', { class: 'help', text: 'Image' }));
+    const preview = h('div', { class: 'help' });
+    const img = slide.content.image
+      ? h('img', {
+          src: slide.content.image,
+          style: 'max-width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+        })
+      : null;
+    if (img) preview.append(img);
+    wrap.append(preview);
+
+    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*' });
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const dataUrl = await readFileAsDataUrl(file);
+      const saved = await api('/api/uploads', { method: 'POST', body: JSON.stringify({ dataUrl, originalName: file.name }) });
+      onUploadedUrl(saved.url);
+    });
+    wrap.append(input);
+    wrap.append(h('div', { class: 'help', text: 'Images are stored locally in /server/uploads and referenced by URL.' }));
+    return wrap;
+  };
+
+  const rerenderEditor = () => {
+    editorMount.innerHTML = '';
+    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    if (!slide) return;
+
+    const header = h('div', { class: 'row spread' });
+    header.append(
+      h('div', { class: 'pill', text: SLIDE_TYPES[slide.type]?.label || slide.type }),
+      h('div', { class: 'row' }, [
+        h('button', {
+          class: 'btn btn-secondary',
+          text: 'Duplicate',
+          onclick: () => {
+            const clone = structuredClone(slide);
+            clone.id = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Math.random()).slice(2);
+            pres.slides.splice(pres.slides.findIndex((s) => s.id === slide.id) + 1, 0, clone);
+            selectedSlideId = clone.id;
+            markDirty();
+            rerenderSlideList();
+            rerenderEditor();
+            rerenderPreview();
+          },
+        }),
+        h('button', {
+          class: 'btn btn-danger',
+          text: 'Delete',
+          onclick: () => {
+            if (!confirm('Delete this slide?')) return;
+            pres.slides = pres.slides.filter((s) => s.id !== slide.id);
+            selectedSlideId = pres.slides?.[0]?.id || null;
+            markDirty();
+            rerenderSlideList();
+            rerenderEditor();
+            rerenderPreview();
+          },
+        }),
+      ])
+    );
+    editorMount.append(header);
+
+    const def = SLIDE_TYPES[slide.type];
+    const form = h('div', { class: 'stack', style: 'margin-top:12px' });
+    for (const field of def.fields) {
+      if (field.type === 'string') {
+        form.append(
+          fieldText(field.label, slide.content[field.key] || '', (v) => {
+            slide.content[field.key] = v;
+            markDirty();
+            scheduleUiRefresh();
+          })
+        );
+      } else if (field.type === 'markdown') {
+        form.append(
+          fieldTextarea(field.label, slide.content[field.key] || '', 'Supports paragraphs, lists, bold/italic, and links. No headers.', (v) => {
+            slide.content[field.key] = v;
+            markDirty();
+            scheduleUiRefresh();
+          })
+        );
+      } else if (field.type === 'enum') {
+        form.append(
+          fieldSelect(field.label, slide.content[field.key] || def.defaults[field.key], field.options, (v) => {
+            slide.content[field.key] = v;
+            markDirty();
+            scheduleUiRefresh();
+          })
+        );
+      } else if (field.type === 'image') {
+        form.append(
+          fieldImage(slide, (url) => {
+            slide.content[field.key] = url;
+            markDirty();
+            scheduleUiRefresh();
+          })
+        );
+      }
+    }
+    editorMount.append(form);
+  };
+
+  const rerenderPreview = () => {
+    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    thumb.innerHTML = '';
+    if (!slide) return;
+    thumb.append(renderSlideElement(slide));
+  };
+
+  rerenderSlideList();
+  rerenderEditor();
+  rerenderPreview();
+  updatePills();
+
+  // Autosave is idle-debounced (scheduled by markDirty()).
+  window.addEventListener(
+    'beforeunload',
+    (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    },
+    { once: true }
+  );
+  window.addEventListener(
+    'popstate',
+    () => {
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      detachThumbScale();
+    },
+    { once: true }
+  );
+}
+
+
