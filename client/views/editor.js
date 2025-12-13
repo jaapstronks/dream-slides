@@ -38,6 +38,13 @@ export async function renderEditor(root, id, { nav } = {}) {
       Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [k, { label: v.label, fields: v.fields, defaults: v.defaults }])
     );
   }
+  let PARTNER_LOGOS = [];
+  try {
+    const resp = await api('/api/assets/partnerlogos');
+    PARTNER_LOGOS = Array.isArray(resp?.logos) ? resp.logos : [];
+  } catch {
+    PARTNER_LOGOS = [];
+  }
   let selectedSlideId = pres.slides?.[0]?.id || null;
   let dirty = false;
   let saving = false;
@@ -286,20 +293,21 @@ export async function renderEditor(root, id, { nav } = {}) {
       r.readAsDataURL(file);
     });
 
-  const fieldImage = (slide, onUploadedUrl) => {
+  const fieldImage = (slide, field, onUploadedUrl) => {
     const wrap = h('div', { class: 'stack' });
-    wrap.append(h('div', { class: 'help', text: 'Image' }));
+    wrap.append(h('div', { class: 'help', text: field?.label || 'Image' }));
     const preview = h('div', { class: 'help' });
-    const img = slide.content.image
+    const current = slide.content?.[field.key];
+    const img = current
       ? h('img', {
-          src: slide.content.image,
+          src: current,
           style: 'max-width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
         })
       : null;
     if (img) preview.append(img);
     wrap.append(preview);
 
-    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*' });
+    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*,.svg' });
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       if (!file) return;
@@ -309,6 +317,100 @@ export async function renderEditor(root, id, { nav } = {}) {
     });
     wrap.append(input);
     wrap.append(h('div', { class: 'help', text: 'Images are stored locally in /server/uploads and referenced by URL.' }));
+    return wrap;
+  };
+
+  const fieldImages = (slide, field, presetUrls, onChange) => {
+    const wrap = h('div', { class: 'stack' });
+    wrap.append(h('div', { class: 'help', text: field?.label || 'Images' }));
+
+    const maxItems = Number(field?.maxItems || 0) || null;
+    const current = Array.isArray(slide.content?.[field.key]) ? slide.content[field.key] : [];
+    const set = new Set(current);
+    const presetSet = new Set(Array.isArray(presetUrls) ? presetUrls : []);
+
+    // Preset checkboxes
+    const presets = h('div', { class: 'stack' });
+    presets.append(h('div', { class: 'help', text: 'Preset logos (from /assets/images/partnerlogos/)' }));
+    if (!presetUrls?.length) {
+      presets.append(h('div', { class: 'help', text: 'No preset logos found yet. Add files to /assets/images/partnerlogos and refresh.' }));
+    } else {
+      for (const url of presetUrls) {
+        const row = h('label', { class: 'row', style: 'gap:10px; align-items:center' });
+        const cb = h('input', { type: 'checkbox' });
+        cb.checked = set.has(url);
+        cb.addEventListener('change', () => {
+          const next = new Set(Array.isArray(slide.content?.[field.key]) ? slide.content[field.key] : []);
+          if (cb.checked) next.add(url);
+          else next.delete(url);
+          let arr = Array.from(next);
+          if (maxItems) arr = arr.slice(0, maxItems);
+          onChange(arr);
+        });
+        const thumb = h('img', {
+          src: url,
+          style: 'width:72px; height:40px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,0.12)',
+        });
+        const name = url.split('/').pop() || url;
+        row.append(cb, thumb, h('div', { class: 'help', text: name }));
+        presets.append(row);
+      }
+    }
+    wrap.append(presets);
+
+    // Current selection preview + remove
+    const selected = h('div', { class: 'stack' });
+    selected.append(h('div', { class: 'help', text: 'Selected logos' }));
+    if (!current.length) {
+      selected.append(h('div', { class: 'help', text: 'None selected' }));
+    } else {
+      for (const url of current) {
+        const isPreset = presetSet.has(url);
+        const row = h('div', { class: 'row', style: 'gap:10px; align-items:center' });
+        row.append(
+          h('img', {
+            src: url,
+            style: 'width:96px; height:54px; object-fit:contain; background:#fff; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+          }),
+          h('div', { class: 'help', text: url })
+        );
+        if (isPreset) {
+          row.append(h('div', { class: 'help', text: 'Preset (untick above to remove)' }));
+        } else {
+          row.append(
+            h('button', {
+              class: 'btn btn-danger',
+              text: 'Remove',
+              onclick: () => onChange(current.filter((u) => u !== url)),
+            })
+          );
+        }
+        selected.append(row);
+      }
+    }
+    wrap.append(selected);
+
+    // Upload custom logos
+    const up = h('div', { class: 'stack' });
+    up.append(h('div', { class: 'help', text: 'Upload custom logos (adds to selection)' }));
+    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*,.svg', multiple: true });
+    input.addEventListener('change', async () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      const next = Array.isArray(slide.content?.[field.key]) ? slide.content[field.key].slice() : [];
+      for (const file of files) {
+        const dataUrl = await readFileAsDataUrl(file);
+        const saved = await api('/api/uploads', { method: 'POST', body: JSON.stringify({ dataUrl, originalName: file.name }) });
+        next.push(saved.url);
+      }
+      const deduped = Array.from(new Set(next.filter((u) => typeof u === 'string' && u.trim())));
+      onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
+      input.value = '';
+    });
+    up.append(input);
+    if (maxItems) up.append(h('div', { class: 'help', text: `Max ${maxItems} logos.` }));
+    wrap.append(up);
+
     return wrap;
   };
 
@@ -381,8 +483,16 @@ export async function renderEditor(root, id, { nav } = {}) {
         );
       } else if (field.type === 'image') {
         form.append(
-          fieldImage(slide, (url) => {
+          fieldImage(slide, field, (url) => {
             slide.content[field.key] = url;
+            markDirty();
+            scheduleUiRefresh();
+          })
+        );
+      } else if (field.type === 'images') {
+        form.append(
+          fieldImages(slide, field, field.presetSource === 'partnerlogos' ? PARTNER_LOGOS : [], (arr) => {
+            slide.content[field.key] = arr;
             markDirty();
             scheduleUiRefresh();
           })

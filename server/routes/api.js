@@ -5,6 +5,8 @@ import {
   listPresentations,
   updatePresentation,
 } from '../storage/presentations.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { saveUploadFromDataUrl } from '../storage/uploads.js';
 import { json, notFound, serveJson, badRequest, methodNotAllowed } from '../utils/http.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
@@ -15,6 +17,23 @@ import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-
 import { generateDeckJsonFromRawContent } from '../utils/openai.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
+  // List partner logos stored in /assets/images/partnerlogos (for editor checkbox UI)
+  if (url.pathname === '/api/assets/partnerlogos' && req.method === 'GET') {
+    const dir = path.join(repoRoot, 'assets', 'images', 'partnerlogos');
+    let files = [];
+    try {
+      files = await fs.readdir(dir);
+    } catch {
+      files = [];
+    }
+    const allowed = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
+    const urls = files
+      .filter((f) => allowed.has(path.extname(f).toLowerCase()))
+      .sort((a, b) => a.localeCompare(b))
+      .map((f) => `/assets/images/partnerlogos/${f}`);
+    return serveJson(res, 200, { logos: urls });
+  }
+
   // Slide type metadata (for editor UI). Keeps client/server in sync.
   if (url.pathname === '/api/slide-types' && req.method === 'GET') {
     const meta = {};

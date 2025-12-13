@@ -163,6 +163,60 @@ export const SLIDE_TYPES = {
     },
   },
 
+  'split-partner-title-slide': {
+    label: 'Split partner/title',
+    fields: [
+      { key: 'logos', label: 'Partner logos (1–5)', type: 'images', required: true, maxItems: 5, presetSource: 'partnerlogos' },
+      { key: 'bgImage', label: 'Background image (right)', type: 'image', required: false },
+      { key: 'label', label: 'Label', type: 'string', required: false, maxLength: 40 },
+      { key: 'title', label: 'Title', type: 'string', required: true, maxLength: 140 },
+      { key: 'subtitle', label: 'Subtitle', type: 'string', required: false, maxLength: 200 },
+    ],
+    defaults: {
+      logos: [
+        '/assets/images/partnerlogos/partner1.svg',
+        '/assets/images/partnerlogos/partner2.svg',
+      ],
+      bgImage: '/assets/images/background1.jpg',
+      label: 'PARTNER',
+      title: 'Slide title',
+      subtitle: 'Optional subtitle',
+    },
+    renderHtml: (content) => {
+      const logos = Array.isArray(content?.logos) ? content.logos : [];
+      const logosHtml = logos
+        .filter((u) => typeof u === 'string' && u.trim())
+        .slice(0, 5)
+        .map((u) => `<img class="partner-logo" src="${esc(u)}" alt="Partner logo" />`)
+        .join('');
+
+      const bg = typeof content?.bgImage === 'string' && content.bgImage.trim() ? content.bgImage.trim() : '/assets/images/background1.jpg';
+      const label = content?.label ? `<div class="badge">${esc(content.label)}</div>` : '';
+      const subtitle = content?.subtitle ? `<div class="subtitle">${esc(content.subtitle)}</div>` : '';
+
+      return `
+        <div class="slide slide-partner-split">
+          <div class="slide-inner">
+            <div class="split-50">
+              <div class="left">
+                <div class="logo-stack">${logosHtml}</div>
+              </div>
+              <div class="right">
+                <img class="bg" src="${esc(bg)}" alt="" aria-hidden="true" />
+                <div class="overlay" aria-hidden="true"></div>
+                <div class="text">
+                  ${label}
+                  <div class="title">${esc(content?.title)}</div>
+                  ${subtitle}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
   'image-text-slide': {
     label: 'Image + text (split)',
     fields: [
@@ -321,6 +375,8 @@ export function validateSlide(slide) {
     if (field.required) {
       if (field.type === 'image') {
         if (!isNonEmptyString(val)) errors.push(`Slide.content.${field.key} is required`);
+      } else if (field.type === 'images') {
+        if (!Array.isArray(val) || val.filter((v) => isNonEmptyString(v)).length === 0) errors.push(`Slide.content.${field.key} is required`);
       } else if (!isNonEmptyString(val)) {
         errors.push(`Slide.content.${field.key} is required`);
       }
@@ -329,6 +385,14 @@ export function validateSlide(slide) {
       if (typeof val !== 'string') errors.push(`Slide.content.${field.key} must be a string`);
       if (field.maxLength && typeof val === 'string' && val.length > field.maxLength) {
         errors.push(`Slide.content.${field.key} exceeds max length (${field.maxLength})`);
+      }
+    }
+    if (field.type === 'images') {
+      if (!Array.isArray(val)) errors.push(`Slide.content.${field.key} must be an array`);
+      else {
+        const bad = val.filter((v) => typeof v !== 'string' || !v.trim());
+        if (bad.length) errors.push(`Slide.content.${field.key} must be an array of non-empty strings`);
+        if (field.maxItems && val.length > field.maxItems) errors.push(`Slide.content.${field.key} must have at most ${field.maxItems} items`);
       }
     }
     if (field.type === 'enum') {
@@ -418,6 +482,15 @@ function normalizeDeckSlide(raw) {
     if (field.type === 'image') {
       if (typeof v === 'string' && v.trim()) content[k] = v.trim();
       // If missing/empty, keep default (prevents required image fields from being blanked)
+      continue;
+    }
+    if (field.type === 'images') {
+      if (Array.isArray(v)) {
+        const cleaned = v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim());
+        const limited = field.maxItems ? cleaned.slice(0, field.maxItems) : cleaned;
+        if (field.required && limited.length === 0) continue; // don't blank required fields
+        content[k] = limited;
+      }
       continue;
     }
     if (field.type === 'string' || field.type === 'markdown') {
