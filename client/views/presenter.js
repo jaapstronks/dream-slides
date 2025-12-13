@@ -2,14 +2,29 @@ import { api } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { renderSlideElement } from '../lib/slide-render.js';
 
-export async function renderPresenter(root, id) {
+export async function renderPresenter(root, id, { nav } = {}) {
   const pres = await api(`/api/presentations/${id}`);
   const shell = h('div', { class: 'presenter-shell' });
   const top = h('div', { class: 'presenter-topbar' });
-  top.append(
-    h('div', { class: 'presenter-title', text: pres.title }),
-    h('div', { class: 'presenter-help', text: '←/→ or Space · F fullscreen · Esc' })
+  const actions = h('div', { class: 'presenter-actions' });
+  const goToEditor = () => {
+    // Prefer SPA navigation; fallback to hard navigation (works even in a fresh tab).
+    if (typeof nav === 'function') nav(`/app/${id}`);
+    else location.href = `/app/${id}`;
+  };
+  const toggleFullscreen = () => {
+    const d = document.documentElement;
+    if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
+    else document.exitFullscreen && document.exitFullscreen();
+  };
+
+  actions.append(
+    h('button', { class: 'btn btn-secondary', text: 'Edit', onclick: () => goToEditor() }),
+    h('button', { class: 'btn btn-secondary', text: 'Fullscreen', onclick: () => toggleFullscreen() }),
+    h('div', { class: 'presenter-help', text: '←/→ or Space · F fullscreen · Esc edit/exit' })
   );
+
+  top.append(h('div', { class: 'presenter-title', text: pres.title }), actions);
 
   const deck = h('div', { id: 'deck', class: 'deck', 'aria-live': 'polite' });
   const progress = h('div', { class: 'presenter-progress' });
@@ -39,11 +54,6 @@ export async function renderPresenter(root, id) {
   };
   const next = () => show(idx + 1);
   const prev = () => show(idx - 1);
-  const toggleFullscreen = () => {
-    const d = document.documentElement;
-    if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
-    else document.exitFullscreen && document.exitFullscreen();
-  };
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
@@ -66,9 +76,13 @@ export async function renderPresenter(root, id) {
       e.preventDefault();
       toggleFullscreen();
     }
-    if (e.key === 'Escape' && document.fullscreenElement) {
+    if (e.key === 'Escape') {
       e.preventDefault();
-      document.exitFullscreen();
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        goToEditor();
+      }
     }
   };
 

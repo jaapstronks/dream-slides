@@ -23,16 +23,80 @@
 
 .slide-title .title {
   font-family: var(--font-heading);
-  font-size: var(--font-size-title);
+  font-size: 40px;
   line-height: 1.05;
   letter-spacing: -0.02em;
+  font-weight: 500;
 }
 
 .slide-title .subtitle {
   margin-top: 18px;
-  font-size: var(--font-size-subtitle);
-  color: var(--color-text-muted);
-  max-width: 70ch;
+  font-size: 18px;
+  color: rgba(11, 11, 11, 0.7);
+  font-weight: 400;
+  max-width: 60ch;
+}
+
+.slide-title {
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.slide-title .slide-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.slide-title .slide-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.02);
+}
+.slide-title .slide-inner::before {
+  /* subtle readability layer without killing the background image */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 60%);
+}
+
+.slide-title .title-bar {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 64px;
+  width: auto; /* stretch to the right, keeping equal margins */
+  background: var(--slide-bg, var(--slide-bg-lime));
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 78px 60px; /* ~3x vertical, ~2x horizontal padding (vs previous) */
+  box-sizing: border-box;
+  border-radius: 18px;
+}
+
+.slide-title .title-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.slide-title .title-logo {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.slide-title .logo {
+  width: 210px;
+  height: 56px;
+  object-fit: contain;
 }
 
 .slide-content .heading {
@@ -167,20 +231,26 @@
 /* Quote slide */
 .slide-quote {
   color: var(--quote-text-color);
+  --g1x: 55%;
+  --g1y: 12%;
+  --g2x: 92%;
+  --g2y: 92%;
+  --g3x: 10%;
+  --g3y: 92%;
   background:
-    radial-gradient(circle at 55% 12%,
+    radial-gradient(circle at var(--g1x) var(--g1y),
       #abc44b 0%,
       rgba(171, 196, 75, 0.72) 16%,
       rgba(171, 196, 75, 0.32) 42%,
       rgba(171, 196, 75, 0.12) 62%,
       rgba(171, 196, 75, 0) 84%),
-    radial-gradient(circle at 92% 92%,
+    radial-gradient(circle at var(--g2x) var(--g2y),
       #385c5c 0%,
       rgba(56, 92, 92, 0.55) 20%,
       rgba(56, 92, 92, 0.22) 48%,
       rgba(56, 92, 92, 0.08) 68%,
       rgba(56, 92, 92, 0) 88%),
-    radial-gradient(circle at 10% 92%,
+    radial-gradient(circle at var(--g3x) var(--g3y),
       #242424 0%,
       rgba(36, 36, 36, 0.65) 22%,
       rgba(36, 36, 36, 0.28) 52%,
@@ -214,6 +284,48 @@
   opacity: 0.95;
 }
 
+/* Chapter title slide (same gradient family as quote, but deterministic "random-ish" control points per slide) */
+.slide-chapter-title {
+  color: #fff;
+  --g1x: 58%;
+  --g1y: 14%;
+  --g2x: 90%;
+  --g2y: 90%;
+  --g3x: 12%;
+  --g3y: 90%;
+  background:
+    radial-gradient(circle at var(--g1x) var(--g1y),
+      #abc44b 0%,
+      rgba(171, 196, 75, 0.7) 18%,
+      rgba(171, 196, 75, 0.3) 44%,
+      rgba(171, 196, 75, 0.12) 66%,
+      rgba(171, 196, 75, 0) 88%),
+    radial-gradient(circle at var(--g2x) var(--g2y),
+      #385c5c 0%,
+      rgba(56, 92, 92, 0.52) 22%,
+      rgba(56, 92, 92, 0.22) 52%,
+      rgba(56, 92, 92, 0.08) 72%,
+      rgba(56, 92, 92, 0) 92%),
+    radial-gradient(circle at var(--g3x) var(--g3y),
+      #242424 0%,
+      rgba(36, 36, 36, 0.62) 24%,
+      rgba(36, 36, 36, 0.28) 56%,
+      rgba(36, 36, 36, 0.12) 76%,
+      rgba(36, 36, 36, 0) 94%),
+    #242424;
+}
+.slide-chapter-title .slide-inner {
+  justify-content: center; /* vertical center */
+  align-items: flex-start; /* left align */
+}
+.slide-chapter-title .title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-title);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  max-width: 34ch;
+}
+
 /* Presenter layout (also used in standalone export) */
 .presenter-shell {
   height: 100vh;
@@ -227,6 +339,11 @@
   padding: 0 16px;
   background: rgba(0, 0, 0, 0.35);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.presenter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .presenter-title {
   font-family: var(--font-heading);

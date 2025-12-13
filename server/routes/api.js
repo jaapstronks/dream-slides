@@ -12,6 +12,7 @@ import { buildPrintHtml } from '../utils/export-print.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-types.js';
+import { generateDeckJsonFromRawContent } from '../utils/openai.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
   // Slide type metadata (for editor UI). Keeps client/server in sync.
@@ -39,6 +40,24 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (url.pathname === '/api/presentations/import/json' && req.method === 'POST') {
     const body = await json(req);
     const deck = body?.deck || body;
+    const parts = deckToPresentationParts(deck);
+    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme });
+    const updated = await updatePresentation(repoRoot, created.id, {
+      ...created,
+      title: parts.title,
+      theme: parts.theme,
+      slides: parts.slides,
+    });
+    return serveJson(res, 201, updated);
+  }
+
+  // AI Wizard: generate a deck from raw input and create a new presentation.
+  if (url.pathname === '/api/ai/wizard' && req.method === 'POST') {
+    const body = await json(req);
+    const raw = typeof body?.raw === 'string' ? body.raw : '';
+    if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+
+    const deck = await generateDeckJsonFromRawContent(raw);
     const parts = deckToPresentationParts(deck);
     const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme });
     const updated = await updatePresentation(repoRoot, created.id, {

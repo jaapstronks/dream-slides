@@ -7,6 +7,7 @@ import { renderSlideElement } from '../lib/slide-render.js';
 function slideLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
   if (slide.type === 'title-slide') return slide.content.title || def?.label || 'Title slide';
+  if (slide.type === 'chapter-title-slide') return slide.content.title || def?.label || 'Chapter title';
   if (slide.type === 'content-slide') return slide.content.title || def?.label || 'Content slide';
   if (slide.type === 'image-text-slide') return slide.content.title || def?.label || 'Image + text (split)';
   if (slide.type === 'quote-slide') return slide.content.quote || def?.label || 'Quote slide';

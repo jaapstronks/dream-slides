@@ -29,6 +29,72 @@ function bgClass(bg) {
   return 'slide-bg-lime';
 }
 
+function hash32(str) {
+  // Small deterministic hash for seeding PRNG (FNV-1a style).
+  let h = 0x811c9dc5;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    // eslint-disable-next-line no-bitwise
+    h = (h * 0x01000193) >>> 0;
+  }
+  // eslint-disable-next-line no-bitwise
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    // eslint-disable-next-line no-bitwise
+    a = (a + 0x6d2b79f5) >>> 0;
+    // eslint-disable-next-line no-bitwise
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    // eslint-disable-next-line no-bitwise
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    // eslint-disable-next-line no-bitwise
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function clamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function pct(n) {
+  return `${Math.round(n)}%`;
+}
+
+function gradientVarsForSlide(slideId, salt) {
+  if (!slideId) return null;
+  const rnd = mulberry32(hash32(`${salt}:${slideId}`));
+
+  // Base positions (similar to current quote), with small deterministic jitter.
+  // g1: top-middle-ish, slightly right
+  // g2: bottom-right
+  // g3: bottom-left
+  const g1x = clamp(56 + rnd() * 12, 52, 68);
+  const g1y = clamp(10 + rnd() * 18, 8, 32);
+  const g2x = clamp(84 + rnd() * 14, 70, 96);
+  const g2y = clamp(72 + rnd() * 20, 58, 96);
+  const g3x = clamp(8 + rnd() * 18, 4, 30);
+  const g3y = clamp(72 + rnd() * 20, 58, 96);
+
+  return {
+    '--g1x': pct(g1x),
+    '--g1y': pct(g1y),
+    '--g2x': pct(g2x),
+    '--g2y': pct(g2y),
+    '--g3x': pct(g3x),
+    '--g3y': pct(g3y),
+  };
+}
+
+function styleAttrFromVars(vars) {
+  if (!vars) return '';
+  const parts = Object.entries(vars).map(([k, v]) => `${k}:${v}`);
+  return ` style="${parts.join(';')}"`;
+}
+
 export const SLIDE_TYPES = {
   'title-slide': {
     label: 'Title slide',
@@ -40,11 +106,36 @@ export const SLIDE_TYPES = {
     defaults: { title: 'New title', subtitle: '', background: 'lime' },
     renderHtml: (content) => {
       const bg = bgClass(content?.background);
+      const subtitle = content?.subtitle ? `<div class="subtitle">${esc(content.subtitle)}</div>` : '';
       return `
         <div class="slide slide-title ${bg}">
           <div class="slide-inner">
+            <img class="slide-bg" src="/assets/images/background1.jpg" alt="" aria-hidden="true" />
+            <div class="title-bar" role="group" aria-label="Title">
+              <div class="title-text">
+                <div class="title">${esc(content?.title)}</div>
+                ${subtitle}
+              </div>
+              <div class="title-logo" aria-label="CIIIC">
+                <img class="logo" src="/assets/images/logo.svg" alt="CIIIC" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  'chapter-title-slide': {
+    label: 'Chapter title',
+    fields: [{ key: 'title', label: 'Title', type: 'string', required: true, maxLength: 140 }],
+    defaults: { title: 'Chapter title' },
+    renderHtml: (content, slide) => {
+      const vars = gradientVarsForSlide(slide?.id, 'chapter');
+      return `
+        <div class="slide slide-chapter-title"${styleAttrFromVars(vars)}>
+          <div class="slide-inner">
             <div class="title">${esc(content?.title)}</div>
-            ${content?.subtitle ? `<div class="subtitle">${esc(content.subtitle)}</div>` : ''}
           </div>
         </div>
       `;
@@ -120,9 +211,10 @@ export const SLIDE_TYPES = {
       authorName: 'Name Surname',
       authorTitle: 'Function / title',
     },
-    renderHtml: (content) => {
+    renderHtml: (content, slide) => {
+      const vars = gradientVarsForSlide(slide?.id, 'quote');
       return `
-        <div class="slide slide-quote">
+        <div class="slide slide-quote"${styleAttrFromVars(vars)}>
           <div class="slide-inner">
             <div class="quote-text">${esc(curlyQuote(content?.quote))}</div>
             <div class="quote-author">
@@ -194,7 +286,7 @@ export function renderSlideHtml(slide) {
       </div>
     `;
   }
-  return def.renderHtml(slide?.content || {});
+  return def.renderHtml(slide?.content || {}, slide);
 }
 
 export function validatePresentation(pres) {
@@ -307,7 +399,38 @@ function normalizeDeckSlide(raw) {
 
   const contentIn = raw?.content && typeof raw.content === 'object' ? raw.content : {};
   const content = structuredClone(def.defaults || {});
-  for (const [k, v] of Object.entries(contentIn)) content[k] = v;
+
+  // Merge input content into defaults, but never overwrite required fields with "empty" values.
+  const fieldByKey = new Map((def.fields || []).map((f) => [f.key, f]));
+  for (const [k, v] of Object.entries(contentIn)) {
+    const field = fieldByKey.get(k);
+    if (!field) {
+      // Allow unknown keys (forward-compatible), but ignore explicit null/undefined.
+      if (v != null) content[k] = v;
+      continue;
+    }
+
+    // Normalize by field type/requirements so imports (and AI outputs) can't break validation.
+    if (field.type === 'enum') {
+      if (typeof v === 'string' && field.options.includes(v)) content[k] = v;
+      continue;
+    }
+    if (field.type === 'image') {
+      if (typeof v === 'string' && v.trim()) content[k] = v.trim();
+      // If missing/empty, keep default (prevents required image fields from being blanked)
+      continue;
+    }
+    if (field.type === 'string' || field.type === 'markdown') {
+      if (typeof v !== 'string') continue;
+      const t = v;
+      if (field.required && !t.trim()) continue; // don't blank required fields
+      content[k] = t;
+      continue;
+    }
+
+    // Fallback: accept non-null values.
+    if (v != null) content[k] = v;
+  }
 
   // Light normalization for enums (avoid validation failures)
   for (const field of def.fields) {

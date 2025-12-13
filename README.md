@@ -9,6 +9,17 @@ From the repo root:
 - `npm run start` (or `node server/server.js`)
 - Open `http://localhost:4177`
 
+## AI Wizard (optional)
+
+To enable the **AI Presentation Wizard**, add the OpenAI key to `.env` (never commit this file):
+
+```bash
+OPENAI_API=...
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Then restart the server and use the **AI Wizard** button on the presentations list.
+
 ## What you can do
 
 - **Create/edit** presentations (saved as JSON files under `server/data/presentations/`)
