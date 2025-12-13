@@ -174,8 +174,8 @@ export const SLIDE_TYPES = {
     ],
     defaults: {
       logos: [
-        '/assets/images/partnerlogos/partner1.svg',
-        '/assets/images/partnerlogos/partner2.svg',
+        '/assets/images/partnerlogos/cif.svg',
+        '/assets/images/partnerlogos/tno.svg',
       ],
       bgImage: '/assets/images/background1.jpg',
       label: 'PARTNER',

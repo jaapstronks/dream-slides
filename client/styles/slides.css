@@ -186,19 +186,25 @@
   height: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr; /* lock to full height so swapping columns can't change vertical sizing */
   gap: 0;
   align-items: stretch; /* top align content; fill full height */
+  min-height: 0;
+  min-width: 0;
 }
 .slide-image-text .media {
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.08);
+  min-height: 0;
+  min-width: 0;
 }
 .slide-image-text .media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
 .slide-image-text .copy {
@@ -207,6 +213,9 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
+  min-width: 0;
 }
 .slide-image-text .copy .heading {
   font-family: var(--font-heading);
@@ -225,8 +234,8 @@
 .slide-image-text .copy .body li { margin: 10px 0; }
 .slide-image-text .copy .body ul li::marker { color: var(--color-accent); }
 .slide-image-text .copy .body a { color: var(--color-accent); }
-.slide-image-text .split.is-right .media { grid-column: 2; }
-.slide-image-text .split.is-right .copy { grid-column: 1; }
+.slide-image-text .split.is-right .media { grid-column: 2; grid-row: 1; }
+.slide-image-text .split.is-right .copy { grid-column: 1; grid-row: 1; }
 
 /* Split partner/title slide */
 .slide-partner-split {
@@ -338,6 +347,14 @@
   --g2y: 92%;
   --g3x: 10%;
   --g3y: 92%;
+  position: relative;
+  overflow: hidden;
+  background: #242424; /* fallback */
+}
+.slide-quote::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
   background:
     radial-gradient(circle at var(--g1x) var(--g1y),
       #abc44b 0%,
@@ -358,8 +375,15 @@
       rgba(36, 36, 36, 0.12) 72%,
       rgba(36, 36, 36, 0) 92%),
     #242424;
+  /* Make the gradient larger than the slide so background-position animation is visible */
+  background-size: 220% 220%;
+  background-position: 0% 35%;
+  will-change: background-position;
+  animation: sb-gradient-pan 80s ease-in-out infinite alternate;
 }
 .slide-quote .slide-inner {
+  position: relative;
+  z-index: 1;
   justify-content: space-between;
 }
 .slide-quote .quote-text {
@@ -394,6 +418,14 @@
   --g2y: 90%;
   --g3x: 12%;
   --g3y: 90%;
+  position: relative;
+  overflow: hidden;
+  background: #242424; /* fallback */
+}
+.slide-chapter-title::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
   background:
     radial-gradient(circle at var(--g1x) var(--g1y),
       #abc44b 0%,
@@ -414,8 +446,14 @@
       rgba(36, 36, 36, 0.12) 76%,
       rgba(36, 36, 36, 0) 94%),
     #242424;
+  background-size: 220% 220%;
+  background-position: 100% 55%;
+  will-change: background-position;
+  animation: sb-gradient-pan 100s ease-in-out infinite alternate-reverse;
 }
 .slide-chapter-title .slide-inner {
+  position: relative;
+  z-index: 1;
   justify-content: center; /* vertical center */
   align-items: flex-start; /* left align */
 }
@@ -425,6 +463,21 @@
   line-height: 1.05;
   letter-spacing: -0.02em;
   max-width: 34ch;
+}
+
+@keyframes sb-gradient-pan {
+  0% { background-position: -20% 20%; }
+  25% { background-position: 120% 40%; }
+  50% { background-position: 100% 80%; }
+  75% { background-position: -10% 60%; }
+  100% { background-position: -20% 20%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-quote::before,
+  .slide-chapter-title::before {
+    animation: none;
+  }
 }
 
 /* Presenter layout (also used in standalone export) */
