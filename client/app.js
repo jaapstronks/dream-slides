@@ -10,7 +10,7 @@ async function render() {
   root.innerHTML = '';
   if (r.name === 'list') return await renderList(root, { nav });
   if (r.name === 'edit') return await renderEditor(root, r.id, { nav });
-  if (r.name === 'present') return await renderPresenter(root, r.id);
+  if (r.name === 'present') return await renderPresenter(root, r.id, { nav });
 }
 
 setRenderer(render);

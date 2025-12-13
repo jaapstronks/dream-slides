@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CLIENT_DIR, SHARED_PUBLIC_DIRS, repoRoot } from './config/paths.js';
+import { loadDotEnv } from './config/env.js';
 import { handleApi } from './routes/api.js';
 import { handleStatic } from './routes/static.js';
 
@@ -36,6 +37,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+await loadDotEnv(repoRoot);
 await ensureDirs();
 
 const PORT = Number(process.env.PORT || 4177);

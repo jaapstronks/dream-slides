@@ -17,13 +17,21 @@ async function readTextIfExists(p) {
 
 async function toDataUrlIfLocal(repoRoot, urlOrPath) {
   const s = String(urlOrPath || '');
-  if (!s.startsWith('/uploads/')) return s;
-  const abs = path.join(
-    repoRoot,
-    'server',
-    'uploads',
-    s.replace('/uploads/', '')
-  );
+  if (
+    !s.startsWith('/uploads/') &&
+    !s.startsWith('/assets/')
+  )
+    return s;
+
+  const abs = s.startsWith('/uploads/')
+    ? path.join(
+        repoRoot,
+        'server',
+        'uploads',
+        s.replace('/uploads/', '')
+      )
+    : path.join(repoRoot, s.replace(/^\//, ''));
+
   try {
     const buf = await fs.readFile(abs);
     const ext = path.extname(abs).slice(1).toLowerCase();
@@ -36,11 +44,33 @@ async function toDataUrlIfLocal(repoRoot, urlOrPath) {
         ? 'image/gif'
         : ext === 'webp'
         ? 'image/webp'
+        : ext === 'svg'
+        ? 'image/svg+xml'
         : 'application/octet-stream';
     return `data:${mime};base64,${buf.toString('base64')}`;
   } catch {
     return s;
   }
+}
+
+async function embedImgSrcDataUrls(repoRoot, html) {
+  const s = String(html || '');
+  const matches = [
+    ...s.matchAll(/\ssrc="(\/(?:uploads|assets)\/[^"]+)"/g),
+  ];
+  if (!matches.length) return s;
+
+  const uniq = new Map();
+  for (const m of matches) uniq.set(m[1], true);
+
+  let out = s;
+  for (const src of uniq.keys()) {
+    const data = await toDataUrlIfLocal(repoRoot, src);
+    if (data !== src) {
+      out = out.split(`src="${src}"`).join(`src="${data}"`);
+    }
+  }
+  return out;
 }
 
 export async function buildPrintHtml(repoRoot, pres) {
@@ -84,7 +114,7 @@ export async function buildPrintHtml(repoRoot, pres) {
     }
     slides.push(cloned);
   }
-  const slidesHtml = slides
+  let slidesHtml = slides
     .map(
       (s) =>
         `<div class="print-page">${renderSlideHtml(
@@ -92,6 +122,10 @@ export async function buildPrintHtml(repoRoot, pres) {
         )}</div>`
     )
     .join('\n');
+  slidesHtml = await embedImgSrcDataUrls(
+    repoRoot,
+    slidesHtml
+  );
 
   return `<!doctype html>
 <html lang="en">
