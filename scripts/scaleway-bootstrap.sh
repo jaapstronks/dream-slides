@@ -56,7 +56,15 @@ echo "==> Creating deploy folder…"
 $SSH 'mkdir -p /opt/slidecreator && cd /opt/slidecreator && test -d .git || true'
 
 echo "==> Cloning repo (or updating remote)…"
-$SSH "cd /opt/slidecreator && if [ -d .git ]; then git remote set-url origin '${REPO}'; GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=accept-new' git fetch --all --prune; else GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=accept-new' git clone '${REPO}' .; fi"
+$SSH "cd /opt/slidecreator && if [ -d .git ]; then \
+  git remote set-url origin '${REPO}'; \
+  GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=accept-new' git fetch --all --prune; \
+  (git checkout -q main 2>/dev/null || git checkout -q -b main origin/main); \
+  git reset --hard origin/main; \
+  git clean -fd; \
+else \
+  GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=accept-new' git clone '${REPO}' .; \
+fi"
 $SSH "cd /opt/slidecreator && if [ ! -f docker-compose.yml ]; then echo 'ERROR: docker-compose.yml not found in /opt/slidecreator.' >&2; echo 'This usually means your Docker changes are not committed/pushed to the GitHub repo you are cloning.' >&2; echo 'Fix: commit + push from your laptop, then run: cd /opt/slidecreator && git pull' >&2; exit 1; fi"
 
 echo "==> Writing /opt/slidecreator/.env (you can edit later)…"

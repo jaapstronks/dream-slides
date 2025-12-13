@@ -6,9 +6,9 @@ services:
     environment:
       PORT: "4177"
       HOST: "0.0.0.0"
-      # Optional: set on the VPS via .env (docker compose automatically loads it)
-      # OPENAI_API: "${OPENAI_API}"
-      # OPENAI_MODEL: "${OPENAI_MODEL}"
+      # Optional (AI Wizard): set on the VPS in `/opt/slidecreator/.env`
+      OPENAI_API: "${OPENAI_API}"
+      OPENAI_MODEL: "${OPENAI_MODEL}"
     volumes:
       - ./server/data:/app/server/data
       - ./server/uploads:/app/server/uploads

@@ -184,7 +184,12 @@ OPENAI_API=...
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Then restart the server and use the **AI Wizard** button on the presentations list.
+Then restart the stack and use the **AI Wizard** button on the presentations list:
+
+```bash
+cd /opt/slidecreator
+docker compose up -d --build
+```
 
 ## What you can do
 
