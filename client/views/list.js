@@ -4,11 +4,32 @@ import { fmtDate } from '../lib/format.js';
 
 export async function renderList(root, { nav } = {}) {
   const shell = h('div', { class: 'app-shell' });
+  const importInput = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none' });
+  importInput.addEventListener('change', async () => {
+    const file = importInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const deck = JSON.parse(text);
+      const created = await api('/api/presentations/import/json', { method: 'POST', body: JSON.stringify(deck) });
+      nav?.(`/app/${created.id}`);
+    } catch (e) {
+      alert(String(e.message || e));
+    } finally {
+      importInput.value = '';
+    }
+  });
+
   shell.append(
     h('div', { class: 'topbar' }, [
       h('div', { class: 'pill', text: 'Slide Deck Builder' }),
       h('div', { class: 'pill', text: 'Local · File-based · No login' }),
       h('div', { style: 'flex:1' }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Import JSON',
+        onclick: () => importInput.click(),
+      }),
       h('button', {
         class: 'btn btn-primary',
         text: 'Create new',
@@ -27,6 +48,7 @@ export async function renderList(root, { nav } = {}) {
 
   shell.append(panel);
   root.append(shell);
+  root.append(importInput);
 
   const list = await api('/api/presentations');
   if (!list.length) {
@@ -56,6 +78,14 @@ export async function renderList(root, { nav } = {}) {
           onclick: (e) => {
             e.stopPropagation();
             location.href = `/api/presentations/${p.id}/export/html`;
+          },
+        }),
+        h('button', {
+          class: 'btn btn-secondary',
+          text: 'Export JSON',
+          onclick: (e) => {
+            e.stopPropagation();
+            location.href = `/api/presentations/${p.id}/export/json`;
           },
         }),
         h('button', {

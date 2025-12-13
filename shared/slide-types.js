@@ -246,6 +246,79 @@ export function validateSlide(slide) {
   return errors;
 }
 
+// --------
+// Portable deck format (for export/import)
+//
+// This is intentionally readable and stable:
+// - No UUIDs/timestamps required
+// - `slides` is an array of `{ type, content }`
+//
+// Example:
+// {
+//   "format": "slidecreator.deck",
+//   "version": 1,
+//   "title": "My deck",
+//   "theme": "default",
+//   "slides": [
+//     { "type": "title-slide", "content": { "title": "...", "subtitle": "", "background": "lime" } }
+//   ]
+// }
+// --------
+
+export function presentationToDeck(pres) {
+  return {
+    format: 'slidecreator.deck',
+    version: 1,
+    title: pres?.title || 'Untitled presentation',
+    theme: pres?.theme || 'default',
+    slides: (pres?.slides || []).map((s) => ({
+      type: s?.type,
+      content: s?.content || {},
+    })),
+  };
+}
+
+export function deckToPresentationParts(input) {
+  // Accept either the full object or a raw slides array (super simple use-case).
+  const deck = Array.isArray(input) ? { slides: input } : input || {};
+  const title = typeof deck.title === 'string' && deck.title.trim() ? deck.title.trim() : 'Imported presentation';
+  const theme = typeof deck.theme === 'string' && deck.theme.trim() ? deck.theme.trim() : 'default';
+  const slidesRaw = Array.isArray(deck.slides) ? deck.slides : [];
+
+  const slides = slidesRaw.map((raw) => normalizeDeckSlide(raw));
+  return { title, theme, slides };
+}
+
+function normalizeDeckSlide(raw) {
+  const type = typeof raw?.type === 'string' ? raw.type : '';
+  const def = SLIDE_TYPES[type];
+  if (!def) {
+    // Unknown types are preserved as a harmless placeholder so imports never crash.
+    return {
+      id: cryptoUuid(),
+      type: 'content-slide',
+      content: {
+        title: 'Unknown slide type',
+        body: `This deck contains an unknown slide type: ${type || '(missing)'}`,
+        background: 'mist',
+      },
+    };
+  }
+
+  const contentIn = raw?.content && typeof raw.content === 'object' ? raw.content : {};
+  const content = structuredClone(def.defaults || {});
+  for (const [k, v] of Object.entries(contentIn)) content[k] = v;
+
+  // Light normalization for enums (avoid validation failures)
+  for (const field of def.fields) {
+    if (field.type === 'enum' && content[field.key] != null && !field.options.includes(content[field.key])) {
+      content[field.key] = (def.defaults || {})[field.key];
+    }
+  }
+
+  return { id: cryptoUuid(), type, content };
+}
+
 function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0;
 }

@@ -11,6 +11,7 @@ import { buildStandaloneHtml } from '../utils/export-html.js';
 import { buildPrintHtml } from '../utils/export-print.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
+import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-types.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
   // Slide type metadata (for editor UI). Keeps client/server in sync.
@@ -32,6 +33,21 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const body = await json(req);
     const created = await createPresentation(repoRoot, body);
     return serveJson(res, 201, created);
+  }
+
+  // Import (portable JSON deck format)
+  if (url.pathname === '/api/presentations/import/json' && req.method === 'POST') {
+    const body = await json(req);
+    const deck = body?.deck || body;
+    const parts = deckToPresentationParts(deck);
+    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme });
+    const updated = await updatePresentation(repoRoot, created.id, {
+      ...created,
+      title: parts.title,
+      theme: parts.theme,
+      slides: parts.slides,
+    });
+    return serveJson(res, 201, updated);
   }
 
   const presMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)$/);
@@ -68,6 +84,21 @@ export async function handleApi({ repoRoot, req, res, url }) {
   }
 
   // Export
+  const exportJsonMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/json$/);
+  if (exportJsonMatch && req.method === 'GET') {
+    const id = exportJsonMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    const deck = presentationToDeck(pres);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${safeFilename(pres.title || 'presentation')}.json"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(deck, null, 2));
+    return;
+  }
+
   const exportHtmlMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/html$/);
   if (exportHtmlMatch && req.method === 'GET') {
     const id = exportHtmlMatch[1];

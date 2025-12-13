@@ -162,6 +162,11 @@ export async function renderEditor(root, id, { nav } = {}) {
     }),
     h('button', {
       class: 'btn btn-secondary',
+      text: 'Export JSON',
+      onclick: () => (location.href = `/api/presentations/${id}/export/json`),
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
       text: 'Print / PDF',
       onclick: () => window.open(`/api/presentations/${id}/export/pdf`, '_blank', 'noopener,noreferrer'),
     }),

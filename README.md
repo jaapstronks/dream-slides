@@ -15,6 +15,7 @@ From the repo root:
 - **Add/edit/reorder/delete** slides (title/content/image)
 - **Present** in full screen with keyboard navigation (open “Present”)
 - **Export HTML**: downloads a standalone `.html` file that works offline (images embedded)
+- **Export JSON / Import JSON**: portable deck format (readable `slides[]` objects) for building future import pipelines
 - **Print/PDF**: opens a print-friendly page (use browser “Print → Save as PDF”)
 
 ## Theming (admin)
