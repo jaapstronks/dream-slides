@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    container_name: slidecreator-app
+    restart: unless-stopped
+    environment:
+      PORT: "4177"
+      HOST: "0.0.0.0"
+      # Optional: set on the VPS via .env (docker compose automatically loads it)
+      # OPENAI_API: "${OPENAI_API}"
+      # OPENAI_MODEL: "${OPENAI_MODEL}"
+    volumes:
+      - ./server/data:/app/server/data
+      - ./server/uploads:/app/server/uploads
+    expose:
+      - "4177"
+
+  # Optional (recommended in production): HTTPS reverse proxy
+  # - Put DOMAIN and LETSENCRYPT_EMAIL in a `.env` file on the server (not committed)
+  # - Open ports 80/443 on your VPS
+  caddy:
+    image: caddy:2-alpine
+    container_name: slidecreator-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: "${DOMAIN}"
+      LETSENCRYPT_EMAIL: "${LETSENCRYPT_EMAIL}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+
