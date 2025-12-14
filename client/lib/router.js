@@ -17,6 +17,7 @@ export function route() {
   const url = new URL(location.href);
   const p = url.pathname;
   if (p === '/' || p === '/app') return { name: 'list' };
+  if (p === '/login') return { name: 'login' };
   const m = p.match(/^\/app\/([^/]+)$/);
   if (m) return { name: 'edit', id: m[1] };
   const pm = p.match(/^\/present\/([^/]+)$/);

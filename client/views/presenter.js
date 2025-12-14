@@ -1,12 +1,17 @@
 import { api } from '../lib/api.js';
+import { logout } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
 import { renderSlideElement } from '../lib/slide-render.js';
 
-export async function renderPresenter(root, id, { nav } = {}) {
+export async function renderPresenter(root, id, { nav, user } = {}) {
   const pres = await api(`/api/presentations/${id}`);
   const shell = h('div', { class: 'presenter-shell' });
   const top = h('div', { class: 'presenter-topbar' });
   const actions = h('div', { class: 'presenter-actions' });
+  const syncFullscreenClass = () => {
+    // Use a class as a reliable cross-browser hook for fullscreen styling.
+    document.documentElement.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+  };
   const goToEditor = () => {
     // Prefer SPA navigation; fallback to hard navigation (works even in a fresh tab).
     if (typeof nav === 'function') nav(`/app/${id}`);
@@ -21,6 +26,14 @@ export async function renderPresenter(root, id, { nav } = {}) {
   actions.append(
     h('button', { class: 'btn btn-secondary', text: 'Edit', onclick: () => goToEditor() }),
     h('button', { class: 'btn btn-secondary', text: 'Fullscreen', onclick: () => toggleFullscreen() }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Sign out',
+      onclick: async () => {
+        await logout();
+        nav?.('/login');
+      },
+    }),
     h('div', { class: 'presenter-help', text: '←/→ or Space · F fullscreen · Esc edit/exit' })
   );
 
@@ -87,10 +100,14 @@ export async function renderPresenter(root, id, { nav } = {}) {
   };
 
   document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('fullscreenchange', syncFullscreenClass);
+  syncFullscreenClass();
   window.addEventListener(
     'popstate',
     () => {
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', syncFullscreenClass);
+      document.documentElement.classList.remove('is-fullscreen');
     },
     { once: true }
   );

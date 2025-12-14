@@ -1,8 +1,9 @@
 import { api } from '../lib/api.js';
+import { logout } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
 import { fmtDate } from '../lib/format.js';
 
-export async function renderList(root, { nav } = {}) {
+export async function renderList(root, { nav, user } = {}) {
   const shell = h('div', { class: 'app-shell' });
   const importInput = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none' });
   importInput.addEventListener('change', async () => {
@@ -86,8 +87,16 @@ export async function renderList(root, { nav } = {}) {
   shell.append(
     h('div', { class: 'topbar' }, [
       h('div', { class: 'pill', text: 'Slide Deck Builder' }),
-      h('div', { class: 'pill', text: 'Local · File-based · No login' }),
+      h('div', { class: 'pill', text: user?.email ? `Signed in: ${user.email}` : 'Signed in' }),
       h('div', { style: 'flex:1' }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Sign out',
+        onclick: async () => {
+          await logout();
+          nav?.('/login');
+        },
+      }),
       h('button', { class: 'btn btn-secondary', text: 'AI Wizard', onclick: () => openAiWizard() }),
       h('button', {
         class: 'btn btn-secondary',

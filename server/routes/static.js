@@ -15,6 +15,9 @@ export async function handleStatic({ req, res, url, clientDir, sharedPublicDirs 
   if (url.pathname === '/' || url.pathname === '/index.html') {
     return serveFile(res, path.join(clientDir, 'index.html'));
   }
+  if (url.pathname === '/login') {
+    return serveFile(res, path.join(clientDir, 'index.html'));
+  }
   if (url.pathname.startsWith('/app') || url.pathname.startsWith('/present')) {
     return serveFile(res, path.join(clientDir, 'index.html'));
   }

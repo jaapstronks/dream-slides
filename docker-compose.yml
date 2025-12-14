@@ -9,6 +9,12 @@ services:
       # Optional (AI Wizard): set on the VPS in `/opt/slidecreator/.env`
       OPENAI_API: "${OPENAI_API}"
       OPENAI_MODEL: "${OPENAI_MODEL}"
+      # Auth (recommended): set on the VPS in `/opt/slidecreator/.env`
+      AUTH_ADMIN_EMAIL: "${AUTH_ADMIN_EMAIL}"
+      AUTH_SECRET: "${AUTH_SECRET}"
+      AUTH_USERS_B64: "${AUTH_USERS_B64}"
+      AUTH_USERS_JSON: "${AUTH_USERS_JSON}"
+      SECURE_COOKIES: "${SECURE_COOKIES}"
     volumes:
       - ./server/data:/app/server/data
       - ./server/uploads:/app/server/uploads

@@ -486,6 +486,16 @@
   display: grid;
   grid-template-rows: var(--presenter-topbar-height) 1fr 56px;
 }
+
+/* Fullscreen presenter: hide the top bar. */
+html:fullscreen,
+html.is-fullscreen {
+  --presenter-topbar-height: 0px;
+}
+html:fullscreen .presenter-topbar,
+html.is-fullscreen .presenter-topbar {
+  display: none;
+}
 .presenter-topbar {
   display: flex;
   align-items: center;

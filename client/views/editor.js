@@ -1,5 +1,6 @@
 import { SLIDE_TYPES as LOCAL_SLIDE_TYPES } from '../../shared/slide-schemas.js';
 import { api } from '../lib/api.js';
+import { logout } from '../lib/auth.js';
 import { $, $$, h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
@@ -26,7 +27,7 @@ function makeNewSlide(type, slideTypes) {
   return { id, type, content: deepClone(def.defaults || {}) };
 }
 
-export async function renderEditor(root, id, { nav } = {}) {
+export async function renderEditor(root, id, { nav, user } = {}) {
   const pres = await api(`/api/presentations/${id}`);
   // Load slide type meta from server so the editor UI can't get out of sync with validation.
   let SLIDE_TYPES = null;
@@ -157,6 +158,15 @@ export async function renderEditor(root, id, { nav } = {}) {
     titleInput,
     statusPill,
     errorPill,
+    h('div', { class: 'pill', text: user?.email ? `Signed in: ${user.email}` : 'Signed in' }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Sign out',
+      onclick: async () => {
+        await logout();
+        nav?.('/login');
+      },
+    }),
     h('button', { class: 'btn btn-secondary', text: 'Save', onclick: () => requestSave() }),
     h('button', {
       class: 'btn btn-primary',

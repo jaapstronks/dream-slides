@@ -30,7 +30,14 @@ export async function listPresentations(repoRoot) {
     const full = path.join(dir, f);
     const pres = await readJsonIfExists(full);
     if (!pres) continue;
-    out.push({ id: pres.id, title: pres.title, modified: pres.modified, created: pres.created, theme: pres.theme });
+    out.push({
+      id: pres.id,
+      title: pres.title,
+      modified: pres.modified,
+      created: pres.created,
+      theme: pres.theme,
+      ownerEmail: pres.ownerEmail || null,
+    });
   }
   out.sort((a, b) => String(b.modified).localeCompare(String(a.modified)));
   return out;
@@ -43,6 +50,7 @@ export async function getPresentation(repoRoot, id) {
 export async function createPresentation(repoRoot, body) {
   const title = typeof body?.title === 'string' && body.title.trim() ? body.title.trim() : 'Untitled presentation';
   const pres = newPresentation({ title, theme: body?.theme || 'default' });
+  if (typeof body?.ownerEmail === 'string' && body.ownerEmail.trim()) pres.ownerEmail = body.ownerEmail.trim().toLowerCase();
   await writePresentation(repoRoot, pres);
   return pres;
 }
@@ -58,6 +66,7 @@ export async function updatePresentation(repoRoot, id, body) {
     id: existing.id,
     created: existing.created,
     modified: now,
+    ownerEmail: existing.ownerEmail || null,
   };
 
   // If slides are missing ids, fill them.

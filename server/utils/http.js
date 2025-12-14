@@ -32,13 +32,21 @@ export function ok(res, body, contentType = 'text/plain; charset=utf-8') {
   res.end(body);
 }
 
-export function serveJson(res, status, obj) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+export function serveJson(res, status, obj, extraHeaders = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  });
   res.end(JSON.stringify(obj, null, 2));
 }
 
 export function badRequest(res, message) {
   serveJson(res, 400, { error: message || 'Bad request' });
+}
+
+export function unauthorized(res, message = 'Unauthorized') {
+  serveJson(res, 401, { error: 'Unauthorized', details: message });
 }
 
 export function notFound(res) {

@@ -2,12 +2,48 @@
 
 This repo contains a **self-hosted web app** for creating and presenting slide decks.
 
+ip address of vps is 51.158.116.31
+
 ## Run it locally
+
+### Start
 
 From the repo root:
 
 - `npm run start` (or `node server/server.js`)
 - Open `http://localhost:4177`
+
+### Stop / restart (most common “I see a blank page” fix)
+
+- **If it’s running in your terminal**: press **Ctrl+C** to stop, then start again.
+- **If you started it elsewhere and port 4177 is “stuck”**:
+
+```bash
+# Find the process using the port
+lsof -iTCP:4177 -sTCP:LISTEN
+
+# Kill it (replace <PID>)
+kill <PID>
+
+# Start again
+node server/server.js
+```
+
+### Auth locally (optional)
+
+You **do not** need auth env vars locally unless you want to test login.
+
+- **No auth configured** → app runs “open” (no login)
+- **Auth configured** → app requires login at `/login`
+
+Create a local `.env` (never commit) to enable auth:
+
+```bash
+AUTH_ADMIN_EMAIL=jaap@ciiic.nl
+AUTH_SECRET=change-me-to-a-long-random-string
+AUTH_USERS_JSON={"jaap@ciiic.nl":{"password":"CHANGE_ME","role":"admin"}}
+SECURE_COOKIES=0
+```
 
 ## Deploy on Scaleway (recommended)
 
@@ -18,74 +54,35 @@ This app is simplest to run on a small VPS because it uses:
 
 On a VPS, those directories can live on disk and you get predictable behavior, easy backups, and no storage refactors.
 
-### 1) Create a Scaleway Instance
+### Day‑to‑day operations (the part you’ll actually use)
 
-- Go to Scaleway → **Instances** → **Create Instance**
-- Pick an image: **Ubuntu 22.04 LTS**
-- Pick a size: a small dev/prod instance is fine to start (1–2 vCPU, 2GB RAM)
-- Enable / add your **SSH key**
-- Create the instance and note its **public IPv4**
-
-### 2) Point a domain to the VPS (recommended)
-
-- Create a DNS **A record**: `slides.yourdomain.com` → your VPS IPv4
-
-### 3) SSH into the VPS and install Docker
-
-On your machine:
+SSH in:
 
 ```bash
 ssh root@<YOUR_VPS_IP>
-```
-
-On the VPS:
-
-```bash
-apt-get update -y
-apt-get install -y ca-certificates curl gnupg
-install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-chmod a+r /etc/apt/keyrings/docker.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
-apt-get update -y
-apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-### 4) Deploy the app with Docker Compose
-
-On the VPS:
-
-```bash
-mkdir -p /opt/slidecreator
 cd /opt/slidecreator
-git clone <YOUR_GITHUB_REPO_SSH_URL> .
 ```
 
-Create `/opt/slidecreator/.env` (this stays on the server; **do not commit**):
+Update to latest code:
 
 ```bash
-cat > .env <<'EOF'
-DOMAIN=slides.yourdomain.com
-LETSENCRYPT_EMAIL=you@yourdomain.com
-
-# Optional (AI Wizard):
-OPENAI_API=...
-OPENAI_MODEL=gpt-4o-mini
-EOF
-```
-
-Start:
-
-```bash
+git pull
 docker compose up -d --build
+```
+
+View logs:
+
+```bash
 docker compose logs -f --tail=200
 ```
 
-If DNS is set correctly and ports 80/443 are open, Caddy will automatically get TLS certs and you can open:
+Restart:
 
-- `https://slides.yourdomain.com`
+```bash
+docker compose restart
+```
 
-### 5) Persisted data + backups
+### Persisted data + backups
 
 Data lives on the VPS in:
 
@@ -94,13 +91,64 @@ Data lives on the VPS in:
 
 Back up that folder (or attach a separate volume and back it up via Scaleway snapshots).
 
-### 6) Updating
+## Production configuration (`/opt/slidecreator/.env`)
+
+This file lives on the VPS only (never commit it). After editing, run:
 
 ```bash
 cd /opt/slidecreator
-git pull
 docker compose up -d --build
 ```
+
+### AI Wizard (optional)
+
+```bash
+OPENAI_API=...
+OPENAI_MODEL=gpt-4o-mini
+```
+
+### Auth (recommended)
+
+Auth is **disabled by default**. It becomes active when:
+
+- `AUTH_SECRET` is set **and**
+- one of `AUTH_USERS_JSON` or `AUTH_USERS_B64` is set
+
+Minimal VPS config:
+
+```bash
+AUTH_ADMIN_EMAIL=jaap@ciiic.nl
+AUTH_SECRET=change-me-to-a-long-random-string
+SECURE_COOKIES=1
+```
+
+#### Users list
+
+Safest option is `AUTH_USERS_B64` (avoids `.env` quoting problems). On the VPS you can generate it like this:
+
+```bash
+node -e "console.log(Buffer.from(JSON.stringify({
+  'jaap@ciiic.nl': { password: 'CHANGE_ME', role: 'admin' },
+  'annemaryn@ciiic.nl': { password: 'CHANGE_ME' },
+  'heleen@ciiic.nl': { password: 'CHANGE_ME' },
+  'dominique@ciiic.nl': { password: 'CHANGE_ME' },
+  'christel@ciiic.nl': { password: 'CHANGE_ME' },
+  'ferry@ciiic.nl': { password: 'CHANGE_ME' },
+  'joram.nauta@tno.nl': { password: 'CHANGE_ME' },
+  'gjalt.loots@tno.nl': { password: 'CHANGE_ME' }
+})).toString('base64'))"
+```
+
+Then paste the output into `/opt/slidecreator/.env` as:
+
+```bash
+AUTH_USERS_B64=PASTE_BASE64_HERE
+```
+
+Notes:
+
+- There is **no password recovery**. If someone forgets it, update `AUTH_USERS_B64` and restart.
+- Presentations created _before_ enabling auth won’t have an `ownerEmail`. Only the admin can see those.
 
 ## Optional: Deploy via GitHub Actions
 
@@ -117,7 +165,7 @@ This repo includes `.github/workflows/deploy-scaleway.yml`.
 - `SSH_USER` (e.g. `root`)
 - `SSH_PRIVATE_KEY` (the private key contents for your `scaleway_server` key)
 
-After setting secrets, pushing to `main` will deploy automatically.
+After setting secrets, pushing to `main` will deploy automatically (or use “Run workflow”).
 
 ## Helper scripts
 
@@ -134,6 +182,12 @@ bash scripts/scaleway-bootstrap.sh --host 51.158.116.31 --user root --repo <YOUR
 ```bash
 bash scripts/scaleway-deploy.sh --host 51.158.116.31 --user root
 ```
+
+## Appendix: One‑time VPS bootstrap (only if you ever create a new VPS)
+
+If you spin up a fresh VPS later, you can still use:
+
+- `scripts/scaleway-bootstrap.sh` (installs Docker, clones repo to `/opt/slidecreator`, writes `.env`, starts stack)
 
 ### Private GitHub repo? Add a Deploy Key to the VPS (required)
 
@@ -174,22 +228,6 @@ I can also add a workflow file for you if you tell me:
 - which branch should deploy (e.g. `main`)
 - your VPS SSH user (root or a deploy user)
 - the host (IP or domain)
-
-## AI Wizard (optional)
-
-To enable the **AI Presentation Wizard**, add the OpenAI key to `.env` (never commit this file):
-
-```bash
-OPENAI_API=...
-OPENAI_MODEL=gpt-4o-mini
-```
-
-Then restart the stack and use the **AI Wizard** button on the presentations list:
-
-```bash
-cd /opt/slidecreator
-docker compose up -d --build
-```
 
 ## What you can do
 

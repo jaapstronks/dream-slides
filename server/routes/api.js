@@ -8,15 +8,39 @@ import {
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { saveUploadFromDataUrl } from '../storage/uploads.js';
-import { json, notFound, serveJson, badRequest, methodNotAllowed } from '../utils/http.js';
+import { json, notFound, serveJson, badRequest, methodNotAllowed, unauthorized } from '../utils/http.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
 import { buildPrintHtml } from '../utils/export-print.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-types.js';
 import { generateDeckJsonFromRawContent } from '../utils/openai.js';
+import { authEnabled, clearSessionCookie, getUserFromRequest, setSessionCookie, verifyLogin } from '../auth/auth.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
+  // Auth
+  if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+    const body = await json(req);
+    const email = typeof body?.email === 'string' ? body.email : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
+    const user = verifyLogin(email, password);
+    if (!user) return unauthorized(res, 'Invalid email/password');
+    setSessionCookie(req, res, user);
+    return serveJson(res, 200, { user: { email: user.email, role: user.role, isAdmin: user.isAdmin } });
+  }
+  if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
+    clearSessionCookie(req, res);
+    return serveJson(res, 200, { ok: true });
+  }
+  if (url.pathname === '/api/auth/me' && req.method === 'GET') {
+    const u = getUserFromRequest(req);
+    if (!u && authEnabled()) return unauthorized(res);
+    return serveJson(res, 200, { user: u });
+  }
+
+  const authedUser = getUserFromRequest(req);
+  if (authEnabled() && !authedUser) return unauthorized(res);
+
   // List partner logos stored in /assets/images/partnerlogos (for editor checkbox UI)
   if (url.pathname === '/api/assets/partnerlogos' && req.method === 'GET') {
     const dir = path.join(repoRoot, 'assets', 'images', 'partnerlogos');
@@ -46,12 +70,13 @@ export async function handleApi({ repoRoot, req, res, url }) {
   // Presentations
   if (url.pathname === '/api/presentations' && req.method === 'GET') {
     const list = await listPresentations(repoRoot);
+    if (!authedUser?.isAdmin) return serveJson(res, 200, list.filter((p) => p.ownerEmail && p.ownerEmail === authedUser?.email));
     return serveJson(res, 200, list);
   }
 
   if (url.pathname === '/api/presentations' && req.method === 'POST') {
     const body = await json(req);
-    const created = await createPresentation(repoRoot, body);
+    const created = await createPresentation(repoRoot, { ...body, ownerEmail: authedUser?.email || null });
     return serveJson(res, 201, created);
   }
 
@@ -60,7 +85,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const body = await json(req);
     const deck = body?.deck || body;
     const parts = deckToPresentationParts(deck);
-    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme });
+    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme, ownerEmail: authedUser?.email || null });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
       title: parts.title,
@@ -78,7 +103,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
 
     const deck = await generateDeckJsonFromRawContent(raw);
     const parts = deckToPresentationParts(deck);
-    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme });
+    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme, ownerEmail: authedUser?.email || null });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
       title: parts.title,
@@ -94,15 +119,22 @@ export async function handleApi({ repoRoot, req, res, url }) {
     if (req.method === 'GET') {
       const pres = await getPresentation(repoRoot, id);
       if (!pres) return notFound(res);
+      if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
       return serveJson(res, 200, pres);
     }
     if (req.method === 'PUT') {
       const body = await json(req);
+      const existing = await getPresentation(repoRoot, id);
+      if (!existing) return notFound(res);
+      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email) return unauthorized(res);
       const updated = await updatePresentation(repoRoot, id, body);
       if (!updated) return notFound(res);
       return serveJson(res, 200, updated);
     }
     if (req.method === 'DELETE') {
+      const existing = await getPresentation(repoRoot, id);
+      if (!existing) return notFound(res);
+      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email) return unauthorized(res);
       const deleted = await deletePresentation(repoRoot, id);
       if (!deleted) return notFound(res);
       return serveJson(res, 200, { ok: true });
@@ -127,6 +159,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const id = exportJsonMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
     const deck = presentationToDeck(pres);
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
@@ -142,6 +175,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const id = exportHtmlMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
     const html = await buildStandaloneHtml(repoRoot, pres);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -157,6 +191,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const id = exportPdfMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
     const html = await buildPrintHtml(repoRoot, pres);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
