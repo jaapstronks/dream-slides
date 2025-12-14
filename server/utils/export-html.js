@@ -76,7 +76,11 @@ async function embedImgSrcDataUrls(repoRoot, html) {
   return out;
 }
 
-export async function buildStandaloneHtml(repoRoot, pres) {
+export async function buildStandaloneHtml(
+  repoRoot,
+  pres,
+  { headHtml = '' } = {}
+) {
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );
@@ -131,6 +135,7 @@ export async function buildStandaloneHtml(repoRoot, pres) {
     slidesHtml
   );
   const title = escapeHtml(pres.title || 'Presentation');
+  const extraHead = String(headHtml || '').trim();
 
   return `<!doctype html>
 <html lang="en">
@@ -138,6 +143,7 @@ export async function buildStandaloneHtml(repoRoot, pres) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title}</title>
+    ${extraHead}
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <style>
 ${fontCss}

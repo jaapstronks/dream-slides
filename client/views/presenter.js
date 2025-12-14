@@ -241,11 +241,16 @@ export async function renderPresenter(
         payoffLogo.classList.add('is-payoff-pre');
         waitForSlideEnter(section, token).then(() => {
           if (token !== animToken) return;
-          payoffLogo.classList.remove('is-payoff-pre');
-          // Re-trigger animation reliably.
-          // eslint-disable-next-line no-unused-expressions
-          payoffLogo.offsetHeight;
-          payoffLogo.classList.add('is-payoff-anim');
+          // Wait a beat after the slide transition, then animate in.
+          const delayMs = 220;
+          setTimeout(() => {
+            if (token !== animToken) return;
+            payoffLogo.classList.remove('is-payoff-pre');
+            // Re-trigger animation reliably.
+            // eslint-disable-next-line no-unused-expressions
+            payoffLogo.offsetHeight;
+            payoffLogo.classList.add('is-payoff-anim');
+          }, delayMs);
         });
       }
     }

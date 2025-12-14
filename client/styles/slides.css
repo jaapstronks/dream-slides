@@ -37,7 +37,7 @@
 .slide-payoff .payoff-logo.is-payoff-anim {
   transform-origin: center;
   will-change: transform, opacity;
-  animation: sb-payoff-logo-in 750ms
+  animation: sb-payoff-logo-in 950ms
     cubic-bezier(0.18, 0.82, 0.18, 1) both;
 }
 @keyframes sb-payoff-logo-in {

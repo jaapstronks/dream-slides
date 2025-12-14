@@ -311,6 +311,45 @@ export async function renderEditor(
       onclick: () => requestSave(),
     }),
     h('button', {
+      class: 'btn btn-secondary',
+      text: 'Publiceren',
+      onclick: async () => {
+        try {
+          // Make sure the latest edits are persisted before publishing.
+          await requestSave();
+
+          const first = pres?.slides?.[0];
+          if (!first)
+            throw new Error('Geen slides om te publiceren');
+
+          const pub = await api(
+            `/api/presentations/${id}/publish`,
+            {
+              method: 'POST',
+              body: JSON.stringify({}),
+            }
+          );
+
+          const url = `${location.origin}${pub.path}`;
+          try {
+            await navigator.clipboard?.writeText?.(url);
+          } catch {
+            // ignore
+          }
+
+          // Simple UX: show the URL in a prompt for quick copy/share.
+          // eslint-disable-next-line no-alert
+          prompt(
+            'Publieke link (gedeeld op het open web):',
+            url
+          );
+        } catch (e) {
+          lastError = String(e?.message || e);
+          updatePills();
+        }
+      },
+    }),
+    h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',
       onclick: () => {
