@@ -24,6 +24,162 @@ function pickRandom(arr) {
   return a[Math.floor(Math.random() * a.length)];
 }
 
+function normalizeUrl(s) {
+  const t = String(s || '').trim();
+  if (!t) return '';
+  // Allow protocol-relative URLs too (//...)
+  if (/^https?:\/\//i.test(t) || t.startsWith('//'))
+    return t;
+  return t;
+}
+
+function looksLikeUuid(s) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    String(s || '').trim()
+  );
+}
+
+function youtubeEmbedUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    const host = u.hostname.toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.replace(/^\//, '').trim();
+      if (!id) return '';
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        id
+      )}?rel=0&modestbranding=1`;
+    }
+    if (
+      host.endsWith('youtube.com') ||
+      host.endsWith('youtube-nocookie.com')
+    ) {
+      const v = u.searchParams.get('v');
+      if (v) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          v
+        )}?rel=0&modestbranding=1`;
+      }
+      const m = u.pathname.match(/\/embed\/([^/]+)/);
+      if (m?.[1]) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          m[1]
+        )}?rel=0&modestbranding=1`;
+      }
+      const s = u.pathname.match(/\/shorts\/([^/]+)/);
+      if (s?.[1]) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          s[1]
+        )}?rel=0&modestbranding=1`;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function vimeoEmbedUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    const host = u.hostname.toLowerCase();
+    if (host.endsWith('vimeo.com')) {
+      let id = '';
+      const m1 = u.pathname.match(/\/video\/(\d+)/);
+      if (m1?.[1]) id = m1[1];
+      else {
+        const m2 = u.pathname.match(/\/(\d+)/);
+        if (m2?.[1]) id = m2[1];
+      }
+      if (!id) return '';
+      return `https://player.vimeo.com/video/${encodeURIComponent(
+        id
+      )}`;
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function appendQuery(url, params) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    for (const [k, v] of Object.entries(params || {})) {
+      if (v == null) continue;
+      u.searchParams.set(k, String(v));
+    }
+    return u.toString();
+  } catch {
+    // Fallback: only append if it doesn't already have a query string.
+    const qs = Object.entries(params || {})
+      .filter(([, v]) => v != null)
+      .map(
+        ([k, v]) =>
+          `${encodeURIComponent(k)}=${encodeURIComponent(
+            String(v)
+          )}`
+      )
+      .join('&');
+    if (!qs) return raw;
+    return raw.includes('?')
+      ? `${raw}&${qs}`
+      : `${raw}?${qs}`;
+  }
+}
+
+function bunnyEmbedUrlFromInput(
+  input,
+  { libraryId = '366590' } = {}
+) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+
+  // If user pasted the Bunny "play" URL, convert it to an embed URL.
+  // Example: https://iframe.mediadelivery.net/play/366590/<uuid>
+  if (/iframe\.mediadelivery\.net\/play\//i.test(raw)) {
+    try {
+      const u = new URL(
+        raw.startsWith('//') ? `https:${raw}` : raw
+      );
+      const m = u.pathname.match(
+        /\/play\/(\d+)\/([0-9a-f-]{36})/i
+      );
+      if (m?.[1] && m?.[2]) {
+        const lib = m[1];
+        const id = m[2];
+        return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
+          lib
+        )}/${encodeURIComponent(id)}`;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (/iframe\.mediadelivery\.net\/embed\//i.test(raw)) {
+    return normalizeUrl(raw);
+  }
+  if (looksLikeUuid(raw)) {
+    return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
+      libraryId
+    )}/${encodeURIComponent(raw)}`;
+  }
+  return '';
+}
+
 function curlyQuote(raw) {
   // Wrap in curly double quotes, but avoid double-wrapping if the user already typed quotes.
   let t = String(raw || '').trim();
@@ -475,8 +631,162 @@ export const SLIDE_TYPES = {
     },
   },
 
+  'video-slide': {
+    label: 'Video slide',
+    fields: [
+      {
+        key: 'title',
+        label: 'Title (optional)',
+        type: 'string',
+        required: false,
+        maxLength: 100,
+      },
+      {
+        key: 'source',
+        label:
+          'Video URL or Bunny ID (YouTube/Vimeo URL, Bunny embed URL, or Bunny video UUID)',
+        type: 'string',
+        required: true,
+        maxLength: 400,
+      },
+      {
+        key: 'background',
+        label: 'Background',
+        type: 'enum',
+        required: false,
+        options: ['lime', 'mist'],
+      },
+      {
+        key: 'autoplay',
+        label: 'Autoplay',
+        type: 'enum',
+        required: false,
+        options: ['off', 'on'],
+      },
+      {
+        key: 'bunnyLibraryId',
+        label: 'Bunny library ID (optional)',
+        type: 'string',
+        required: false,
+        maxLength: 20,
+      },
+    ],
+    defaults: {
+      title: '',
+      // Default Bunny video: "Ride the immersive wave"
+      source: '3045cc09-605c-40d9-aa76-9ace93e7f637',
+      background: 'mist',
+      autoplay: 'off',
+      bunnyLibraryId: '366590',
+    },
+    renderHtml: (content, slide) => {
+      const bg = bgClass(content?.background || 'mist');
+      const autoplayOn = content?.autoplay === 'on';
+      const title =
+        typeof content?.title === 'string' &&
+        content.title.trim()
+          ? `<div class="heading">${esc(
+              content.title.trim()
+            )}</div>`
+          : '';
+
+      const sourceRaw = String(
+        content?.source || ''
+      ).trim();
+      const libId =
+        typeof content?.bunnyLibraryId === 'string' &&
+        content.bunnyLibraryId.trim()
+          ? content.bunnyLibraryId.trim()
+          : '366590';
+
+      const yt = youtubeEmbedUrl(sourceRaw);
+      const vm = vimeoEmbedUrl(sourceRaw);
+      const bunny = bunnyEmbedUrlFromInput(sourceRaw, {
+        libraryId: libId,
+      });
+
+      let embed = '';
+      let provider = '';
+      let needsPlayerJs = false;
+      if (yt) {
+        provider = 'youtube';
+        embed = appendQuery(
+          yt,
+          autoplayOn
+            ? { autoplay: 1, mute: 1 }
+            : { autoplay: 0 }
+        );
+      } else if (vm) {
+        provider = 'vimeo';
+        embed = appendQuery(
+          vm,
+          autoplayOn
+            ? { autoplay: 1, muted: 1 }
+            : { autoplay: 0 }
+        );
+      } else if (bunny) {
+        provider = 'bunny';
+        embed = appendQuery(
+          bunny,
+          autoplayOn
+            ? {
+                autoplay: 'true',
+                loop: 'true',
+                muted: 'true',
+                preload: 'true',
+                responsive: 'true',
+              }
+            : {
+                preload: 'true',
+                responsive: 'true',
+              }
+        );
+        needsPlayerJs = true;
+      }
+
+      const iframeId = `video-${esc(
+        slide?.id || cryptoUuid()
+      )}`;
+      const frame = embed
+        ? `
+            <div class="video-frame">
+              <iframe
+                id="${iframeId}"
+                class="video-iframe"
+                src="${esc(embed)}"
+                title="Embedded video"
+                frameborder="0"
+                loading="lazy"
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen
+                data-video-provider="${esc(provider)}"
+                ${
+                  needsPlayerJs
+                    ? 'data-bunny-playerjs="1"'
+                    : ''
+                }
+              ></iframe>
+            </div>
+          `
+        : `
+            <div class="video-empty">
+              <div class="help">Paste a YouTube/Vimeo URL or a Bunny video UUID.</div>
+            </div>
+          `;
+
+      return `
+        <div class="slide slide-video ${bg}">
+          <div class="slide-inner">
+            ${title}
+            ${frame}
+          </div>
+        </div>
+      `;
+    },
+  },
+
   'stock-team-overview-slide': {
-    label: 'Stock: Team overview (CIIIC)',
+    label: 'Team overview',
     fields: [
       {
         key: 'lang',

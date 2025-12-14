@@ -36,6 +36,59 @@ function slideLabel(slide, slideTypes) {
   return def?.label || slide.type;
 }
 
+function oneLine(s) {
+  return String(s || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function truncate(s, max = 64) {
+  const t = oneLine(s);
+  if (t.length <= max) return t;
+  return `${t.slice(0, Math.max(0, max - 1))}…`;
+}
+
+function slidePrimaryLabel(slide, slideTypes) {
+  const def = slideTypes?.[slide.type];
+  if (slide?.type === 'quote-slide')
+    return truncate(
+      slide?.content?.quote || def?.label || 'Quote',
+      52
+    );
+  if (slide?.type === 'image-slide') {
+    const caption = String(
+      slide?.content?.caption || ''
+    ).trim();
+    if (caption) return truncate(caption, 52);
+    const title = String(
+      slide?.content?.title || ''
+    ).trim();
+    if (title) return truncate(title, 52);
+    return def?.label || 'Image slide';
+  }
+  if (slide?.type === 'title-slide')
+    return truncate(
+      slide?.content?.title || def?.label || 'Title',
+      52
+    );
+  if (slide?.type === 'chapter-title-slide')
+    return truncate(
+      slide?.content?.title || def?.label || 'Chapter',
+      52
+    );
+  if (slide?.type === 'content-slide')
+    return truncate(
+      slide?.content?.title || def?.label || 'Content',
+      52
+    );
+  if (slide?.type === 'image-text-slide')
+    return truncate(
+      slide?.content?.title || def?.label || 'Image + text',
+      52
+    );
+  return truncate(slideLabel(slide, slideTypes), 52);
+}
+
 function deepClone(v) {
   return typeof structuredClone === 'function'
     ? structuredClone(v)
@@ -151,7 +204,6 @@ export async function renderEditor(
     if (uiRaf) return;
     uiRaf = requestAnimationFrame(() => {
       uiRaf = null;
-      rerenderSlideList();
       rerenderPreview();
     });
   };
@@ -298,58 +350,172 @@ export async function renderEditor(
 
   const left = h('div', { class: 'panel' });
   left.append(h('h2', { text: 'Slides' }));
+  left.append(
+    h('div', { class: 'slide-list-hint' }, [
+      h('div', {
+        class: 'drag-handle',
+        'aria-hidden': 'true',
+      }),
+      h('div', {
+        text: 'Drag to reorder · Use ↑/↓ to move selection',
+      }),
+    ])
+  );
   const slideList = h('div', { class: 'list' });
   left.append(slideList);
-  const addRow = h('div', {
-    class: 'row',
-    style: 'margin-top:12px',
-  });
-  const addType = h('select', {
-    class: 'form-input',
-    style: 'flex:1',
-  });
-  for (const t of Object.keys(SLIDE_TYPES))
-    addType.append(
-      h('option', { value: t, text: SLIDE_TYPES[t].label })
-    );
-  addRow.append(
-    addType,
-    h('button', {
-      class: 'btn btn-primary',
-      text: 'Add',
-      onclick: () => {
-        const s = makeNewSlide(addType.value, SLIDE_TYPES);
-        if (s.type === 'title-slide') {
-          const current = String(
-            s.content?.bgImage || ''
-          ).trim();
-          if (!current) {
-            const pool =
-              Array.isArray(BACKGROUNDS) &&
-              BACKGROUNDS.length
-                ? BACKGROUNDS
-                : [
-                    '/assets/images/backgrounds/backgroundpic-1.jpg',
-                    '/assets/images/backgrounds/backgroundpic-2.jpeg',
-                    '/assets/images/backgrounds/backgroundpic-3.jpeg',
-                    '/assets/images/backgrounds/backgroundpic-4.jpeg',
-                    '/assets/images/backgrounds/backgroundpic-5.jpeg',
-                    '/assets/images/backgrounds/backgroundpic-6.jpeg',
-                  ];
-            s.content.bgImage =
-              pool[Math.floor(Math.random() * pool.length)];
-          }
-        }
-        pres.slides.push(s);
-        selectedSlideId = s.id;
-        markDirty();
-        rerenderSlideList();
-        rerenderEditor();
-        rerenderPreview();
-      },
+
+  const maybeAssignRandomBg = (slide) => {
+    // Back-compat: if title slides support bgImage, pick a random stock background.
+    if (slide?.type !== 'title-slide') return;
+    if (
+      !slide?.content ||
+      typeof slide.content !== 'object'
+    )
+      return;
+    if (!('bgImage' in slide.content)) return;
+    const current = String(
+      slide.content?.bgImage || ''
+    ).trim();
+    if (current) return;
+    const pool =
+      Array.isArray(BACKGROUNDS) && BACKGROUNDS.length
+        ? BACKGROUNDS
+        : [
+            '/assets/images/backgrounds/backgroundpic-1.jpg',
+            '/assets/images/backgrounds/backgroundpic-2.jpeg',
+            '/assets/images/backgrounds/backgroundpic-3.jpeg',
+            '/assets/images/backgrounds/backgroundpic-4.jpeg',
+            '/assets/images/backgrounds/backgroundpic-5.jpeg',
+            '/assets/images/backgrounds/backgroundpic-6.jpeg',
+          ];
+    slide.content.bgImage =
+      pool[Math.floor(Math.random() * pool.length)];
+  };
+
+  const addSlide = (type) => {
+    const s = makeNewSlide(type, SLIDE_TYPES);
+    maybeAssignRandomBg(s);
+    pres.slides.push(s);
+    selectedSlideId = s.id;
+    markDirty();
+    rerenderSlideList();
+    rerenderEditor();
+    rerenderPreview();
+  };
+
+  const iconStyleForType = (type) => {
+    // Subtle, consistent color-coding per slide type family.
+    if (String(type || '').startsWith('stock-'))
+      return 'background: rgba(212, 230, 0, 0.18); border-color: rgba(212, 230, 0, 0.28); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'quote-slide')
+      return 'background: rgba(171, 196, 75, 0.18); border-color: rgba(171, 196, 75, 0.28); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'chapter-title-slide')
+      return 'background: rgba(56, 92, 92, 0.22); border-color: rgba(56, 92, 92, 0.3); color: rgba(255, 255, 255, 0.92);';
+    if (
+      type === 'image-slide' ||
+      type === 'image-text-slide'
+    )
+      return 'background: rgba(120, 160, 255, 0.16); border-color: rgba(120, 160, 255, 0.24); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'split-partner-title-slide')
+      return 'background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.92);';
+    return 'background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92);';
+  };
+
+  const addPanel = h('div', { class: 'slide-add' });
+  addPanel.append(
+    h('div', {
+      class: 'slide-add-title',
+      text: 'Add slide',
     })
   );
-  left.append(addRow);
+
+  const renderAddGroup = (title, defs) => {
+    if (!defs.length) return;
+    addPanel.append(
+      h('div', { class: 'help', text: title })
+    );
+    const grid = h('div', { class: 'slide-add-grid' });
+    for (const q of defs) {
+      if (!SLIDE_TYPES[q.type]) continue;
+      grid.append(
+        h(
+          'button',
+          {
+            class: 'btn slide-add-btn',
+            onclick: () => addSlide(q.type),
+            title: SLIDE_TYPES[q.type]?.label || q.type,
+          },
+          [
+            h('span', {
+              class: 'slide-add-icon',
+              text: q.icon,
+              style: iconStyleForType(q.type),
+            }),
+            h('span', { text: q.label }),
+          ]
+        )
+      );
+    }
+    addPanel.append(grid);
+  };
+
+  const coreDefs = [
+    { type: 'content-slide', icon: '≡', label: 'Content' },
+    {
+      type: 'chapter-title-slide',
+      icon: '§',
+      label: 'Chapter',
+    },
+    { type: 'quote-slide', icon: '❝', label: 'Quote' },
+    {
+      type: 'image-text-slide',
+      icon: '▥',
+      label: 'Image + text',
+    },
+    { type: 'image-slide', icon: '▣', label: 'Image' },
+    { type: 'title-slide', icon: 'T', label: 'Title' },
+    {
+      type: 'split-partner-title-slide',
+      icon: '⎘',
+      label: 'Partner split',
+    },
+  ];
+  renderAddGroup('Core', coreDefs);
+
+  const stockTypes = Object.keys(SLIDE_TYPES)
+    .filter((t) => String(t).startsWith('stock-'))
+    .sort((a, b) =>
+      String(SLIDE_TYPES[a]?.label || a).localeCompare(
+        String(SLIDE_TYPES[b]?.label || b)
+      )
+    );
+  const stockDefs = stockTypes.map((t) => ({
+    type: t,
+    icon: '★',
+    label: SLIDE_TYPES[t]?.label || t,
+  }));
+  renderAddGroup('Stock', stockDefs);
+
+  // Anything not in core or stock becomes "Other" (still visible; no dropdown hunting).
+  const used = new Set([
+    ...coreDefs.map((d) => d.type),
+    ...stockTypes,
+  ]);
+  const otherTypes = Object.keys(SLIDE_TYPES)
+    .filter((t) => !used.has(t))
+    .sort((a, b) =>
+      String(SLIDE_TYPES[a]?.label || a).localeCompare(
+        String(SLIDE_TYPES[b]?.label || b)
+      )
+    );
+  const otherDefs = otherTypes.map((t) => ({
+    type: t,
+    icon: '+',
+    label: SLIDE_TYPES[t]?.label || t,
+  }));
+  renderAddGroup('Other', otherDefs);
+
+  left.append(addPanel);
 
   const middle = h('div', { class: 'panel' });
   middle.append(h('h2', { text: 'Editor' }));
@@ -380,19 +546,105 @@ export async function renderEditor(
   shell.append(layout);
   root.append(shell);
 
+  let draggingSlideId = null;
+  let dropTargetId = null;
+  let dropTargetPos = null; // 'before' | 'after'
+
+  const clearDropIndicators = () => {
+    for (const el of slideList.querySelectorAll(
+      '.list-item.is-drop-before, .list-item.is-drop-after'
+    )) {
+      el.classList.remove('is-drop-before');
+      el.classList.remove('is-drop-after');
+    }
+    dropTargetId = null;
+    dropTargetPos = null;
+  };
+
+  const setDropIndicator = (itemEl, pos) => {
+    if (!itemEl) return;
+    if (
+      dropTargetId === itemEl.dataset.slideId &&
+      dropTargetPos === pos
+    )
+      return;
+    clearDropIndicators();
+    dropTargetId = itemEl.dataset.slideId;
+    dropTargetPos = pos;
+    itemEl.classList.toggle(
+      'is-drop-before',
+      pos === 'before'
+    );
+    itemEl.classList.toggle(
+      'is-drop-after',
+      pos === 'after'
+    );
+  };
+
+  const makeDragGhost = ({ num, title, typeLabel }) => {
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.innerHTML = `
+      <div class="row" style="align-items:center;">
+        <div class="ghost-num">${String(num)}</div>
+        <div class="ghost-title">${String(title)}</div>
+      </div>
+      <div class="ghost-type">${String(typeLabel)}</div>
+    `;
+    document.body.appendChild(ghost);
+    return ghost;
+  };
+
   const rerenderSlideList = () => {
     slideList.innerHTML = '';
-    for (const s of pres.slides || []) {
-      const item = h('div', { class: 'list-item' });
+    const slides = pres.slides || [];
+    for (let idx = 0; idx < slides.length; idx += 1) {
+      const s = slides[idx];
+      const item = h('div', {
+        class: 'list-item slide-item',
+      });
+      item.dataset.slideId = s.id;
       if (s.id === selectedSlideId)
         item.classList.add('is-active');
-      item.append(
-        h('div', { text: slideLabel(s, SLIDE_TYPES) }),
+
+      const num = h('div', {
+        class: 'slide-num',
+        text: String(idx + 1),
+      });
+
+      const thumbMini = h('div', {
+        class: 'thumb thumb-mini',
+      });
+      try {
+        thumbMini.append(renderSlideElement(s));
+      } catch {
+        // ignore render errors in list
+      }
+
+      const fullTitle = slideLabel(s, SLIDE_TYPES);
+      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
+      const meta = h('div', { class: 'slide-meta' }, [
         h('div', {
-          class: 'small',
-          text: SLIDE_TYPES[s.type]?.label || s.type,
-        })
-      );
+          class: 'slide-title-line',
+          text: primary,
+          title: oneLine(fullTitle),
+        }),
+        h('div', { class: 'slide-subline' }, [
+          h('div', {
+            class: 'slide-type-pill',
+            text: SLIDE_TYPES[s.type]?.label || s.type,
+          }),
+          h('div', { class: 'slide-reorder-pill' }, [
+            h('div', {
+              class: 'drag-handle',
+              'aria-hidden': 'true',
+            }),
+            h('div', { text: 'Drag' }),
+          ]),
+        ]),
+      ]);
+
+      item.append(num, thumbMini, meta);
       item.addEventListener('click', () => {
         selectedSlideId = s.id;
         rerenderSlideList();
@@ -404,30 +656,97 @@ export async function renderEditor(
       item.addEventListener('dragstart', (e) => {
         e.dataTransfer.setData('text/plain', s.id);
         e.dataTransfer.effectAllowed = 'move';
+        draggingSlideId = s.id;
+        clearDropIndicators();
+
+        // Use a custom drag image so the browser doesn't snapshot our big scaled thumbnails.
+        const ghost = makeDragGhost({
+          num: idx + 1,
+          title: slidePrimaryLabel(s, SLIDE_TYPES),
+          typeLabel: SLIDE_TYPES[s.type]?.label || s.type,
+        });
+        try {
+          e.dataTransfer.setDragImage(ghost, 18, 18);
+        } catch {
+          // ignore
+        }
+        // Remove ghost after drag has started.
+        setTimeout(() => ghost.remove(), 0);
       });
       item.addEventListener('dragover', (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
+        if (!draggingSlideId) return;
+        if (draggingSlideId === s.id) {
+          clearDropIndicators();
+          return;
+        }
+        const r = item.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        const pos = e.clientY < mid ? 'before' : 'after';
+        setDropIndicator(item, pos);
+      });
+      item.addEventListener('dragleave', (e) => {
+        // Only clear if we truly left the item (not just moved over a child)
+        if (e.currentTarget?.contains?.(e.relatedTarget))
+          return;
+        if (dropTargetId === item.dataset.slideId)
+          clearDropIndicators();
       });
       item.addEventListener('drop', (e) => {
         e.preventDefault();
-        const fromId = e.dataTransfer.getData('text/plain');
+        const fromId =
+          e.dataTransfer.getData('text/plain') ||
+          draggingSlideId;
         const toId = s.id;
+        const pos = dropTargetPos || 'before';
+        clearDropIndicators();
+        draggingSlideId = null;
         if (!fromId || fromId === toId) return;
+
         const fromIdx = pres.slides.findIndex(
           (x) => x.id === fromId
         );
-        const toIdx = pres.slides.findIndex(
+        const toIdxRaw = pres.slides.findIndex(
           (x) => x.id === toId
         );
-        if (fromIdx < 0 || toIdx < 0) return;
+        if (fromIdx < 0 || toIdxRaw < 0) return;
+
+        let insertIdx =
+          pos === 'after' ? toIdxRaw + 1 : toIdxRaw;
         const [moved] = pres.slides.splice(fromIdx, 1);
-        pres.slides.splice(toIdx, 0, moved);
+        // Account for index shift after removal.
+        if (fromIdx < insertIdx) insertIdx -= 1;
+        pres.slides.splice(insertIdx, 0, moved);
         markDirty();
         rerenderSlideList();
       });
+      item.addEventListener('dragend', () => {
+        draggingSlideId = null;
+        clearDropIndicators();
+      });
 
       slideList.append(item);
+    }
+  };
+
+  const updateSelectedSlideListItem = () => {
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
+    if (!slide) return;
+    const item = slideList.querySelector(
+      `.list-item[data-slide-id="${selectedSlideId}"]`
+    );
+    if (!item) return;
+    const titleEl = item.querySelector('.slide-title-line');
+    if (titleEl) {
+      const fullTitle = slideLabel(slide, SLIDE_TYPES);
+      titleEl.textContent = slidePrimaryLabel(
+        slide,
+        SLIDE_TYPES
+      );
+      titleEl.title = oneLine(fullTitle);
     }
   };
 
@@ -885,6 +1204,20 @@ export async function renderEditor(
     });
     for (const field of def.fields) {
       if (field.type === 'string') {
+        const affectsLabel =
+          (slide.type === 'title-slide' &&
+            field.key === 'title') ||
+          (slide.type === 'chapter-title-slide' &&
+            field.key === 'title') ||
+          (slide.type === 'content-slide' &&
+            field.key === 'title') ||
+          (slide.type === 'image-text-slide' &&
+            field.key === 'title') ||
+          (slide.type === 'quote-slide' &&
+            field.key === 'quote') ||
+          (slide.type === 'image-slide' &&
+            (field.key === 'caption' ||
+              field.key === 'title'));
         form.append(
           fieldText(
             field.label,
@@ -892,6 +1225,8 @@ export async function renderEditor(
             (v) => {
               slide.content[field.key] = v;
               markDirty();
+              if (affectsLabel)
+                updateSelectedSlideListItem();
               scheduleUiRefresh();
             }
           )
@@ -931,6 +1266,9 @@ export async function renderEditor(
           fieldImage(slide, field, (url) => {
             slide.content[field.key] = url;
             markDirty();
+            // The slide preview updates via scheduleUiRefresh(), but the image
+            // picker itself needs a rerender to reflect the newly selected preset.
+            rerenderEditor();
             scheduleUiRefresh();
           })
         );
