@@ -162,6 +162,7 @@ export async function renderEditor(
   let autosaveTimer = null;
   let uiRaf = null;
   let detachThumbScale = () => {};
+  let detachTopbarDropdown = () => {};
   let keyHandler = null;
   let editVersion = 0;
   let savedVersion = 0;
@@ -282,6 +283,127 @@ export async function renderEditor(
     }
   };
 
+  const doPublish = async () => {
+    // Make sure the latest edits are persisted before publishing.
+    await requestSave();
+
+    const first = pres?.slides?.[0];
+    if (!first)
+      throw new Error('Geen slides om te publiceren');
+
+    const pub = await api(
+      `/api/presentations/${id}/publish`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+
+    const url = `${location.origin}${pub.path}`;
+    try {
+      await navigator.clipboard?.writeText?.(url);
+    } catch {
+      // ignore
+    }
+
+    // Simple UX: show the URL in a prompt for quick copy/share.
+    // eslint-disable-next-line no-alert
+    prompt('Publieke link (gedeeld op het open web):', url);
+  };
+
+  const makeTopbarDropdown = () => {
+    const details = h('details', {
+      class: 'dropdown',
+    });
+    const summary = h(
+      'summary',
+      {
+        class: 'btn btn-secondary dropdown-trigger',
+        title: 'Publiceren, exporteren en printen',
+      },
+      [
+        h('span', { text: 'Delen & exporteren' }),
+        h('span', {
+          class: 'dropdown-caret',
+          text: '▾',
+          'aria-hidden': 'true',
+        }),
+      ]
+    );
+
+    const menu = h('div', { class: 'dropdown-menu' }, [
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Publiceren',
+        onclick: async () => {
+          details.open = false;
+          try {
+            await doPublish();
+          } catch (e) {
+            lastError = String(e?.message || e);
+            updatePills();
+          }
+        },
+      }),
+      h('div', { class: 'dropdown-sep' }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Printen / PDF',
+        onclick: () => {
+          details.open = false;
+          window.open(
+            `/api/presentations/${id}/export/pdf`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'HTML exporteren',
+        onclick: () => {
+          details.open = false;
+          location.href = `/api/presentations/${id}/export/html`;
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'JSON exporteren',
+        onclick: () => {
+          details.open = false;
+          location.href = `/api/presentations/${id}/export/json`;
+        },
+      }),
+    ]);
+
+    details.append(summary, menu);
+
+    // Close when clicking outside
+    const onDocClick = (e) => {
+      if (!details.open) return;
+      if (details.contains(e.target)) return;
+      details.open = false;
+    };
+    // Close on Escape
+    const onDocKey = (e) => {
+      if (e.key === 'Escape' && details.open) {
+        details.open = false;
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onDocKey);
+    detachTopbarDropdown = () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onDocKey);
+    };
+
+    return details;
+  };
+
   const topbar = h('div', { class: 'topbar' }, [
     h('button', {
       class: 'btn btn-secondary',
@@ -311,45 +433,6 @@ export async function renderEditor(
       onclick: () => requestSave(),
     }),
     h('button', {
-      class: 'btn btn-secondary',
-      text: 'Publiceren',
-      onclick: async () => {
-        try {
-          // Make sure the latest edits are persisted before publishing.
-          await requestSave();
-
-          const first = pres?.slides?.[0];
-          if (!first)
-            throw new Error('Geen slides om te publiceren');
-
-          const pub = await api(
-            `/api/presentations/${id}/publish`,
-            {
-              method: 'POST',
-              body: JSON.stringify({}),
-            }
-          );
-
-          const url = `${location.origin}${pub.path}`;
-          try {
-            await navigator.clipboard?.writeText?.(url);
-          } catch {
-            // ignore
-          }
-
-          // Simple UX: show the URL in a prompt for quick copy/share.
-          // eslint-disable-next-line no-alert
-          prompt(
-            'Publieke link (gedeeld op het open web):',
-            url
-          );
-        } catch (e) {
-          lastError = String(e?.message || e);
-          updatePills();
-        }
-      },
-    }),
-    h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',
       onclick: () => {
@@ -368,28 +451,7 @@ export async function renderEditor(
         );
       },
     }),
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'HTML exporteren',
-      onclick: () =>
-        (location.href = `/api/presentations/${id}/export/html`),
-    }),
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'JSON exporteren',
-      onclick: () =>
-        (location.href = `/api/presentations/${id}/export/json`),
-    }),
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'Printen / PDF',
-      onclick: () =>
-        window.open(
-          `/api/presentations/${id}/export/pdf`,
-          '_blank',
-          'noopener,noreferrer'
-        ),
-    }),
+    makeTopbarDropdown(),
   ]);
   shell.append(topbar);
 
@@ -2183,6 +2245,7 @@ export async function renderEditor(
       if (autosaveTimer) clearTimeout(autosaveTimer);
       if (uiRaf) cancelAnimationFrame(uiRaf);
       detachThumbScale();
+      detachTopbarDropdown();
       if (keyHandler)
         window.removeEventListener('keydown', keyHandler);
     } catch {
