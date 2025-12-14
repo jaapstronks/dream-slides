@@ -87,6 +87,15 @@ export async function renderEditor(
   } catch {
     PARTNER_LOGOS = [];
   }
+  let BACKGROUNDS = [];
+  try {
+    const resp = await api('/api/assets/backgrounds');
+    BACKGROUNDS = Array.isArray(resp?.backgrounds)
+      ? resp.backgrounds
+      : [];
+  } catch {
+    BACKGROUNDS = [];
+  }
   let selectedSlideId = pres.slides?.[0]?.id || null;
   let dirty = false;
   let saving = false;
@@ -246,12 +255,21 @@ export async function renderEditor(
     h('button', {
       class: 'btn btn-primary',
       text: 'Present',
-      onclick: () =>
+      onclick: () => {
+        const idx = (pres.slides || []).findIndex(
+          (s) => s.id === selectedSlideId
+        );
+        const slideId =
+          idx >= 0 ? pres.slides[idx].id : null;
+        const qs = slideId
+          ? `?slideId=${encodeURIComponent(slideId)}`
+          : '';
         window.open(
-          `/present/${id}`,
+          `/present/${id}${qs}`,
           '_blank',
           'noopener,noreferrer'
-        ),
+        );
+      },
     }),
     h('button', {
       class: 'btn btn-secondary',
@@ -301,6 +319,27 @@ export async function renderEditor(
       text: 'Add',
       onclick: () => {
         const s = makeNewSlide(addType.value, SLIDE_TYPES);
+        if (s.type === 'title-slide') {
+          const current = String(
+            s.content?.bgImage || ''
+          ).trim();
+          if (!current) {
+            const pool =
+              Array.isArray(BACKGROUNDS) &&
+              BACKGROUNDS.length
+                ? BACKGROUNDS
+                : [
+                    '/assets/images/backgrounds/backgroundpic-1.jpg',
+                    '/assets/images/backgrounds/backgroundpic-2.jpeg',
+                    '/assets/images/backgrounds/backgroundpic-3.jpeg',
+                    '/assets/images/backgrounds/backgroundpic-4.jpeg',
+                    '/assets/images/backgrounds/backgroundpic-5.jpeg',
+                    '/assets/images/backgrounds/backgroundpic-6.jpeg',
+                  ];
+            s.content.bgImage =
+              pool[Math.floor(Math.random() * pool.length)];
+          }
+        }
         pres.slides.push(s);
         selectedSlideId = s.id;
         markDirty();
@@ -521,6 +560,62 @@ export async function renderEditor(
       : null;
     if (img) preview.append(img);
     wrap.append(preview);
+
+    const row = h('div', {
+      class: 'row',
+      style: 'flex-wrap:wrap',
+    });
+    if (current) {
+      row.append(
+        h('button', {
+          class: 'btn btn-danger',
+          text: 'Remove',
+          onclick: () => onUploadedUrl(''),
+        })
+      );
+    }
+    wrap.append(row);
+
+    const presetUrls =
+      field?.presetSource === 'backgrounds'
+        ? BACKGROUNDS
+        : [];
+    if (presetUrls.length) {
+      const presetsWrap = h('div', { class: 'stack' });
+      presetsWrap.append(
+        h('div', {
+          class: 'help',
+          text: 'Preset images',
+        })
+      );
+      const grid = h('div', {
+        class: 'row',
+        style:
+          'flex-wrap:wrap; align-items:flex-start; gap:10px',
+      });
+      for (const url of presetUrls) {
+        grid.append(
+          h(
+            'button',
+            {
+              class: 'btn btn-secondary',
+              style:
+                'padding:0; border-radius:10px; overflow:hidden; width:140px; height:78px; border:1px solid rgba(255,255,255,0.16)',
+              onclick: () => onUploadedUrl(url),
+            },
+            [
+              h('img', {
+                src: url,
+                style:
+                  'display:block; width:100%; height:100%; object-fit:cover;',
+              }),
+            ]
+          )
+        );
+      }
+      presetsWrap.append(grid);
+      wrap.append(presetsWrap);
+    }
 
     const input = h('input', {
       type: 'file',

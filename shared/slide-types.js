@@ -9,6 +9,21 @@ function esc(s) {
     .replace(/'/g, '&#039;');
 }
 
+const TITLE_BG_PRESETS = [
+  '/assets/images/backgrounds/backgroundpic-1.jpg',
+  '/assets/images/backgrounds/backgroundpic-2.jpeg',
+  '/assets/images/backgrounds/backgroundpic-3.jpeg',
+  '/assets/images/backgrounds/backgroundpic-4.jpeg',
+  '/assets/images/backgrounds/backgroundpic-5.jpeg',
+  '/assets/images/backgrounds/backgroundpic-6.jpeg',
+];
+
+function pickRandom(arr) {
+  const a = Array.isArray(arr) ? arr : [];
+  if (!a.length) return '';
+  return a[Math.floor(Math.random() * a.length)];
+}
+
 function curlyQuote(raw) {
   // Wrap in curly double quotes, but avoid double-wrapping if the user already typed quotes.
   let t = String(raw || '').trim();
@@ -120,6 +135,13 @@ export const SLIDE_TYPES = {
         maxLength: 160,
       },
       {
+        key: 'bgImage',
+        label: 'Background image',
+        type: 'image',
+        required: false,
+        presetSource: 'backgrounds',
+      },
+      {
         key: 'background',
         label: 'Background',
         type: 'enum',
@@ -130,10 +152,32 @@ export const SLIDE_TYPES = {
     defaults: {
       title: 'New title',
       subtitle: '',
+      bgImage: '',
       background: 'lime',
     },
     renderHtml: (content) => {
       const bg = bgClass(content?.background);
+      const hasBgImageKey =
+        !!content &&
+        typeof content === 'object' &&
+        Object.prototype.hasOwnProperty.call(
+          content,
+          'bgImage'
+        );
+      const bgImage =
+        typeof content?.bgImage === 'string'
+          ? content.bgImage.trim()
+          : '';
+      // Back-compat: old decks never stored bgImage, but relied on a hardcoded background.
+      // Use a deterministic default image ONLY when the key is missing.
+      const legacyBg = hasBgImageKey
+        ? bgImage
+        : TITLE_BG_PRESETS[0];
+      const bgImgHtml = legacyBg
+        ? `<img class="slide-bg" src="${esc(
+            legacyBg
+          )}" alt="" aria-hidden="true" />`
+        : '';
       const subtitle = content?.subtitle
         ? `<div class="subtitle">${esc(
             content.subtitle
@@ -142,7 +186,7 @@ export const SLIDE_TYPES = {
       return `
         <div class="slide slide-title ${bg}">
           <div class="slide-inner">
-            <img class="slide-bg" src="/assets/images/background1.jpg" alt="" aria-hidden="true" />
+            ${bgImgHtml}
             <div class="title-bar" role="group" aria-label="Title">
               <div class="title-text">
                 <div class="title">${esc(
@@ -264,6 +308,7 @@ export const SLIDE_TYPES = {
         label: 'Background image (right)',
         type: 'image',
         required: false,
+        presetSource: 'backgrounds',
       },
       {
         key: 'label',
@@ -292,7 +337,8 @@ export const SLIDE_TYPES = {
         '/assets/images/partnerlogos/cif.svg',
         '/assets/images/partnerlogos/tno.svg',
       ],
-      bgImage: '/assets/images/background1.jpg',
+      bgImage:
+        '/assets/images/backgrounds/backgroundpic-1.jpg',
       label: 'PARTNER',
       title: 'Slide title',
       subtitle: 'Optional subtitle',
@@ -316,7 +362,7 @@ export const SLIDE_TYPES = {
         typeof content?.bgImage === 'string' &&
         content.bgImage.trim()
           ? content.bgImage.trim()
-          : '/assets/images/background1.jpg';
+          : '/assets/images/backgrounds/backgroundpic-1.jpg';
       const label = content?.label
         ? `<div class="badge">${esc(content.label)}</div>`
         : '';
@@ -472,7 +518,7 @@ export const SLIDE_TYPES = {
             lang === 'en'
               ? 'Program secretary'
               : 'Programmasecretaris',
-          img: '/assets/images/team/foto%20Christel.jpeg',
+          img: '/assets/images/team/foto-Christel.jpeg',
         },
         {
           name: 'Dominique van Ratingen',
@@ -480,7 +526,7 @@ export const SLIDE_TYPES = {
             lang === 'en'
               ? 'Project lead Innovation & Scaling'
               : 'Projectleider Innovatie & Opschaling',
-          img: '/assets/images/team/foto%20Dominique.jpeg',
+          img: '/assets/images/team/foto-Dominique.jpeg',
         },
         {
           name: 'Ferry Hogeboom',
@@ -488,7 +534,7 @@ export const SLIDE_TYPES = {
             lang === 'en'
               ? 'Project lead Community & Events'
               : 'Projectleider Community & Events',
-          img: '/assets/images/team/foto%20Ferry.jpeg',
+          img: '/assets/images/team/foto-Ferry.jpeg',
         },
         {
           name: 'Jaap Stronks',
@@ -496,7 +542,7 @@ export const SLIDE_TYPES = {
             lang === 'en'
               ? 'Project lead Marketing & Communication'
               : 'Projectleider Marketing & Communicatie',
-          img: '/assets/images/team/foto%20Jaap.jpeg',
+          img: '/assets/images/team/foto-Jaap.jpeg',
         },
         {
           name: 'Annemaryn Koedood',
@@ -530,7 +576,7 @@ export const SLIDE_TYPES = {
             lang === 'en'
               ? 'Dutch Research Council for Applied Sciences (Regieorgaan SIA)'
               : 'Nationaal Regieorgaan Praktijkgericht Onderzoek SIA',
-          img: '/assets/images/team/isjah%20koppejan.avif',
+          img: '/assets/images/team/isjah-koppejan.avif',
         },
       ];
 
@@ -552,9 +598,6 @@ export const SLIDE_TYPES = {
             <div class="stock-team-header">
               <div class="stock-team-title">${esc(
                 t.title
-              )}</div>
-              <div class="stock-team-lang" aria-hidden="true">${esc(
-                lang.toUpperCase()
               )}</div>
             </div>
 
@@ -750,11 +793,20 @@ export function newPresentation({
 export function newSlide({ type }) {
   const def = SLIDE_TYPES[type];
   if (!def) throw new Error(`Unknown slide type: ${type}`);
-  return {
+  const slide = {
     id: cryptoUuid(),
     type,
     content: structuredClone(def.defaults),
   };
+  if (type === 'title-slide') {
+    const bgImage =
+      typeof slide.content.bgImage === 'string'
+        ? slide.content.bgImage.trim()
+        : '';
+    if (!bgImage)
+      slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
+  }
+  return slide;
 }
 
 export function renderSlideHtml(slide) {
@@ -1036,6 +1088,16 @@ function normalizeDeckSlide(raw) {
     ) {
       content[field.key] = (def.defaults || {})[field.key];
     }
+  }
+
+  // Type-specific normalization for back-compat and better defaults.
+  if (type === 'title-slide') {
+    const bgImage =
+      typeof content.bgImage === 'string'
+        ? content.bgImage.trim()
+        : '';
+    if (!bgImage)
+      content.bgImage = pickRandom(TITLE_BG_PRESETS);
   }
 
   return { id: cryptoUuid(), type, content };

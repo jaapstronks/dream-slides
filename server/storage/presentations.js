@@ -1,10 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { newPresentation, validatePresentation } from '../../shared/slide-schemas.js';
+import {
+  newPresentation,
+  validatePresentation,
+} from '../../shared/slide-schemas.js';
 
 function presDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'presentations');
+  return path.join(
+    repoRoot,
+    'server',
+    'data',
+    'presentations'
+  );
 }
 
 function presPath(repoRoot, id) {
@@ -30,6 +38,7 @@ export async function listPresentations(repoRoot) {
     const full = path.join(dir, f);
     const pres = await readJsonIfExists(full);
     if (!pres) continue;
+    const first = pres.slides?.[0];
     out.push({
       id: pres.id,
       title: pres.title,
@@ -37,9 +46,20 @@ export async function listPresentations(repoRoot) {
       created: pres.created,
       theme: pres.theme,
       ownerEmail: pres.ownerEmail || null,
+      // Used by the overview page to render a thumbnail preview without extra requests.
+      firstSlide:
+        first && typeof first === 'object'
+          ? {
+              id: first.id,
+              type: first.type,
+              content: first.content || {},
+            }
+          : null,
     });
   }
-  out.sort((a, b) => String(b.modified).localeCompare(String(a.modified)));
+  out.sort((a, b) =>
+    String(b.modified).localeCompare(String(a.modified))
+  );
   return out;
 }
 
@@ -48,14 +68,28 @@ export async function getPresentation(repoRoot, id) {
 }
 
 export async function createPresentation(repoRoot, body) {
-  const title = typeof body?.title === 'string' && body.title.trim() ? body.title.trim() : 'Untitled presentation';
-  const pres = newPresentation({ title, theme: body?.theme || 'default' });
-  if (typeof body?.ownerEmail === 'string' && body.ownerEmail.trim()) pres.ownerEmail = body.ownerEmail.trim().toLowerCase();
+  const title =
+    typeof body?.title === 'string' && body.title.trim()
+      ? body.title.trim()
+      : 'Untitled presentation';
+  const pres = newPresentation({
+    title,
+    theme: body?.theme || 'default',
+  });
+  if (
+    typeof body?.ownerEmail === 'string' &&
+    body.ownerEmail.trim()
+  )
+    pres.ownerEmail = body.ownerEmail.trim().toLowerCase();
   await writePresentation(repoRoot, pres);
   return pres;
 }
 
-export async function updatePresentation(repoRoot, id, body) {
+export async function updatePresentation(
+  repoRoot,
+  id,
+  body
+) {
   const existing = await getPresentation(repoRoot, id);
   if (!existing) return null;
 
@@ -73,13 +107,18 @@ export async function updatePresentation(repoRoot, id, body) {
   if (Array.isArray(candidate.slides)) {
     candidate.slides = candidate.slides.map((s) => ({
       ...s,
-      id: typeof s?.id === 'string' && s.id ? s.id : crypto.randomUUID(),
+      id:
+        typeof s?.id === 'string' && s.id
+          ? s.id
+          : crypto.randomUUID(),
     }));
   }
 
   const v = validatePresentation(candidate);
   if (!v.ok) {
-    const err = new Error(`Validation failed: ${v.errors.join('; ')}`);
+    const err = new Error(
+      `Validation failed: ${v.errors.join('; ')}`
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -100,9 +139,14 @@ export async function deletePresentation(repoRoot, id) {
 async function writePresentation(repoRoot, pres) {
   const dir = presDir(repoRoot);
   await fs.mkdir(dir, { recursive: true });
-  const tmp = path.join(dir, `${pres.id}.${crypto.randomUUID()}.tmp`);
-  await fs.writeFile(tmp, JSON.stringify(pres, null, 2), 'utf8');
+  const tmp = path.join(
+    dir,
+    `${pres.id}.${crypto.randomUUID()}.tmp`
+  );
+  await fs.writeFile(
+    tmp,
+    JSON.stringify(pres, null, 2),
+    'utf8'
+  );
   await fs.rename(tmp, presPath(repoRoot, pres.id));
 }
-
-
