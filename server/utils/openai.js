@@ -76,6 +76,9 @@ export async function generateDeckJsonFromRawContent(
         ]
       : []),
     '- After that, use content-slide for most slides.',
+    '- Use MORE slides rather than cramming content: prefer splitting into smaller chunks.',
+    '- For each major topic/section, add a chapter-title-slide to announce the topic, THEN immediately follow it with a content-slide that elaborates on that topic.',
+    '- A typical structure is: chapter-title-slide (topic) -> 1–3 content-slide(s) (details).',
     '- You MAY use quote-slide when appropriate:',
     '  { "type":"quote-slide", "content": { "quote":"...", "authorName":"(required)", "authorTitle":"(required)" } }',
     '- You MAY include image-slide or image-text-slide even if you cannot generate real images.',
@@ -85,15 +88,20 @@ export async function generateDeckJsonFromRawContent(
     '- Do NOT use split-partner-title-slide unless the input explicitly provides partner logo URLs (logos is required).',
     '- Keep slide titles short and clear.',
     '- For content-slide.body and image-text-slide.body use a safe markdown subset: paragraphs, lists (- or 1.), **bold**, *italic*, links [text](https://...).',
+    '- content-slide.layout controls the layout:',
+    '  - Use "two-column" for dense slides (lots of bullets and/or multiple paragraphs). This is the default.',
+    '  - Use "one-column" for light slides (a few short bullets, or a short paragraph) to keep line-length readable.',
+    '  - ALWAYS use "one-column" when the slide body contains a markdown table.',
     '- Markdown pipe tables are supported inside content-slide.body.',
-    '- When a table is appropriate, use content-slide with layout:"one-column" and put a valid markdown pipe table in content-slide.body (header row + separator row + rows).',
+    '- If you include a table, put ONLY the table (or at most a very short intro line) in that slide body, then continue text on a separate slide.',
+    '- When you include a table, use content-slide with layout:"one-column" and put a valid markdown pipe table in content-slide.body (header row + separator row + rows).',
     '  Example table body:',
     '  | Column | Value |',
     '  | --- | --- |',
     '  | Item A | 123 |',
     '- For section headings inside slide bodies, use ONLY "## Heading" (not ###).',
     '- IMPORTANT: after any "## Heading" line, add a blank line before starting a list so bullets render correctly.',
-    '- Keep to ~6–12 slides unless the input is very long.',
+    '- Target ~10–18 slides by default (more if the input is very long).',
   ].join('\n');
 
   const user = [

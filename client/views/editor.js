@@ -94,6 +94,7 @@ export async function renderEditor(
   let autosaveTimer = null;
   let uiRaf = null;
   let detachThumbScale = () => {};
+  let keyHandler = null;
   let editVersion = 0;
   let savedVersion = 0;
   let saveInFlight = null;
@@ -390,6 +391,61 @@ export async function renderEditor(
       slideList.append(item);
     }
   };
+
+  const selectSlideByIndex = (
+    idx,
+    { scroll = true } = {}
+  ) => {
+    const slides = pres.slides || [];
+    if (!slides.length) return;
+    const nextIdx = Math.max(
+      0,
+      Math.min(slides.length - 1, idx)
+    );
+    const next = slides[nextIdx];
+    if (!next) return;
+    selectedSlideId = next.id;
+    rerenderSlideList();
+    rerenderEditor();
+    rerenderPreview();
+    if (scroll) {
+      const active = slideList.querySelector(
+        '.list-item.is-active'
+      );
+      active?.scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+
+  const shouldIgnoreKeyEvent = (e) => {
+    const el = e?.target;
+    if (!el || typeof el !== 'object') return false;
+    const tag = String(el.tagName || '').toUpperCase();
+    if (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      tag === 'BUTTON'
+    )
+      return true;
+    if (el.isContentEditable) return true;
+    return false;
+  };
+
+  keyHandler = (e) => {
+    if (shouldIgnoreKeyEvent(e)) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')
+      return;
+    e.preventDefault();
+    const slides = pres.slides || [];
+    const curIdx = slides.findIndex(
+      (s) => s.id === selectedSlideId
+    );
+    if (curIdx < 0) return;
+    if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
+    if (e.key === 'ArrowDown')
+      selectSlideByIndex(curIdx + 1);
+  };
+  window.addEventListener('keydown', keyHandler);
 
   const fieldText = (label, value, onChange) => {
     const input = h('input', {
@@ -836,4 +892,17 @@ export async function renderEditor(
     },
     { once: true }
   );
+
+  // Allow app router to unmount this view cleanly.
+  return () => {
+    try {
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      if (uiRaf) cancelAnimationFrame(uiRaf);
+      detachThumbScale();
+      if (keyHandler)
+        window.removeEventListener('keydown', keyHandler);
+    } catch {
+      // ignore
+    }
+  };
 }

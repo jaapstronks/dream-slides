@@ -183,6 +183,18 @@
   column-gap: 0;
 }
 
+/* In single-column mode, keep text line-length comfortable (tables are excluded). */
+.slide-content.is-one-col .body > p,
+.slide-content.is-one-col .body > ul,
+.slide-content.is-one-col .body > ol {
+  max-width: 65%;
+}
+
+/* Tables should not be constrained in single-column mode. */
+.slide-content.is-one-col .body > .md-table-wrap {
+  max-width: 100%;
+}
+
 .slide-content .body p {
   margin: 0 0 14px;
 }
