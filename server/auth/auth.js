@@ -90,11 +90,12 @@ export function getUsers() {
     if (!email) continue;
     const password = typeof cfg === 'string' ? cfg : String(cfg?.password || '');
     if (!password) continue;
+    const name = typeof cfg === 'object' && cfg?.name ? String(cfg.name).trim() : '';
     const roleRaw = typeof cfg === 'object' && cfg?.role ? String(cfg.role) : email === adminEmail ? 'admin' : 'user';
     const role = roleRaw === 'admin' ? 'admin' : 'user';
     const key = derivePwKey(secret, email, password);
     const v = base64url(key).slice(0, 12);
-    out.set(email, { email, role, key, v });
+    out.set(email, { email, role, name, key, v });
   }
   cachedUsers = out;
   return out;
@@ -139,7 +140,7 @@ export function getUserFromRequest(req) {
 
   const adminEmail = getAdminEmail();
   const role = u.role === 'admin' || email === adminEmail ? 'admin' : 'user';
-  return { email, role, isAdmin: role === 'admin' };
+  return { email, role, name: u.name || '', isAdmin: role === 'admin' };
 }
 
 function isHttpsRequest(req) {
@@ -153,7 +154,7 @@ function isHttpsRequest(req) {
 export function setSessionCookie(req, res, user, { days = 30 } = {}) {
   const secret = getSecret();
   const exp = Date.now() + days * 24 * 60 * 60 * 1000;
-  const payload = { email: user.email, role: user.role, exp, v: user.v };
+  const payload = { email: user.email, role: user.role, name: user.name || '', exp, v: user.v };
   const payloadB64 = base64url(JSON.stringify(payload));
   const sig = sign(secret, payloadB64);
   const token = `${payloadB64}.${sig}`;
@@ -191,7 +192,7 @@ export function verifyLogin(emailRaw, passwordRaw) {
   }
   const adminEmail = getAdminEmail();
   const role = u.role === 'admin' || email === adminEmail ? 'admin' : 'user';
-  return { email, role, isAdmin: role === 'admin', v: u.v };
+  return { email, role, name: u.name || '', isAdmin: role === 'admin', v: u.v };
 }
 
 

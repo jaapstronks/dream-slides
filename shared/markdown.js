@@ -36,6 +36,17 @@ export function markdownToSafeHtml(markdown) {
       continue;
     }
 
+    // Headings (limited support)
+    // - Use "## " as a section heading inside slide bodies (renders as bold body text).
+    // - Treat "# " and "### " as plain bold body text as well (we don't support true h1/h3 in slides).
+    if (/^\s*##\s+/.test(lines[i]) || /^\s*#\s+/.test(lines[i]) || /^\s*###\s+/.test(lines[i])) {
+      const raw = lines[i].replace(/^\s*#{1,3}\s+/, '');
+      const cls = /^\s*##\s+/.test(lines[i]) ? 'md-h2' : 'md-h3';
+      blocks.push(`<p class="${cls}">${inlineFormat(raw)}</p>`);
+      i += 1;
+      continue;
+    }
+
     // Unordered list
     if (/^\s*-\s+/.test(lines[i])) {
       const items = [];
@@ -58,9 +69,15 @@ export function markdownToSafeHtml(markdown) {
       continue;
     }
 
-    // Paragraph: consume until blank line
+    // Paragraph: consume until blank line or a new block starter (list/heading)
     const para = [];
-    while (i < lines.length && lines[i].trim()) {
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^\s*-\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^\s*#{1,3}\s+/.test(lines[i])
+    ) {
       para.push(lines[i]);
       i += 1;
     }

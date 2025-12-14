@@ -8,6 +8,7 @@ import { renderLogin } from './views/login.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
+let cleanup = null;
 async function getMeCached() {
   const now = Date.now();
   // Avoid spamming /me on every rerender; 10s is plenty.
@@ -37,17 +38,41 @@ function renderFatal(root, err) {
 async function render() {
   const r = route();
   const root = $('#app');
+
+  // Unmount previous view (important for global key handlers like the presenter).
+  if (typeof cleanup === 'function') {
+    try {
+      cleanup();
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn('Cleanup failed', e);
+    }
+  }
+  cleanup = null;
+
   root.innerHTML = '';
 
   try {
-    if (r.name === 'login') return await renderLogin(root, { nav });
+    if (r.name === 'login') {
+      cleanup = (await renderLogin(root, { nav })) || null;
+      return;
+    }
 
     const user = await getMeCached();
     if (!user) return nav('/login');
 
-    if (r.name === 'list') return await renderList(root, { nav, user });
-    if (r.name === 'edit') return await renderEditor(root, r.id, { nav, user });
-    if (r.name === 'present') return await renderPresenter(root, r.id, { nav, user });
+    if (r.name === 'list') {
+      cleanup = (await renderList(root, { nav, user })) || null;
+      return;
+    }
+    if (r.name === 'edit') {
+      cleanup = (await renderEditor(root, r.id, { nav, user })) || null;
+      return;
+    }
+    if (r.name === 'present') {
+      cleanup = (await renderPresenter(root, r.id, { nav, user })) || null;
+      return;
+    }
   } catch (err) {
     renderFatal(root, err);
   }

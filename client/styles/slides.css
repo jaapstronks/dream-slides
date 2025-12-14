@@ -122,6 +122,14 @@
 }
 
 .slide-content .body p { margin: 0 0 14px; }
+.slide-content .body p.md-h2,
+.slide-content .body p.md-h3 {
+  font-weight: 700;
+  margin: 18px 0 10px;
+}
+.slide-content .body p.md-h3 {
+  margin: 14px 0 8px;
+}
 .slide-content .body ul,
 .slide-content .body ol { margin: 0 0 14px 1.2em; padding: 0; }
 .slide-content .body li { margin: 10px 0; }
@@ -279,6 +287,14 @@
   line-height: var(--line-height-body);
 }
 .slide-image-text .copy .body p { margin: 0 0 14px; }
+.slide-image-text .copy .body p.md-h2,
+.slide-image-text .copy .body p.md-h3 {
+  font-weight: 700;
+  margin: 18px 0 10px;
+}
+.slide-image-text .copy .body p.md-h3 {
+  margin: 14px 0 8px;
+}
 .slide-image-text .copy .body ul,
 .slide-image-text .copy .body ol { margin: 0 0 14px 1.2em; padding: 0; }
 .slide-image-text .copy .body li { margin: 10px 0; }
@@ -426,8 +442,9 @@
       rgba(36, 36, 36, 0) 92%),
     #242424;
   /* Make the gradient larger than the slide so background-position animation is visible */
-  background-size: 220% 220%;
-  background-position: 0% 35%;
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  background-position: 45% 35%;
   will-change: background-position;
   animation: sb-gradient-pan 80s ease-in-out infinite alternate;
 }
@@ -496,8 +513,9 @@
       rgba(36, 36, 36, 0.12) 76%,
       rgba(36, 36, 36, 0) 94%),
     #242424;
-  background-size: 220% 220%;
-  background-position: 100% 55%;
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  background-position: 45% 35%;
   will-change: background-position;
   animation: sb-gradient-pan 100s ease-in-out infinite alternate-reverse;
 }
@@ -516,11 +534,11 @@
 }
 
 @keyframes sb-gradient-pan {
-  0% { background-position: -20% 20%; }
-  25% { background-position: 120% 40%; }
-  50% { background-position: 100% 80%; }
-  75% { background-position: -10% 60%; }
-  100% { background-position: -20% 20%; }
+  0% { background-position: 45% 35%; }
+  25% { background-position: 62% 48%; }
+  50% { background-position: 55% 72%; }
+  75% { background-position: 35% 56%; }
+  100% { background-position: 45% 35%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -573,6 +591,23 @@ html.is-fullscreen .presenter-topbar {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.presenter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.82);
+  user-select: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+}
+.presenter-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--color-accent);
 }
 .presenter-title {
   font-family: var(--font-heading);

@@ -8,6 +8,42 @@ export async function renderPresenter(root, id, { nav, user } = {}) {
   const shell = h('div', { class: 'presenter-shell' });
   const top = h('div', { class: 'presenter-topbar' });
   const actions = h('div', { class: 'presenter-actions' });
+  const LS_STEP_KEY = 'presenter.stepParagraphs';
+
+  const isStepSlide = (section) => !!section?.querySelector?.('.slide-content .body, .slide-image-text .copy .body');
+  const getBodyEl = (section) => section?.querySelector?.('.slide-content .body, .slide-image-text .copy .body') || null;
+  const collectFragmentsForSlide = (section) => {
+    const body = getBodyEl(section);
+    if (!body) return [];
+
+    const lis = Array.from(body.querySelectorAll('li'));
+    const ps = Array.from(body.querySelectorAll('p')).filter((p) => !p.closest('li'));
+    // Order fragments as they appear in the DOM (important for mixed content).
+    const all = [...lis, ...ps].sort((a, b) => {
+      if (a === b) return 0;
+      const pos = a.compareDocumentPosition(b);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    return all.filter((el) => (el.textContent || '').trim().length > 0);
+  };
+  const applyFragmentsVisibility = (section, shownCount) => {
+    const body = getBodyEl(section);
+    if (!body) return;
+    const frags = collectFragmentsForSlide(section);
+
+    for (let i = 0; i < frags.length; i++) {
+      frags[i].style.display = i < shownCount ? '' : 'none';
+    }
+
+    // Avoid blank space from empty lists when all items are hidden.
+    const lists = Array.from(body.querySelectorAll('ul, ol'));
+    for (const list of lists) {
+      const anyVisible = Array.from(list.querySelectorAll('li')).some((li) => li.style.display !== 'none');
+      list.style.display = anyVisible ? '' : 'none';
+    }
+  };
   const syncFullscreenClass = () => {
     // Use a class as a reliable cross-browser hook for fullscreen styling.
     document.documentElement.classList.toggle('is-fullscreen', !!document.fullscreenElement);
@@ -29,9 +65,31 @@ export async function renderPresenter(root, id, { nav, user } = {}) {
     }
   };
 
+  let stepParagraphs = (localStorage.getItem(LS_STEP_KEY) ?? '1') !== '0';
+  const stepToggle = h('label', { class: 'presenter-toggle' });
+  const stepInput = h('input', { type: 'checkbox', checked: stepParagraphs });
+  const stepText = h('span', { text: 'Step text' });
+  stepToggle.append(stepInput, stepText);
+  stepInput.addEventListener('change', () => {
+    stepParagraphs = !!stepInput.checked;
+    localStorage.setItem(LS_STEP_KEY, stepParagraphs ? '1' : '0');
+    // Re-apply to current slide: enabling starts at 0 (hide body); disabling shows all.
+    const section = slides?.[idx];
+    if (!section) return;
+    if (!stepParagraphs) {
+      const frags = collectFragmentsForSlide(section);
+      fragIdx = frags.length;
+      applyFragmentsVisibility(section, fragIdx);
+    } else {
+      fragIdx = 0;
+      applyFragmentsVisibility(section, 0);
+    }
+  });
+
   actions.append(
     h('button', { class: 'btn btn-secondary', text: 'Edit', onclick: () => goToEditor() }),
     h('button', { class: 'btn btn-secondary', text: 'Fullscreen', onclick: () => toggleFullscreen() }),
+    stepToggle,
     h('button', {
       class: 'btn btn-secondary',
       text: 'Sign out',
@@ -64,17 +122,46 @@ export async function renderPresenter(root, id, { nav, user } = {}) {
   for (const s of slides) deck.append(s);
 
   let idx = 0;
+  let fragIdx = 0;
   const clamp = (n) => Math.max(0, Math.min(slides.length - 1, n));
   const show = (i) => {
     idx = clamp(i);
     slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
     progressText.textContent = `${idx + 1} / ${slides.length}`;
     progressFill.style.width = slides.length ? `${((idx + 1) / slides.length) * 100}%` : '0%';
+
+    // Reset stepping when a new slide is shown.
+    fragIdx = 0;
+    const section = slides[idx];
+    if (stepParagraphs && isStepSlide(section)) applyFragmentsVisibility(section, 0);
+    else applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
   };
-  const next = () => show(idx + 1);
+  const next = () => {
+    const section = slides[idx];
+    if (stepParagraphs && isStepSlide(section)) {
+      const frags = collectFragmentsForSlide(section);
+      if (fragIdx < frags.length) {
+        fragIdx += 1;
+        applyFragmentsVisibility(section, fragIdx);
+        return;
+      }
+    }
+    show(idx + 1);
+  };
   const prev = () => show(idx - 1);
 
+  const isTypingTarget = (t) => {
+    const el = t && t.nodeType === 1 ? t : null;
+    if (!el) return false;
+    const tag = (el.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  };
+
   const onKeyDown = (e) => {
+    // Never hijack keys while the user is typing in an input/textarea (prevents "spacebar doesn't work" bugs).
+    if (isTypingTarget(e.target)) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
       e.preventDefault();
       next();
@@ -108,17 +195,21 @@ export async function renderPresenter(root, id, { nav, user } = {}) {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('fullscreenchange', syncFullscreenClass);
   syncFullscreenClass();
-  window.addEventListener(
-    'popstate',
-    () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('fullscreenchange', syncFullscreenClass);
-      document.documentElement.classList.remove('is-fullscreen');
-    },
-    { once: true }
-  );
 
   show(idx);
+
+  // Let the SPA router unmount this view cleanly (pushState navigation doesn't fire popstate).
+  return () => {
+    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('fullscreenchange', syncFullscreenClass);
+    document.documentElement.classList.remove('is-fullscreen');
+    if (document.fullscreenElement) {
+      try {
+        const p = document.exitFullscreen && document.exitFullscreen();
+        if (p?.catch) p.catch(() => {});
+      } catch {}
+    }
+  };
 }
 
 

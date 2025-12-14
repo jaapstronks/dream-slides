@@ -17,6 +17,17 @@ import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-
 import { generateDeckJsonFromRawContent } from '../utils/openai.js';
 import { authEnabled, clearSessionCookie, getUserFromRequest, setSessionCookie, verifyLogin } from '../auth/auth.js';
 
+const NAME_BY_EMAIL_FALLBACK = {
+  'jaap@ciiic.nl': 'Jaap Stronks',
+  'annemaryn@ciiic.nl': 'Annemaryn Koedood',
+  'heleen@ciiic.nl': 'Heleen Rouw',
+  'dominique@ciiic.nl': 'Dominique van Ratingen',
+  'christel@ciiic.nl': 'Christel van Grinsven',
+  'ferry@ciiic.nl': 'Ferry Hogenboom',
+  'joram.nauta@tno.nl': 'Joram Nauta',
+  'gjalt.loots@tno.nl': 'Gjalt Loots',
+};
+
 export async function handleApi({ repoRoot, req, res, url }) {
   // Auth
   if (url.pathname === '/api/auth/login' && req.method === 'POST') {
@@ -26,7 +37,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const user = verifyLogin(email, password);
     if (!user) return unauthorized(res, 'Invalid email/password');
     setSessionCookie(req, res, user);
-    return serveJson(res, 200, { user: { email: user.email, role: user.role, isAdmin: user.isAdmin } });
+    return serveJson(res, 200, { user: { email: user.email, role: user.role, name: user.name || '', isAdmin: user.isAdmin } });
   }
   if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
     clearSessionCookie(req, res);
@@ -101,7 +112,9 @@ export async function handleApi({ repoRoot, req, res, url }) {
     const raw = typeof body?.raw === 'string' ? body.raw : '';
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
 
-    const deck = await generateDeckJsonFromRawContent(raw);
+    const email = String(authedUser?.email || '').toLowerCase();
+    const userName = String(authedUser?.name || NAME_BY_EMAIL_FALLBACK[email] || '').trim();
+    const deck = await generateDeckJsonFromRawContent(raw, { userName });
     const parts = deckToPresentationParts(deck);
     const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme, ownerEmail: authedUser?.email || null });
     const updated = await updatePresentation(repoRoot, created.id, {
