@@ -411,6 +411,8 @@ export async function renderEditor(
       return 'background: rgba(171, 196, 75, 0.18); border-color: rgba(171, 196, 75, 0.28); color: rgba(255, 255, 255, 0.92);';
     if (type === 'chapter-title-slide')
       return 'background: rgba(56, 92, 92, 0.22); border-color: rgba(56, 92, 92, 0.3); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'card-stack-slide')
+      return 'background: rgba(142, 168, 162, 0.18); border-color: rgba(142, 168, 162, 0.26); color: rgba(255, 255, 255, 0.92);';
     if (
       type === 'image-slide' ||
       type === 'image-text-slide'
@@ -467,6 +469,11 @@ export async function renderEditor(
       label: 'Chapter',
     },
     { type: 'quote-slide', icon: '❝', label: 'Quote' },
+    {
+      type: 'card-stack-slide',
+      icon: '▤',
+      label: '4 cards',
+    },
     {
       type: 'image-text-slide',
       icon: '▥',
@@ -814,7 +821,7 @@ export async function renderEditor(
       onChange(input.value)
     );
     return h('div', { class: 'stack' }, [
-      h('div', { class: 'help', text: label }),
+      h('div', { class: 'field-label', text: label }),
       input,
     ]);
   };
@@ -832,7 +839,7 @@ export async function renderEditor(
     ta.value = value;
     ta.addEventListener('input', () => onChange(ta.value));
     return h('div', { class: 'stack' }, [
-      h('div', { class: 'help', text: label }),
+      h('div', { class: 'field-label', text: label }),
       ta,
       h('div', { class: 'help', text: helpText }),
     ]);
@@ -847,9 +854,161 @@ export async function renderEditor(
       onChange(sel.value)
     );
     return h('div', { class: 'stack' }, [
-      h('div', { class: 'help', text: label }),
+      h('div', { class: 'field-label', text: label }),
       sel,
     ]);
+  };
+
+  const iconEl = (cls) =>
+    h('span', {
+      class: `sb-icon ${cls}`,
+      'aria-hidden': 'true',
+    });
+
+  const swatchEl = (cssVar) =>
+    h('span', {
+      class: 'sb-swatch',
+      style: `--sb-swatch:${cssVar}`,
+      'aria-hidden': 'true',
+    });
+
+  const swatchTransparentEl = () =>
+    h('span', {
+      class: 'sb-swatch sb-swatch-transparent',
+      'aria-hidden': 'true',
+    });
+
+  const enumButtonContent = (field, option) => {
+    const key = String(field?.key || '');
+    if (key === 'background') {
+      if (option === 'lime')
+        return swatchEl('var(--slide-bg-lime)');
+      if (option === 'mist')
+        return swatchEl('var(--slide-bg-mist)');
+      if (option === 'transparent')
+        return swatchTransparentEl();
+      // fallback: short text pill
+      return h('span', { text: option });
+    }
+    if (key === 'imageSide') {
+      if (option === 'left')
+        return iconEl('sb-icon-side-left');
+      if (option === 'right')
+        return iconEl('sb-icon-side-right');
+      return h('span', { text: option });
+    }
+    if (key === 'imageFit') {
+      if (option === 'cover')
+        return iconEl('sb-icon-fit-cover');
+      if (option === 'contain')
+        return iconEl('sb-icon-fit-contain');
+      return h('span', { text: option });
+    }
+    if (key === 'layout') {
+      if (option === 'two-column')
+        return iconEl('sb-icon-cols-2');
+      if (option === 'one-column')
+        return iconEl('sb-icon-cols-1');
+      return h('span', { text: option });
+    }
+    if (key === 'autoplay') {
+      if (option === 'on')
+        return iconEl('sb-icon-toggle-on');
+      if (option === 'off')
+        return iconEl('sb-icon-toggle-off');
+      return h('span', { text: option });
+    }
+    if (key === 'lang') {
+      // Small text chips are fine here.
+      return h('span', {
+        class: 'sb-chip-text',
+        text: option.toUpperCase(),
+      });
+    }
+    // Default: short words become chips, longer sets fall back to select.
+    return h('span', { text: option });
+  };
+
+  const fieldSegmented = (
+    field,
+    value,
+    options,
+    onChange
+  ) => {
+    const group = h('div', {
+      class: 'sb-segmented',
+      role: 'radiogroup',
+      'aria-label': field?.label || field?.key || 'Options',
+    });
+
+    const setActive = (opt) => {
+      for (const child of group.children) {
+        const is =
+          child?.dataset?.value != null &&
+          child.dataset.value === String(opt);
+        child.classList.toggle('is-active', !!is);
+        child.setAttribute(
+          'aria-pressed',
+          is ? 'true' : 'false'
+        );
+      }
+    };
+
+    for (const opt of options) {
+      const btn = h('button', {
+        type: 'button',
+        class: 'sb-segmented-btn',
+        title: String(opt),
+        'aria-label': String(opt),
+        'aria-pressed': value === opt ? 'true' : 'false',
+        onclick: () => {
+          setActive(opt);
+          onChange(opt);
+        },
+      });
+      btn.dataset.value = String(opt);
+      if (value === opt) btn.classList.add('is-active');
+      btn.append(enumButtonContent(field, opt));
+      group.append(btn);
+    }
+    return h('div', { class: 'stack' }, [
+      h('div', {
+        class: 'field-label',
+        text: field?.label || '',
+      }),
+      group,
+    ]);
+  };
+
+  const fieldEnum = (field, value, onChange) => {
+    const options = Array.isArray(field?.options)
+      ? field.options
+      : [];
+    const v = value ?? '';
+    // If it's a short option set, render as segmented controls.
+    // Otherwise, keep the select (still useful for longer lists).
+    if (options.length > 0 && options.length <= 4) {
+      return fieldSegmented(field, v, options, onChange);
+    }
+    return fieldSelect(
+      field?.label || '',
+      v,
+      options,
+      onChange
+    );
+  };
+
+  const fieldGrid = (children, cols) => {
+    const nodes = (
+      Array.isArray(children) ? children : []
+    ).filter(Boolean);
+    if (!nodes.length) return null;
+    const c = Number(cols || nodes.length) || nodes.length;
+    return h(
+      'div',
+      { class: `field-grid cols-${c}` },
+      nodes
+    );
   };
 
   const readFileAsDataUrl = (file) =>
@@ -864,7 +1023,7 @@ export async function renderEditor(
     const wrap = h('div', { class: 'stack' });
     wrap.append(
       h('div', {
-        class: 'help',
+        class: 'field-label',
         text: field?.label || 'Image',
       })
     );
@@ -964,6 +1123,161 @@ export async function renderEditor(
     return wrap;
   };
 
+  // Title slide wants a different order:
+  // Background → choose image picker → preset images → large preview at bottom
+  const fieldTitleBgImage = (
+    slide,
+    field,
+    onUploadedUrl
+  ) => {
+    const wrap = h('div', { class: 'stack' });
+    wrap.append(
+      h('div', {
+        class: 'field-label',
+        text: field?.label || 'Background image',
+      })
+    );
+
+    const current = slide.content?.[field.key];
+
+    const controls = h('div', {
+      class: 'row',
+      style: 'flex-wrap:wrap; align-items:center',
+    });
+    if (current) {
+      controls.append(
+        h('button', {
+          class: 'btn btn-danger',
+          text: 'Remove',
+          onclick: () => onUploadedUrl(''),
+        })
+      );
+    }
+    wrap.append(controls);
+
+    // Choose image (upload)
+    const input = h('input', {
+      type: 'file',
+      class: 'form-input',
+      accept: 'image/*,.svg',
+    });
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const dataUrl = await readFileAsDataUrl(file);
+      const saved = await api('/api/uploads', {
+        method: 'POST',
+        body: JSON.stringify({
+          dataUrl,
+          originalName: file.name,
+        }),
+      });
+      onUploadedUrl(saved.url);
+    });
+    wrap.append(input);
+
+    // Preset images
+    const presetUrls =
+      field?.presetSource === 'backgrounds'
+        ? BACKGROUNDS
+        : [];
+    if (presetUrls.length) {
+      const presetsWrap = h('div', { class: 'stack' });
+      presetsWrap.append(
+        h('div', {
+          class: 'field-label',
+          text: 'Preset images',
+        })
+      );
+      const grid = h('div', {
+        class: 'row',
+        style:
+          'flex-wrap:wrap; align-items:flex-start; gap:10px',
+      });
+      for (const url of presetUrls) {
+        grid.append(
+          h(
+            'button',
+            {
+              class: 'btn btn-secondary',
+              style:
+                'padding:0; border-radius:10px; overflow:hidden; width:140px; height:78px; border:1px solid rgba(255,255,255,0.16)',
+              onclick: () => onUploadedUrl(url),
+            },
+            [
+              h('img', {
+                src: url,
+                style:
+                  'display:block; width:100%; height:100%; object-fit:cover;',
+              }),
+            ]
+          )
+        );
+      }
+      presetsWrap.append(grid);
+      wrap.append(presetsWrap);
+    }
+
+    // Large preview at bottom
+    if (current) {
+      const preview = h('div', { class: 'stack' });
+      preview.append(
+        h('div', { class: 'field-label', text: 'Preview' })
+      );
+      preview.append(
+        h(
+          'div',
+          {
+            style:
+              'border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.18); aspect-ratio: 16 / 9;',
+          },
+          [
+            h('img', {
+              src: current,
+              style:
+                'display:block; width:100%; height:100%; object-fit:cover;',
+            }),
+          ]
+        )
+      );
+      wrap.append(preview);
+    }
+
+    return wrap;
+  };
+
+  const removeCardAtIndex = (slide, idx1) => {
+    const clampCount = () =>
+      Math.max(
+        1,
+        Math.min(
+          4,
+          Number(slide?.content?.cardCount || 4) || 4
+        )
+      );
+    const count = clampCount();
+    const idx = Math.max(
+      1,
+      Math.min(count, Number(idx1) || 1)
+    );
+    if (count <= 1) return false;
+
+    // Shift cards up from idx..count-1
+    for (let i = idx; i < count; i += 1) {
+      const nextLabel =
+        slide.content?.[`card${i + 1}Label`] || '';
+      const nextBody =
+        slide.content?.[`card${i + 1}Body`] || '';
+      slide.content[`card${i}Label`] = nextLabel;
+      slide.content[`card${i}Body`] = nextBody;
+    }
+    // Clear last
+    slide.content[`card${count}Label`] = '';
+    slide.content[`card${count}Body`] = '';
+    slide.content.cardCount = String(count - 1);
+    return true;
+  };
+
   const fieldImages = (
     slide,
     field,
@@ -973,7 +1287,7 @@ export async function renderEditor(
     const wrap = h('div', { class: 'stack' });
     wrap.append(
       h('div', {
-        class: 'help',
+        class: 'field-label',
         text: field?.label || 'Images',
       })
     );
@@ -1202,93 +1516,281 @@ export async function renderEditor(
       class: 'stack',
       style: 'margin-top:12px',
     });
-    for (const field of def.fields) {
+
+    const affectsLabelFor = (field) =>
+      (slide.type === 'title-slide' &&
+        field.key === 'title') ||
+      (slide.type === 'chapter-title-slide' &&
+        field.key === 'title') ||
+      (slide.type === 'content-slide' &&
+        field.key === 'title') ||
+      (slide.type === 'image-text-slide' &&
+        field.key === 'title') ||
+      (slide.type === 'quote-slide' &&
+        field.key === 'quote') ||
+      (slide.type === 'image-slide' &&
+        (field.key === 'caption' || field.key === 'title'));
+
+    const renderField = (field) => {
+      if (!field) return null;
       if (field.type === 'string') {
-        const affectsLabel =
-          (slide.type === 'title-slide' &&
-            field.key === 'title') ||
-          (slide.type === 'chapter-title-slide' &&
-            field.key === 'title') ||
-          (slide.type === 'content-slide' &&
-            field.key === 'title') ||
-          (slide.type === 'image-text-slide' &&
-            field.key === 'title') ||
-          (slide.type === 'quote-slide' &&
-            field.key === 'quote') ||
-          (slide.type === 'image-slide' &&
-            (field.key === 'caption' ||
-              field.key === 'title'));
-        form.append(
-          fieldText(
-            field.label,
-            slide.content[field.key] || '',
-            (v) => {
-              slide.content[field.key] = v;
-              markDirty();
-              if (affectsLabel)
-                updateSelectedSlideListItem();
-              scheduleUiRefresh();
-            }
-          )
-        );
-      } else if (field.type === 'markdown') {
-        const isTable = false;
-        form.append(
-          fieldTextarea(
-            field.label,
-            slide.content[field.key] || '',
-            isTable
-              ? 'Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |'
-              : 'Supports paragraphs, lists, bold/italic, links, and markdown tables.',
-            (v) => {
-              slide.content[field.key] = v;
-              markDirty();
-              scheduleUiRefresh();
-            }
-          )
-        );
-      } else if (field.type === 'enum') {
-        form.append(
-          fieldSelect(
-            field.label,
-            slide.content[field.key] ||
-              def.defaults[field.key],
-            field.options,
-            (v) => {
-              slide.content[field.key] = v;
-              markDirty();
-              scheduleUiRefresh();
-            }
-          )
-        );
-      } else if (field.type === 'image') {
-        form.append(
-          fieldImage(slide, field, (url) => {
-            slide.content[field.key] = url;
+        const affectsLabel = affectsLabelFor(field);
+        return fieldText(
+          field.label,
+          slide.content[field.key] || '',
+          (v) => {
+            slide.content[field.key] = v;
             markDirty();
-            // The slide preview updates via scheduleUiRefresh(), but the image
-            // picker itself needs a rerender to reflect the newly selected preset.
+            if (affectsLabel) updateSelectedSlideListItem();
+            scheduleUiRefresh();
+          }
+        );
+      }
+      if (field.type === 'markdown') {
+        const isTable = false;
+        return fieldTextarea(
+          field.label,
+          slide.content[field.key] || '',
+          isTable
+            ? 'Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |'
+            : 'Supports paragraphs, lists, bold/italic, links, and markdown tables.',
+          (v) => {
+            slide.content[field.key] = v;
+            markDirty();
+            scheduleUiRefresh();
+          }
+        );
+      }
+      if (field.type === 'enum') {
+        const val =
+          slide.content[field.key] ??
+          def.defaults[field.key];
+        return fieldEnum(field, val, (v) => {
+          slide.content[field.key] = v;
+          markDirty();
+          scheduleUiRefresh();
+        });
+      }
+      if (field.type === 'image') {
+        return fieldImage(slide, field, (url) => {
+          slide.content[field.key] = url;
+          markDirty();
+          // The slide preview updates via scheduleUiRefresh(), but the image
+          // picker itself needs a rerender to reflect the newly selected preset.
+          rerenderEditor();
+          scheduleUiRefresh();
+        });
+      }
+      if (field.type === 'images') {
+        return fieldImages(
+          slide,
+          field,
+          field.presetSource === 'partnerlogos'
+            ? PARTNER_LOGOS
+            : [],
+          (arr) => {
+            slide.content[field.key] = arr;
+            markDirty();
+            scheduleUiRefresh();
+          }
+        );
+      }
+      return null;
+    };
+
+    const fieldByKey = new Map(
+      (def.fields || []).map((f) => [f.key, f])
+    );
+    const used = new Set();
+    const add = (key) => {
+      if (used.has(key)) return;
+      const node = renderField(fieldByKey.get(key));
+      if (node) form.append(node);
+      used.add(key);
+    };
+    const addGroup = (keys, cols) => {
+      const nodes = [];
+      for (const k of keys) {
+        if (used.has(k)) continue;
+        const node = renderField(fieldByKey.get(k));
+        if (node) nodes.push(node);
+        used.add(k);
+      }
+      const grid = fieldGrid(nodes, cols);
+      if (grid) form.append(grid);
+    };
+
+    // UX-friendly ordering + side-by-side controls for common slide types.
+    if (slide.type === 'image-text-slide') {
+      add('image');
+      addGroup(['imageSide', 'imageFit', 'background'], 3);
+      add('title');
+      add('body');
+    } else if (slide.type === 'content-slide') {
+      add('title');
+      addGroup(['layout', 'background'], 2);
+      add('body');
+    } else if (slide.type === 'video-slide') {
+      add('title');
+      add('source');
+      addGroup(['background', 'autoplay'], 2);
+      add('bunnyLibraryId');
+    } else if (slide.type === 'image-slide') {
+      addGroup(['layout'], 2);
+      add('title');
+      add('subtitle');
+      add('image');
+      add('caption');
+    } else if (slide.type === 'card-stack-slide') {
+      add('title');
+      add('subtitle');
+
+      // Custom add/remove UX instead of a dropdown for card count
+      used.add('cardCount');
+      const cardControls = h('div', { class: 'stack' });
+      cardControls.append(
+        h('div', { class: 'field-label', text: 'Cards' })
+      );
+      const controlsRow = h('div', {
+        class: 'row',
+        style: 'flex-wrap:wrap; align-items:center',
+      });
+
+      const count = Math.max(
+        1,
+        Math.min(
+          4,
+          Number(slide.content?.cardCount || 4) || 4
+        )
+      );
+
+      const setCount = (n) => {
+        const next = Math.max(
+          1,
+          Math.min(4, Number(n) || 1)
+        );
+        slide.content.cardCount = String(next);
+        markDirty();
+        rerenderEditor();
+        scheduleUiRefresh();
+      };
+      const addCard = () => {
+        if (count >= 4) return;
+        setCount(count + 1);
+      };
+
+      controlsRow.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          text: '+ Add card',
+          disabled: count >= 4,
+          onclick: () => addCard(),
+        }),
+        h('div', { class: 'pill', text: `${count} / 4` })
+      );
+      cardControls.append(controlsRow);
+      form.append(cardControls);
+
+      for (let i = 1; i <= count; i += 1) {
+        // Group each card's label + body
+        const cardWrap = h('div', { class: 'stack' });
+        const cardHeader = h('div', {
+          class: 'row spread',
+          style: 'align-items:center',
+        });
+        cardHeader.append(
+          h('div', {
+            class: 'field-label',
+            text: `Card ${i}`,
+          })
+        );
+        if (count > 1) {
+          cardHeader.append(
+            h('button', {
+              class: 'btn btn-danger',
+              text: 'Remove',
+              title: `Remove card ${i}`,
+              onclick: () => {
+                const ok = removeCardAtIndex(slide, i);
+                if (!ok) return;
+                markDirty();
+                rerenderEditor();
+                scheduleUiRefresh();
+              },
+            })
+          );
+        }
+        cardWrap.append(cardHeader);
+
+        const labelKey = `card${i}Label`;
+        const bodyKey = `card${i}Body`;
+
+        const labelInput = fieldText(
+          'Label',
+          slide.content?.[labelKey] || '',
+          (v) => {
+            slide.content[labelKey] = v;
+            markDirty();
+            scheduleUiRefresh();
+          }
+        );
+
+        // Smaller textarea than the main slide body editor
+        const ta = h('textarea', {
+          class: 'form-input',
+          style: 'min-height:140px; resize:vertical',
+        });
+        ta.value = slide.content?.[bodyKey] || '';
+        ta.addEventListener('input', () => {
+          slide.content[bodyKey] = ta.value;
+          markDirty();
+          scheduleUiRefresh();
+        });
+        const bodyInput = h('div', { class: 'stack' }, [
+          h('div', {
+            class: 'field-label',
+            text: 'Content (Markdown)',
+          }),
+          ta,
+        ]);
+
+        cardWrap.append(
+          fieldGrid([labelInput, bodyInput], 2)
+        );
+        form.append(cardWrap);
+
+        used.add(labelKey);
+        used.add(bodyKey);
+      }
+    } else if (slide.type === 'title-slide') {
+      add('title');
+      add('subtitle');
+      add('background');
+
+      // Custom ordered UI for title background image.
+      const bgField = fieldByKey.get('bgImage');
+      if (bgField) {
+        used.add('bgImage');
+        form.append(
+          fieldTitleBgImage(slide, bgField, (url) => {
+            slide.content[bgField.key] = url;
+            markDirty();
+            // Needs rerender to move preview into place and refresh buttons.
             rerenderEditor();
             scheduleUiRefresh();
           })
         );
-      } else if (field.type === 'images') {
-        form.append(
-          fieldImages(
-            slide,
-            field,
-            field.presetSource === 'partnerlogos'
-              ? PARTNER_LOGOS
-              : [],
-            (arr) => {
-              slide.content[field.key] = arr;
-              markDirty();
-              scheduleUiRefresh();
-            }
-          )
-        );
       }
+    } else {
+      // Default: preserve the schema order.
+      for (const f of def.fields || []) add(f.key);
     }
+
+    // Render any fields we didn't explicitly place.
+    for (const f of def.fields || []) {
+      if (!used.has(f.key)) add(f.key);
+    }
+
     editorMount.append(form);
   };
 
