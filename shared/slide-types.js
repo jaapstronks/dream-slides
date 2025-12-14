@@ -180,6 +180,13 @@ function bunnyEmbedUrlFromInput(
   return '';
 }
 
+const BUNNY_PLAYER_COLORS = {
+  // Brand palette (hex without #) for Bunny Stream embeds.
+  primaryColor: 'dbff00',
+  controlsColor: 'dbff00',
+  accentColor: '375c5d',
+};
+
 function curlyQuote(raw) {
   // Wrap in curly double quotes, but avoid double-wrapping if the user already typed quotes.
   let t = String(raw || '').trim();
@@ -302,7 +309,8 @@ export const SLIDE_TYPES = {
         label: 'Background',
         type: 'enum',
         required: false,
-        options: ['lime', 'mist'],
+        // Title slide supports either a solid brand bar ("lime") or a transparent overlay variant.
+        options: ['lime', 'transparent'],
       },
     ],
     defaults: {
@@ -312,7 +320,11 @@ export const SLIDE_TYPES = {
       background: 'lime',
     },
     renderHtml: (content) => {
-      const bg = bgClass(content?.background);
+      const isTransparent =
+        content?.background === 'transparent';
+      const bg = isTransparent
+        ? ''
+        : bgClass(content?.background);
       const hasBgImageKey =
         !!content &&
         typeof content === 'object' &&
@@ -340,7 +352,9 @@ export const SLIDE_TYPES = {
           )}</div>`
         : '';
       return `
-        <div class="slide slide-title ${bg}">
+        <div class="slide slide-title ${bg}${
+        isTransparent ? ' is-transparent' : ''
+      }">
           <div class="slide-inner">
             ${bgImgHtml}
             <div class="title-bar" role="group" aria-label="Title">
@@ -351,7 +365,8 @@ export const SLIDE_TYPES = {
                 ${subtitle}
               </div>
               <div class="title-logo" aria-label="CIIIC">
-                <img class="logo" src="/assets/images/logo.svg" alt="CIIIC" />
+                <span class="logo-mark" aria-hidden="true"></span>
+                <img class="logo-img" src="/assets/images/logo.svg" alt="CIIIC" />
               </div>
             </div>
           </div>
@@ -572,6 +587,13 @@ export const SLIDE_TYPES = {
         options: ['left', 'right'],
       },
       {
+        key: 'imageFit',
+        label: 'Image fit',
+        type: 'enum',
+        required: false,
+        options: ['cover', 'contain'],
+      },
+      {
         key: 'title',
         label: 'Title',
         type: 'string',
@@ -596,6 +618,7 @@ export const SLIDE_TYPES = {
     defaults: {
       image: '',
       imageSide: 'left',
+      imageFit: 'cover',
       title: 'New split slide',
       body: '- Point one\n- Point two',
       background: 'lime',
@@ -606,13 +629,17 @@ export const SLIDE_TYPES = {
         content?.imageSide === 'right'
           ? 'is-right'
           : 'is-left';
+      const fit =
+        content?.imageFit === 'contain'
+          ? 'is-image-contain'
+          : 'is-image-cover';
       const img = content?.image
         ? `<img src="${esc(
             content.image
           )}" alt="Slide image" />`
         : '';
       return `
-        <div class="slide slide-image-text ${bg}">
+        <div class="slide slide-image-text ${bg} ${fit}">
           <div class="slide-inner">
             <div class="split ${side}">
               <div class="media">${img}</div>
@@ -735,10 +762,12 @@ export const SLIDE_TYPES = {
                 muted: 'true',
                 preload: 'true',
                 responsive: 'true',
+                ...BUNNY_PLAYER_COLORS,
               }
             : {
                 preload: 'true',
                 responsive: 'true',
+                ...BUNNY_PLAYER_COLORS,
               }
         );
         needsPlayerJs = true;
@@ -929,6 +958,163 @@ export const SLIDE_TYPES = {
                   ${liaisons.map(personCard).join('')}
                 </div>
               </section>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  'card-stack-slide': {
+    label: '4 cards',
+    fields: [
+      {
+        key: 'title',
+        label: 'Title',
+        type: 'string',
+        required: true,
+        maxLength: 120,
+      },
+      {
+        key: 'subtitle',
+        label: 'Subtitle',
+        type: 'string',
+        required: false,
+        maxLength: 200,
+      },
+      {
+        key: 'cardCount',
+        label: 'Cards',
+        type: 'enum',
+        required: false,
+        options: ['1', '2', '3', '4'],
+      },
+      {
+        key: 'card1Label',
+        label: 'Card 1 label',
+        type: 'string',
+        required: false,
+        maxLength: 40,
+      },
+      {
+        key: 'card1Body',
+        label: 'Card 1 content (Markdown)',
+        type: 'markdown',
+        required: false,
+        maxLength: 900,
+      },
+      {
+        key: 'card2Label',
+        label: 'Card 2 label',
+        type: 'string',
+        required: false,
+        maxLength: 40,
+      },
+      {
+        key: 'card2Body',
+        label: 'Card 2 content (Markdown)',
+        type: 'markdown',
+        required: false,
+        maxLength: 900,
+      },
+      {
+        key: 'card3Label',
+        label: 'Card 3 label',
+        type: 'string',
+        required: false,
+        maxLength: 40,
+      },
+      {
+        key: 'card3Body',
+        label: 'Card 3 content (Markdown)',
+        type: 'markdown',
+        required: false,
+        maxLength: 900,
+      },
+      {
+        key: 'card4Label',
+        label: 'Card 4 label',
+        type: 'string',
+        required: false,
+        maxLength: 40,
+      },
+      {
+        key: 'card4Body',
+        label: 'Card 4 content (Markdown)',
+        type: 'markdown',
+        required: false,
+        maxLength: 900,
+      },
+    ],
+    defaults: {
+      title: 'What we’re building',
+      subtitle: 'Four key focus areas',
+      cardCount: '4',
+      card1Label: 'Insight',
+      card1Body: '- First point\n- Second point',
+      card2Label: 'Design',
+      card2Body: '- First point\n- Second point',
+      card3Label: 'Build',
+      card3Body: '- First point\n- Second point',
+      card4Label: 'Launch',
+      card4Body: '- First point\n- Second point',
+    },
+    renderHtml: (content) => {
+      const count = Math.max(
+        1,
+        Math.min(4, Number(content?.cardCount || 4) || 4)
+      );
+      const subtitle =
+        typeof content?.subtitle === 'string' &&
+        content.subtitle.trim()
+          ? `<div class="subtitle">${esc(
+              content.subtitle.trim()
+            )}</div>`
+          : '';
+
+      const palette = [
+        { bg: '#dbff00', fg: '#0b0b0b' }, // brand yellow/lime
+        { bg: '#375c5d', fg: '#ffffff' }, // brand teal
+        { bg: '#06090b', fg: '#ffffff' }, // near-black
+        { bg: '#084272', fg: '#ffffff' }, // optional deep blue
+      ];
+
+      const cards = [];
+      for (let i = 1; i <= count; i += 1) {
+        const label = String(
+          content?.[`card${i}Label`] || ''
+        ).trim();
+        const bodyRaw = String(
+          content?.[`card${i}Body`] || ''
+        ).trim();
+        const c = palette[(i - 1) % palette.length];
+        cards.push(`
+          <div class="card-stack-row" role="group" aria-label="${esc(
+            label || `Card ${i}`
+          )}">
+            <div class="card-stack-label" style="--cs-label-bg:${
+              c.bg
+            }; --cs-label-fg:${c.fg}">
+              ${esc(label || `Card ${i}`)}
+            </div>
+            <div class="card-stack-body">
+              ${markdownToSafeHtml(bodyRaw)}
+            </div>
+          </div>
+        `);
+      }
+
+      return `
+        <div class="slide slide-card-stack slide-bg-mist" data-card-count="${count}">
+          <div class="slide-inner">
+            <div class="header">
+              <div class="title">${esc(
+                content?.title
+              )}</div>
+              ${subtitle}
+            </div>
+            <div class="card-stack">
+              ${cards.join('')}
             </div>
           </div>
         </div>

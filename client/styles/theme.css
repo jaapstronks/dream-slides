@@ -13,13 +13,15 @@
   --color-accent: #385c5c;
 
   /* Quote slide */
-  --quote-author-color: #daff02;
+  --quote-author-color: #dbff00;
   --quote-text-color: #ffffff;
 
   /* Typography */
   --font-heading: 'GT America Extended', Arial, sans-serif;
   --font-body: Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
 
   /* Slide sizing */
   --slide-padding: 64px;
@@ -32,5 +34,3 @@
   /* Presenter */
   --presenter-topbar-height: 56px;
 }
-
-
