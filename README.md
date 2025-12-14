@@ -113,6 +113,7 @@ Auth is **disabled by default**. It becomes active when:
 
 - `AUTH_SECRET` is set **and**
 - one of `AUTH_USERS_JSON` or `AUTH_USERS_B64` is set
+  - If you use `AUTH_USERS_B64`, it’s fine for `AUTH_USERS_JSON` to be unset/empty (Compose may otherwise print a harmless “not set” warning).
 
 Minimal VPS config:
 

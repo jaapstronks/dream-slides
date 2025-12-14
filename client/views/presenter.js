@@ -18,9 +18,15 @@ export async function renderPresenter(root, id, { nav, user } = {}) {
     else location.href = `/app/${id}`;
   };
   const toggleFullscreen = () => {
-    const d = document.documentElement;
-    if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
-    else document.exitFullscreen && document.exitFullscreen();
+    // Prefer fullscreening the presenter container (more reliable than fullscreening <html> in some browsers).
+    if (!document.fullscreenElement) {
+      const p = (shell.requestFullscreen && shell.requestFullscreen()) ||
+        (document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
+      if (p?.catch) p.catch(() => {});
+    } else {
+      const p = document.exitFullscreen && document.exitFullscreen();
+      if (p?.catch) p.catch(() => {});
+    }
   };
 
   actions.append(

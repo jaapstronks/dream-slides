@@ -284,20 +284,30 @@ export const SLIDE_TYPES = {
   'image-slide': {
     label: 'Image slide',
     fields: [
+      { key: 'title', label: 'Title (optional)', type: 'string', required: false, maxLength: 80 },
+      { key: 'subtitle', label: 'Subtitle (optional)', type: 'string', required: false, maxLength: 140 },
       { key: 'image', label: 'Image', type: 'image', required: true },
       { key: 'caption', label: 'Caption', type: 'string', required: false, maxLength: 160 },
       { key: 'layout', label: 'Layout', type: 'enum', required: false, options: ['full', 'centered'] },
     ],
-    defaults: { image: '', caption: '', layout: 'full' },
+    defaults: { title: '', subtitle: '', image: '', caption: '', layout: 'full' },
     renderHtml: (content) => {
       const layout = content?.layout === 'centered' ? 'centered' : 'full';
+      const title = content?.title ? `<div class="img-title">${esc(content.title)}</div>` : '';
+      const subtitle = content?.subtitle ? `<div class="img-subtitle">${esc(content.subtitle)}</div>` : '';
+      const heading = title || subtitle ? `<div class="img-heading">${title}${subtitle}</div>` : '';
       const img = content?.image ? `<img class="image" src="${esc(content.image)}" alt="Slide image" />` : '';
       const caption = content?.caption ? `<div class="caption">${esc(content.caption)}</div>` : '';
       return `
-        <div class="slide slide-image slide-image-${layout}">
+        <div class="slide slide-image slide-image-${layout}${heading ? ' has-heading' : ''}">
           <div class="slide-inner">
-            ${img}
-            ${caption}
+            ${heading}
+            <div class="media">
+              <div class="frame">
+                ${img}
+                ${caption}
+              </div>
+            </div>
           </div>
         </div>
       `;

@@ -7,14 +7,14 @@ services:
       PORT: "4177"
       HOST: "0.0.0.0"
       # Optional (AI Wizard): set on the VPS in `/opt/slidecreator/.env`
-      OPENAI_API: "${OPENAI_API}"
-      OPENAI_MODEL: "${OPENAI_MODEL}"
+      OPENAI_API: "${OPENAI_API:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-}"
       # Auth (recommended): set on the VPS in `/opt/slidecreator/.env`
-      AUTH_ADMIN_EMAIL: "${AUTH_ADMIN_EMAIL}"
-      AUTH_SECRET: "${AUTH_SECRET}"
-      AUTH_USERS_B64: "${AUTH_USERS_B64}"
-      AUTH_USERS_JSON: "${AUTH_USERS_JSON}"
-      SECURE_COOKIES: "${SECURE_COOKIES}"
+      AUTH_ADMIN_EMAIL: "${AUTH_ADMIN_EMAIL:-}"
+      AUTH_SECRET: "${AUTH_SECRET:-}"
+      AUTH_USERS_B64: "${AUTH_USERS_B64:-}"
+      AUTH_USERS_JSON: "${AUTH_USERS_JSON:-}"
+      SECURE_COOKIES: "${SECURE_COOKIES:-}"
     volumes:
       - ./server/data:/app/server/data
       - ./server/uploads:/app/server/uploads
@@ -34,8 +34,8 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      DOMAIN: "${DOMAIN}"
-      LETSENCRYPT_EMAIL: "${LETSENCRYPT_EMAIL}"
+      DOMAIN: "${DOMAIN:-}"
+      LETSENCRYPT_EMAIL: "${LETSENCRYPT_EMAIL:-}"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

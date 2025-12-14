@@ -139,6 +139,41 @@
   padding: 0;
   justify-content: center;
 }
+
+.slide-image.has-heading .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-image .img-heading {
+  padding: var(--slide-padding);
+  padding-bottom: 22px;
+}
+.slide-image .img-title {
+  font-family: var(--font-heading);
+  font-size: 44px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+.slide-image .img-subtitle {
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--color-text-muted);
+  max-width: 70ch;
+}
+
+.slide-image .media {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slide-image-full .frame {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
 .slide-image-full .image {
   width: 100%;
   height: 100%;
@@ -147,12 +182,18 @@
 }
 .slide-image-full .caption {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 18px;
+  right: auto;
+  bottom: 18px;
   padding: 16px 22px;
   background: rgba(0, 0, 0, 0.45);
+  border-radius: 14px;
   font-size: 20px;
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-block;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  white-space: normal;
 }
 .slide-image-full {
   position: relative;
@@ -160,15 +201,24 @@
 .slide-image-centered .slide-inner {
   padding: var(--slide-padding);
 }
+.slide-image-centered .frame {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* keep caption aligned with image left edge */
+}
 .slide-image-centered .image {
-  width: 100%;
+  display: block;
+  width: auto;
   height: auto;
-  max-height: calc(100% - 70px);
+  max-width: 100%;
+  max-height: calc(100% - 58px);
   object-fit: contain;
   border-radius: 18px;
 }
 .slide-image-centered .caption {
   margin-top: 14px;
+  width: 100%;
   font-size: 20px;
   color: var(--color-text-muted);
 }
@@ -494,8 +544,23 @@ html.is-fullscreen {
 }
 html:fullscreen .presenter-topbar,
 html.is-fullscreen .presenter-topbar {
-  display: none;
+  visibility: hidden; /* avoid reflow that can shift grid auto-placement */
+  pointer-events: none;
 }
+.presenter-shell:fullscreen {
+  --presenter-topbar-height: 0px;
+  height: 100%;
+}
+.presenter-shell:fullscreen .presenter-topbar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Lock grid placement so hiding the topbar can't collapse/move the deck. */
+.presenter-topbar { grid-row: 1; grid-column: 1; }
+.deck { grid-row: 2; grid-column: 1; }
+.presenter-progress { grid-row: 3; grid-column: 1; }
+
 .presenter-topbar {
   display: flex;
   align-items: center;
@@ -512,10 +577,11 @@ html.is-fullscreen .presenter-topbar {
 .presenter-title {
   font-family: var(--font-heading);
   font-size: 16px;
+  color: rgba(255, 255, 255, 0.92);
 }
 .presenter-help {
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.72);
 }
 .deck {
   position: relative;

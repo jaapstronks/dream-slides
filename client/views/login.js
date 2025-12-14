@@ -3,15 +3,15 @@ import { login } from '../lib/auth.js';
 
 export async function renderLogin(root, { nav } = {}) {
   const shell = h('div', { class: 'app-shell' });
-  const panel = h('div', { class: 'panel', style: 'max-width:520px; margin: 60px auto;' });
+  const panel = h('div', { class: 'panel login-panel' });
 
   const title = h('h2', { text: 'Sign in' });
   const help = h('div', { class: 'help', text: 'Use your CIIIC/TNO account email and password.' });
 
-  const row = h('div', { class: 'col', style: 'gap:10px' });
+  const row = h('div', { class: 'stack login-form' });
   const email = h('input', { class: 'form-input', type: 'email', placeholder: 'Email', autocomplete: 'username' });
   const password = h('input', { class: 'form-input', type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
-  const status = h('div', { class: 'help', style: 'min-height:18px' });
+  const status = h('div', { class: 'help login-status' });
 
   let busy = false;
   const setBusy = (v) => {
