@@ -7,27 +7,59 @@ import { renderSlideElement } from '../lib/slide-render.js';
 
 function slideLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
-  if (slide.type === 'title-slide') return slide.content.title || def?.label || 'Title slide';
-  if (slide.type === 'chapter-title-slide') return slide.content.title || def?.label || 'Chapter title';
-  if (slide.type === 'content-slide') return slide.content.title || def?.label || 'Content slide';
-  if (slide.type === 'image-text-slide') return slide.content.title || def?.label || 'Image + text (split)';
-  if (slide.type === 'quote-slide') return slide.content.quote || def?.label || 'Quote slide';
-  if (slide.type === 'image-slide') return slide.content.caption || def?.label || 'Image slide';
+  if (slide.type === 'title-slide')
+    return (
+      slide.content.title || def?.label || 'Title slide'
+    );
+  if (slide.type === 'chapter-title-slide')
+    return (
+      slide.content.title || def?.label || 'Chapter title'
+    );
+  if (slide.type === 'content-slide')
+    return (
+      slide.content.title || def?.label || 'Content slide'
+    );
+  if (slide.type === 'image-text-slide')
+    return (
+      slide.content.title ||
+      def?.label ||
+      'Image + text (split)'
+    );
+  if (slide.type === 'quote-slide')
+    return (
+      slide.content.quote || def?.label || 'Quote slide'
+    );
+  if (slide.type === 'image-slide')
+    return (
+      slide.content.caption || def?.label || 'Image slide'
+    );
   return def?.label || slide.type;
 }
 
 function deepClone(v) {
-  return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+  return typeof structuredClone === 'function'
+    ? structuredClone(v)
+    : JSON.parse(JSON.stringify(v));
 }
 
 function makeNewSlide(type, slideTypes) {
   const def = slideTypes?.[type];
   if (!def) throw new Error(`Unknown slide type: ${type}`);
-  const id = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Math.random()).slice(2);
-  return { id, type, content: deepClone(def.defaults || {}) };
+  const id = globalThis.crypto?.randomUUID
+    ? globalThis.crypto.randomUUID()
+    : String(Math.random()).slice(2);
+  return {
+    id,
+    type,
+    content: deepClone(def.defaults || {}),
+  };
 }
 
-export async function renderEditor(root, id, { nav, user } = {}) {
+export async function renderEditor(
+  root,
+  id,
+  { nav, user } = {}
+) {
   const pres = await api(`/api/presentations/${id}`);
   // Load slide type meta from server so the editor UI can't get out of sync with validation.
   let SLIDE_TYPES = null;
@@ -36,13 +68,22 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   } catch {
     // Back-compat fallback (older server).
     SLIDE_TYPES = Object.fromEntries(
-      Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [k, { label: v.label, fields: v.fields, defaults: v.defaults }])
+      Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [
+        k,
+        {
+          label: v.label,
+          fields: v.fields,
+          defaults: v.defaults,
+        },
+      ])
     );
   }
   let PARTNER_LOGOS = [];
   try {
     const resp = await api('/api/assets/partnerlogos');
-    PARTNER_LOGOS = Array.isArray(resp?.logos) ? resp.logos : [];
+    PARTNER_LOGOS = Array.isArray(resp?.logos)
+      ? resp.logos
+      : [];
   } catch {
     PARTNER_LOGOS = [];
   }
@@ -59,12 +100,25 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let saveQueued = false;
 
   const shell = h('div', { class: 'app-shell' });
-  const titleInput = h('input', { class: 'form-input title-input', value: pres.title });
+  const titleInput = h('input', {
+    class: 'form-input title-input',
+    value: pres.title,
+  });
 
-  const statusPill = h('div', { class: 'pill', text: 'Saved' });
-  const errorPill = h('div', { class: 'pill', style: 'display:none' });
+  const statusPill = h('div', {
+    class: 'pill',
+    text: 'Saved',
+  });
+  const errorPill = h('div', {
+    class: 'pill',
+    style: 'display:none',
+  });
   const updatePills = () => {
-    statusPill.textContent = saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'Saved';
+    statusPill.textContent = saving
+      ? 'Saving…'
+      : dirty
+      ? 'Unsaved changes'
+      : 'Saved';
     if (lastError) {
       errorPill.style.display = '';
       errorPill.textContent = lastError;
@@ -107,10 +161,14 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   const applyServerMeta = (updated) => {
     // Only apply server-enforced metadata; never overwrite local edits with a stale response.
     if (!updated || typeof updated !== 'object') return;
-    if (typeof updated.modified === 'string') pres.modified = updated.modified;
-    if (typeof updated.created === 'string') pres.created = updated.created;
-    if (typeof updated.id === 'string') pres.id = updated.id;
-    if (typeof updated.theme === 'string') pres.theme = updated.theme;
+    if (typeof updated.modified === 'string')
+      pres.modified = updated.modified;
+    if (typeof updated.created === 'string')
+      pres.created = updated.created;
+    if (typeof updated.id === 'string')
+      pres.id = updated.id;
+    if (typeof updated.theme === 'string')
+      pres.theme = updated.theme;
   };
 
   const requestSave = async () => {
@@ -127,7 +185,10 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
     saveInFlight = (async () => {
       const payload = JSON.stringify(pres);
-      const updated = await api(`/api/presentations/${id}`, { method: 'PUT', body: payload });
+      const updated = await api(
+        `/api/presentations/${id}`,
+        { method: 'PUT', body: payload }
+      );
       applyServerMeta(updated);
       return updated;
     })();
@@ -154,11 +215,20 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   };
 
   const topbar = h('div', { class: 'topbar' }, [
-    h('button', { class: 'btn btn-secondary', text: '← Back', onclick: () => nav?.('/app') }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: '← Back',
+      onclick: () => nav?.('/app'),
+    }),
     titleInput,
     statusPill,
     errorPill,
-    h('div', { class: 'pill', text: user?.email ? `Signed in: ${user.email}` : 'Signed in' }),
+    h('div', {
+      class: 'pill',
+      text: user?.email
+        ? `Signed in: ${user.email}`
+        : 'Signed in',
+    }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Sign out',
@@ -167,26 +237,42 @@ export async function renderEditor(root, id, { nav, user } = {}) {
         nav?.('/login');
       },
     }),
-    h('button', { class: 'btn btn-secondary', text: 'Save', onclick: () => requestSave() }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Save',
+      onclick: () => requestSave(),
+    }),
     h('button', {
       class: 'btn btn-primary',
       text: 'Present',
-      onclick: () => window.open(`/present/${id}`, '_blank', 'noopener,noreferrer'),
+      onclick: () =>
+        window.open(
+          `/present/${id}`,
+          '_blank',
+          'noopener,noreferrer'
+        ),
     }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Export HTML',
-      onclick: () => (location.href = `/api/presentations/${id}/export/html`),
+      onclick: () =>
+        (location.href = `/api/presentations/${id}/export/html`),
     }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Export JSON',
-      onclick: () => (location.href = `/api/presentations/${id}/export/json`),
+      onclick: () =>
+        (location.href = `/api/presentations/${id}/export/json`),
     }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Print / PDF',
-      onclick: () => window.open(`/api/presentations/${id}/export/pdf`, '_blank', 'noopener,noreferrer'),
+      onclick: () =>
+        window.open(
+          `/api/presentations/${id}/export/pdf`,
+          '_blank',
+          'noopener,noreferrer'
+        ),
     }),
   ]);
   shell.append(topbar);
@@ -195,9 +281,18 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   left.append(h('h2', { text: 'Slides' }));
   const slideList = h('div', { class: 'list' });
   left.append(slideList);
-  const addRow = h('div', { class: 'row', style: 'margin-top:12px' });
-  const addType = h('select', { class: 'form-input', style: 'flex:1' });
-  for (const t of Object.keys(SLIDE_TYPES)) addType.append(h('option', { value: t, text: SLIDE_TYPES[t].label }));
+  const addRow = h('div', {
+    class: 'row',
+    style: 'margin-top:12px',
+  });
+  const addType = h('select', {
+    class: 'form-input',
+    style: 'flex:1',
+  });
+  for (const t of Object.keys(SLIDE_TYPES))
+    addType.append(
+      h('option', { value: t, text: SLIDE_TYPES[t].label })
+    );
   addRow.append(
     addType,
     h('button', {
@@ -221,13 +316,27 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   const editorMount = h('div');
   middle.append(editorMount);
 
-  const preview = h('div', { class: 'panel preview-panel' });
+  const preview = h('div', {
+    class: 'panel preview-panel',
+  });
   preview.append(h('h2', { text: 'Preview' }));
   const thumb = h('div', { class: 'thumb' });
-  preview.append(thumb, h('div', { class: 'help', text: 'Preview is live while you type.' }));
-  detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
+  preview.append(
+    thumb,
+    h('div', {
+      class: 'help',
+      text: 'Preview is live while you type.',
+    })
+  );
+  detachThumbScale = attachThumbScale(thumb, {
+    virtualWidth: 1600,
+  });
 
-  const layout = h('div', { class: 'layout' }, [left, middle, preview]);
+  const layout = h('div', { class: 'layout' }, [
+    left,
+    middle,
+    preview,
+  ]);
   shell.append(layout);
   root.append(shell);
 
@@ -235,10 +344,14 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     slideList.innerHTML = '';
     for (const s of pres.slides || []) {
       const item = h('div', { class: 'list-item' });
-      if (s.id === selectedSlideId) item.classList.add('is-active');
+      if (s.id === selectedSlideId)
+        item.classList.add('is-active');
       item.append(
         h('div', { text: slideLabel(s, SLIDE_TYPES) }),
-        h('div', { class: 'small', text: SLIDE_TYPES[s.type]?.label || s.type })
+        h('div', {
+          class: 'small',
+          text: SLIDE_TYPES[s.type]?.label || s.type,
+        })
       );
       item.addEventListener('click', () => {
         selectedSlideId = s.id;
@@ -261,8 +374,12 @@ export async function renderEditor(root, id, { nav, user } = {}) {
         const fromId = e.dataTransfer.getData('text/plain');
         const toId = s.id;
         if (!fromId || fromId === toId) return;
-        const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
-        const toIdx = pres.slides.findIndex((x) => x.id === toId);
+        const fromIdx = pres.slides.findIndex(
+          (x) => x.id === fromId
+        );
+        const toIdx = pres.slides.findIndex(
+          (x) => x.id === toId
+        );
         if (fromIdx < 0 || toIdx < 0) return;
         const [moved] = pres.slides.splice(fromIdx, 1);
         pres.slides.splice(toIdx, 0, moved);
@@ -275,24 +392,50 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   };
 
   const fieldText = (label, value, onChange) => {
-    const input = h('input', { class: 'form-input', value });
-    input.addEventListener('input', () => onChange(input.value));
-    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), input]);
+    const input = h('input', {
+      class: 'form-input',
+      value,
+    });
+    input.addEventListener('input', () =>
+      onChange(input.value)
+    );
+    return h('div', { class: 'stack' }, [
+      h('div', { class: 'help', text: label }),
+      input,
+    ]);
   };
 
-  const fieldTextarea = (label, value, helpText, onChange) => {
-    const ta = h('textarea', { class: 'form-input', style: 'min-height:220px; resize:vertical' });
+  const fieldTextarea = (
+    label,
+    value,
+    helpText,
+    onChange
+  ) => {
+    const ta = h('textarea', {
+      class: 'form-input',
+      style: 'min-height:220px; resize:vertical',
+    });
     ta.value = value;
     ta.addEventListener('input', () => onChange(ta.value));
-    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), ta, h('div', { class: 'help', text: helpText })]);
+    return h('div', { class: 'stack' }, [
+      h('div', { class: 'help', text: label }),
+      ta,
+      h('div', { class: 'help', text: helpText }),
+    ]);
   };
 
   const fieldSelect = (label, value, options, onChange) => {
     const sel = h('select', { class: 'form-input' });
-    for (const o of options) sel.append(h('option', { value: o, text: o }));
+    for (const o of options)
+      sel.append(h('option', { value: o, text: o }));
     sel.value = value;
-    sel.addEventListener('change', () => onChange(sel.value));
-    return h('div', { class: 'stack' }, [h('div', { class: 'help', text: label }), sel]);
+    sel.addEventListener('change', () =>
+      onChange(sel.value)
+    );
+    return h('div', { class: 'stack' }, [
+      h('div', { class: 'help', text: label }),
+      sel,
+    ]);
   };
 
   const readFileAsDataUrl = (file) =>
@@ -305,52 +448,106 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
   const fieldImage = (slide, field, onUploadedUrl) => {
     const wrap = h('div', { class: 'stack' });
-    wrap.append(h('div', { class: 'help', text: field?.label || 'Image' }));
+    wrap.append(
+      h('div', {
+        class: 'help',
+        text: field?.label || 'Image',
+      })
+    );
     const preview = h('div', { class: 'help' });
     const current = slide.content?.[field.key];
     const img = current
       ? h('img', {
           src: current,
-          style: 'max-width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+          style:
+            'max-width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
         })
       : null;
     if (img) preview.append(img);
     wrap.append(preview);
 
-    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*,.svg' });
+    const input = h('input', {
+      type: 'file',
+      class: 'form-input',
+      accept: 'image/*,.svg',
+    });
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       if (!file) return;
       const dataUrl = await readFileAsDataUrl(file);
-      const saved = await api('/api/uploads', { method: 'POST', body: JSON.stringify({ dataUrl, originalName: file.name }) });
+      const saved = await api('/api/uploads', {
+        method: 'POST',
+        body: JSON.stringify({
+          dataUrl,
+          originalName: file.name,
+        }),
+      });
       onUploadedUrl(saved.url);
     });
     wrap.append(input);
-    wrap.append(h('div', { class: 'help', text: 'Images are stored locally in /server/uploads and referenced by URL.' }));
+    wrap.append(
+      h('div', {
+        class: 'help',
+        text: 'Images are stored locally in /server/uploads and referenced by URL.',
+      })
+    );
     return wrap;
   };
 
-  const fieldImages = (slide, field, presetUrls, onChange) => {
+  const fieldImages = (
+    slide,
+    field,
+    presetUrls,
+    onChange
+  ) => {
     const wrap = h('div', { class: 'stack' });
-    wrap.append(h('div', { class: 'help', text: field?.label || 'Images' }));
+    wrap.append(
+      h('div', {
+        class: 'help',
+        text: field?.label || 'Images',
+      })
+    );
 
     const maxItems = Number(field?.maxItems || 0) || null;
-    const current = Array.isArray(slide.content?.[field.key]) ? slide.content[field.key] : [];
+    const current = Array.isArray(
+      slide.content?.[field.key]
+    )
+      ? slide.content[field.key]
+      : [];
     const set = new Set(current);
-    const presetSet = new Set(Array.isArray(presetUrls) ? presetUrls : []);
+    const presetSet = new Set(
+      Array.isArray(presetUrls) ? presetUrls : []
+    );
 
     // Preset checkboxes
     const presets = h('div', { class: 'stack' });
-    presets.append(h('div', { class: 'help', text: 'Preset logos (from /assets/images/partnerlogos/)' }));
+    presets.append(
+      h('div', {
+        class: 'help',
+        text: 'Preset logos (from /assets/images/partnerlogos/)',
+      })
+    );
     if (!presetUrls?.length) {
-      presets.append(h('div', { class: 'help', text: 'No preset logos found yet. Add files to /assets/images/partnerlogos and refresh.' }));
+      presets.append(
+        h('div', {
+          class: 'help',
+          text: 'No preset logos found yet. Add files to /assets/images/partnerlogos and refresh.',
+        })
+      );
     } else {
       for (const url of presetUrls) {
-        const row = h('label', { class: 'row', style: 'gap:10px; align-items:center' });
+        const row = h('label', {
+          class: 'row',
+          style: 'gap:10px; align-items:center',
+        });
         const cb = h('input', { type: 'checkbox' });
         cb.checked = set.has(url);
         cb.addEventListener('change', () => {
-          const next = new Set(Array.isArray(slide.content?.[field.key]) ? slide.content[field.key] : []);
+          const next = new Set(
+            Array.isArray(slide.content?.[field.key])
+              ? slide.content[field.key]
+              : []
+          );
           if (cb.checked) next.add(url);
           else next.delete(url);
           let arr = Array.from(next);
@@ -359,10 +556,15 @@ export async function renderEditor(root, id, { nav, user } = {}) {
         });
         const thumb = h('img', {
           src: url,
-          style: 'width:72px; height:40px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,0.12)',
+          style:
+            'width:72px; height:40px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,0.12)',
         });
         const name = url.split('/').pop() || url;
-        row.append(cb, thumb, h('div', { class: 'help', text: name }));
+        row.append(
+          cb,
+          thumb,
+          h('div', { class: 'help', text: name })
+        );
         presets.append(row);
       }
     }
@@ -370,28 +572,42 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
     // Current selection preview + remove
     const selected = h('div', { class: 'stack' });
-    selected.append(h('div', { class: 'help', text: 'Selected logos' }));
+    selected.append(
+      h('div', { class: 'help', text: 'Selected logos' })
+    );
     if (!current.length) {
-      selected.append(h('div', { class: 'help', text: 'None selected' }));
+      selected.append(
+        h('div', { class: 'help', text: 'None selected' })
+      );
     } else {
       for (const url of current) {
         const isPreset = presetSet.has(url);
-        const row = h('div', { class: 'row', style: 'gap:10px; align-items:center' });
+        const row = h('div', {
+          class: 'row',
+          style: 'gap:10px; align-items:center',
+        });
         row.append(
           h('img', {
             src: url,
-            style: 'width:96px; height:54px; object-fit:contain; background:#fff; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+            style:
+              'width:96px; height:54px; object-fit:contain; background:#fff; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
           }),
           h('div', { class: 'help', text: url })
         );
         if (isPreset) {
-          row.append(h('div', { class: 'help', text: 'Preset (untick above to remove)' }));
+          row.append(
+            h('div', {
+              class: 'help',
+              text: 'Preset (untick above to remove)',
+            })
+          );
         } else {
           row.append(
             h('button', {
               class: 'btn btn-danger',
               text: 'Remove',
-              onclick: () => onChange(current.filter((u) => u !== url)),
+              onclick: () =>
+                onChange(current.filter((u) => u !== url)),
             })
           );
         }
@@ -402,23 +618,55 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
     // Upload custom logos
     const up = h('div', { class: 'stack' });
-    up.append(h('div', { class: 'help', text: 'Upload custom logos (adds to selection)' }));
-    const input = h('input', { type: 'file', class: 'form-input', accept: 'image/*,.svg', multiple: true });
+    up.append(
+      h('div', {
+        class: 'help',
+        text: 'Upload custom logos (adds to selection)',
+      })
+    );
+    const input = h('input', {
+      type: 'file',
+      class: 'form-input',
+      accept: 'image/*,.svg',
+      multiple: true,
+    });
     input.addEventListener('change', async () => {
       const files = Array.from(input.files || []);
       if (!files.length) return;
-      const next = Array.isArray(slide.content?.[field.key]) ? slide.content[field.key].slice() : [];
+      const next = Array.isArray(slide.content?.[field.key])
+        ? slide.content[field.key].slice()
+        : [];
       for (const file of files) {
         const dataUrl = await readFileAsDataUrl(file);
-        const saved = await api('/api/uploads', { method: 'POST', body: JSON.stringify({ dataUrl, originalName: file.name }) });
+        const saved = await api('/api/uploads', {
+          method: 'POST',
+          body: JSON.stringify({
+            dataUrl,
+            originalName: file.name,
+          }),
+        });
         next.push(saved.url);
       }
-      const deduped = Array.from(new Set(next.filter((u) => typeof u === 'string' && u.trim())));
-      onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
+      const deduped = Array.from(
+        new Set(
+          next.filter(
+            (u) => typeof u === 'string' && u.trim()
+          )
+        )
+      );
+      onChange(
+        maxItems ? deduped.slice(0, maxItems) : deduped
+      );
       input.value = '';
     });
     up.append(input);
-    if (maxItems) up.append(h('div', { class: 'help', text: `Max ${maxItems} logos.` }));
+    if (maxItems)
+      up.append(
+        h('div', {
+          class: 'help',
+          text: `Max ${maxItems} logos.`,
+        })
+      );
     wrap.append(up);
 
     return wrap;
@@ -426,20 +674,33 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
   const rerenderEditor = () => {
     editorMount.innerHTML = '';
-    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
     if (!slide) return;
 
     const header = h('div', { class: 'row spread' });
     header.append(
-      h('div', { class: 'pill', text: SLIDE_TYPES[slide.type]?.label || slide.type }),
+      h('div', {
+        class: 'pill',
+        text: SLIDE_TYPES[slide.type]?.label || slide.type,
+      }),
       h('div', { class: 'row' }, [
         h('button', {
           class: 'btn btn-secondary',
           text: 'Duplicate',
           onclick: () => {
             const clone = structuredClone(slide);
-            clone.id = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Math.random()).slice(2);
-            pres.slides.splice(pres.slides.findIndex((s) => s.id === slide.id) + 1, 0, clone);
+            clone.id = globalThis.crypto?.randomUUID
+              ? globalThis.crypto.randomUUID()
+              : String(Math.random()).slice(2);
+            pres.slides.splice(
+              pres.slides.findIndex(
+                (s) => s.id === slide.id
+              ) + 1,
+              0,
+              clone
+            );
             selectedSlideId = clone.id;
             markDirty();
             rerenderSlideList();
@@ -452,7 +713,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
           text: 'Delete',
           onclick: () => {
             if (!confirm('Delete this slide?')) return;
-            pres.slides = pres.slides.filter((s) => s.id !== slide.id);
+            pres.slides = pres.slides.filter(
+              (s) => s.id !== slide.id
+            );
             selectedSlideId = pres.slides?.[0]?.id || null;
             markDirty();
             rerenderSlideList();
@@ -465,31 +728,52 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     editorMount.append(header);
 
     const def = SLIDE_TYPES[slide.type];
-    const form = h('div', { class: 'stack', style: 'margin-top:12px' });
+    const form = h('div', {
+      class: 'stack',
+      style: 'margin-top:12px',
+    });
     for (const field of def.fields) {
       if (field.type === 'string') {
         form.append(
-          fieldText(field.label, slide.content[field.key] || '', (v) => {
-            slide.content[field.key] = v;
-            markDirty();
-            scheduleUiRefresh();
-          })
+          fieldText(
+            field.label,
+            slide.content[field.key] || '',
+            (v) => {
+              slide.content[field.key] = v;
+              markDirty();
+              scheduleUiRefresh();
+            }
+          )
         );
       } else if (field.type === 'markdown') {
+        const isTable = false;
         form.append(
-          fieldTextarea(field.label, slide.content[field.key] || '', 'Supports paragraphs, lists, bold/italic, and links. No headers.', (v) => {
-            slide.content[field.key] = v;
-            markDirty();
-            scheduleUiRefresh();
-          })
+          fieldTextarea(
+            field.label,
+            slide.content[field.key] || '',
+            isTable
+              ? 'Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |'
+              : 'Supports paragraphs, lists, bold/italic, links, and markdown tables.',
+            (v) => {
+              slide.content[field.key] = v;
+              markDirty();
+              scheduleUiRefresh();
+            }
+          )
         );
       } else if (field.type === 'enum') {
         form.append(
-          fieldSelect(field.label, slide.content[field.key] || def.defaults[field.key], field.options, (v) => {
-            slide.content[field.key] = v;
-            markDirty();
-            scheduleUiRefresh();
-          })
+          fieldSelect(
+            field.label,
+            slide.content[field.key] ||
+              def.defaults[field.key],
+            field.options,
+            (v) => {
+              slide.content[field.key] = v;
+              markDirty();
+              scheduleUiRefresh();
+            }
+          )
         );
       } else if (field.type === 'image') {
         form.append(
@@ -501,11 +785,18 @@ export async function renderEditor(root, id, { nav, user } = {}) {
         );
       } else if (field.type === 'images') {
         form.append(
-          fieldImages(slide, field, field.presetSource === 'partnerlogos' ? PARTNER_LOGOS : [], (arr) => {
-            slide.content[field.key] = arr;
-            markDirty();
-            scheduleUiRefresh();
-          })
+          fieldImages(
+            slide,
+            field,
+            field.presetSource === 'partnerlogos'
+              ? PARTNER_LOGOS
+              : [],
+            (arr) => {
+              slide.content[field.key] = arr;
+              markDirty();
+              scheduleUiRefresh();
+            }
+          )
         );
       }
     }
@@ -513,7 +804,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   };
 
   const rerenderPreview = () => {
-    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
     thumb.innerHTML = '';
     if (!slide) return;
     thumb.append(renderSlideElement(slide));
@@ -544,5 +837,3 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     { once: true }
   );
 }
-
-

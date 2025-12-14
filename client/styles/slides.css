@@ -10,8 +10,12 @@
   display: flex;
 }
 
-.slide-bg-lime { --slide-bg: var(--slide-bg-lime); }
-.slide-bg-mist { --slide-bg: var(--slide-bg-mist); }
+.slide-bg-lime {
+  --slide-bg: var(--slide-bg-lime);
+}
+.slide-bg-mist {
+  --slide-bg: var(--slide-bg-mist);
+}
 
 .slide-inner {
   width: 100%;
@@ -59,10 +63,14 @@
 }
 .slide-title .slide-inner::before {
   /* subtle readability layer without killing the background image */
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 60%);
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0) 60%
+  );
 }
 
 .slide-title .title-bar {
@@ -106,6 +114,55 @@
   margin-bottom: 18px;
 }
 
+/* Markdown tables (used in content-slide and image-text-slide) */
+.md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto; /* if a table is wider than the slide, scroll instead of breaking layout */
+  margin-top: 16px;
+}
+
+.md-table {
+  display: inline-table; /* shrink-to-fit when only a few columns */
+  width: auto;
+  max-width: 100%;
+  border-collapse: separate; /* allows us to control inner borders only */
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.md-table th,
+.md-table td {
+  padding: 16px 22px;
+  vertical-align: top;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text);
+  min-width: 140px; /* makes small-column tables feel roomier; wide tables will scroll */
+}
+
+.md-table th {
+  font-weight: 700;
+}
+
+/* Inner gridlines only: no outer border */
+.md-table tr > *:not(:last-child) {
+  border-right: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Header/body separator: thead's only row is typically :last-child within thead, so handle explicitly */
+.md-table thead tr > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Body row separators (no bottom outer line on the final row) */
+.md-table tbody tr:not(:last-child) > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.md-table a {
+  color: var(--color-accent);
+}
+
 .slide-content .slide-inner {
   justify-content: flex-start;
 }
@@ -121,7 +178,14 @@
   min-height: 0;
 }
 
-.slide-content .body p { margin: 0 0 14px; }
+.slide-content.is-one-col .body {
+  columns: 1;
+  column-gap: 0;
+}
+
+.slide-content .body p {
+  margin: 0 0 14px;
+}
 .slide-content .body p.md-h2,
 .slide-content .body p.md-h3 {
   font-weight: 700;
@@ -131,10 +195,19 @@
   margin: 14px 0 8px;
 }
 .slide-content .body ul,
-.slide-content .body ol { margin: 0 0 14px 1.2em; padding: 0; }
-.slide-content .body li { margin: 10px 0; }
-.slide-content .body ul li::marker { color: var(--color-accent); }
-.slide-content .body a { color: var(--color-accent); }
+.slide-content .body ol {
+  margin: 0 0 14px 1.2em;
+  padding: 0;
+}
+.slide-content .body li {
+  margin: 10px 0;
+}
+.slide-content .body ul li::marker {
+  color: var(--color-accent);
+}
+.slide-content .body a {
+  color: var(--color-accent);
+}
 
 .slide-content .body p,
 .slide-content .body ul,
@@ -286,7 +359,9 @@
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
-.slide-image-text .copy .body p { margin: 0 0 14px; }
+.slide-image-text .copy .body p {
+  margin: 0 0 14px;
+}
 .slide-image-text .copy .body p.md-h2,
 .slide-image-text .copy .body p.md-h3 {
   font-weight: 700;
@@ -296,12 +371,27 @@
   margin: 14px 0 8px;
 }
 .slide-image-text .copy .body ul,
-.slide-image-text .copy .body ol { margin: 0 0 14px 1.2em; padding: 0; }
-.slide-image-text .copy .body li { margin: 10px 0; }
-.slide-image-text .copy .body ul li::marker { color: var(--color-accent); }
-.slide-image-text .copy .body a { color: var(--color-accent); }
-.slide-image-text .split.is-right .media { grid-column: 2; grid-row: 1; }
-.slide-image-text .split.is-right .copy { grid-column: 1; grid-row: 1; }
+.slide-image-text .copy .body ol {
+  margin: 0 0 14px 1.2em;
+  padding: 0;
+}
+.slide-image-text .copy .body li {
+  margin: 10px 0;
+}
+.slide-image-text .copy .body ul li::marker {
+  color: var(--color-accent);
+}
+.slide-image-text .copy .body a {
+  color: var(--color-accent);
+}
+.slide-image-text .split.is-right .media {
+  grid-column: 2;
+  grid-row: 1;
+}
+.slide-image-text .split.is-right .copy {
+  grid-column: 1;
+  grid-row: 1;
+}
 
 /* Split partner/title slide */
 .slide-partner-split {
@@ -365,7 +455,11 @@
 .slide-partner-split .right .overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 1) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 1) 100%
+  );
 }
 .slide-partner-split .right .text {
   position: absolute;
@@ -418,35 +512,41 @@
   background: #242424; /* fallback */
 }
 .slide-quote::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: -12%;
-  background:
-    radial-gradient(circle at var(--g1x) var(--g1y),
+  background: radial-gradient(
+      circle at var(--g1x) var(--g1y),
       #abc44b 0%,
       rgba(171, 196, 75, 0.72) 16%,
       rgba(171, 196, 75, 0.32) 42%,
       rgba(171, 196, 75, 0.12) 62%,
-      rgba(171, 196, 75, 0) 84%),
-    radial-gradient(circle at var(--g2x) var(--g2y),
+      rgba(171, 196, 75, 0) 84%
+    ),
+    radial-gradient(
+      circle at var(--g2x) var(--g2y),
       #385c5c 0%,
       rgba(56, 92, 92, 0.55) 20%,
       rgba(56, 92, 92, 0.22) 48%,
       rgba(56, 92, 92, 0.08) 68%,
-      rgba(56, 92, 92, 0) 88%),
-    radial-gradient(circle at var(--g3x) var(--g3y),
+      rgba(56, 92, 92, 0) 88%
+    ),
+    radial-gradient(
+      circle at var(--g3x) var(--g3y),
       #242424 0%,
       rgba(36, 36, 36, 0.65) 22%,
       rgba(36, 36, 36, 0.28) 52%,
       rgba(36, 36, 36, 0.12) 72%,
-      rgba(36, 36, 36, 0) 92%),
+      rgba(36, 36, 36, 0) 92%
+    ),
     #242424;
   /* Make the gradient larger than the slide so background-position animation is visible */
   background-repeat: no-repeat;
   background-size: 300% 300%;
   background-position: 45% 35%;
   will-change: background-position;
-  animation: sb-gradient-pan 80s ease-in-out infinite alternate;
+  animation: sb-gradient-pan 80s ease-in-out infinite
+    alternate;
 }
 .slide-quote .slide-inner {
   position: relative;
@@ -490,34 +590,40 @@
   background: #242424; /* fallback */
 }
 .slide-chapter-title::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: -12%;
-  background:
-    radial-gradient(circle at var(--g1x) var(--g1y),
+  background: radial-gradient(
+      circle at var(--g1x) var(--g1y),
       #abc44b 0%,
       rgba(171, 196, 75, 0.7) 18%,
       rgba(171, 196, 75, 0.3) 44%,
       rgba(171, 196, 75, 0.12) 66%,
-      rgba(171, 196, 75, 0) 88%),
-    radial-gradient(circle at var(--g2x) var(--g2y),
+      rgba(171, 196, 75, 0) 88%
+    ),
+    radial-gradient(
+      circle at var(--g2x) var(--g2y),
       #385c5c 0%,
       rgba(56, 92, 92, 0.52) 22%,
       rgba(56, 92, 92, 0.22) 52%,
       rgba(56, 92, 92, 0.08) 72%,
-      rgba(56, 92, 92, 0) 92%),
-    radial-gradient(circle at var(--g3x) var(--g3y),
+      rgba(56, 92, 92, 0) 92%
+    ),
+    radial-gradient(
+      circle at var(--g3x) var(--g3y),
       #242424 0%,
       rgba(36, 36, 36, 0.62) 24%,
       rgba(36, 36, 36, 0.28) 56%,
       rgba(36, 36, 36, 0.12) 76%,
-      rgba(36, 36, 36, 0) 94%),
+      rgba(36, 36, 36, 0) 94%
+    ),
     #242424;
   background-repeat: no-repeat;
   background-size: 300% 300%;
   background-position: 45% 35%;
   will-change: background-position;
-  animation: sb-gradient-pan 100s ease-in-out infinite alternate-reverse;
+  animation: sb-gradient-pan 100s ease-in-out infinite
+    alternate-reverse;
 }
 .slide-chapter-title .slide-inner {
   position: relative;
@@ -534,11 +640,21 @@
 }
 
 @keyframes sb-gradient-pan {
-  0% { background-position: 45% 35%; }
-  25% { background-position: 62% 48%; }
-  50% { background-position: 55% 72%; }
-  75% { background-position: 35% 56%; }
-  100% { background-position: 45% 35%; }
+  0% {
+    background-position: 45% 35%;
+  }
+  25% {
+    background-position: 62% 48%;
+  }
+  50% {
+    background-position: 55% 72%;
+  }
+  75% {
+    background-position: 35% 56%;
+  }
+  100% {
+    background-position: 45% 35%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -575,9 +691,18 @@ html.is-fullscreen .presenter-topbar {
 }
 
 /* Lock grid placement so hiding the topbar can't collapse/move the deck. */
-.presenter-topbar { grid-row: 1; grid-column: 1; }
-.deck { grid-row: 2; grid-column: 1; }
-.presenter-progress { grid-row: 3; grid-column: 1; }
+.presenter-topbar {
+  grid-row: 1;
+  grid-column: 1;
+}
+.deck {
+  grid-row: 2;
+  grid-column: 1;
+}
+.presenter-progress {
+  grid-row: 3;
+  grid-column: 1;
+}
 
 .presenter-topbar {
   display: flex;
@@ -655,5 +780,3 @@ html.is-fullscreen .presenter-topbar {
   width: 0%;
   background: var(--color-accent);
 }
-
-
