@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "postinstall": "node scripts/vendor-phosphor.js"
+  },
+  "dependencies": {
+    "@phosphor-icons/core": "^2.0.0"
   }
 }
-
-

@@ -5,12 +5,25 @@ export async function renderLogin(root, { nav } = {}) {
   const shell = h('div', { class: 'app-shell' });
   const panel = h('div', { class: 'panel login-panel' });
 
-  const title = h('h2', { text: 'Sign in' });
-  const help = h('div', { class: 'help', text: 'Use your CIIIC/TNO account email and password.' });
+  const title = h('h2', { text: 'Inloggen' });
+  const help = h('div', {
+    class: 'help',
+    text: 'Gebruik je CIIIC/TNO-account e-mailadres en wachtwoord.',
+  });
 
   const row = h('div', { class: 'stack login-form' });
-  const email = h('input', { class: 'form-input', type: 'email', placeholder: 'Email', autocomplete: 'username' });
-  const password = h('input', { class: 'form-input', type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
+  const email = h('input', {
+    class: 'form-input',
+    type: 'email',
+    placeholder: 'E-mail',
+    autocomplete: 'username',
+  });
+  const password = h('input', {
+    class: 'form-input',
+    type: 'password',
+    placeholder: 'Wachtwoord',
+    autocomplete: 'current-password',
+  });
   const status = h('div', { class: 'help login-status' });
 
   let busy = false;
@@ -26,10 +39,10 @@ export async function renderLogin(root, { nav } = {}) {
     const e = (email.value || '').trim();
     const p = password.value || '';
     if (!e || !p) {
-      status.textContent = 'Please enter email + password.';
+      status.textContent = 'Vul e-mail en wachtwoord in.';
       return;
     }
-    status.textContent = 'Signing in…';
+    status.textContent = 'Bezig met inloggen…';
     setBusy(true);
     try {
       await login(e, p);
@@ -40,16 +53,24 @@ export async function renderLogin(root, { nav } = {}) {
     }
   };
 
-  const btn = h('button', { class: 'btn btn-primary', text: 'Sign in', onclick: submit });
+  const btn = h('button', {
+    class: 'btn btn-primary',
+    text: 'Inloggen',
+    onclick: submit,
+  });
   row.append(email, password, btn, status);
 
   panel.append(title, help, row);
   shell.append(panel);
   root.append(shell);
 
-  email.addEventListener('keydown', (ev) => ev.key === 'Enter' && submit());
-  password.addEventListener('keydown', (ev) => ev.key === 'Enter' && submit());
+  email.addEventListener(
+    'keydown',
+    (ev) => ev.key === 'Enter' && submit()
+  );
+  password.addEventListener(
+    'keydown',
+    (ev) => ev.key === 'Enter' && submit()
+  );
   email.focus();
 }
-
-

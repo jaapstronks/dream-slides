@@ -71,7 +71,7 @@ export async function createPresentation(repoRoot, body) {
   const title =
     typeof body?.title === 'string' && body.title.trim()
       ? body.title.trim()
-      : 'Untitled presentation';
+      : 'Naamloze presentatie';
   const pres = newPresentation({
     title,
     theme: body?.theme || 'default',

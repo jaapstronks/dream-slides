@@ -1,6 +1,7 @@
 @font-face {
   font-family: 'GT America Extended';
-  src: url('/assets/fonts/GT-America-Extended-Medium.woff2') format('woff2');
+  src: url('/assets/fonts/GT-America-Extended-Medium.woff2')
+    format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -8,7 +9,11 @@
 body {
   font-family: Arial, sans-serif;
   margin: 0;
-  background: linear-gradient(to bottom right, #2d5752, #18221f);
+  background: linear-gradient(
+    to bottom right,
+    #2d5752,
+    #18221f
+  );
   min-height: 100vh;
   color: #ffffff;
 }
@@ -62,8 +67,9 @@ body {
 }
 
 .language-toggle .current-lang {
-  font-weight: bold;
-  color: #4CAF50;
+  font-weight: 400;
+  font-synthesis: none;
+  color: #4caf50;
 }
 
 .bunny-player-container {
@@ -96,12 +102,14 @@ body {
 .transcript-line.highlight {
   background: rgba(255, 255, 0, 0.3);
   border-left-color: #ffff00;
-  font-weight: bold;
+  font-weight: 400;
+  font-synthesis: none;
 }
 
 .speaker {
-  font-weight: bold;
-  color: #4CAF50;
+  font-weight: 400;
+  font-synthesis: none;
+  color: #4caf50;
   margin-right: 8px;
 }
 
@@ -138,7 +146,7 @@ body {
 }
 
 .search-input:focus {
-  border-color: #4CAF50;
+  border-color: #4caf50;
   box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
 }
 
@@ -198,7 +206,8 @@ body {
 
 .chapters-title {
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 400;
+  font-synthesis: none;
   color: #ffffff;
 }
 
@@ -207,7 +216,7 @@ body {
   align-items: center;
   gap: 10px;
   background: rgba(76, 175, 80, 0.2);
-  border: 2px solid #4CAF50;
+  border: 2px solid #4caf50;
   border-radius: 30px;
   padding: 14px 24px;
   color: #ffffff;
@@ -285,7 +294,7 @@ body {
 
 .chapter-btn.active {
   background: rgba(76, 175, 80, 0.3);
-  border-color: #4CAF50;
+  border-color: #4caf50;
   color: #ffffff;
 }
 
@@ -316,6 +325,3 @@ body {
     align-self: center;
   }
 }
-
-
-

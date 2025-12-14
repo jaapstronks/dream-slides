@@ -1,3 +1,74 @@
+import { PHOSPHOR_ICON_NAMES } from '../../shared/phosphor-icons.js';
+
+function detectDeckLanguage(rawContent) {
+  const s = String(rawContent || '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
+
+  // Very small heuristic: count common stopwords.
+  // Purpose: prevent accidental Dutch output for English input (e.g. due to UI language or € signs).
+  const en = [
+    'the',
+    'and',
+    'of',
+    'to',
+    'in',
+    'for',
+    'with',
+    'by',
+    'on',
+    'as',
+    'that',
+    'this',
+    'it',
+    'from',
+    'are',
+    'is',
+    'become',
+    'known',
+    'known for',
+  ];
+  const nl = [
+    'de',
+    'het',
+    'een',
+    'van',
+    'voor',
+    'met',
+    'door',
+    'op',
+    'naar',
+    'zijn',
+    'worden',
+    'bekend',
+    'bekend om',
+    'als',
+    'dat',
+    'dit',
+  ];
+
+  const countHits = (phrases) => {
+    let c = 0;
+    for (const p of phrases) {
+      const re = new RegExp(
+        `\\b${p.replace(/\s+/g, '\\s+')}\\b`,
+        'g'
+      );
+      const m = s.match(re);
+      if (m) c += m.length;
+    }
+    return c;
+  };
+
+  const enScore = countHits(en);
+  const nlScore = countHits(nl);
+
+  if (nlScore > enScore)
+    return { code: 'nl', label: 'DUTCH' };
+  return { code: 'en', label: 'ENGLISH' };
+}
+
 function requireEnv(name) {
   const v = process.env[name];
   if (typeof v !== 'string' || !v.trim()) {
@@ -43,9 +114,16 @@ export async function generateDeckJsonFromRawContent(
   ).trim();
   userName = String(userName || '').trim();
 
+  const detectedLang = detectDeckLanguage(rawContent);
+
   const system = [
     'You are a presentation-deck generator for a self-hosted slide editor.',
     'Return ONLY valid JSON. No markdown fences, no commentary.',
+    '',
+    `DETECTED INPUT LANGUAGE: ${detectedLang.label}.`,
+    `You MUST write the entire deck in ${detectedLang.label}.`,
+    'Do NOT translate English input into Dutch (or vice versa).',
+    'Ignore currency symbols like "€" for language detection.',
     '',
     'Output MUST match this portable deck format:',
     '{',
@@ -54,19 +132,21 @@ export async function generateDeckJsonFromRawContent(
     '  "title": "Presentation Title",',
     '  "theme": "default",',
     '  "slides": [',
-    '    { "type": "title-slide", "content": { "title": "...", "subtitle": "...", "background": "lime|mist" } },',
+    '    { "type": "title-slide", "content": { "title": "...", "subtitle": "...", "background": "lime|transparent" } },',
     '    { "type": "content-slide", "content": { "title": "...", "body": "markdown", "background": "lime|mist" } }',
     '  ]',
     '}',
     '',
     'Available slide types (use these exact type strings):',
-    '- title-slide: content { title (required), subtitle (optional), background (optional: lime|mist) }',
+    '- title-slide: content { title (required), subtitle (optional), background (optional: lime|transparent) }',
     '- content-slide: content { title (required), layout (optional: two-column|one-column), body (required markdown), background (optional: lime|mist) }',
     '- image-slide: content { image (required URL), caption (optional), layout (optional: full|centered), title (optional), subtitle (optional) }',
     '- image-text-slide: content { image (required URL), imageSide (optional: left|right), title (required), body (required markdown), background (optional: lime|mist) }',
     '- quote-slide: content { quote (required), authorName (required), authorTitle (required) }',
     '- chapter-title-slide: content { title (required) }',
     '- split-partner-title-slide: content { logos (required array of 1-5 URLs), bgImage (optional URL), label (optional), title (required), subtitle (optional) }',
+    '- card-stack-slide (4 kaarten): content { title (required), subtitle (optional), cardCount ("1".."4"), card1Label..card4Label (short), card1Body..card4Body (markdown) }',
+    '- icon-card-grid-slide (iconen kaarten, max 6): content { title (required), subtitle (optional), cardCount ("1".."6"), card1Icon..card6Icon (string), card1Title..card6Title (short), card1Body..card6Body (markdown) }',
     '',
     'Rules:',
     '- Language: The deck language MUST match the language of the raw content.',
@@ -80,10 +160,11 @@ export async function generateDeckJsonFromRawContent(
           `- The title-slide.subtitle MUST be exactly: "${userName}"`,
         ]
       : []),
-    '- After that, use content-slide for most slides.',
+    '- After that, content-slide is the default, BUT you MUST prefer specialized slide types when they fit (quote-slide, card-stack-slide, icon-card-grid-slide, image-text-slide).',
     '- Use MORE slides rather than cramming content: prefer splitting into smaller chunks.',
-    '- For each major topic/section, add a chapter-title-slide to announce the topic, THEN immediately follow it with a content-slide that elaborates on that topic.',
-    '- A typical structure is: chapter-title-slide (topic) -> 1–3 content-slide(s) (details).',
+    '- For each major topic/section, add a chapter-title-slide to announce the topic, THEN immediately follow it with ONE slide that elaborates on that topic.',
+    '  - The elaboration slide can be a content-slide OR a card-stack-slide OR an icon-card-grid-slide OR an image-text-slide (pick the best fit).',
+    '- A typical structure is: chapter-title-slide (topic) -> 1–3 detail slides.',
     '- Quote slides are IMPORTANT for interviews and narrative source text.',
     '  - If the raw content contains anything that can be used as a strong standalone quote (direct quotes, memorable sentences, punchy statements, or especially good answers in an interview), you SHOULD add one or more quote-slide(s).',
     '  - Prefer 2–5 quote slides for a long interview, spaced out between chapters (do not put quote slides back-to-back).',
@@ -100,6 +181,66 @@ export async function generateDeckJsonFromRawContent(
     '  - If you cannot provide a real image URL, you MUST still provide a valid placeholder URL: "/assets/images/backgrounds/backgroundpic-1.jpg".',
     '  - Add a clear TODO marker in the body (last bullet) so the user knows to replace the image, e.g. "- TODO: replace image".',
     '- Do NOT use split-partner-title-slide unless the input explicitly provides partner logo URLs (logos is required).',
+    '',
+    'Card slides (IMPORTANT):',
+    '- Use card slides when the content naturally forms 4–6 items of the SAME kind (phases, goals, challenges, pillars, principles, workstreams).',
+    '  Good examples: 4 phases, 4 pillars, 4 focus areas, 6 objectives, 6 principles, 6 workstreams.',
+    '  Bad example: a random list of unrelated points.',
+    '',
+    'PRIORITY (very important):',
+    '- Prefer icon-card-grid-slide for ANY section with 4–6 parallel items.',
+    '  - This includes sets of 4. Set cardCount accordingly (e.g. "4").',
+    '- STRONG RULE: if a section contains exactly 6 parallel items, you MUST represent it as an icon-card-grid-slide (cardCount:"6").',
+    '- Use card-stack-slide only as a fallback when:',
+    '  - the items need significantly more text per card (longer bullet lists), OR',
+    '  - the content is not a good fit for icons/titles (i.e. the cards would become too verbose).',
+    '',
+    '- When you choose a card slide type:',
+    '  - ALWAYS provide a clear slide title (and optional subtitle).',
+    '  - Keep each card concise (short labels/titles + a few bullets).',
+    '  - Prefer 4–6 cards per card slide; do not use card slides for 1–3 items unless explicitly requested.',
+    '- card-stack-slide specifics:',
+    '  - Use card1Label..card4Label for short card headers.',
+    '  - Use card1Body..card4Body for bullets/short text (markdown).',
+    '- icon-card-grid-slide specifics:',
+    '  - Each card MUST set cardNIcon to a valid icon name.',
+    '  - Each card MUST set cardNTitle and cardNBody (markdown).',
+    '  - If unsure, pick a "good enough" icon; the user can change it later.',
+    '  - IMPORTANT: cardNIcon MUST be one of the allowed icon values listed below.',
+    '',
+    'Allowed icon values for icon-card-grid-slide (pick from this list only):',
+    // Keep the list compact: prefer a generic subset that covers common meanings.
+    ...(() => {
+      const preferred = [
+        'user',
+        'users',
+        'users-three',
+        'handshake',
+        'link',
+        'arrow-right',
+        'arrow-up',
+        'trend-up',
+        'chart-line-up',
+        'file-text',
+        'clipboard-text',
+        'lightbulb',
+        'target',
+        'rocket-launch',
+        'gear',
+        'shield-check',
+        'check-circle',
+        'warning-circle',
+        'calendar',
+        'globe',
+      ];
+      const allowed = new Set(
+        Array.isArray(PHOSPHOR_ICON_NAMES)
+          ? PHOSPHOR_ICON_NAMES
+          : []
+      );
+      const list = preferred.filter((n) => allowed.has(n));
+      return ['  ' + list.join(', ')];
+    })(),
     '- Keep slide titles short and clear.',
     '- For content-slide.body and image-text-slide.body use a safe markdown subset: paragraphs, lists (- or 1.), **bold**, *italic*, links [text](https://...).',
     '- content-slide.layout controls the layout:',

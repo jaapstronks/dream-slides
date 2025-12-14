@@ -1,4 +1,8 @@
 import { SLIDE_TYPES as LOCAL_SLIDE_TYPES } from '../../shared/slide-schemas.js';
+import {
+  PHOSPHOR_ICON_NAMES,
+  phosphorIconUrl,
+} from '../../shared/phosphor-icons.js';
 import { api } from '../lib/api.js';
 import { logout } from '../lib/auth.js';
 import { $, $$, h } from '../lib/dom.js';
@@ -9,11 +13,11 @@ function slideLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
   if (slide.type === 'title-slide')
     return (
-      slide.content.title || def?.label || 'Title slide'
+      slide.content.title || def?.label || 'Titel slide'
     );
   if (slide.type === 'chapter-title-slide')
     return (
-      slide.content.title || def?.label || 'Chapter title'
+      slide.content.title || def?.label || 'Sectie-titel'
     );
   if (slide.type === 'content-slide')
     return (
@@ -31,7 +35,9 @@ function slideLabel(slide, slideTypes) {
     );
   if (slide.type === 'image-slide')
     return (
-      slide.content.caption || def?.label || 'Image slide'
+      slide.content.caption ||
+      def?.label ||
+      'Afbeelding slide'
     );
   return def?.label || slide.type;
 }
@@ -64,16 +70,16 @@ function slidePrimaryLabel(slide, slideTypes) {
       slide?.content?.title || ''
     ).trim();
     if (title) return truncate(title, 52);
-    return def?.label || 'Image slide';
+    return def?.label || 'Afbeelding slide';
   }
   if (slide?.type === 'title-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Title',
+      slide?.content?.title || def?.label || 'Ttiel',
       52
     );
   if (slide?.type === 'chapter-title-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Chapter',
+      slide?.content?.title || def?.label || 'Sectie',
       52
     );
   if (slide?.type === 'content-slide')
@@ -83,7 +89,7 @@ function slidePrimaryLabel(slide, slideTypes) {
     );
   if (slide?.type === 'image-text-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Image + text',
+      slide?.content?.title || def?.label || 'Img + tekst',
       52
     );
   return truncate(slideLabel(slide, slideTypes), 52);
@@ -170,7 +176,7 @@ export async function renderEditor(
 
   const statusPill = h('div', {
     class: 'pill',
-    text: 'Saved',
+    text: 'Opgeslagen',
   });
   const errorPill = h('div', {
     class: 'pill',
@@ -178,10 +184,10 @@ export async function renderEditor(
   });
   const updatePills = () => {
     statusPill.textContent = saving
-      ? 'Saving…'
+      ? 'Opslaan…'
       : dirty
-      ? 'Unsaved changes'
-      : 'Saved';
+      ? 'Niet-opgeslagen wijzigingen'
+      : 'Opgeslagen';
     if (lastError) {
       errorPill.style.display = '';
       errorPill.textContent = lastError;
@@ -279,7 +285,7 @@ export async function renderEditor(
   const topbar = h('div', { class: 'topbar' }, [
     h('button', {
       class: 'btn btn-secondary',
-      text: '← Back',
+      text: '← Terug',
       onclick: () => nav?.('/app'),
     }),
     titleInput,
@@ -288,12 +294,12 @@ export async function renderEditor(
     h('div', {
       class: 'pill',
       text: user?.email
-        ? `Signed in: ${user.email}`
-        : 'Signed in',
+        ? `Ingelogd: ${user.email}`
+        : 'Ingelogd',
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sign out',
+      text: 'Uitloggen',
       onclick: async () => {
         await logout();
         nav?.('/login');
@@ -301,12 +307,12 @@ export async function renderEditor(
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Save',
+      text: 'Opslaan',
       onclick: () => requestSave(),
     }),
     h('button', {
       class: 'btn btn-primary',
-      text: 'Present',
+      text: 'Presenteren',
       onclick: () => {
         const idx = (pres.slides || []).findIndex(
           (s) => s.id === selectedSlideId
@@ -325,19 +331,19 @@ export async function renderEditor(
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Export HTML',
+      text: 'HTML exporteren',
       onclick: () =>
         (location.href = `/api/presentations/${id}/export/html`),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Export JSON',
+      text: 'JSON exporteren',
       onclick: () =>
         (location.href = `/api/presentations/${id}/export/json`),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Print / PDF',
+      text: 'Printen / PDF',
       onclick: () =>
         window.open(
           `/api/presentations/${id}/export/pdf`,
@@ -357,7 +363,7 @@ export async function renderEditor(
         'aria-hidden': 'true',
       }),
       h('div', {
-        text: 'Drag to reorder · Use ↑/↓ to move selection',
+        text: 'Sleep om te herschikken · Gebruik ↑/↓ om te selecteren',
       }),
     ])
   );
@@ -413,6 +419,10 @@ export async function renderEditor(
       return 'background: rgba(56, 92, 92, 0.22); border-color: rgba(56, 92, 92, 0.3); color: rgba(255, 255, 255, 0.92);';
     if (type === 'card-stack-slide')
       return 'background: rgba(142, 168, 162, 0.18); border-color: rgba(142, 168, 162, 0.26); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'icon-card-grid-slide')
+      return 'background: rgba(219, 255, 0, 0.16); border-color: rgba(219, 255, 0, 0.24); color: rgba(255, 255, 255, 0.92);';
+    if (type === 'payoff-slide')
+      return 'background: rgba(219, 255, 0, 0.22); border-color: rgba(219, 255, 0, 0.3); color: rgba(255, 255, 255, 0.92);';
     if (
       type === 'image-slide' ||
       type === 'image-text-slide'
@@ -427,14 +437,17 @@ export async function renderEditor(
   addPanel.append(
     h('div', {
       class: 'slide-add-title',
-      text: 'Add slide',
+      text: 'Slide toevoegen',
     })
   );
 
   const renderAddGroup = (title, defs) => {
     if (!defs.length) return;
     addPanel.append(
-      h('div', { class: 'help', text: title })
+      h('div', {
+        class: 'help slide-add-group-title',
+        text: title,
+      })
     );
     const grid = h('div', { class: 'slide-add-grid' });
     for (const q of defs) {
@@ -449,11 +462,18 @@ export async function renderEditor(
           },
           [
             h('span', {
-              class: 'slide-add-icon',
+              class:
+                'slide-add-icon' +
+                (q.type === 'title-slide'
+                  ? ' is-title'
+                  : ''),
               text: q.icon,
               style: iconStyleForType(q.type),
             }),
-            h('span', { text: q.label }),
+            h('span', {
+              class: 'slide-add-label',
+              text: q.label,
+            }),
           ]
         )
       );
@@ -462,32 +482,22 @@ export async function renderEditor(
   };
 
   const coreDefs = [
-    { type: 'content-slide', icon: '≡', label: 'Content' },
+    { type: 'content-slide', icon: '≡', label: 'Inhoud' },
     {
       type: 'chapter-title-slide',
       icon: '§',
-      label: 'Chapter',
+      label: 'Sectie',
     },
-    { type: 'quote-slide', icon: '❝', label: 'Quote' },
-    {
-      type: 'card-stack-slide',
-      icon: '▤',
-      label: '4 cards',
-    },
+    { type: 'quote-slide', icon: '❝', label: 'Citaat' },
     {
       type: 'image-text-slide',
       icon: '▥',
-      label: 'Image + text',
+      label: 'Img + tekst',
     },
-    { type: 'image-slide', icon: '▣', label: 'Image' },
-    { type: 'title-slide', icon: 'T', label: 'Title' },
-    {
-      type: 'split-partner-title-slide',
-      icon: '⎘',
-      label: 'Partner split',
-    },
+    { type: 'image-slide', icon: '▣', label: 'Afbeelding' },
+    { type: 'title-slide', icon: 'T', label: 'Titel' },
   ];
-  renderAddGroup('Core', coreDefs);
+  renderAddGroup('Kern', coreDefs);
 
   const stockTypes = Object.keys(SLIDE_TYPES)
     .filter((t) => String(t).startsWith('stock-'))
@@ -501,7 +511,7 @@ export async function renderEditor(
     icon: '★',
     label: SLIDE_TYPES[t]?.label || t,
   }));
-  renderAddGroup('Stock', stockDefs);
+  renderAddGroup('Standaard', stockDefs);
 
   // Anything not in core or stock becomes "Other" (still visible; no dropdown hunting).
   const used = new Set([
@@ -515,30 +525,63 @@ export async function renderEditor(
         String(SLIDE_TYPES[b]?.label || b)
       )
     );
-  const otherDefs = otherTypes.map((t) => ({
-    type: t,
-    icon: '+',
-    label: SLIDE_TYPES[t]?.label || t,
-  }));
-  renderAddGroup('Other', otherDefs);
+
+  // Keep some “less common but important” types visible in Other with nice icons/labels.
+  const pinnedOtherDefs = [
+    {
+      type: 'card-stack-slide',
+      icon: '▤',
+      label: '4 kaarten',
+    },
+    {
+      type: 'icon-card-grid-slide',
+      icon: '☷',
+      label: 'Iconen kaarten',
+    },
+    {
+      type: 'payoff-slide',
+      icon: '●',
+      label: 'Payoff',
+    },
+    {
+      type: 'split-partner-title-slide',
+      icon: '⎘',
+      label: 'Partner split',
+    },
+  ].filter((d) => SLIDE_TYPES[d.type]);
+
+  const pinnedSet = new Set(
+    pinnedOtherDefs.map((d) => d.type)
+  );
+  const otherDefs = [
+    ...pinnedOtherDefs,
+    ...otherTypes
+      .filter((t) => !pinnedSet.has(t))
+      .map((t) => ({
+        type: t,
+        icon: '+',
+        label: SLIDE_TYPES[t]?.label || t,
+      })),
+  ];
+  renderAddGroup('Overig', otherDefs);
 
   left.append(addPanel);
 
   const middle = h('div', { class: 'panel' });
-  middle.append(h('h2', { text: 'Editor' }));
+  middle.append(h('h2', { text: 'Bewerken' }));
   const editorMount = h('div');
   middle.append(editorMount);
 
   const preview = h('div', {
     class: 'panel preview-panel',
   });
-  preview.append(h('h2', { text: 'Preview' }));
+  preview.append(h('h2', { text: 'Voorbeeld' }));
   const thumb = h('div', { class: 'thumb' });
   preview.append(
     thumb,
     h('div', {
       class: 'help',
-      text: 'Preview is live while you type.',
+      text: 'Het voorbeeld werkt live terwijl je typt.',
     })
   );
   detachThumbScale = attachThumbScale(thumb, {
@@ -623,7 +666,9 @@ export async function renderEditor(
         class: 'thumb thumb-mini',
       });
       try {
-        thumbMini.append(renderSlideElement(s));
+        thumbMini.append(
+          renderSlideElement(s, { mode: 'thumb' })
+        );
       } catch {
         // ignore render errors in list
       }
@@ -646,7 +691,7 @@ export async function renderEditor(
               class: 'drag-handle',
               'aria-hidden': 'true',
             }),
-            h('div', { text: 'Drag' }),
+            h('div', { text: 'Sleep' }),
           ]),
         ]),
       ]);
@@ -859,6 +904,83 @@ export async function renderEditor(
     ]);
   };
 
+  const ensureIconDatalist = (() => {
+    let el = null;
+    return () => {
+      // Keep exactly one datalist in the document.
+      if (el && document.body.contains(el)) return el;
+      el = h('datalist', { id: 'phosphor-icon-options' });
+      for (const name of PHOSPHOR_ICON_NAMES || []) {
+        el.append(h('option', { value: name }));
+      }
+      document.body.append(el);
+      return el;
+    };
+  })();
+
+  const fieldIconPicker = (
+    label,
+    value,
+    onChange,
+    {
+      helpText = 'Typ om te zoeken (bijv. “lightbulb”)',
+    } = {}
+  ) => {
+    ensureIconDatalist();
+    const v = String(value || '').trim();
+
+    const previewImg = h('img', {
+      alt: '',
+      style:
+        'width:42px; height:42px; display:block; border-radius:10px; background: rgba(219,255,0,0.9); padding:8px; box-sizing:border-box;',
+    });
+    const previewFallback = h('div', {
+      style:
+        'width:42px; height:42px; border-radius:10px; background: rgba(255,255,255,0.08); border: 1px dashed rgba(255,255,255,0.18);',
+    });
+
+    const setPreview = (name) => {
+      const url = phosphorIconUrl(
+        String(name || '').trim()
+      );
+      if (url) {
+        previewImg.src = url;
+        previewImg.style.display = 'block';
+        previewFallback.style.display = 'none';
+      } else {
+        previewImg.removeAttribute('src');
+        previewImg.style.display = 'none';
+        previewFallback.style.display = 'block';
+      }
+    };
+    setPreview(v);
+
+    const input = h('input', {
+      class: 'form-input',
+      value: v,
+      placeholder: 'Zoek pictogram…',
+      list: 'phosphor-icon-options',
+    });
+    input.addEventListener('input', () => {
+      const next = String(input.value || '');
+      setPreview(next);
+      onChange(next);
+    });
+
+    return h('div', { class: 'stack' }, [
+      h('div', { class: 'field-label', text: label }),
+      h(
+        'div',
+        {
+          class: 'row',
+          style: 'gap:10px; align-items:center',
+        },
+        [previewImg, previewFallback, input]
+      ),
+      h('div', { class: 'help', text: helpText }),
+    ]);
+  };
+
   const iconEl = (cls) =>
     h('span', {
       class: `sb-icon ${cls}`,
@@ -987,7 +1109,7 @@ export async function renderEditor(
     const v = value ?? '';
     // If it's a short option set, render as segmented controls.
     // Otherwise, keep the select (still useful for longer lists).
-    if (options.length > 0 && options.length <= 4) {
+    if (options.length > 0 && options.length <= 6) {
       return fieldSegmented(field, v, options, onChange);
     }
     return fieldSelect(
@@ -1024,7 +1146,7 @@ export async function renderEditor(
     wrap.append(
       h('div', {
         class: 'field-label',
-        text: field?.label || 'Image',
+        text: field?.label || 'Afbeelding',
       })
     );
     const preview = h('div', { class: 'help' });
@@ -1047,7 +1169,7 @@ export async function renderEditor(
       row.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Remove',
+          text: 'Verwijderen',
           onclick: () => onUploadedUrl(''),
         })
       );
@@ -1063,7 +1185,7 @@ export async function renderEditor(
       presetsWrap.append(
         h('div', {
           class: 'help',
-          text: 'Preset images',
+          text: 'Vooraf ingestelde afbeeldingen',
         })
       );
       const grid = h('div', {
@@ -1117,7 +1239,7 @@ export async function renderEditor(
     wrap.append(
       h('div', {
         class: 'help',
-        text: 'Images are stored locally in /server/uploads and referenced by URL.',
+        text: 'Afbeeldingen worden lokaal opgeslagen in /server/uploads en via URL gebruikt.',
       })
     );
     return wrap;
@@ -1148,7 +1270,7 @@ export async function renderEditor(
       controls.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Remove',
+          text: 'Verwijderen',
           onclick: () => onUploadedUrl(''),
         })
       );
@@ -1186,7 +1308,7 @@ export async function renderEditor(
       presetsWrap.append(
         h('div', {
           class: 'field-label',
-          text: 'Preset images',
+          text: 'Vooraf ingestelde afbeeldingen',
         })
       );
       const grid = h('div', {
@@ -1222,7 +1344,10 @@ export async function renderEditor(
     if (current) {
       const preview = h('div', { class: 'stack' });
       preview.append(
-        h('div', { class: 'field-label', text: 'Preview' })
+        h('div', {
+          class: 'field-label',
+          text: 'Voorbeeld',
+        })
       );
       preview.append(
         h(
@@ -1278,6 +1403,37 @@ export async function renderEditor(
     return true;
   };
 
+  const removeIconGridCardAtIndex = (slide, idx1) => {
+    const clampCount = () =>
+      Math.max(
+        1,
+        Math.min(
+          6,
+          Number(slide?.content?.cardCount || 6) || 6
+        )
+      );
+    const count = clampCount();
+    const idx = Math.max(
+      1,
+      Math.min(count, Number(idx1) || 1)
+    );
+    if (count <= 1) return false;
+
+    for (let i = idx; i < count; i += 1) {
+      slide.content[`card${i}Icon`] =
+        slide.content?.[`card${i + 1}Icon`] || '';
+      slide.content[`card${i}Title`] =
+        slide.content?.[`card${i + 1}Title`] || '';
+      slide.content[`card${i}Body`] =
+        slide.content?.[`card${i + 1}Body`] || '';
+    }
+    slide.content[`card${count}Icon`] = '';
+    slide.content[`card${count}Title`] = '';
+    slide.content[`card${count}Body`] = '';
+    slide.content.cardCount = String(count - 1);
+    return true;
+  };
+
   const fieldImages = (
     slide,
     field,
@@ -1308,14 +1464,14 @@ export async function renderEditor(
     presets.append(
       h('div', {
         class: 'help',
-        text: 'Preset logos (from /assets/images/partnerlogos/)',
+        text: "Vooraf ingestelde logo's (uit /assets/images/partnerlogos/)",
       })
     );
     if (!presetUrls?.length) {
       presets.append(
         h('div', {
           class: 'help',
-          text: 'No preset logos found yet. Add files to /assets/images/partnerlogos and refresh.',
+          text: "Nog geen vooraf ingestelde logo's gevonden. Voeg bestanden toe aan /assets/images/partnerlogos en vernieuw.",
         })
       );
     } else {
@@ -1357,11 +1513,17 @@ export async function renderEditor(
     // Current selection preview + remove
     const selected = h('div', { class: 'stack' });
     selected.append(
-      h('div', { class: 'help', text: 'Selected logos' })
+      h('div', {
+        class: 'help',
+        text: "Geselecteerde logo's",
+      })
     );
     if (!current.length) {
       selected.append(
-        h('div', { class: 'help', text: 'None selected' })
+        h('div', {
+          class: 'help',
+          text: 'Geen geselecteerd',
+        })
       );
     } else {
       for (const url of current) {
@@ -1382,14 +1544,14 @@ export async function renderEditor(
           row.append(
             h('div', {
               class: 'help',
-              text: 'Preset (untick above to remove)',
+              text: 'Vooraf ingesteld (vink hierboven uit om te verwijderen)',
             })
           );
         } else {
           row.append(
             h('button', {
               class: 'btn btn-danger',
-              text: 'Remove',
+              text: 'Verwijderen',
               onclick: () =>
                 onChange(current.filter((u) => u !== url)),
             })
@@ -1405,7 +1567,7 @@ export async function renderEditor(
     up.append(
       h('div', {
         class: 'help',
-        text: 'Upload custom logos (adds to selection)',
+        text: "Aangepaste logo's uploaden (worden toegevoegd aan de selectie)",
       })
     );
     const input = h('input', {
@@ -1472,7 +1634,7 @@ export async function renderEditor(
       h('div', { class: 'row' }, [
         h('button', {
           class: 'btn btn-secondary',
-          text: 'Duplicate',
+          text: 'Dupliceren',
           onclick: () => {
             const clone = structuredClone(slide);
             clone.id = globalThis.crypto?.randomUUID
@@ -1494,9 +1656,9 @@ export async function renderEditor(
         }),
         h('button', {
           class: 'btn btn-danger',
-          text: 'Delete',
+          text: 'Verwijderen',
           onclick: () => {
-            if (!confirm('Delete this slide?')) return;
+            if (!confirm('Deze slide verwijderen?')) return;
             pres.slides = pres.slides.filter(
               (s) => s.id !== slide.id
             );
@@ -1513,7 +1675,7 @@ export async function renderEditor(
 
     const def = SLIDE_TYPES[slide.type];
     const form = h('div', {
-      class: 'stack',
+      class: 'stack editor-form',
       style: 'margin-top:12px',
     });
 
@@ -1647,9 +1809,15 @@ export async function renderEditor(
 
       // Custom add/remove UX instead of a dropdown for card count
       used.add('cardCount');
+      // Prevent the default schema renderer from showing "extra" card fields
+      // (e.g. after removing a card).
+      for (let i = 1; i <= 4; i += 1) {
+        used.add(`card${i}Label`);
+        used.add(`card${i}Body`);
+      }
       const cardControls = h('div', { class: 'stack' });
       cardControls.append(
-        h('div', { class: 'field-label', text: 'Cards' })
+        h('div', { class: 'field-label', text: 'Kaarten' })
       );
       const controlsRow = h('div', {
         class: 'row',
@@ -1682,7 +1850,7 @@ export async function renderEditor(
       controlsRow.append(
         h('button', {
           class: 'btn btn-secondary',
-          text: '+ Add card',
+          text: '+ Kaart toevoegen',
           disabled: count >= 4,
           onclick: () => addCard(),
         }),
@@ -1708,8 +1876,8 @@ export async function renderEditor(
           cardHeader.append(
             h('button', {
               class: 'btn btn-danger',
-              text: 'Remove',
-              title: `Remove card ${i}`,
+              text: 'Verwijderen',
+              title: `Kaart ${i} verwijderen`,
               onclick: () => {
                 const ok = removeCardAtIndex(slide, i);
                 if (!ok) return;
@@ -1749,7 +1917,7 @@ export async function renderEditor(
         const bodyInput = h('div', { class: 'stack' }, [
           h('div', {
             class: 'field-label',
-            text: 'Content (Markdown)',
+            text: 'Inhoud (Markdown)',
           }),
           ta,
         ]);
@@ -1760,6 +1928,148 @@ export async function renderEditor(
         form.append(cardWrap);
 
         used.add(labelKey);
+        used.add(bodyKey);
+      }
+    } else if (slide.type === 'icon-card-grid-slide') {
+      add('title');
+      add('subtitle');
+
+      used.add('cardCount');
+      // Prevent the default schema renderer from showing "extra" card fields
+      // (e.g. after removing a card).
+      for (let i = 1; i <= 6; i += 1) {
+        used.add(`card${i}Icon`);
+        used.add(`card${i}Title`);
+        used.add(`card${i}Body`);
+      }
+      const cardControls = h('div', { class: 'stack' });
+      cardControls.append(
+        h('div', { class: 'field-label', text: 'Kaarten' })
+      );
+      const controlsRow = h('div', {
+        class: 'row',
+        style: 'flex-wrap:wrap; align-items:center',
+      });
+
+      const count = Math.max(
+        1,
+        Math.min(
+          6,
+          Number(slide.content?.cardCount || 6) || 6
+        )
+      );
+
+      const setCount = (n) => {
+        const next = Math.max(
+          1,
+          Math.min(6, Number(n) || 1)
+        );
+        slide.content.cardCount = String(next);
+        markDirty();
+        rerenderEditor();
+        scheduleUiRefresh();
+      };
+      const addCard = () => {
+        if (count >= 6) return;
+        setCount(count + 1);
+      };
+
+      controlsRow.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          text: '+ Kaart toevoegen',
+          disabled: count >= 6,
+          onclick: () => addCard(),
+        }),
+        h('div', { class: 'pill', text: `${count} / 6` })
+      );
+      cardControls.append(controlsRow);
+      form.append(cardControls);
+
+      for (let i = 1; i <= count; i += 1) {
+        const cardWrap = h('div', { class: 'stack' });
+        const cardHeader = h('div', {
+          class: 'row spread',
+          style: 'align-items:center',
+        });
+        cardHeader.append(
+          h('div', {
+            class: 'field-label',
+            text: `Kaart ${i}`,
+          })
+        );
+        if (count > 1) {
+          cardHeader.append(
+            h('button', {
+              class: 'btn btn-danger',
+              text: 'Verwijderen',
+              title: `Kaart ${i} verwijderen`,
+              onclick: () => {
+                const ok = removeIconGridCardAtIndex(
+                  slide,
+                  i
+                );
+                if (!ok) return;
+                markDirty();
+                rerenderEditor();
+                scheduleUiRefresh();
+              },
+            })
+          );
+        }
+        cardWrap.append(cardHeader);
+
+        const iconKey = `card${i}Icon`;
+        const titleKey = `card${i}Title`;
+        const bodyKey = `card${i}Body`;
+
+        const iconInput = fieldIconPicker(
+          'Pictogram',
+          slide.content?.[iconKey] || '',
+          (v) => {
+            slide.content[iconKey] = v;
+            markDirty();
+            scheduleUiRefresh();
+          },
+          {
+            helpText:
+              'Zoek op naam (Engels), bijv. “lightbulb”, “gear”, “users”.',
+          }
+        );
+
+        const titleInput = fieldText(
+          'Titel',
+          slide.content?.[titleKey] || '',
+          (v) => {
+            slide.content[titleKey] = v;
+            markDirty();
+            scheduleUiRefresh();
+          }
+        );
+
+        const ta = h('textarea', {
+          class: 'form-input',
+          style: 'min-height:110px; resize:vertical',
+        });
+        ta.value = slide.content?.[bodyKey] || '';
+        ta.addEventListener('input', () => {
+          slide.content[bodyKey] = ta.value;
+          markDirty();
+          scheduleUiRefresh();
+        });
+        const bodyInput = h('div', { class: 'stack' }, [
+          h('div', { class: 'field-label', text: 'Tekst' }),
+          ta,
+        ]);
+
+        cardWrap.append(
+          fieldGrid([iconInput, titleInput], 2)
+        );
+        cardWrap.append(bodyInput);
+        form.append(cardWrap);
+
+        used.add(iconKey);
+        used.add(titleKey);
         used.add(bodyKey);
       }
     } else if (slide.type === 'title-slide') {

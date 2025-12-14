@@ -36,11 +36,11 @@ export async function renderList(root, { nav, user } = {}) {
     const backdrop = h('div', { class: 'modal-backdrop' });
     const modal = h('div', { class: 'modal' });
     const title = h('h2', {
-      text: 'AI Presentation Wizard',
+      text: 'AI-presentatiewizard',
     });
     const help = h('div', {
       class: 'help',
-      text: 'Paste raw notes or a brief. The wizard will generate a new presentation using our slide types (starts with a title slide, then content/quote slides).',
+      text: 'Plak ruwe notities of een brief. De wizard maakt een nieuwe presentatie op basis van onze diatypen (begint met een titeldia, daarna inhoud-/citaatdia’s). Tip: als je 4 of 6 dingen van hetzelfde type hebt (bijv. fases, pijlers, doelen), kan de wizard ook “4 kaarten” of “Iconen kaarten” gebruiken.',
     });
     const ta = h('textarea', {
       class: 'form-input',
@@ -66,20 +66,19 @@ export async function renderList(root, { nav, user } = {}) {
 
     const btnCancel = h('button', {
       class: 'btn btn-secondary',
-      text: 'Cancel',
+      text: 'Annuleren',
       onclick: close,
     });
     const btnCreate = h('button', {
       class: 'btn btn-primary',
-      text: 'Generate',
+      text: 'Genereren',
       onclick: async () => {
         const raw = ta.value || '';
         if (!raw.trim()) {
-          status.textContent =
-            'Please paste some content first.';
+          status.textContent = 'Plak eerst inhoud.';
           return;
         }
-        status.textContent = 'Generating…';
+        status.textContent = 'Bezig met genereren…';
         setBusy(true);
         try {
           const created = await api('/api/ai/wizard', {
@@ -117,18 +116,18 @@ export async function renderList(root, { nav, user } = {}) {
     h('div', { class: 'topbar' }, [
       h('div', {
         class: 'pill',
-        text: 'Slide Deck Builder',
+        text: 'Presentatiebouwer',
       }),
       h('div', {
         class: 'pill',
         text: user?.email
-          ? `Signed in: ${user.email}`
-          : 'Signed in',
+          ? `Ingelogd: ${user.email}`
+          : 'Ingelogd',
       }),
       h('div', { style: 'flex:1' }),
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Sign out',
+        text: 'Uitloggen',
         onclick: async () => {
           await logout();
           nav?.('/login');
@@ -136,17 +135,17 @@ export async function renderList(root, { nav, user } = {}) {
       }),
       h('button', {
         class: 'btn btn-secondary',
-        text: 'AI Wizard',
+        text: 'AI-wizard',
         onclick: () => openAiWizard(),
       }),
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Import JSON',
+        text: 'JSON importeren',
         onclick: () => importInput.click(),
       }),
       h('button', {
         class: 'btn btn-primary',
-        text: 'Create new',
+        text: 'Nieuw maken',
         onclick: async () => {
           const created = await api('/api/presentations', {
             method: 'POST',
@@ -159,7 +158,7 @@ export async function renderList(root, { nav, user } = {}) {
   );
 
   const panel = h('div', { class: 'panel' });
-  panel.append(h('h2', { text: 'Presentations' }));
+  panel.append(h('h2', { text: 'Presentaties' }));
   const listEl = h('div', { class: 'list' });
   panel.append(listEl);
 
@@ -172,7 +171,7 @@ export async function renderList(root, { nav, user } = {}) {
     listEl.append(
       h('div', {
         class: 'help',
-        text: 'No presentations yet. Click “Create new”.',
+        text: 'Nog geen presentaties. Klik op “Nieuw maken”.',
       })
     );
     return;
@@ -199,13 +198,15 @@ export async function renderList(root, { nav, user } = {}) {
             class: 'help',
             style:
               'padding:12px; color: rgba(255,255,255,0.65);',
-            text: 'No slides yet',
+            text: 'Nog geen dia’s',
           })
         );
         return;
       }
       try {
-        thumb.append(renderSlideElement(slide));
+        thumb.append(
+          renderSlideElement(slide, { mode: 'thumb' })
+        );
       } catch {
         // ignore thumbnail rendering errors; keep the list usable
       }
@@ -221,7 +222,7 @@ export async function renderList(root, { nav, user } = {}) {
           class: 'help',
           style:
             'position:absolute; inset:auto 10px 10px 10px; color: rgba(255,255,255,0.7);',
-          text: 'Loading preview…',
+          text: 'Voorbeeld laden…',
         })
       );
       const ac = new AbortController();
@@ -246,7 +247,7 @@ export async function renderList(root, { nav, user } = {}) {
       h('div', { text: p.title }),
       h('div', {
         class: 'small',
-        text: `Modified: ${fmtDate(p.modified)}`,
+        text: `Gewijzigd: ${fmtDate(p.modified)}`,
       })
     );
     meta.append(
@@ -259,7 +260,7 @@ export async function renderList(root, { nav, user } = {}) {
         [
           h('button', {
             class: 'btn btn-secondary',
-            text: 'Present',
+            text: 'Presenteren',
             onclick: (e) => {
               e.stopPropagation();
               window.open(
@@ -271,7 +272,7 @@ export async function renderList(root, { nav, user } = {}) {
           }),
           h('button', {
             class: 'btn btn-secondary',
-            text: 'Export HTML',
+            text: 'HTML exporteren',
             onclick: (e) => {
               e.stopPropagation();
               location.href = `/api/presentations/${p.id}/export/html`;
@@ -279,7 +280,7 @@ export async function renderList(root, { nav, user } = {}) {
           }),
           h('button', {
             class: 'btn btn-secondary',
-            text: 'Export JSON',
+            text: 'JSON exporteren',
             onclick: (e) => {
               e.stopPropagation();
               location.href = `/api/presentations/${p.id}/export/json`;
@@ -287,12 +288,12 @@ export async function renderList(root, { nav, user } = {}) {
           }),
           h('button', {
             class: 'btn btn-danger',
-            text: 'Delete',
+            text: 'Verwijderen',
             onclick: async (e) => {
               e.stopPropagation();
               if (
                 !confirm(
-                  `Delete "${p.title}"? This cannot be undone.`
+                  `"${p.title}" verwijderen? Dit kan niet ongedaan worden gemaakt.`
                 )
               )
                 return;

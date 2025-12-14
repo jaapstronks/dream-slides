@@ -1,5 +1,10 @@
 import { $ } from './lib/dom.js';
-import { route, nav, setRenderer, startRouter } from './lib/router.js';
+import {
+  route,
+  nav,
+  setRenderer,
+  startRouter,
+} from './lib/router.js';
 import { me } from './lib/auth.js';
 import { renderList } from './views/list.js';
 import { renderEditor } from './views/editor.js';
@@ -12,7 +17,8 @@ let cleanup = null;
 async function getMeCached() {
   const now = Date.now();
   // Avoid spamming /me on every rerender; 10s is plenty.
-  if (cachedMe && now - cachedMeAt < 10_000) return cachedMe;
+  if (cachedMe && now - cachedMeAt < 10_000)
+    return cachedMe;
   const u = await me();
   cachedMe = u;
   cachedMeAt = now;
@@ -24,10 +30,10 @@ function renderFatal(root, err) {
   root.innerHTML = `
     <div class="app-shell">
       <div class="panel" style="max-width:820px; margin: 60px auto;">
-        <h2>Something went wrong</h2>
+        <h2>Er is iets misgegaan</h2>
         <div class="help">
-          The app hit an error while loading. If you just enabled auth, double-check your server <code>.env</code>
-          contains <code>AUTH_SECRET</code> and your <code>AUTH_USERS_*</code> value.
+          De app kreeg een fout tijdens het laden. Als je net authenticatie hebt ingeschakeld, controleer dan of je server-<code>.env</code>
+          <code>AUTH_SECRET</code> en een <code>AUTH_USERS_*</code>-waarde bevat.
         </div>
         <pre style="white-space:pre-wrap; overflow:auto; padding:12px; border-radius:12px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);">${msg}</pre>
       </div>
@@ -62,15 +68,22 @@ async function render() {
     if (!user) return nav('/login');
 
     if (r.name === 'list') {
-      cleanup = (await renderList(root, { nav, user })) || null;
+      cleanup =
+        (await renderList(root, { nav, user })) || null;
       return;
     }
     if (r.name === 'edit') {
-      cleanup = (await renderEditor(root, r.id, { nav, user })) || null;
+      cleanup =
+        (await renderEditor(root, r.id, { nav, user })) ||
+        null;
       return;
     }
     if (r.name === 'present') {
-      cleanup = (await renderPresenter(root, r.id, { nav, user })) || null;
+      cleanup =
+        (await renderPresenter(root, r.id, {
+          nav,
+          user,
+        })) || null;
       return;
     }
   } catch (err) {
@@ -81,5 +94,3 @@ async function render() {
 setRenderer(render);
 startRouter();
 render();
-
-

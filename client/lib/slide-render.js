@@ -61,14 +61,15 @@ function initVideoEmbeds(rootEl) {
     });
 }
 
-export function renderSlideElement(slide) {
+export function renderSlideElement(slide, { mode } = {}) {
   const wrap = document.createElement('div');
-  wrap.innerHTML = renderSlideHtml(slide).trim();
+  wrap.innerHTML = renderSlideHtml(slide, { mode }).trim();
   const el = wrap.firstElementChild;
   if (!el)
     throw new Error(
       'renderSlideHtml returned empty markup'
     );
-  initVideoEmbeds(el);
+  // Thumbnails should never spin up video SDKs (and should never autoplay).
+  if (mode !== 'thumb') initVideoEmbeds(el);
   return el;
 }

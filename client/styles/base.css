@@ -205,7 +205,8 @@ body {
 }
 .drag-ghost .ghost-title {
   font-family: var(--font-heading);
-  font-weight: 600;
+  font-weight: 400;
+  font-synthesis: none;
   letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -291,10 +292,15 @@ body {
 .slide-add-title {
   font-family: var(--font-heading);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 400;
+  font-synthesis: none;
   letter-spacing: -0.01em;
   color: rgba(255, 255, 255, 0.92);
   margin-bottom: 10px;
+}
+
+.slide-add-group-title {
+  margin-top: 12px;
 }
 
 .slide-add-grid {
@@ -314,6 +320,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(0, 0, 0, 0.18);
   color: rgba(255, 255, 255, 0.92);
+  text-align: left; /* ensure wrapped labels align left */
 }
 
 .btn.slide-add-btn:hover {
@@ -331,8 +338,20 @@ body {
   color: rgba(255, 255, 255, 0.92);
   font-size: 15px;
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 400;
+  font-synthesis: none;
   letter-spacing: -0.02em;
+}
+
+.slide-add-icon.is-title {
+  font-size: 13px; /* the 'T' looked visually larger */
+}
+
+.slide-add-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.15;
 }
 
 .slide-add-more {
@@ -444,7 +463,8 @@ body {
 
 .sb-chip-text {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
+  font-synthesis: none;
   letter-spacing: 0.06em;
 }
 
@@ -546,16 +566,30 @@ body {
 .field-label {
   font-family: var(--font-heading);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 400;
+  font-synthesis: none;
   letter-spacing: -0.01em;
   color: rgba(255, 255, 255, 0.92);
   line-height: 1.15;
+}
+
+/* Editor form: add a little air above field labels */
+.editor-form > .stack > .field-label,
+.editor-form > .field-grid > .stack > .field-label {
+  margin-top: 6px;
+}
+
+/* App panel headings should never appear faux-bold */
+.panel h2 {
+  font-weight: 400;
+  font-synthesis: none;
 }
 
 .help {
   font-size: 14px;
   color: var(--ciiic-white-70);
   line-height: 1.4;
+  margin-top: 6px;
 }
 
 .danger {

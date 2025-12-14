@@ -19,7 +19,8 @@ async function toDataUrlIfLocal(repoRoot, urlOrPath) {
   const s = String(urlOrPath || '');
   if (
     !s.startsWith('/uploads/') &&
-    !s.startsWith('/assets/')
+    !s.startsWith('/assets/') &&
+    !s.startsWith('/client/')
   )
     return s;
 
@@ -56,7 +57,9 @@ async function toDataUrlIfLocal(repoRoot, urlOrPath) {
 async function embedImgSrcDataUrls(repoRoot, html) {
   const s = String(html || '');
   const matches = [
-    ...s.matchAll(/\ssrc="(\/(?:uploads|assets)\/[^"]+)"/g),
+    ...s.matchAll(
+      /\ssrc="(\/(?:uploads|assets|client)\/[^"]+)"/g
+    ),
   ];
   if (!matches.length) return s;
 

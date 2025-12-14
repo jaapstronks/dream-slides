@@ -1,4 +1,5 @@
 import { markdownToSafeHtml } from './markdown.js';
+import { phosphorIconUrl } from './phosphor-icons.js';
 
 function esc(s) {
   return String(s || '')
@@ -281,32 +282,32 @@ function styleAttrFromVars(vars) {
 
 export const SLIDE_TYPES = {
   'title-slide': {
-    label: 'Title slide',
+    label: 'Titeldia',
     fields: [
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 120,
       },
       {
         key: 'subtitle',
-        label: 'Subtitle',
+        label: 'Subtitel',
         type: 'string',
         required: false,
         maxLength: 160,
       },
       {
         key: 'bgImage',
-        label: 'Background image',
+        label: 'Achtergrondafbeelding',
         type: 'image',
         required: false,
         presetSource: 'backgrounds',
       },
       {
         key: 'background',
-        label: 'Background',
+        label: 'Achtergrond',
         type: 'enum',
         required: false,
         // Title slide supports either a solid brand bar ("lime") or a transparent overlay variant.
@@ -314,7 +315,7 @@ export const SLIDE_TYPES = {
       },
     ],
     defaults: {
-      title: 'New title',
+      title: 'Nieuwe titel',
       subtitle: '',
       bgImage: '',
       background: 'lime',
@@ -376,11 +377,11 @@ export const SLIDE_TYPES = {
   },
 
   'chapter-title-slide': {
-    label: 'Chapter title',
+    label: 'Sectietitel',
     fields: [
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 140,
@@ -405,41 +406,41 @@ export const SLIDE_TYPES = {
   },
 
   'content-slide': {
-    label: 'Content slide',
+    label: 'Inhouddia',
     fields: [
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 120,
       },
       {
         key: 'layout',
-        label: 'Layout',
+        label: 'Indeling',
         type: 'enum',
         required: false,
         options: ['two-column', 'one-column'],
       },
       {
         key: 'body',
-        label: 'Body (Markdown)',
+        label: 'Tekst (Markdown)',
         type: 'markdown',
         required: true,
         maxLength: 3000,
       },
       {
         key: 'background',
-        label: 'Background',
+        label: 'Achtergrond',
         type: 'enum',
         required: false,
         options: ['lime', 'mist'],
       },
     ],
     defaults: {
-      title: 'New slide',
+      title: 'Nieuwe slide',
       layout: 'two-column',
-      body: '- First point\n- Second point',
+      body: '- Eerste punt\n- Tweede punt',
       background: 'lime',
     },
     renderHtml: (content) => {
@@ -464,11 +465,11 @@ export const SLIDE_TYPES = {
   },
 
   'split-partner-title-slide': {
-    label: 'Split partner/title',
+    label: 'Partner split',
     fields: [
       {
         key: 'logos',
-        label: 'Partner logos (1–5)',
+        label: "Partnerlogo's (1–5)",
         type: 'images',
         required: true,
         maxItems: 5,
@@ -476,7 +477,7 @@ export const SLIDE_TYPES = {
       },
       {
         key: 'bgImage',
-        label: 'Background image (right)',
+        label: 'Achtergrondafbeelding (rechts)',
         type: 'image',
         required: false,
         presetSource: 'backgrounds',
@@ -490,14 +491,14 @@ export const SLIDE_TYPES = {
       },
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 140,
       },
       {
         key: 'subtitle',
-        label: 'Subtitle',
+        label: 'Subtitel',
         type: 'string',
         required: false,
         maxLength: 200,
@@ -511,8 +512,8 @@ export const SLIDE_TYPES = {
       bgImage:
         '/assets/images/backgrounds/backgroundpic-1.jpg',
       label: 'PARTNER',
-      title: 'Slide title',
-      subtitle: 'Optional subtitle',
+      title: 'Slide-titel',
+      subtitle: 'Optionele ondertitel',
     },
     renderHtml: (content) => {
       const logos = Array.isArray(content?.logos)
@@ -571,45 +572,45 @@ export const SLIDE_TYPES = {
   },
 
   'image-text-slide': {
-    label: 'Image + text (split)',
+    label: 'Img + tekst',
     fields: [
       {
         key: 'image',
-        label: 'Image',
+        label: 'Afbeelding',
         type: 'image',
         required: true,
       },
       {
         key: 'imageSide',
-        label: 'Image side',
+        label: 'Afbeelding-positie',
         type: 'enum',
         required: false,
         options: ['left', 'right'],
       },
       {
         key: 'imageFit',
-        label: 'Image fit',
+        label: 'Afbeelding passend',
         type: 'enum',
         required: false,
         options: ['cover', 'contain'],
       },
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 120,
       },
       {
         key: 'body',
-        label: 'Body (Markdown)',
+        label: 'Tekst (Markdown)',
         type: 'markdown',
         required: true,
         maxLength: 3000,
       },
       {
         key: 'background',
-        label: 'Background',
+        label: 'Achtergrond',
         type: 'enum',
         required: false,
         options: ['lime', 'mist'],
@@ -659,11 +660,11 @@ export const SLIDE_TYPES = {
   },
 
   'video-slide': {
-    label: 'Video slide',
+    label: 'Videodia',
     fields: [
       {
         key: 'title',
-        label: 'Title (optional)',
+        label: 'Titel (optioneel)',
         type: 'string',
         required: false,
         maxLength: 100,
@@ -671,28 +672,28 @@ export const SLIDE_TYPES = {
       {
         key: 'source',
         label:
-          'Video URL or Bunny ID (YouTube/Vimeo URL, Bunny embed URL, or Bunny video UUID)',
+          'Video-URL of Bunny-ID (YouTube/Vimeo-URL, Bunny embed-URL of Bunny video-UUID)',
         type: 'string',
         required: true,
         maxLength: 400,
       },
       {
         key: 'background',
-        label: 'Background',
+        label: 'Achtergrond',
         type: 'enum',
         required: false,
         options: ['lime', 'mist'],
       },
       {
         key: 'autoplay',
-        label: 'Autoplay',
+        label: 'Automatisch afspelen',
         type: 'enum',
         required: false,
         options: ['off', 'on'],
       },
       {
         key: 'bunnyLibraryId',
-        label: 'Bunny library ID (optional)',
+        label: 'Bunny library-ID (optioneel)',
         type: 'string',
         required: false,
         maxLength: 20,
@@ -706,9 +707,11 @@ export const SLIDE_TYPES = {
       autoplay: 'off',
       bunnyLibraryId: '366590',
     },
-    renderHtml: (content, slide) => {
+    renderHtml: (content, slide, ctx) => {
       const bg = bgClass(content?.background || 'mist');
-      const autoplayOn = content?.autoplay === 'on';
+      const isThumb = ctx?.mode === 'thumb';
+      const autoplayOn =
+        !isThumb && content?.autoplay === 'on';
       const title =
         typeof content?.title === 'string' &&
         content.title.trim()
@@ -741,6 +744,8 @@ export const SLIDE_TYPES = {
           yt,
           autoplayOn
             ? { autoplay: 1, mute: 1 }
+            : isThumb
+            ? { autoplay: 0, mute: 1 }
             : { autoplay: 0 }
         );
       } else if (vm) {
@@ -749,6 +754,8 @@ export const SLIDE_TYPES = {
           vm,
           autoplayOn
             ? { autoplay: 1, muted: 1 }
+            : isThumb
+            ? { autoplay: 0, muted: 1 }
             : { autoplay: 0 }
         );
       } else if (bunny) {
@@ -765,17 +772,24 @@ export const SLIDE_TYPES = {
                 ...BUNNY_PLAYER_COLORS,
               }
             : {
+                // Thumbnails must never produce sound (or autoplay).
+                ...(isThumb
+                  ? { autoplay: 'false', muted: 'true' }
+                  : {}),
                 preload: 'true',
                 responsive: 'true',
                 ...BUNNY_PLAYER_COLORS,
               }
         );
-        needsPlayerJs = true;
+        needsPlayerJs = !isThumb;
       }
 
       const iframeId = `video-${esc(
         slide?.id || cryptoUuid()
       )}`;
+      const allow = isThumb
+        ? 'accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen'
+        : 'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen';
       const frame = embed
         ? `
             <div class="video-frame">
@@ -786,7 +800,7 @@ export const SLIDE_TYPES = {
                 title="Embedded video"
                 frameborder="0"
                 loading="lazy"
-                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allow="${allow}"
                 allowfullscreen
                 data-video-provider="${esc(provider)}"
                 ${
@@ -815,11 +829,11 @@ export const SLIDE_TYPES = {
   },
 
   'stock-team-overview-slide': {
-    label: 'Team overview',
+    label: 'Teamoverzicht',
     fields: [
       {
         key: 'lang',
-        label: 'Language',
+        label: 'Taal',
         type: 'enum',
         required: false,
         options: ['nl', 'en'],
@@ -966,81 +980,81 @@ export const SLIDE_TYPES = {
   },
 
   'card-stack-slide': {
-    label: '4 cards',
+    label: '4 kaarten',
     fields: [
       {
         key: 'title',
-        label: 'Title',
+        label: 'Titel',
         type: 'string',
         required: true,
         maxLength: 120,
       },
       {
         key: 'subtitle',
-        label: 'Subtitle',
+        label: 'Subtitel',
         type: 'string',
         required: false,
         maxLength: 200,
       },
       {
         key: 'cardCount',
-        label: 'Cards',
+        label: 'Kaarten',
         type: 'enum',
         required: false,
         options: ['1', '2', '3', '4'],
       },
       {
         key: 'card1Label',
-        label: 'Card 1 label',
+        label: 'Kaart 1 label',
         type: 'string',
         required: false,
         maxLength: 40,
       },
       {
         key: 'card1Body',
-        label: 'Card 1 content (Markdown)',
+        label: 'Kaart 1 inhoud (Markdown)',
         type: 'markdown',
         required: false,
         maxLength: 900,
       },
       {
         key: 'card2Label',
-        label: 'Card 2 label',
+        label: 'Kaart 2 label',
         type: 'string',
         required: false,
         maxLength: 40,
       },
       {
         key: 'card2Body',
-        label: 'Card 2 content (Markdown)',
+        label: 'Kaart 2 inhoud (Markdown)',
         type: 'markdown',
         required: false,
         maxLength: 900,
       },
       {
         key: 'card3Label',
-        label: 'Card 3 label',
+        label: 'Kaart 3 label',
         type: 'string',
         required: false,
         maxLength: 40,
       },
       {
         key: 'card3Body',
-        label: 'Card 3 content (Markdown)',
+        label: 'Kaart 3 inhoud (Markdown)',
         type: 'markdown',
         required: false,
         maxLength: 900,
       },
       {
         key: 'card4Label',
-        label: 'Card 4 label',
+        label: 'Kaart 4 label',
         type: 'string',
         required: false,
         maxLength: 40,
       },
       {
         key: 'card4Body',
-        label: 'Card 4 content (Markdown)',
+        label: 'Kaart 4 inhoud (Markdown)',
         type: 'markdown',
         required: false,
         maxLength: 900,
@@ -1122,26 +1136,194 @@ export const SLIDE_TYPES = {
     },
   },
 
+  'icon-card-grid-slide': {
+    label: 'Iconen kaarten',
+    fields: [
+      {
+        key: 'title',
+        label: 'Titel',
+        type: 'string',
+        required: true,
+        maxLength: 120,
+      },
+      {
+        key: 'subtitle',
+        label: 'Subtitel',
+        type: 'string',
+        required: false,
+        maxLength: 200,
+      },
+      {
+        key: 'cardCount',
+        label: 'Kaarten',
+        type: 'enum',
+        required: false,
+        options: ['1', '2', '3', '4', '5', '6'],
+      },
+
+      // 1..6 cards: icon + title + body
+      ...Array.from({ length: 6 }, (_, idx) => {
+        const i = idx + 1;
+        return [
+          {
+            key: `card${i}Icon`,
+            label: `Kaart ${i} pictogram`,
+            type: 'string',
+            required: false,
+            maxLength: 40,
+          },
+          {
+            key: `card${i}Title`,
+            label: `Kaart ${i} titel`,
+            type: 'string',
+            required: false,
+            maxLength: 80,
+          },
+          {
+            key: `card${i}Body`,
+            label: `Kaart ${i} tekst`,
+            type: 'markdown',
+            required: false,
+            maxLength: 700,
+          },
+        ];
+      }).flat(),
+    ],
+    defaults: {
+      title: 'Nieuwe titel',
+      subtitle: 'Optionele ondertitel',
+      cardCount: '6',
+      card1Icon: 'lightbulb',
+      card1Title: 'Inzicht',
+      card1Body: 'Korte uitleg.',
+      card2Icon: 'target',
+      card2Title: 'Focus',
+      card2Body: 'Korte uitleg.',
+      card3Icon: 'users',
+      card3Title: 'Samen',
+      card3Body: 'Korte uitleg.',
+      card4Icon: 'gear',
+      card4Title: 'Proces',
+      card4Body: 'Korte uitleg.',
+      card5Icon: 'trend-up',
+      card5Title: 'Groei',
+      card5Body: 'Korte uitleg.',
+      card6Icon: 'shield-check',
+      card6Title: 'Kwaliteit',
+      card6Body: 'Korte uitleg.',
+    },
+    renderHtml: (content) => {
+      const count = Math.max(
+        1,
+        Math.min(6, Number(content?.cardCount || 6) || 6)
+      );
+
+      const subtitle =
+        typeof content?.subtitle === 'string' &&
+        content.subtitle.trim()
+          ? `<div class="subtitle">${esc(
+              content.subtitle.trim()
+            )}</div>`
+          : '';
+
+      const cards = [];
+      for (let i = 1; i <= 6; i += 1) {
+        const isEmpty = i > count;
+        const iconName = String(
+          content?.[`card${i}Icon`] || ''
+        ).trim();
+        const iconSrc = phosphorIconUrl(iconName);
+        const title = String(
+          content?.[`card${i}Title`] || ''
+        ).trim();
+        const bodyRaw = String(
+          content?.[`card${i}Body`] || ''
+        ).trim();
+
+        const iconHtml = iconSrc
+          ? `<img class="icon-card-icon-img" src="${esc(
+              iconSrc
+            )}" alt="" />`
+          : `<div class="icon-card-icon-fallback" aria-hidden="true"></div>`;
+
+        cards.push(`
+          <div class="icon-card${
+            isEmpty ? ' is-empty' : ''
+          }" role="group" ${
+          isEmpty ? 'aria-hidden="true"' : ''
+        }>
+            <div class="icon-card-icon">
+              ${iconHtml}
+            </div>
+            <div class="icon-card-body">
+              <div class="icon-card-title">${esc(
+                title || 'Titel'
+              )}</div>
+              <div class="icon-card-text">
+                ${markdownToSafeHtml(bodyRaw)}
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      return `
+        <div class="slide slide-icon-card-grid">
+          <div class="slide-inner">
+            <div class="header">
+              <div class="title">${esc(
+                content?.title
+              )}</div>
+              ${subtitle}
+            </div>
+            <div class="icon-card-grid" data-card-count="${count}">
+              ${cards.join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  'payoff-slide': {
+    label: 'Payoff',
+    fields: [],
+    defaults: {},
+    renderHtml: () => {
+      const logo =
+        '/assets/images/partnerlogos/ciiic_combilogo_rgb_zwartwit.png';
+      return `
+        <div class="slide slide-payoff slide-bg-lime">
+          <div class="slide-inner">
+            <img class="payoff-logo" src="${esc(
+              logo
+            )}" alt="CIIIC" />
+          </div>
+        </div>
+      `;
+    },
+  },
+
   'quote-slide': {
-    label: 'Quote slide',
+    label: 'Citaatdia',
     fields: [
       {
         key: 'quote',
-        label: 'Quote',
+        label: 'Citaat',
         type: 'string',
         required: true,
         maxLength: 400,
       },
       {
         key: 'authorName',
-        label: 'Author name',
+        label: 'Naam',
         type: 'string',
         required: true,
         maxLength: 80,
       },
       {
         key: 'authorTitle',
-        label: 'Author title',
+        label: 'Functie / titel',
         type: 'string',
         required: true,
         maxLength: 120,
@@ -1177,38 +1359,38 @@ export const SLIDE_TYPES = {
   },
 
   'image-slide': {
-    label: 'Image slide',
+    label: 'Afbeeldingsdia',
     fields: [
       {
         key: 'title',
-        label: 'Title (optional)',
+        label: 'Titel (optioneel)',
         type: 'string',
         required: false,
         maxLength: 80,
       },
       {
         key: 'subtitle',
-        label: 'Subtitle (optional)',
+        label: 'Subtitel (optioneel)',
         type: 'string',
         required: false,
         maxLength: 140,
       },
       {
         key: 'image',
-        label: 'Image',
+        label: 'Afbeelding',
         type: 'image',
         required: true,
       },
       {
         key: 'caption',
-        label: 'Caption',
+        label: 'Bijschrift',
         type: 'string',
         required: false,
         maxLength: 160,
       },
       {
         key: 'layout',
-        label: 'Layout',
+        label: 'Indeling',
         type: 'enum',
         required: false,
         options: ['full', 'centered'],
@@ -1305,7 +1487,7 @@ export function newSlide({ type }) {
   return slide;
 }
 
-export function renderSlideHtml(slide) {
+export function renderSlideHtml(slide, ctx = {}) {
   const def = SLIDE_TYPES[slide?.type];
   if (!def || typeof def.renderHtml !== 'function') {
     return `
@@ -1316,7 +1498,7 @@ export function renderSlideHtml(slide) {
       </div>
     `;
   }
-  return def.renderHtml(slide?.content || {}, slide);
+  return def.renderHtml(slide?.content || {}, slide, ctx);
 }
 
 export function validatePresentation(pres) {

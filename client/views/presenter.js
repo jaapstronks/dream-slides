@@ -14,14 +14,46 @@ export async function renderPresenter(
   const actions = h('div', { class: 'presenter-actions' });
   const LS_STEP_KEY = 'presenter.stepParagraphs';
 
-  const isStepSlide = (section) =>
-    !!section?.querySelector?.(
-      '.slide-content .body, .slide-image-text .copy .body'
-    );
   const getBodyEl = (section) =>
     section?.querySelector?.(
       '.slide-content .body, .slide-image-text .copy .body'
     ) || null;
+
+  const collectCardsForSlide = (section) => {
+    if (!section?.querySelectorAll) return [];
+    const stack = Array.from(
+      section.querySelectorAll(
+        '.slide-card-stack .card-stack-row'
+      )
+    );
+    if (stack.length) return stack;
+    const iconCards = Array.from(
+      section.querySelectorAll(
+        '.slide-icon-card-grid .icon-card:not(.is-empty)'
+      )
+    );
+    if (iconCards.length) return iconCards;
+    return [];
+  };
+
+  const applyCardsVisibility = (section, shownCount) => {
+    const cards = collectCardsForSlide(section);
+    for (let i = 0; i < cards.length; i += 1) {
+      cards[i].classList.toggle(
+        'sb-step-hidden',
+        i >= shownCount
+      );
+    }
+  };
+
+  const getStepMode = (section) => {
+    // Prefer card stepping for card-based slides; otherwise step the body.
+    const cards = collectCardsForSlide(section);
+    if (cards.length) return 'cards';
+    const body = getBodyEl(section);
+    if (body) return 'body';
+    return null;
+  };
   const collectFragmentsForSlide = (section) => {
     const body = getBodyEl(section);
     if (!body) return [];
@@ -192,6 +224,32 @@ export async function renderPresenter(
 
     if (!section) return;
 
+    // Payoff slide: logo pop-in after transition
+    const payoffLogo = section.querySelector(
+      '.slide-payoff .payoff-logo'
+    );
+    if (payoffLogo) {
+      // Reset classes to allow replay when revisiting the slide.
+      payoffLogo.classList.remove('is-payoff-anim');
+      payoffLogo.classList.remove('is-payoff-pre');
+
+      if (prefersReducedMotion()) {
+        payoffLogo.classList.remove('is-payoff-pre');
+        payoffLogo.classList.remove('is-payoff-anim');
+      } else {
+        // Hide during slide-in transition.
+        payoffLogo.classList.add('is-payoff-pre');
+        waitForSlideEnter(section, token).then(() => {
+          if (token !== animToken) return;
+          payoffLogo.classList.remove('is-payoff-pre');
+          // Re-trigger animation reliably.
+          // eslint-disable-next-line no-unused-expressions
+          payoffLogo.offsetHeight;
+          payoffLogo.classList.add('is-payoff-anim');
+        });
+      }
+    }
+
     const quoteEl = section.querySelector(
       '.slide-quote .quote-text'
     );
@@ -216,7 +274,9 @@ export async function renderPresenter(
     type: 'checkbox',
     checked: stepParagraphs,
   });
-  const stepText = h('span', { text: 'Step text' });
+  const stepText = h('span', {
+    text: 'Tekst stap voor stap',
+  });
   stepToggle.append(stepInput, stepText);
   stepInput.addEventListener('change', () => {
     stepParagraphs = !!stepInput.checked;
@@ -224,34 +284,55 @@ export async function renderPresenter(
       LS_STEP_KEY,
       stepParagraphs ? '1' : '0'
     );
-    // Re-apply to current slide: enabling starts at 0 (hide body); disabling shows all.
+    // Re-apply to current slide: enabling starts at 0; disabling shows all.
     const section = slides?.[idx];
     if (!section) return;
-    if (!stepParagraphs) {
-      const frags = collectFragmentsForSlide(section);
-      fragIdx = frags.length;
-      applyFragmentsVisibility(section, fragIdx);
-    } else {
-      fragIdx = 0;
+    const mode = getStepMode(section);
+    if (!stepParagraphs || !mode) {
+      stepIdx = Number.POSITIVE_INFINITY;
+      applyFragmentsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      return;
+    }
+
+    // enabling: start from 0
+    stepIdx = 0;
+    if (mode === 'body') {
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
       applyFragmentsVisibility(section, 0);
+    } else if (mode === 'cards') {
+      applyFragmentsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyCardsVisibility(section, 0);
     }
   });
 
   actions.append(
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Edit',
+      text: 'Bewerken',
       onclick: () => goToEditor(),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Fullscreen',
+      text: 'Volledig scherm',
       onclick: () => toggleFullscreen(),
     }),
     stepToggle,
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sign out',
+      text: 'Uitloggen',
       onclick: async () => {
         await logout();
         nav?.('/login');
@@ -259,7 +340,7 @@ export async function renderPresenter(
     }),
     h('div', {
       class: 'presenter-help',
-      text: '←/→ or Space · F fullscreen · Esc edit/exit',
+      text: '←/→ of Spatie · F volledig scherm · Esc bewerken/afsluiten',
     })
   );
 
@@ -316,7 +397,7 @@ export async function renderPresenter(
     : -1;
 
   let idx = startIdx >= 0 ? startIdx : 0;
-  let fragIdx = 0;
+  let stepIdx = 0;
   const clamp = (n) =>
     Math.max(0, Math.min(slides.length - 1, n));
   const show = (i) => {
@@ -332,31 +413,78 @@ export async function renderPresenter(
       : '0%';
 
     // Reset stepping when a new slide is shown.
-    fragIdx = 0;
+    stepIdx = 0;
     const section = slides[idx];
-    if (stepParagraphs && isStepSlide(section))
-      applyFragmentsVisibility(section, 0);
-    else
+    const mode = getStepMode(section);
+    if (!stepParagraphs || !mode) {
       applyFragmentsVisibility(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+    } else if (mode === 'body') {
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyFragmentsVisibility(section, 0);
+    } else if (mode === 'cards') {
+      applyFragmentsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyCardsVisibility(section, 0);
+    }
 
     runSlideAnimations(section);
   };
   const next = () => {
     const section = slides[idx];
-    if (stepParagraphs && isStepSlide(section)) {
-      const frags = collectFragmentsForSlide(section);
-      if (fragIdx < frags.length) {
-        fragIdx += 1;
-        applyFragmentsVisibility(section, fragIdx);
-        return;
+    if (stepParagraphs) {
+      const mode = getStepMode(section);
+      if (mode === 'body') {
+        const frags = collectFragmentsForSlide(section);
+        if (stepIdx < frags.length) {
+          stepIdx += 1;
+          applyFragmentsVisibility(section, stepIdx);
+          return;
+        }
+      }
+      if (mode === 'cards') {
+        const cards = collectCardsForSlide(section);
+        if (stepIdx < cards.length) {
+          stepIdx += 1;
+          applyCardsVisibility(section, stepIdx);
+          return;
+        }
       }
     }
     show(idx + 1);
   };
-  const prev = () => show(idx - 1);
+  const prev = () => {
+    const section = slides[idx];
+    if (stepParagraphs) {
+      const mode = getStepMode(section);
+      if (mode === 'body') {
+        if (stepIdx > 0) {
+          stepIdx -= 1;
+          applyFragmentsVisibility(section, stepIdx);
+          return;
+        }
+      }
+      if (mode === 'cards') {
+        if (stepIdx > 0) {
+          stepIdx -= 1;
+          applyCardsVisibility(section, stepIdx);
+          return;
+        }
+      }
+    }
+    show(idx - 1);
+  };
 
   const isTypingTarget = (t) => {
     const el = t && t.nodeType === 1 ? t : null;
