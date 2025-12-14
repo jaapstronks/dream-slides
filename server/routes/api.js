@@ -8,14 +8,30 @@ import {
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { saveUploadFromDataUrl } from '../storage/uploads.js';
-import { json, notFound, serveJson, badRequest, methodNotAllowed, unauthorized } from '../utils/http.js';
+import {
+  json,
+  notFound,
+  serveJson,
+  badRequest,
+  methodNotAllowed,
+  unauthorized,
+} from '../utils/http.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
 import { buildPrintHtml } from '../utils/export-print.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
-import { deckToPresentationParts, presentationToDeck } from '../../shared/slide-types.js';
+import {
+  deckToPresentationParts,
+  presentationToDeck,
+} from '../../shared/slide-types.js';
 import { generateDeckJsonFromRawContent } from '../utils/openai.js';
-import { authEnabled, clearSessionCookie, getUserFromRequest, setSessionCookie, verifyLogin } from '../auth/auth.js';
+import {
+  authEnabled,
+  clearSessionCookie,
+  getUserFromRequest,
+  setSessionCookie,
+  verifyLogin,
+} from '../auth/auth.js';
 
 const NAME_BY_EMAIL_FALLBACK = {
   'jaap@ciiic.nl': 'Jaap Stronks',
@@ -28,127 +44,284 @@ const NAME_BY_EMAIL_FALLBACK = {
   'gjalt.loots@tno.nl': 'Gjalt Loots',
 };
 
-export async function handleApi({ repoRoot, req, res, url }) {
+export async function handleApi({
+  repoRoot,
+  req,
+  res,
+  url,
+}) {
   // Auth
-  if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/auth/login' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
-    const email = typeof body?.email === 'string' ? body.email : '';
-    const password = typeof body?.password === 'string' ? body.password : '';
+    const email =
+      typeof body?.email === 'string' ? body.email : '';
+    const password =
+      typeof body?.password === 'string'
+        ? body.password
+        : '';
     const user = verifyLogin(email, password);
-    if (!user) return unauthorized(res, 'Invalid email/password');
+    if (!user)
+      return unauthorized(res, 'Invalid email/password');
     setSessionCookie(req, res, user);
-    return serveJson(res, 200, { user: { email: user.email, role: user.role, name: user.name || '', isAdmin: user.isAdmin } });
+    return serveJson(res, 200, {
+      user: {
+        email: user.email,
+        role: user.role,
+        name: user.name || '',
+        isAdmin: user.isAdmin,
+      },
+    });
   }
-  if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/auth/logout' &&
+    req.method === 'POST'
+  ) {
     clearSessionCookie(req, res);
     return serveJson(res, 200, { ok: true });
   }
-  if (url.pathname === '/api/auth/me' && req.method === 'GET') {
+  if (
+    url.pathname === '/api/auth/me' &&
+    req.method === 'GET'
+  ) {
     const u = getUserFromRequest(req);
     if (!u && authEnabled()) return unauthorized(res);
     return serveJson(res, 200, { user: u });
   }
 
   const authedUser = getUserFromRequest(req);
-  if (authEnabled() && !authedUser) return unauthorized(res);
+  if (authEnabled() && !authedUser)
+    return unauthorized(res);
 
   // List partner logos stored in /assets/images/partnerlogos (for editor checkbox UI)
-  if (url.pathname === '/api/assets/partnerlogos' && req.method === 'GET') {
-    const dir = path.join(repoRoot, 'assets', 'images', 'partnerlogos');
+  if (
+    url.pathname === '/api/assets/partnerlogos' &&
+    req.method === 'GET'
+  ) {
+    const dir = path.join(
+      repoRoot,
+      'assets',
+      'images',
+      'partnerlogos'
+    );
     let files = [];
     try {
       files = await fs.readdir(dir);
     } catch {
       files = [];
     }
-    const allowed = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
+    const allowed = new Set([
+      '.svg',
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.webp',
+      '.gif',
+    ]);
     const urls = files
-      .filter((f) => allowed.has(path.extname(f).toLowerCase()))
+      .filter((f) =>
+        allowed.has(path.extname(f).toLowerCase())
+      )
       .sort((a, b) => a.localeCompare(b))
       .map((f) => `/assets/images/partnerlogos/${f}`);
     return serveJson(res, 200, { logos: urls });
   }
 
+  // List background images stored in /assets/images/backgrounds (for title slide presets)
+  if (
+    url.pathname === '/api/assets/backgrounds' &&
+    req.method === 'GET'
+  ) {
+    const dir = path.join(
+      repoRoot,
+      'assets',
+      'images',
+      'backgrounds'
+    );
+    let files = [];
+    try {
+      files = await fs.readdir(dir);
+    } catch {
+      files = [];
+    }
+    const allowed = new Set([
+      '.svg',
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.webp',
+      '.gif',
+      '.avif',
+    ]);
+    const urls = files
+      .filter((f) =>
+        allowed.has(path.extname(f).toLowerCase())
+      )
+      .sort((a, b) => a.localeCompare(b))
+      .map((f) => `/assets/images/backgrounds/${f}`);
+    return serveJson(res, 200, { backgrounds: urls });
+  }
+
   // Slide type metadata (for editor UI). Keeps client/server in sync.
-  if (url.pathname === '/api/slide-types' && req.method === 'GET') {
+  if (
+    url.pathname === '/api/slide-types' &&
+    req.method === 'GET'
+  ) {
     const meta = {};
     for (const [key, def] of Object.entries(SLIDE_TYPES)) {
-      meta[key] = { label: def.label, fields: def.fields, defaults: def.defaults };
+      meta[key] = {
+        label: def.label,
+        fields: def.fields,
+        defaults: def.defaults,
+      };
     }
     return serveJson(res, 200, meta);
   }
 
   // Presentations
-  if (url.pathname === '/api/presentations' && req.method === 'GET') {
+  if (
+    url.pathname === '/api/presentations' &&
+    req.method === 'GET'
+  ) {
     const list = await listPresentations(repoRoot);
-    if (!authedUser?.isAdmin) return serveJson(res, 200, list.filter((p) => p.ownerEmail && p.ownerEmail === authedUser?.email));
+    if (!authedUser?.isAdmin)
+      return serveJson(
+        res,
+        200,
+        list.filter(
+          (p) =>
+            p.ownerEmail &&
+            p.ownerEmail === authedUser?.email
+        )
+      );
     return serveJson(res, 200, list);
   }
 
-  if (url.pathname === '/api/presentations' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/presentations' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
-    const created = await createPresentation(repoRoot, { ...body, ownerEmail: authedUser?.email || null });
+    const created = await createPresentation(repoRoot, {
+      ...body,
+      ownerEmail: authedUser?.email || null,
+    });
     return serveJson(res, 201, created);
   }
 
   // Import (portable JSON deck format)
-  if (url.pathname === '/api/presentations/import/json' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/presentations/import/json' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
     const deck = body?.deck || body;
     const parts = deckToPresentationParts(deck);
-    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme, ownerEmail: authedUser?.email || null });
-    const updated = await updatePresentation(repoRoot, created.id, {
-      ...created,
+    const created = await createPresentation(repoRoot, {
       title: parts.title,
       theme: parts.theme,
-      slides: parts.slides,
+      ownerEmail: authedUser?.email || null,
     });
+    const updated = await updatePresentation(
+      repoRoot,
+      created.id,
+      {
+        ...created,
+        title: parts.title,
+        theme: parts.theme,
+        slides: parts.slides,
+      }
+    );
     return serveJson(res, 201, updated);
   }
 
   // AI Wizard: generate a deck from raw input and create a new presentation.
-  if (url.pathname === '/api/ai/wizard' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/ai/wizard' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
-    const raw = typeof body?.raw === 'string' ? body.raw : '';
-    if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+    const raw =
+      typeof body?.raw === 'string' ? body.raw : '';
+    if (!raw.trim())
+      return badRequest(res, 'Expected { raw: "..." }');
 
-    const email = String(authedUser?.email || '').toLowerCase();
-    const userName = String(authedUser?.name || NAME_BY_EMAIL_FALLBACK[email] || '').trim();
-    const deck = await generateDeckJsonFromRawContent(raw, { userName });
+    const email = String(
+      authedUser?.email || ''
+    ).toLowerCase();
+    const userName = String(
+      authedUser?.name ||
+        NAME_BY_EMAIL_FALLBACK[email] ||
+        ''
+    ).trim();
+    const deck = await generateDeckJsonFromRawContent(raw, {
+      userName,
+    });
     const parts = deckToPresentationParts(deck);
-    const created = await createPresentation(repoRoot, { title: parts.title, theme: parts.theme, ownerEmail: authedUser?.email || null });
-    const updated = await updatePresentation(repoRoot, created.id, {
-      ...created,
+    const created = await createPresentation(repoRoot, {
       title: parts.title,
       theme: parts.theme,
-      slides: parts.slides,
+      ownerEmail: authedUser?.email || null,
     });
+    const updated = await updatePresentation(
+      repoRoot,
+      created.id,
+      {
+        ...created,
+        title: parts.title,
+        theme: parts.theme,
+        slides: parts.slides,
+      }
+    );
     return serveJson(res, 201, updated);
   }
 
-  const presMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)$/);
+  const presMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)$/
+  );
   if (presMatch) {
     const id = presMatch[1];
     if (req.method === 'GET') {
       const pres = await getPresentation(repoRoot, id);
       if (!pres) return notFound(res);
-      if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
+      if (
+        !authedUser?.isAdmin &&
+        pres?.ownerEmail !== authedUser?.email
+      )
+        return unauthorized(res);
       return serveJson(res, 200, pres);
     }
     if (req.method === 'PUT') {
       const body = await json(req);
       const existing = await getPresentation(repoRoot, id);
       if (!existing) return notFound(res);
-      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email) return unauthorized(res);
-      const updated = await updatePresentation(repoRoot, id, body);
+      if (
+        !authedUser?.isAdmin &&
+        existing?.ownerEmail !== authedUser?.email
+      )
+        return unauthorized(res);
+      const updated = await updatePresentation(
+        repoRoot,
+        id,
+        body
+      );
       if (!updated) return notFound(res);
       return serveJson(res, 200, updated);
     }
     if (req.method === 'DELETE') {
       const existing = await getPresentation(repoRoot, id);
       if (!existing) return notFound(res);
-      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email) return unauthorized(res);
-      const deleted = await deletePresentation(repoRoot, id);
+      if (
+        !authedUser?.isAdmin &&
+        existing?.ownerEmail !== authedUser?.email
+      )
+        return unauthorized(res);
+      const deleted = await deletePresentation(
+        repoRoot,
+        id
+      );
       if (!deleted) return notFound(res);
       return serveJson(res, 200, { ok: true });
     }
@@ -156,55 +329,90 @@ export async function handleApi({ repoRoot, req, res, url }) {
   }
 
   // Uploads
-  if (url.pathname === '/api/uploads' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/uploads' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
     const { dataUrl, originalName } = body || {};
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
-      return badRequest(res, 'Expected { dataUrl: "data:<mime>;base64,..." }');
+    if (
+      typeof dataUrl !== 'string' ||
+      !dataUrl.startsWith('data:')
+    ) {
+      return badRequest(
+        res,
+        'Expected { dataUrl: "data:<mime>;base64,..." }'
+      );
     }
-    const saved = await saveUploadFromDataUrl(repoRoot, dataUrl, originalName);
+    const saved = await saveUploadFromDataUrl(
+      repoRoot,
+      dataUrl,
+      originalName
+    );
     return serveJson(res, 201, saved);
   }
 
   // Export
-  const exportJsonMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/json$/);
+  const exportJsonMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/json$/
+  );
   if (exportJsonMatch && req.method === 'GET') {
     const id = exportJsonMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
     const deck = presentationToDeck(pres);
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeFilename(pres.title || 'presentation')}.json"`,
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        pres.title || 'presentation'
+      )}.json"`,
       'Cache-Control': 'no-store',
     });
     res.end(JSON.stringify(deck, null, 2));
     return;
   }
 
-  const exportHtmlMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/html$/);
+  const exportHtmlMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/html$/
+  );
   if (exportHtmlMatch && req.method === 'GET') {
     const id = exportHtmlMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
     const html = await buildStandaloneHtml(repoRoot, pres);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeFilename(pres.title || 'presentation')}.html"`,
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        pres.title || 'presentation'
+      )}.html"`,
       'Cache-Control': 'no-store',
     });
     res.end(html);
     return;
   }
 
-  const exportPdfMatch = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/pdf$/);
+  const exportPdfMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/pdf$/
+  );
   if (exportPdfMatch && req.method === 'GET') {
     const id = exportPdfMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email) return unauthorized(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
     const html = await buildPrintHtml(repoRoot, pres);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -216,5 +424,3 @@ export async function handleApi({ repoRoot, req, res, url }) {
 
   return notFound(res);
 }
-
-

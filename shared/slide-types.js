@@ -9,6 +9,177 @@ function esc(s) {
     .replace(/'/g, '&#039;');
 }
 
+const TITLE_BG_PRESETS = [
+  '/assets/images/backgrounds/backgroundpic-1.jpg',
+  '/assets/images/backgrounds/backgroundpic-2.jpeg',
+  '/assets/images/backgrounds/backgroundpic-3.jpeg',
+  '/assets/images/backgrounds/backgroundpic-4.jpeg',
+  '/assets/images/backgrounds/backgroundpic-5.jpeg',
+  '/assets/images/backgrounds/backgroundpic-6.jpeg',
+];
+
+function pickRandom(arr) {
+  const a = Array.isArray(arr) ? arr : [];
+  if (!a.length) return '';
+  return a[Math.floor(Math.random() * a.length)];
+}
+
+function normalizeUrl(s) {
+  const t = String(s || '').trim();
+  if (!t) return '';
+  // Allow protocol-relative URLs too (//...)
+  if (/^https?:\/\//i.test(t) || t.startsWith('//'))
+    return t;
+  return t;
+}
+
+function looksLikeUuid(s) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    String(s || '').trim()
+  );
+}
+
+function youtubeEmbedUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    const host = u.hostname.toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.replace(/^\//, '').trim();
+      if (!id) return '';
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        id
+      )}?rel=0&modestbranding=1`;
+    }
+    if (
+      host.endsWith('youtube.com') ||
+      host.endsWith('youtube-nocookie.com')
+    ) {
+      const v = u.searchParams.get('v');
+      if (v) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          v
+        )}?rel=0&modestbranding=1`;
+      }
+      const m = u.pathname.match(/\/embed\/([^/]+)/);
+      if (m?.[1]) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          m[1]
+        )}?rel=0&modestbranding=1`;
+      }
+      const s = u.pathname.match(/\/shorts\/([^/]+)/);
+      if (s?.[1]) {
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+          s[1]
+        )}?rel=0&modestbranding=1`;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function vimeoEmbedUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    const host = u.hostname.toLowerCase();
+    if (host.endsWith('vimeo.com')) {
+      let id = '';
+      const m1 = u.pathname.match(/\/video\/(\d+)/);
+      if (m1?.[1]) id = m1[1];
+      else {
+        const m2 = u.pathname.match(/\/(\d+)/);
+        if (m2?.[1]) id = m2[1];
+      }
+      if (!id) return '';
+      return `https://player.vimeo.com/video/${encodeURIComponent(
+        id
+      )}`;
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function appendQuery(url, params) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(
+      raw.startsWith('//') ? `https:${raw}` : raw
+    );
+    for (const [k, v] of Object.entries(params || {})) {
+      if (v == null) continue;
+      u.searchParams.set(k, String(v));
+    }
+    return u.toString();
+  } catch {
+    // Fallback: only append if it doesn't already have a query string.
+    const qs = Object.entries(params || {})
+      .filter(([, v]) => v != null)
+      .map(
+        ([k, v]) =>
+          `${encodeURIComponent(k)}=${encodeURIComponent(
+            String(v)
+          )}`
+      )
+      .join('&');
+    if (!qs) return raw;
+    return raw.includes('?')
+      ? `${raw}&${qs}`
+      : `${raw}?${qs}`;
+  }
+}
+
+function bunnyEmbedUrlFromInput(
+  input,
+  { libraryId = '366590' } = {}
+) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+
+  // If user pasted the Bunny "play" URL, convert it to an embed URL.
+  // Example: https://iframe.mediadelivery.net/play/366590/<uuid>
+  if (/iframe\.mediadelivery\.net\/play\//i.test(raw)) {
+    try {
+      const u = new URL(
+        raw.startsWith('//') ? `https:${raw}` : raw
+      );
+      const m = u.pathname.match(
+        /\/play\/(\d+)\/([0-9a-f-]{36})/i
+      );
+      if (m?.[1] && m?.[2]) {
+        const lib = m[1];
+        const id = m[2];
+        return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
+          lib
+        )}/${encodeURIComponent(id)}`;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (/iframe\.mediadelivery\.net\/embed\//i.test(raw)) {
+    return normalizeUrl(raw);
+  }
+  if (looksLikeUuid(raw)) {
+    return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
+      libraryId
+    )}/${encodeURIComponent(raw)}`;
+  }
+  return '';
+}
+
 function curlyQuote(raw) {
   // Wrap in curly double quotes, but avoid double-wrapping if the user already typed quotes.
   let t = String(raw || '').trim();
@@ -120,6 +291,13 @@ export const SLIDE_TYPES = {
         maxLength: 160,
       },
       {
+        key: 'bgImage',
+        label: 'Background image',
+        type: 'image',
+        required: false,
+        presetSource: 'backgrounds',
+      },
+      {
         key: 'background',
         label: 'Background',
         type: 'enum',
@@ -130,10 +308,32 @@ export const SLIDE_TYPES = {
     defaults: {
       title: 'New title',
       subtitle: '',
+      bgImage: '',
       background: 'lime',
     },
     renderHtml: (content) => {
       const bg = bgClass(content?.background);
+      const hasBgImageKey =
+        !!content &&
+        typeof content === 'object' &&
+        Object.prototype.hasOwnProperty.call(
+          content,
+          'bgImage'
+        );
+      const bgImage =
+        typeof content?.bgImage === 'string'
+          ? content.bgImage.trim()
+          : '';
+      // Back-compat: old decks never stored bgImage, but relied on a hardcoded background.
+      // Use a deterministic default image ONLY when the key is missing.
+      const legacyBg = hasBgImageKey
+        ? bgImage
+        : TITLE_BG_PRESETS[0];
+      const bgImgHtml = legacyBg
+        ? `<img class="slide-bg" src="${esc(
+            legacyBg
+          )}" alt="" aria-hidden="true" />`
+        : '';
       const subtitle = content?.subtitle
         ? `<div class="subtitle">${esc(
             content.subtitle
@@ -142,7 +342,7 @@ export const SLIDE_TYPES = {
       return `
         <div class="slide slide-title ${bg}">
           <div class="slide-inner">
-            <img class="slide-bg" src="/assets/images/background1.jpg" alt="" aria-hidden="true" />
+            ${bgImgHtml}
             <div class="title-bar" role="group" aria-label="Title">
               <div class="title-text">
                 <div class="title">${esc(
@@ -264,6 +464,7 @@ export const SLIDE_TYPES = {
         label: 'Background image (right)',
         type: 'image',
         required: false,
+        presetSource: 'backgrounds',
       },
       {
         key: 'label',
@@ -292,7 +493,8 @@ export const SLIDE_TYPES = {
         '/assets/images/partnerlogos/cif.svg',
         '/assets/images/partnerlogos/tno.svg',
       ],
-      bgImage: '/assets/images/background1.jpg',
+      bgImage:
+        '/assets/images/backgrounds/backgroundpic-1.jpg',
       label: 'PARTNER',
       title: 'Slide title',
       subtitle: 'Optional subtitle',
@@ -316,7 +518,7 @@ export const SLIDE_TYPES = {
         typeof content?.bgImage === 'string' &&
         content.bgImage.trim()
           ? content.bgImage.trim()
-          : '/assets/images/background1.jpg';
+          : '/assets/images/backgrounds/backgroundpic-1.jpg';
       const label = content?.label
         ? `<div class="badge">${esc(content.label)}</div>`
         : '';
@@ -422,6 +624,311 @@ export const SLIDE_TYPES = {
                   content?.body || ''
                 )}</div>
               </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  'video-slide': {
+    label: 'Video slide',
+    fields: [
+      {
+        key: 'title',
+        label: 'Title (optional)',
+        type: 'string',
+        required: false,
+        maxLength: 100,
+      },
+      {
+        key: 'source',
+        label:
+          'Video URL or Bunny ID (YouTube/Vimeo URL, Bunny embed URL, or Bunny video UUID)',
+        type: 'string',
+        required: true,
+        maxLength: 400,
+      },
+      {
+        key: 'background',
+        label: 'Background',
+        type: 'enum',
+        required: false,
+        options: ['lime', 'mist'],
+      },
+      {
+        key: 'autoplay',
+        label: 'Autoplay',
+        type: 'enum',
+        required: false,
+        options: ['off', 'on'],
+      },
+      {
+        key: 'bunnyLibraryId',
+        label: 'Bunny library ID (optional)',
+        type: 'string',
+        required: false,
+        maxLength: 20,
+      },
+    ],
+    defaults: {
+      title: '',
+      // Default Bunny video: "Ride the immersive wave"
+      source: '3045cc09-605c-40d9-aa76-9ace93e7f637',
+      background: 'mist',
+      autoplay: 'off',
+      bunnyLibraryId: '366590',
+    },
+    renderHtml: (content, slide) => {
+      const bg = bgClass(content?.background || 'mist');
+      const autoplayOn = content?.autoplay === 'on';
+      const title =
+        typeof content?.title === 'string' &&
+        content.title.trim()
+          ? `<div class="heading">${esc(
+              content.title.trim()
+            )}</div>`
+          : '';
+
+      const sourceRaw = String(
+        content?.source || ''
+      ).trim();
+      const libId =
+        typeof content?.bunnyLibraryId === 'string' &&
+        content.bunnyLibraryId.trim()
+          ? content.bunnyLibraryId.trim()
+          : '366590';
+
+      const yt = youtubeEmbedUrl(sourceRaw);
+      const vm = vimeoEmbedUrl(sourceRaw);
+      const bunny = bunnyEmbedUrlFromInput(sourceRaw, {
+        libraryId: libId,
+      });
+
+      let embed = '';
+      let provider = '';
+      let needsPlayerJs = false;
+      if (yt) {
+        provider = 'youtube';
+        embed = appendQuery(
+          yt,
+          autoplayOn
+            ? { autoplay: 1, mute: 1 }
+            : { autoplay: 0 }
+        );
+      } else if (vm) {
+        provider = 'vimeo';
+        embed = appendQuery(
+          vm,
+          autoplayOn
+            ? { autoplay: 1, muted: 1 }
+            : { autoplay: 0 }
+        );
+      } else if (bunny) {
+        provider = 'bunny';
+        embed = appendQuery(
+          bunny,
+          autoplayOn
+            ? {
+                autoplay: 'true',
+                loop: 'true',
+                muted: 'true',
+                preload: 'true',
+                responsive: 'true',
+              }
+            : {
+                preload: 'true',
+                responsive: 'true',
+              }
+        );
+        needsPlayerJs = true;
+      }
+
+      const iframeId = `video-${esc(
+        slide?.id || cryptoUuid()
+      )}`;
+      const frame = embed
+        ? `
+            <div class="video-frame">
+              <iframe
+                id="${iframeId}"
+                class="video-iframe"
+                src="${esc(embed)}"
+                title="Embedded video"
+                frameborder="0"
+                loading="lazy"
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen
+                data-video-provider="${esc(provider)}"
+                ${
+                  needsPlayerJs
+                    ? 'data-bunny-playerjs="1"'
+                    : ''
+                }
+              ></iframe>
+            </div>
+          `
+        : `
+            <div class="video-empty">
+              <div class="help">Paste a YouTube/Vimeo URL or a Bunny video UUID.</div>
+            </div>
+          `;
+
+      return `
+        <div class="slide slide-video ${bg}">
+          <div class="slide-inner">
+            ${title}
+            ${frame}
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  'stock-team-overview-slide': {
+    label: 'Team overview',
+    fields: [
+      {
+        key: 'lang',
+        label: 'Language',
+        type: 'enum',
+        required: false,
+        options: ['nl', 'en'],
+      },
+    ],
+    defaults: { lang: 'nl' },
+    renderHtml: (content) => {
+      const lang = content?.lang === 'en' ? 'en' : 'nl';
+
+      const t =
+        lang === 'en'
+          ? {
+              title: 'Team overview',
+              program: 'Program team',
+              liaisons: 'Liaisons',
+            }
+          : {
+              title: 'Teamoverzicht',
+              program: 'Programmateam',
+              liaisons: 'Liaisons',
+            };
+
+      const programTeam = [
+        {
+          name: 'Heleen Rouw',
+          role:
+            lang === 'en'
+              ? 'Program director'
+              : 'Programmadirecteur',
+          img: '/assets/images/team/Heleen-Rouw-voorzitter-3.avif',
+        },
+        {
+          name: 'Christel van Grinsven',
+          role:
+            lang === 'en'
+              ? 'Program secretary'
+              : 'Programmasecretaris',
+          img: '/assets/images/team/foto-Christel.jpeg',
+        },
+        {
+          name: 'Dominique van Ratingen',
+          role:
+            lang === 'en'
+              ? 'Project lead Innovation & Scaling'
+              : 'Projectleider Innovatie & Opschaling',
+          img: '/assets/images/team/foto-Dominique.jpeg',
+        },
+        {
+          name: 'Ferry Hogeboom',
+          role:
+            lang === 'en'
+              ? 'Project lead Community & Events'
+              : 'Projectleider Community & Events',
+          img: '/assets/images/team/foto-Ferry.jpeg',
+        },
+        {
+          name: 'Jaap Stronks',
+          role:
+            lang === 'en'
+              ? 'Project lead Marketing & Communication'
+              : 'Projectleider Marketing & Communicatie',
+          img: '/assets/images/team/foto-Jaap.jpeg',
+        },
+        {
+          name: 'Annemaryn Koedood',
+          role:
+            lang === 'en'
+              ? 'Communication & content specialist'
+              : 'Communicatie- en contentspecialist',
+          img: '/assets/images/team/annemaryn-koedood.jpeg',
+        },
+      ];
+
+      const liaisons = [
+        {
+          name: 'Joram Nauta',
+          role: 'TNO',
+          img: '/assets/images/team/joram_nauta_edv0269_500x500_copy_2-2.avif',
+        },
+        {
+          name: 'Carmen Biemond-Wijermans',
+          role: 'RVO',
+          img: '/assets/images/team/Carmen-Biemond-Wijermans.avif',
+        },
+        {
+          name: 'Tim Terpstra',
+          role: 'Stimuleringsfonds',
+          img: '/assets/images/team/Tim-Terpstra-2.avif',
+        },
+        {
+          name: 'Isjah Koppejan',
+          role:
+            lang === 'en'
+              ? 'Dutch Research Council for Applied Sciences (Regieorgaan SIA)'
+              : 'Nationaal Regieorgaan Praktijkgericht Onderzoek SIA',
+          img: '/assets/images/team/isjah-koppejan.avif',
+        },
+      ];
+
+      const personCard = (p) => `
+        <div class="stock-team-person" role="group" aria-label="${esc(
+          p.name
+        )}">
+          <div class="stock-team-photo">
+            <img src="${esc(p.img)}" alt="${esc(p.name)}" />
+          </div>
+          <div class="stock-team-name">${esc(p.name)}</div>
+          <div class="stock-team-role">${esc(p.role)}</div>
+        </div>
+      `;
+
+      return `
+        <div class="slide slide-stock-team slide-bg-mist">
+          <div class="slide-inner">
+            <div class="stock-team-header">
+              <div class="stock-team-title">${esc(
+                t.title
+              )}</div>
+            </div>
+
+            <div class="stock-team-grid">
+              <section class="stock-team-section">
+                <div class="stock-team-section-title">${esc(
+                  t.program
+                )}</div>
+                <div class="stock-team-people stock-team-people-3">
+                  ${programTeam.map(personCard).join('')}
+                </div>
+              </section>
+
+              <section class="stock-team-section">
+                <div class="stock-team-section-title">${esc(
+                  t.liaisons
+                )}</div>
+                <div class="stock-team-people stock-team-people-2">
+                  ${liaisons.map(personCard).join('')}
+                </div>
+              </section>
             </div>
           </div>
         </div>
@@ -596,11 +1103,20 @@ export function newPresentation({
 export function newSlide({ type }) {
   const def = SLIDE_TYPES[type];
   if (!def) throw new Error(`Unknown slide type: ${type}`);
-  return {
+  const slide = {
     id: cryptoUuid(),
     type,
     content: structuredClone(def.defaults),
   };
+  if (type === 'title-slide') {
+    const bgImage =
+      typeof slide.content.bgImage === 'string'
+        ? slide.content.bgImage.trim()
+        : '';
+    if (!bgImage)
+      slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
+  }
+  return slide;
 }
 
 export function renderSlideHtml(slide) {
@@ -882,6 +1398,16 @@ function normalizeDeckSlide(raw) {
     ) {
       content[field.key] = (def.defaults || {})[field.key];
     }
+  }
+
+  // Type-specific normalization for back-compat and better defaults.
+  if (type === 'title-slide') {
+    const bgImage =
+      typeof content.bgImage === 'string'
+        ? content.bgImage.trim()
+        : '';
+    if (!bgImage)
+      content.bgImage = pickRandom(TITLE_BG_PRESETS);
   }
 
   return { id: cryptoUuid(), type, content };

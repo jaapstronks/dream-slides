@@ -405,6 +405,45 @@
   grid-row: 1;
 }
 
+/* Video slide */
+.slide-video {
+  padding: 0;
+}
+.slide-video .slide-inner {
+  padding: var(--slide-padding);
+  padding-bottom: calc(var(--slide-padding) + 28px);
+  justify-content: flex-start;
+  gap: 22px;
+}
+.slide-video .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+}
+.slide-video .video-frame {
+  /* Keep the video slightly smaller than full-slide */
+  flex: 0 0 auto;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.08);
+  aspect-ratio: 16 / 9;
+}
+.slide-video .video-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.slide-video .video-empty {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.35);
+}
+
 /* Split partner/title slide */
 .slide-partner-split {
   padding: 0;
@@ -676,6 +715,122 @@
   }
 }
 
+/* Stock slide: Team overview (CIIIC) */
+.slide-stock-team {
+  /* Force equal headshot sizing across both sections */
+  --stock-team-photo: clamp(168px, 20vh, 220px);
+}
+.slide-stock-team .slide-inner {
+  justify-content: flex-start;
+}
+.slide-stock-team .stock-team-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 26px;
+}
+.slide-stock-team .stock-team-title {
+  font-family: var(--font-heading);
+  font-size: 52px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.slide-stock-team .stock-team-lang {
+  font-family: var(--font-body);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.slide-stock-team .stock-team-grid {
+  display: grid;
+  /* Use content-driven columns so cards don't stretch across the slide */
+  grid-template-columns: max-content max-content;
+  column-gap: 96px; /* bigger gap between the two teams */
+  row-gap: 44px;
+  align-items: start;
+  min-height: 0;
+  min-width: 0;
+}
+
+.slide-stock-team .stock-team-section-title {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 600;
+  margin: 0 0 18px;
+}
+
+.slide-stock-team .stock-team-people {
+  display: grid;
+  justify-content: start;
+  align-content: start;
+  column-gap: 16px; /* tighter within the team */
+  row-gap: 18px;
+  min-width: 0;
+}
+.slide-stock-team .stock-team-people-3 {
+  grid-template-columns: repeat(3, var(--stock-team-photo));
+}
+.slide-stock-team .stock-team-people-2 {
+  grid-template-columns: repeat(2, var(--stock-team-photo));
+}
+
+.slide-stock-team .stock-team-person {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: var(--stock-team-photo);
+}
+.slide-stock-team .stock-team-photo {
+  width: var(--stock-team-photo);
+  height: var(--stock-team-photo);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  margin-bottom: 10px;
+}
+.slide-stock-team .stock-team-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.slide-stock-team .stock-team-name {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  line-height: 1.15;
+  font-weight: 600;
+  margin-bottom: 4px;
+  width: 100%;
+  max-width: var(--stock-team-photo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slide-stock-team .stock-team-role {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  width: 100%;
+  max-width: var(--stock-team-photo);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* Presenter layout (also used in standalone export) */
 .presenter-shell {
   height: 100vh;
@@ -733,7 +888,7 @@ html.is-fullscreen .presenter-topbar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.82);
   user-select: none;
   padding: 6px 10px;
@@ -742,17 +897,17 @@ html.is-fullscreen .presenter-topbar {
   background: rgba(0, 0, 0, 0.18);
 }
 .presenter-toggle input {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   accent-color: var(--color-accent);
 }
 .presenter-title {
   font-family: var(--font-heading);
-  font-size: 16px;
+  font-size: 18px;
   color: rgba(255, 255, 255, 0.92);
 }
 .presenter-help {
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.72);
 }
 .deck {
@@ -777,7 +932,7 @@ html.is-fullscreen .presenter-topbar {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 .presenter-progress-text {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-text-muted);
   margin-bottom: 6px;
 }

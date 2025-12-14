@@ -1,45 +1,43 @@
 <!doctype html>
 <html lang="nl">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CIIIC Slide Creator</title>
-    <meta
-      name="description"
-      content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF."
-    />
-    <meta name="application-name" content="CIIIC Slide Creator" />
-    <meta name="theme-color" content="#e2fe52" />
 
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="CIIIC Slide Creator" />
-    <meta property="og:title" content="CIIIC Slide Creator" />
-    <meta
-      property="og:description"
-      content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF."
-    />
-    <meta property="og:image" content="/assets/images/slides-previewimage.png" />
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CIIIC Slide Creator</title>
+  <meta name="description"
+    content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF." />
+  <meta name="application-name" content="CIIIC Slide Creator" />
+  <meta name="theme-color" content="#e2fe52" />
 
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CIIIC Slide Creator" />
-    <meta
-      name="twitter:description"
-      content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF."
-    />
-    <meta name="twitter:image" content="/assets/images/slides-previewimage.png" />
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CIIIC Slide Creator" />
+  <meta property="og:title" content="CIIIC Slide Creator" />
+  <meta property="og:description"
+    content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF." />
+  <meta property="og:image" content="/assets/images/slides-previewimage.png" />
 
-    <link rel="icon" href="/assets/images/logo.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/css/ciiic-base.css" />
-    <link rel="stylesheet" href="/client/styles/base.css" />
-    <link rel="stylesheet" href="/client/styles/theme.css" />
-    <link rel="stylesheet" href="/client/styles/slides.css" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/client/app.js"></script>
-  </body>
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CIIIC Slide Creator" />
+  <meta name="twitter:description"
+    content="Maak en presenteer eenvoudig professionele slides in je browser. Self-hosted, templates, export naar HTML/PDF." />
+  <meta name="twitter:image" content="/assets/images/slides-previewimage.png" />
+
+  <link rel="icon" href="/assets/images/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/ciiic-base.css" />
+  <link rel="stylesheet" href="/client/styles/base.css" />
+  <link rel="stylesheet" href="/client/styles/theme.css" />
+  <link rel="stylesheet" href="/client/styles/slides.css" />
+  <!-- Bunny Stream Player.js (must be available before Bunny iframes load) -->
+  <script type="text/javascript" src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" defer
+    data-bunny-playerjs="1"></script>
+</head>
+
+<body>
+  <div id="app"></div>
+  <script type="module" src="/client/app.js"></script>
+</body>
+
 </html>
-
-

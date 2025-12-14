@@ -135,6 +135,7 @@ export async function buildStandaloneHtml(repoRoot, pres) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title}</title>
+    <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <style>
 ${fontCss}
 ${stripFontFacesFromCss(baseCss)}
@@ -159,12 +160,48 @@ ${slidesCss}
     </div>
     <script>
       (function() {
+        // Bunny Stream Player.js support (for video-slide embeds)
+        let bunnyPlayerJsPromise = null;
+        function ensureBunnyPlayerJs() {
+          if (window.playerjs && window.playerjs.Player) return Promise.resolve();
+          if (bunnyPlayerJsPromise) return bunnyPlayerJsPromise;
+          bunnyPlayerJsPromise = new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[data-bunny-playerjs="1"]');
+            if (existing) {
+              existing.addEventListener('load', () => resolve(), { once: true });
+              existing.addEventListener('error', () => reject(new Error('Failed to load Player.js')), { once: true });
+              return;
+            }
+            const s = document.createElement('script');
+            s.src = 'https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js';
+            s.async = true;
+            s.dataset.bunnyPlayerjs = '1';
+            s.addEventListener('load', () => resolve(), { once: true });
+            s.addEventListener('error', () => reject(new Error('Failed to load Player.js')), { once: true });
+            document.head.appendChild(s);
+          });
+          return bunnyPlayerJsPromise;
+        }
+        function initVideoEmbeds(rootEl) {
+          if (!rootEl) return;
+          const iframes = rootEl.querySelectorAll('.slide-video iframe[data-bunny-playerjs="1"]');
+          if (!iframes.length) return;
+          ensureBunnyPlayerJs().then(() => {
+            for (const iframe of iframes) {
+              if (iframe.dataset.playerjsReady === '1') continue;
+              iframe.dataset.playerjsReady = '1';
+              try { new window.playerjs.Player(iframe); } catch (e) {}
+            }
+          }).catch(() => {});
+        }
+
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
         let idx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
         function show(i) {
           idx = clamp(i);
           slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
+          initVideoEmbeds(slides[idx]);
           const txt = document.getElementById('progressText');
           const fill = document.getElementById('progressFill');
           if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
