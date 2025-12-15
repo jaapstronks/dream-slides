@@ -77,7 +77,7 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let saveInFlight = null;
   let saveQueued = false;
 
-  const shell = h('div', { class: 'app-shell' });
+  const shell = h('div', { class: 'app-shell editor-shell' });
   const titleInput = h('input', {
     class: 'form-input title-input',
     value: pres.title,
@@ -253,7 +253,7 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   ]);
   shell.append(topbar);
 
-  const left = h('div', { class: 'panel' });
+  const left = h('div', { class: 'panel slides-panel' });
   left.append(h('h2', { text: 'Slides' }));
   left.append(
     h('div', { class: 'slide-list-hint' }, [
@@ -263,8 +263,10 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       }),
     ])
   );
+  const leftScroll = h('div', { class: 'panel-scroll' });
   const slideListEl = h('div', { class: 'list' });
-  left.append(slideListEl);
+  leftScroll.append(slideListEl);
+  left.append(leftScroll);
 
   const maybeAssignRandomBg = (slide) => {
     // Back-compat: if title slides support bgImage, pick a random stock background.
@@ -415,17 +417,27 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   ];
   renderAddGroup('Overig', otherDefs);
 
-  left.append(addPanel);
+  leftScroll.append(addPanel);
 
-  const middle = h('div', { class: 'panel' });
+  const middle = h('div', { class: 'panel editor-panel' });
   middle.append(h('h2', { text: 'Bewerken' }));
   const editorMount = h('div');
-  middle.append(editorMount);
+  const middleScroll = h('div', { class: 'panel-scroll' });
+  middleScroll.append(editorMount);
+  middle.append(middleScroll);
 
   const preview = h('div', { class: 'panel preview-panel' });
   preview.append(h('h2', { text: 'Voorbeeld' }));
+  const previewScroll = h('div', { class: 'panel-scroll' });
   const thumb = h('div', { class: 'thumb' });
-  preview.append(thumb, h('div', { class: 'help', text: 'Het voorbeeld werkt live terwijl je typt.' }));
+  previewScroll.append(
+    thumb,
+    h('div', {
+      class: 'help',
+      text: 'Het voorbeeld werkt live terwijl je typt.',
+    })
+  );
+  preview.append(previewScroll);
   detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
 
   const layout = h('div', { class: 'layout' }, [left, middle, preview]);

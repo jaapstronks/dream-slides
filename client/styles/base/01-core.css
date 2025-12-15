@@ -138,6 +138,47 @@ body {
   padding: 12px;
 }
 
+/* --- Editor: keep topbar + editor/preview in view; scroll panels instead of the page --- */
+@media (min-width: 821px) {
+  .is-editor,
+  .is-editor body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .is-editor #app {
+    height: 100vh;
+  }
+
+  .is-editor .editor-shell {
+    height: 100vh;
+  }
+
+  .is-editor .layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .is-editor .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .is-editor .panel-scroll {
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent 1-2px overflow glitches from showing a horizontal scrollbar in preview. */
+  .is-editor .preview-panel .panel-scroll {
+    overflow-x: hidden;
+  }
+}
+
 .login-panel {
   max-width: 520px;
   margin: 68px auto;

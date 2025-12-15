@@ -327,5 +327,3 @@ Hard boundaries to set early:
   - in a private repo, or
   - in a private folder ignored by git, or
   - in a separate “theme pack” repo.
-
-

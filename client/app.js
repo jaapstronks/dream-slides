@@ -47,6 +47,10 @@ async function render() {
   const r = route();
   const root = $('#app');
 
+  // Route-level page layout toggles (CSS-driven).
+  // Keep these here so they always get reset correctly, even if a view throws.
+  document.documentElement.classList.toggle('is-editor', r.name === 'edit');
+
   // Unmount previous view (important for global key handlers like the presenter).
   if (typeof cleanup === 'function') {
     try {
