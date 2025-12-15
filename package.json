@@ -7,6 +7,7 @@
     "postinstall": "node scripts/vendor-phosphor.js"
   },
   "dependencies": {
-    "@phosphor-icons/core": "^2.0.0"
+    "@phosphor-icons/core": "^2.0.0",
+    "puppeteer-core": "^24.0.0"
   }
 }

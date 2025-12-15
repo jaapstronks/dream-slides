@@ -285,85 +285,35 @@ ${slidesCss}
       (function() {
         const SLIDE_W = 1600;
         const SLIDE_H = 900;
-        const cssText = document.getElementById('pngExportCss')?.textContent || '';
 
-        function svgForSlideHtml(slideOuterHtml) {
-          const safeCss = cssText.replace(/<\\//g, '<\\\\/'); // avoid closing script/style edge cases
-          const html = String(slideOuterHtml || '');
-          return '<?xml version="1.0" encoding="UTF-8"?>' +
-            '<svg xmlns="http://www.w3.org/2000/svg" width="' + SLIDE_W + '" height="' + SLIDE_H + '">' +
-              '<foreignObject width="100%" height="100%">' +
-                '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + SLIDE_W + 'px;height:' + SLIDE_H + 'px;">' +
-                  '<style>' + safeCss + '</style>' +
-                  html +
-                '</div>' +
-              '</foreignObject>' +
-            '</svg>';
+        function slideUrl(idx1) {
+          const scale = Number(document.getElementById('scaleSel')?.value || 2) || 2;
+          // This page lives at /.../export/png, and files are at /.../export/png/<n>.png
+          return location.pathname + '/' + String(idx1) + '.png?scale=' + encodeURIComponent(String(scale));
         }
 
-        function svgToPngBlob(svgText, { scale = 2 } = {}) {
-          return new Promise((resolve, reject) => {
-            const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-            const url = URL.createObjectURL(svgBlob);
-            const img = new Image();
-            img.onload = () => {
-              try {
-                const canvas = document.createElement('canvas');
-                canvas.width = SLIDE_W * scale;
-                canvas.height = SLIDE_H * scale;
-                const ctx = canvas.getContext('2d');
-                ctx.setTransform(scale, 0, 0, scale, 0, 0);
-                ctx.drawImage(img, 0, 0);
-                URL.revokeObjectURL(url);
-                canvas.toBlob((blob) => {
-                  if (!blob) return reject(new Error('Failed to create PNG blob'));
-                  resolve(blob);
-                }, 'image/png');
-              } catch (e) {
-                URL.revokeObjectURL(url);
-                reject(e);
-              }
-            };
-            img.onerror = () => {
-              URL.revokeObjectURL(url);
-              reject(new Error('Failed to render SVG to image'));
-            };
-            img.src = url;
-          });
+        function layoutThumbs() {
+          const thumbs = document.querySelectorAll('.png-thumb');
+          for (const el of thumbs) {
+            const r = el.getBoundingClientRect();
+            const scale = Math.min(r.width / SLIDE_W, r.height / SLIDE_H);
+            el.style.setProperty('--thumb-scale', String(scale));
+          }
         }
 
-        function safeBaseName() {
-          return String(${JSON.stringify(String(titleRaw || 'presentation'))})
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 80) || 'presentation';
-        }
-
-        function downloadBlob(blob, filename) {
-          const url = URL.createObjectURL(blob);
+        async function downloadOne(itemEl, idx) {
+          const status = itemEl.querySelector('.png-status');
+          const url = slideUrl(idx + 1);
+          status.textContent = 'Downloading…';
+          // Trigger download (server sets Content-Disposition: attachment)
           const a = document.createElement('a');
           a.href = url;
-          a.download = filename;
+          a.rel = 'noopener noreferrer';
+          a.target = '_blank';
           document.body.appendChild(a);
           a.click();
           a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 2000);
-        }
-
-        async function exportOne(itemEl, idx) {
-          const status = itemEl.querySelector('.png-status');
-          const slideEl = itemEl.querySelector('.png-thumb .slide');
-          if (!slideEl) throw new Error('Slide element not found');
-          const scale = Number(document.getElementById('scaleSel')?.value || 2) || 2;
-          status.textContent = 'Rendering…';
-          const svgText = svgForSlideHtml(slideEl.outerHTML);
-          const blob = await svgToPngBlob(svgText, { scale });
-          const n = String(idx + 1).padStart(2, '0');
-          const filename = safeBaseName() + '-slide-' + n + '.png';
-          downloadBlob(blob, filename);
-          status.textContent = 'Downloaded.';
+          status.textContent = 'Started download.';
           setTimeout(() => { status.textContent = ''; }, 1500);
         }
 
@@ -372,7 +322,7 @@ ${slidesCss}
           const idx = Number(itemEl.dataset.idx || 0) || 0;
           const btn = itemEl.querySelector('.png-one');
           btn?.addEventListener('click', async () => {
-            try { await exportOne(itemEl, idx); }
+            try { await downloadOne(itemEl, idx); }
             catch (e) {
               const status = itemEl.querySelector('.png-status');
               if (status) status.textContent = String(e?.message || e);
@@ -386,7 +336,7 @@ ${slidesCss}
           busy = true;
           try {
             for (let i = 0; i < items.length; i += 1) {
-              await exportOne(items[i], i);
+              await downloadOne(items[i], i);
               // Give the browser some breathing room between downloads.
               await new Promise((r) => setTimeout(r, 250));
             }
@@ -396,6 +346,10 @@ ${slidesCss}
             busy = false;
           }
         });
+
+        window.addEventListener('resize', layoutThumbs);
+        setTimeout(layoutThumbs, 50);
+        setTimeout(layoutThumbs, 250);
       })();
     </script>
   </body>

@@ -25,6 +25,7 @@ import { buildStandaloneHtml } from '../utils/export-html.js';
 import { buildPrintHtml } from '../utils/export-print.js';
 import { buildSlidesPdfHtml } from '../utils/export-pdf-slides.js';
 import { buildSlidesPngExportHtml } from '../utils/export-png-slides.js';
+import { renderSlideToPngBuffer } from '../utils/render-png.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import {
@@ -524,6 +525,52 @@ export async function handleApi({
       'Cache-Control': 'no-store',
     });
     res.end(html);
+    return;
+  }
+
+  const exportPngSlideFileMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/png\/(\d+)\.png$/
+  );
+  if (exportPngSlideFileMatch && req.method === 'GET') {
+    const id = exportPngSlideFileMatch[1];
+    const n = Number(exportPngSlideFileMatch[2] || 0) || 0; // 1-based
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
+
+    const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+    if (n < 1 || n > slides.length)
+      return badRequest(res, 'Unknown slide');
+
+    const scaleParam = url.searchParams.get('scale');
+    const scale = Math.max(
+      1,
+      Math.min(3, Number(scaleParam) || 2)
+    );
+
+    let buf;
+    try {
+      buf = await renderSlideToPngBuffer(
+        repoRoot,
+        slides[n - 1],
+        { scale }
+      );
+    } catch (e) {
+      return badRequest(res, String(e?.message || e));
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        pres.title || 'presentation'
+      )}-slide-${String(n).padStart(2, '0')}.png"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(buf);
     return;
   }
 
