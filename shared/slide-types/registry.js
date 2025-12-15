@@ -10,6 +10,7 @@ import splitPartnerTitleSlide from './types/split-partner-title-slide.js';
 import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
 import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
+import pollSlide from './types/poll-slide.js';
 
 export const SLIDE_TYPES = {
   'title-slide': titleSlide,
@@ -24,6 +25,7 @@ export const SLIDE_TYPES = {
   'payoff-slide': payoffSlide,
   'quote-slide': quoteSlide,
   'image-slide': imageSlide,
+  'poll-slide': pollSlide,
 };
 
 export const THEMES = ['default'];

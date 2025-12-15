@@ -84,6 +84,13 @@ export function createRerenderEditor({
             clone.id = globalThis.crypto?.randomUUID
               ? globalThis.crypto.randomUUID()
               : String(Math.random()).slice(2);
+            if (clone.type === 'poll-slide') {
+              const nextPollId = globalThis.crypto?.randomUUID
+                ? globalThis.crypto.randomUUID()
+                : String(Math.random()).slice(2);
+              if (!clone.content || typeof clone.content !== 'object') clone.content = {};
+              clone.content.pollId = nextPollId;
+            }
             pres.slides.splice(
               pres.slides.findIndex((s) => s.id === slide.id) + 1,
               0,

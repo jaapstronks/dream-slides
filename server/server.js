@@ -24,6 +24,9 @@ async function ensureDirs() {
     path.join(repoRoot, 'server', 'data', 'published'),
     { recursive: true }
   );
+  await fs.mkdir(path.join(repoRoot, 'server', 'data', 'polls'), {
+    recursive: true,
+  });
   await fs.mkdir(path.join(repoRoot, 'server', 'uploads'), {
     recursive: true,
   });
@@ -44,23 +47,29 @@ const server = http.createServer(async (req, res) => {
     });
   } catch (err) {
     const status = Number(err?.statusCode || 500);
-    res.writeHead(status, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(
-      JSON.stringify(
-        {
-          error:
-            status >= 500
-              ? 'Server error'
-              : 'Request error',
-          details: String(err?.message || err),
-        },
-        null,
-        2
-      )
+    const payload = JSON.stringify(
+      {
+        error: status >= 500 ? 'Server error' : 'Request error',
+        details: String(err?.message || err),
+      },
+      null,
+      2
     );
+
+    // Important for streaming endpoints (SSE): headers may already be sent.
+    if (!res.headersSent && !res.writableEnded) {
+      res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(payload);
+      return;
+    }
+
+    // Best-effort close without trying to write headers again.
+    try {
+      res.end();
+    } catch {}
   }
 });
 

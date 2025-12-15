@@ -1,4 +1,5 @@
 import { renderSlideHtml } from '../../shared/slide-types.js';
+import { initPollSlides } from './poll-slide-runtime.js';
 
 let bunnyPlayerJsPromise = null;
 function ensureBunnyPlayerJs() {
@@ -71,5 +72,6 @@ export function renderSlideElement(slide, { mode } = {}) {
     );
   // Thumbnails should never spin up video SDKs (and should never autoplay).
   if (mode !== 'thumb') initVideoEmbeds(el);
+  if (mode !== 'thumb') initPollSlides(el);
   return el;
 }

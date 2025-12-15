@@ -39,6 +39,11 @@ export function newSlide({ type }) {
         : '';
     if (!bgImage) slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
   }
+  if (type === 'poll-slide') {
+    const pollId =
+      typeof slide.content.pollId === 'string' ? slide.content.pollId.trim() : '';
+    if (!pollId) slide.content.pollId = cryptoUuid();
+  }
   return slide;
 }
 

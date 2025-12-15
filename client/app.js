@@ -12,6 +12,7 @@ import { renderPresenter } from './views/presenter.js';
 import { renderLogin } from './views/login.js';
 import { renderNotes } from './views/notes.js';
 import { renderNotesJoin } from './views/notes-join.js';
+import { renderPoll } from './views/poll.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
@@ -67,6 +68,12 @@ async function render() {
   try {
     if (r.name === 'login') {
       cleanup = (await renderLogin(root, { nav })) || null;
+      return;
+    }
+
+    // Public routes (no auth)
+    if (r.name === 'poll') {
+      cleanup = (await renderPoll(root, r.pollId, { nav })) || null;
       return;
     }
 

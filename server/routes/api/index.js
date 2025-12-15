@@ -2,6 +2,7 @@ import { notFound, unauthorized } from '../../utils/http.js';
 import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
 
 import { handleAuth } from './auth.js';
+import { handlePollsPublic } from './polls.js';
 import { handlePresentSessions } from './present-sessions.js';
 import { handleAssets } from './assets.js';
 import { handleSlideTypes } from './slide-types.js';
@@ -15,6 +16,9 @@ import { handlePublish } from './publish.js';
 export async function handleApi({ repoRoot, req, res, url }) {
   // Auth routes are special: some of them are allowed without a prior session.
   if (await handleAuth({ repoRoot, req, res, url })) return;
+
+  // Public endpoints (must be accessible without auth; used by audience devices).
+  if (await handlePollsPublic({ repoRoot, req, res, url })) return;
 
   const authedUser = getUserFromRequest(req);
   if (authEnabled() && !authedUser) return unauthorized(res);

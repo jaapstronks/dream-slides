@@ -47,6 +47,10 @@ export function slideLabel(slide, slideTypes) {
     );
   if (slide.type === 'quote-slide')
     return slide.content.quote || def?.label || 'Quote slide';
+  if (slide.type === 'poll-slide')
+    return (
+      slide.content.question || def?.label || 'Poll'
+    );
   if (slide.type === 'image-slide')
     return (
       slide.content.caption ||
@@ -72,6 +76,8 @@ export function slidePrimaryLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
   if (slide?.type === 'quote-slide')
     return truncate(slide?.content?.quote || def?.label || 'Quote', 52);
+  if (slide?.type === 'poll-slide')
+    return truncate(slide?.content?.question || def?.label || 'Poll', 52);
   if (slide?.type === 'image-slide') {
     const caption = String(slide?.content?.caption || '').trim();
     if (caption) return truncate(caption, 52);
@@ -102,12 +108,24 @@ export function makeNewSlide(type, slideTypes) {
   const id = globalThis.crypto?.randomUUID
     ? globalThis.crypto.randomUUID()
     : String(Math.random()).slice(2);
-  return {
+  const slide = {
     id,
     type,
     content: deepClone(def.defaults || {}),
     notes: '',
   };
+  if (type === 'poll-slide') {
+    const pollId =
+      typeof slide.content?.pollId === 'string'
+        ? slide.content.pollId.trim()
+        : '';
+    if (!pollId) {
+      slide.content.pollId = globalThis.crypto?.randomUUID
+        ? globalThis.crypto.randomUUID()
+        : String(Math.random()).slice(2);
+    }
+  }
+  return slide;
 }
 
 
