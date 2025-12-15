@@ -1,11 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { renderSlideHtml } from './render-slide.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import {
   buildEmbeddedFontCss,
   stripFontFacesFromCss,
 } from './embed-fonts.js';
+import { markdownToSafeHtml } from './markdown.js';
+import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
 
 async function readTextIfExists(p) {
   try {
@@ -15,65 +16,193 @@ async function readTextIfExists(p) {
   }
 }
 
-async function toDataUrlIfLocal(repoRoot, urlOrPath) {
-  const s = String(urlOrPath || '');
-  if (
-    !s.startsWith('/uploads/') &&
-    !s.startsWith('/assets/') &&
-    !s.startsWith('/client/')
-  )
-    return s;
-
-  const abs = s.startsWith('/uploads/')
-    ? path.join(
-        repoRoot,
-        'server',
-        'uploads',
-        s.replace('/uploads/', '')
-      )
-    : path.join(repoRoot, s.replace(/^\//, ''));
-
-  try {
-    const buf = await fs.readFile(abs);
-    const ext = path.extname(abs).slice(1).toLowerCase();
-    const mime =
-      ext === 'png'
-        ? 'image/png'
-        : ext === 'jpg' || ext === 'jpeg'
-        ? 'image/jpeg'
-        : ext === 'gif'
-        ? 'image/gif'
-        : ext === 'webp'
-        ? 'image/webp'
-        : ext === 'svg'
-        ? 'image/svg+xml'
-        : 'application/octet-stream';
-    return `data:${mime};base64,${buf.toString('base64')}`;
-  } catch {
-    return s;
-  }
+function isProbablyUrl(s) {
+  const t = String(s || '').trim();
+  return /^https?:\/\//i.test(t) || t.startsWith('//');
 }
 
-async function embedImgSrcDataUrls(repoRoot, html) {
-  const s = String(html || '');
-  const matches = [
-    ...s.matchAll(
-      /\ssrc="(\/(?:uploads|assets|client)\/[^"]+)"/g
-    ),
-  ];
-  if (!matches.length) return s;
-
-  const uniq = new Map();
-  for (const m of matches) uniq.set(m[1], true);
-
-  let out = s;
-  for (const src of uniq.keys()) {
-    const data = await toDataUrlIfLocal(repoRoot, src);
-    if (data !== src) {
-      out = out.split(`src="${src}"`).join(`src="${data}"`);
-    }
+function linkify(s) {
+  const t = String(s || '').trim();
+  if (!t) return '';
+  if (isProbablyUrl(t)) {
+    const escUrl = escapeHtml(t);
+    return `<a href="${escUrl}" target="_blank" rel="noopener noreferrer">${escUrl}</a>`;
   }
-  return out;
+  return escapeHtml(t);
+}
+
+function renderQuoteSlide(slide) {
+  const c =
+    slide && typeof slide === 'object' ? slide.content : {};
+  const quote = String(c?.quote || '').trim();
+  const name = String(c?.authorName || '').trim();
+  const role = String(c?.authorTitle || '').trim();
+  const authorLine = [name, role]
+    .filter(Boolean)
+    .join(', ');
+  const footer = authorLine
+    ? `<footer class="print-quote-footer">- ${escapeHtml(
+        authorLine
+      )}</footer>`
+    : '';
+
+  return `<blockquote class="print-quote">
+    <p class="print-quote-text">&ldquo;${escapeHtml(
+      quote
+    )}&rdquo;</p>
+    ${footer}
+  </blockquote>`;
+}
+
+function renderCardStackSlide(slide) {
+  const c =
+    slide && typeof slide === 'object' ? slide.content : {};
+  const count = Math.max(
+    1,
+    Math.min(4, Number(c?.cardCount || 4) || 4)
+  );
+  const cards = [];
+  for (let i = 1; i <= count; i += 1) {
+    const label = String(c?.[`card${i}Label`] || '').trim();
+    const body = String(c?.[`card${i}Body`] || '').trim();
+    if (!label && !body) continue;
+    cards.push(`<section class="print-card">
+      ${label ? `<h3>${escapeHtml(label)}</h3>` : ''}
+      ${
+        body
+          ? `<div class="md">${markdownToSafeHtml(
+              body
+            )}</div>`
+          : ''
+      }
+    </section>`);
+  }
+  return cards.length
+    ? `<div class="print-cards">${cards.join('')}</div>`
+    : `<p class="print-muted">Geen kaarten-inhoud.</p>`;
+}
+
+function renderIconCardGridSlide(slide) {
+  const c =
+    slide && typeof slide === 'object' ? slide.content : {};
+  const count = Math.max(
+    1,
+    Math.min(6, Number(c?.cardCount || 6) || 6)
+  );
+  const cards = [];
+  for (let i = 1; i <= count; i += 1) {
+    const iconName = String(
+      c?.[`card${i}Icon`] || ''
+    ).trim();
+    const iconSrc = phosphorIconUrl(iconName);
+    const title = String(c?.[`card${i}Title`] || '').trim();
+    const body = String(c?.[`card${i}Body`] || '').trim();
+    if (!iconName && !title && !body) continue;
+    cards.push(`<section class="print-icon-card">
+      <div class="print-icon-card-head">
+        ${
+          iconSrc
+            ? `<img class="print-icon" src="${escapeHtml(
+                iconSrc
+              )}" alt="" />`
+            : ''
+        }
+        ${title ? `<h3>${escapeHtml(title)}</h3>` : ''}
+      </div>
+      ${
+        body
+          ? `<div class="md">${markdownToSafeHtml(
+              body
+            )}</div>`
+          : ''
+      }
+    </section>`);
+  }
+  return cards.length
+    ? `<div class="print-icon-cards">${cards.join(
+        ''
+      )}</div>`
+    : `<p class="print-muted">Geen kaarten-inhoud.</p>`;
+}
+
+function slideH2(slide, idx) {
+  const type = String(slide?.type || '');
+  const def = SLIDE_TYPES?.[type];
+  const c =
+    slide && typeof slide === 'object' ? slide.content : {};
+  const title = String(c?.title || '').trim();
+  if (title) return title;
+  if (type === 'quote-slide') return 'Quote';
+  return def?.label || `Slide ${idx + 1}`;
+}
+
+function renderSlideReadableHtml(slide) {
+  const type = String(slide?.type || '');
+  const c =
+    slide && typeof slide === 'object' ? slide.content : {};
+
+  if (type === 'quote-slide')
+    return renderQuoteSlide(slide);
+  if (type === 'card-stack-slide')
+    return renderCardStackSlide(slide);
+  if (type === 'icon-card-grid-slide')
+    return renderIconCardGridSlide(slide);
+
+  if (
+    type === 'title-slide' ||
+    type === 'chapter-title-slide'
+  ) {
+    const subtitle = String(c?.subtitle || '').trim();
+    return subtitle
+      ? `<p class="print-lead">${escapeHtml(subtitle)}</p>`
+      : '';
+  }
+
+  if (
+    type === 'content-slide' ||
+    type === 'image-text-slide'
+  ) {
+    const body = String(c?.body || '').trim();
+    return body
+      ? `<div class="md">${markdownToSafeHtml(body)}</div>`
+      : '';
+  }
+
+  if (type === 'image-slide') {
+    const subtitle = String(c?.subtitle || '').trim();
+    const caption = String(c?.caption || '').trim();
+    const parts = [];
+    if (subtitle)
+      parts.push(
+        `<p class="print-lead">${escapeHtml(subtitle)}</p>`
+      );
+    if (caption)
+      parts.push(`<p>${escapeHtml(caption)}</p>`);
+    return parts.join('\n');
+  }
+
+  if (type === 'video-slide') {
+    const source = String(c?.source || '').trim();
+    return source ? `<p>${linkify(source)}</p>` : '';
+  }
+
+  // Fallback: readable JSON
+  const json = escapeHtml(JSON.stringify(c || {}, null, 2));
+  return `<pre class="print-pre">${json}</pre>`;
+}
+
+function renderSlideTextHtml(slide, idx) {
+  const type = String(slide?.type || '');
+  const h2 = slideH2(slide, idx);
+  const content = renderSlideReadableHtml(slide);
+  return `<section class="print-slide" data-slide-type="${escapeHtml(
+    type
+  )}">
+    <h2 class="print-h2"><span class="print-slide-num">${
+      idx + 1
+    }.</span> ${escapeHtml(h2)}</h2>
+    ${content || `<p class="print-muted">Geen inhoud.</p>`}
+  </section>`;
 }
 
 export async function buildPrintHtml(repoRoot, pres) {
@@ -91,44 +220,20 @@ export async function buildPrintHtml(repoRoot, pres) {
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot);
 
-  const imageFieldKeysForType = (type) => {
-    const def = SLIDE_TYPES?.[type];
-    if (!def?.fields) return [];
-    return def.fields
-      .filter(
-        (f) =>
-          f?.type === 'image' && typeof f?.key === 'string'
-      )
-      .map((f) => f.key);
-  };
-
   const title = escapeHtml(pres.title || 'Presentation');
-  const slides = [];
-  for (const slide of pres.slides || []) {
-    const cloned = structuredClone(slide);
-    const imgKeys = imageFieldKeysForType(cloned?.type);
-    for (const k of imgKeys) {
-      if (cloned?.content?.[k]) {
-        cloned.content[k] = await toDataUrlIfLocal(
-          repoRoot,
-          cloned.content[k]
-        );
-      }
-    }
-    slides.push(cloned);
-  }
-  let slidesHtml = slides
-    .map(
-      (s) =>
-        `<div class="print-page">${renderSlideHtml(
-          s
-        )}</div>`
-    )
+  const slides = Array.isArray(pres?.slides)
+    ? pres.slides
+    : [];
+  const slidesHtml = slides
+    .map((s, idx) => {
+      const section = renderSlideTextHtml(s, idx);
+      const hr =
+        idx < slides.length - 1
+          ? `<hr class="print-break" />`
+          : '';
+      return `${section}\n${hr}`;
+    })
     .join('\n');
-  slidesHtml = await embedImgSrcDataUrls(
-    repoRoot,
-    slidesHtml
-  );
 
   return `<!doctype html>
 <html lang="en">
@@ -141,11 +246,14 @@ ${fontCss}
 ${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
 ${themeCss}
-${slidesCss}
+${stripFontFacesFromCss(slidesCss)}
 
-      /* Print layout: one slide per page */
-      body { padding: 0; }
-      .print-wrap { background: #fff; color: #000; }
+      html, body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body { padding: 0; margin: 0; }
+      .print-wrap { background: #fff; color: #111; }
       .print-toolbar {
         position: sticky;
         top: 0;
@@ -158,27 +266,131 @@ ${slidesCss}
         z-index: 10;
       }
       .print-toolbar .btn { border-radius: 6px; }
-      .print-page {
-        width: 100vw;
-        height: 100vh;
-        page-break-after: always;
-        break-after: page;
-        display: flex;
+
+      /* Text-only layout */
+      .print-doc {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 22px 18px 40px;
       }
-      .print-page .slide { width: 100%; height: 100%; }
+      .print-slide {
+        padding: 8px 0 18px;
+      }
+
+      h1, h2, h3 { color: #0b0b0b; }
+      .print-h1 {
+        font-family: var(--font-heading);
+        font-size: 30px;
+        line-height: 1.15;
+        margin: 10px 0 18px;
+        font-weight: 600;
+      }
+      .print-h2 {
+        font-family: var(--font-heading);
+        font-size: 20px;
+        line-height: 1.2;
+        margin: 18px 0 10px;
+        font-weight: 600;
+      }
+      .print-slide-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        opacity: 0.65;
+        margin-right: 6px;
+      }
+      h3 {
+        font-family: var(--font-heading);
+        font-size: 15px;
+        margin: 14px 0 6px;
+        font-weight: 600;
+      }
+
+      .md {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #111;
+      }
+      .md a { color: #0b57d0; text-decoration: underline; }
+      .md img { display: none !important; }
+      .md p { margin: 10px 0; }
+      .md ul, .md ol { margin: 10px 0; padding-left: 22px; }
+      .md li { margin: 6px 0; }
+
+      .print-pre {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: rgba(0,0,0,0.04);
+        border: 1px solid rgba(0,0,0,0.08);
+        border-radius: 10px;
+        padding: 12px;
+      }
+
+      .help { opacity: 0.75; font-size: 13px; }
+      .print-muted { opacity: 0.7; }
+      .print-lead { font-size: 15px; line-height: 1.55; opacity: 0.85; margin: 10px 0; }
+
+      .print-break {
+        border: 0;
+        border-top: 1px solid rgba(0,0,0,0.12);
+        margin: 18px 0;
+      }
+
+      .print-quote {
+        margin: 12px 0;
+        padding: 10px 0 2px;
+      }
+      .print-quote-text {
+        font-family: var(--font-heading);
+        font-size: 18px;
+        line-height: 1.35;
+        margin: 0 0 10px;
+      }
+      .print-quote-footer {
+        font-size: 13px;
+        opacity: 0.85;
+        margin: 0;
+      }
+
+      .print-cards, .print-icon-cards {
+        display: grid;
+        gap: 10px;
+      }
+      .print-card, .print-icon-card {
+        border: 1px solid rgba(0,0,0,0.10);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: rgba(0,0,0,0.02);
+      }
+      .print-icon-card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .print-icon {
+        width: 18px;
+        height: 18px;
+        display: inline-block;
+      }
+
       @media print {
         .print-toolbar { display: none !important; }
-        .print-page { width: 100%; height: 100%; }
-        @page { margin: 0; }
+        .print-doc { max-width: none; padding: 0; }
+        @page { margin: 14mm; }
       }
     </style>
   </head>
   <body class="print-wrap">
     <div class="print-toolbar">
       <div style="flex:1">${title}</div>
-      <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+      <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF (text)</button>
     </div>
-    ${slidesHtml}
+    <main class="print-doc">
+      <h1 class="print-h1">${title}</h1>
+      ${slidesHtml}
+    </main>
   </body>
 </html>`;
 }
