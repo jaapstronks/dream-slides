@@ -124,10 +124,21 @@ export async function buildStandaloneHtml(
 
   let slidesHtml = slides
     .map(
-      (s) =>
-        `<section class="deck-slide" data-slide-id="${
+      (s, i) => {
+        const total = slides.length || 0;
+        const label = escapeHtml(
+          slideA11yLabel(s, i, total)
+        );
+        const isFirst = i === 0;
+        const inertAttr = isFirst ? '' : ' inert';
+        const activeClass = isFirst ? ' is-active' : '';
+        const ariaHidden = isFirst ? 'false' : 'true';
+        return `<section id="slide-${i + 1}" class="deck-slide${activeClass}" data-slide-id="${escapeHtml(
           s.id
-        }">${renderSlideHtml(s)}</section>`
+        )}" data-slide-index="${i}" role="group" aria-roledescription="slide" aria-label="${label}" aria-hidden="${ariaHidden}" tabindex="-1"${inertAttr}>${renderSlideHtml(
+          s
+        )}</section>`;
+      }
     )
     .join('\n');
   slidesHtml = await embedImgSrcDataUrls(
@@ -136,9 +147,10 @@ export async function buildStandaloneHtml(
   );
   const title = escapeHtml(pres.title || 'Presentation');
   const extraHead = String(headHtml || '').trim();
+  const docLang = escapeHtml(detectLang(pres));
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${docLang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -154,18 +166,21 @@ ${slidesCss}
     </style>
   </head>
   <body class="export-body">
+    <a class="skip-link" href="#deck">Skip to slides</a>
     <div class="presenter-shell">
-      <div class="presenter-topbar">
+      <header class="presenter-topbar">
         <div class="presenter-title">${title}</div>
-        <div class="presenter-help">←/→ or Space · F fullscreen · Esc</div>
-      </div>
-      <div id="deck" class="deck" aria-live="polite">
+        <p id="deckHelp" class="presenter-help">←/→ or Space · F fullscreen · Esc</p>
+      </header>
+      <main id="deck" class="deck" role="main" aria-label="Presentation" aria-describedby="deckHelp deckStatus">
         ${slidesHtml}
-      </div>
-      <div class="presenter-progress">
-        <div id="progressText" class="presenter-progress-text"></div>
-        <div class="presenter-progress-bar"><div id="progressFill" class="presenter-progress-fill"></div></div>
-      </div>
+        <div id="deckStatus" class="sr-only" role="status" aria-live="polite"></div>
+      </main>
+      <footer class="presenter-progress">
+        <div id="progressText" class="presenter-progress-text" aria-hidden="true"></div>
+        <div class="presenter-progress-bar" aria-hidden="true"><div id="progressFill" class="presenter-progress-fill"></div></div>
+        <div id="progressBar" class="sr-only" role="progressbar" aria-label="Slide progress" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-valuetext="Slide 1"></div>
+      </footer>
     </div>
     <script>
       (function() {
@@ -204,18 +219,67 @@ ${slidesCss}
           }).catch(() => {});
         }
 
+        const deckTitleBase = document.title;
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
         let idx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
-        function show(i) {
+        function isTypingTarget(el) {
+          const t = el && el.nodeType === 1 ? el : null;
+          if (!t) return false;
+          if (t.isContentEditable) return true;
+          const tag = (t.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+          const role = String(t.getAttribute && t.getAttribute('role') || '').toLowerCase();
+          if (role === 'textbox' || role === 'searchbox' || role === 'combobox') return true;
+          return false;
+        }
+        function toggleInert(el, on) {
+          try {
+            if (on) el.setAttribute('inert', '');
+            else el.removeAttribute('inert');
+          } catch (e) {
+            // ignore
+          }
+        }
+        function setAriaHidden(el, hidden) {
+          el.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+        }
+        function getSlideLabel(el) {
+          return String(el && el.getAttribute && el.getAttribute('aria-label') || '').trim();
+        }
+        function show(i, { moveFocus = false } = {}) {
           idx = clamp(i);
-          slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
-          initVideoEmbeds(slides[idx]);
+          slides.forEach((s, j) => {
+            const isActive = j === idx;
+            s.classList.toggle('is-active', isActive);
+            setAriaHidden(s, !isActive);
+            toggleInert(s, !isActive);
+            if (isActive) s.setAttribute('aria-current', 'true');
+            else s.removeAttribute('aria-current');
+          });
+          const active = slides[idx];
+          initVideoEmbeds(active);
           const txt = document.getElementById('progressText');
           const fill = document.getElementById('progressFill');
           if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
           if (fill) fill.style.width = (slides.length ? ((idx + 1) / slides.length * 100) : 0) + '%';
+          const status = document.getElementById('deckStatus');
+          const label = getSlideLabel(active);
+          if (status) status.textContent = label || ('Slide ' + (idx + 1) + ' of ' + slides.length);
+          const pb = document.getElementById('progressBar');
+          if (pb) {
+            pb.setAttribute('aria-valuemin', '1');
+            pb.setAttribute('aria-valuemax', String(Math.max(1, slides.length)));
+            pb.setAttribute('aria-valuenow', String(Math.max(1, idx + 1)));
+            pb.setAttribute('aria-valuetext', label || ('Slide ' + (idx + 1) + ' of ' + slides.length));
+          }
+          // Help screen readers and browser history: keep title in sync with slide.
+          if (label) document.title = deckTitleBase + ' — ' + label;
+          else document.title = deckTitleBase + ' — Slide ' + (idx + 1);
           history.replaceState(null, '', '#slide=' + idx);
+          if (moveFocus && active && typeof active.focus === 'function') {
+            try { active.focus({ preventScroll: true }); } catch (e) { active.focus(); }
+          }
         }
         function next() { show(idx + 1); }
         function prev() { show(idx - 1); }
@@ -225,16 +289,29 @@ ${slidesCss}
           else document.exitFullscreen && document.exitFullscreen();
         }
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
-          if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
-          if (e.key === 'Home') { e.preventDefault(); show(0); }
-          if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
-          if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
-          if (e.key === 'Escape' && document.fullscreenElement) { e.preventDefault(); document.exitFullscreen(); }
+          if (e.defaultPrevented) return;
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          const activeEl = document.activeElement;
+          const typing = isTypingTarget(activeEl);
+          const key = e.key;
+
+          // Navigation (avoid hijacking when typing or when focus is on an interactive element for Space)
+          if (!typing && (key === 'ArrowRight' || key === 'PageDown')) { e.preventDefault(); show(idx + 1, { moveFocus: true }); return; }
+          if (!typing && (key === 'ArrowLeft' || key === 'PageUp')) { e.preventDefault(); show(idx - 1, { moveFocus: true }); return; }
+          if (!typing && key === 'Home') { e.preventDefault(); show(0, { moveFocus: true }); return; }
+          if (!typing && key === 'End') { e.preventDefault(); show(slides.length - 1, { moveFocus: true }); return; }
+
+          // Space to advance only when focus isn't inside interactive content.
+          const isBodyFocus = !activeEl || activeEl === document.body || activeEl === document.documentElement;
+          if (!typing && key === ' ' && isBodyFocus) { e.preventDefault(); show(idx + 1, { moveFocus: true }); return; }
+
+          // Fullscreen
+          if (key && key.toLowerCase && key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); return; }
+          if (key === 'Escape' && document.fullscreenElement) { e.preventDefault(); document.exitFullscreen(); return; }
         });
         const m = location.hash.match(/slide=(\d+)/);
         if (m) idx = clamp(parseInt(m[1], 10));
-        show(idx);
+        show(idx, { moveFocus: false });
       })();
     </script>
   </body>
@@ -248,4 +325,35 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+function detectLang(pres) {
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  for (const s of slides) {
+    const lang = s?.content?.lang;
+    if (lang === 'en') return 'en';
+    if (lang === 'nl') return 'nl';
+  }
+  // Default: this project is primarily Dutch.
+  return 'nl';
+}
+
+function slideA11yLabel(slide, idx, total) {
+  const n = Number(idx || 0) + 1;
+  const t = Math.max(0, Number(total || 0) || 0);
+  const type = String(slide?.type || '');
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  const titleKeys = ['title', 'authorName', 'label'];
+  let title = '';
+  for (const k of titleKeys) {
+    if (typeof c?.[k] === 'string' && c[k].trim()) {
+      title = c[k].trim();
+      break;
+    }
+  }
+  if (!title && typeof c?.caption === 'string' && c.caption.trim()) title = c.caption.trim();
+  if (!title && type === 'payoff-slide') title = 'Payoff';
+  if (!title && type === 'stock-team-overview-slide') title = 'Team overview';
+  const prefix = t ? `Slide ${n} of ${t}` : `Slide ${n}`;
+  return title ? `${prefix}: ${title}` : prefix;
 }

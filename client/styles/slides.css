@@ -8,6 +8,17 @@
   color: var(--color-text);
   background: var(--slide-bg, var(--color-background));
   display: flex;
+  /* Override global site typography defaults (e.g. centered white h1/h2). */
+  text-align: left;
+}
+
+/* Reset global heading styles inside slides (ciiic-base.css sets centered/white headings). */
+.slide h1,
+.slide h2,
+.slide h3 {
+  margin: 0;
+  color: inherit;
+  text-align: left;
 }
 
 .slide-bg-lime {
@@ -80,7 +91,7 @@
 }
 
 .slide-title .subtitle {
-  margin-top: 18px;
+  margin: 18px 0 0;
   font-size: 18px;
   color: rgba(11, 11, 11, 0.7);
   font-weight: 400;
@@ -224,7 +235,7 @@
   font-family: var(--font-heading);
   font-size: var(--font-size-heading);
   line-height: 1.1;
-  margin-bottom: 18px;
+  margin: 0 0 18px;
   font-weight: 400;
   font-synthesis: none;
 }
@@ -365,9 +376,10 @@
   letter-spacing: -0.02em;
   font-weight: 400;
   font-synthesis: none;
+  margin: 0;
 }
 .slide-image .img-subtitle {
-  margin-top: 10px;
+  margin: 10px 0 0;
   font-size: 18px;
   color: var(--color-text-muted);
   max-width: 70ch;
@@ -502,7 +514,7 @@
   font-family: var(--font-heading);
   font-size: var(--font-size-heading);
   line-height: 1.1;
-  margin-bottom: 18px;
+  margin: 0 0 18px;
   font-weight: 400;
   font-synthesis: none;
 }
@@ -562,6 +574,7 @@
   line-height: 1.1;
   font-weight: 400;
   font-synthesis: none;
+  margin: 0;
 }
 .slide-video .video-frame {
   /* Keep the video slightly smaller than full-slide */
@@ -827,9 +840,10 @@
   letter-spacing: -0.02em;
   font-weight: 400;
   font-synthesis: none;
+  margin: 0;
 }
 .slide-card-stack .header .subtitle {
-  margin-top: 10px;
+  margin: 10px 0 0;
   font-size: 20px;
   line-height: 1.2;
   color: rgba(11, 11, 11, 0.75);
@@ -983,9 +997,10 @@
   letter-spacing: -0.02em;
   font-weight: 400;
   font-synthesis: none;
+  margin: 0;
 }
 .slide-icon-card-grid .header .subtitle {
-  margin-top: 10px;
+  margin: 10px 0 0;
   font-size: 20px;
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.82);
@@ -1139,6 +1154,7 @@
   line-height: 1.05;
   letter-spacing: -0.02em;
   max-width: 34ch;
+  margin: 0;
 }
 
 @keyframes sb-gradient-pan {
@@ -1203,6 +1219,7 @@
   letter-spacing: -0.02em;
   font-weight: 400;
   font-synthesis: none;
+  margin: 0;
 }
 .slide-stock-team .stock-team-lang {
   font-family: var(--font-body);
@@ -1380,6 +1397,7 @@ html.is-fullscreen .presenter-topbar {
 .presenter-help {
   font-size: 14px;
   color: rgba(255, 255, 255, 0.72);
+  margin: 0;
 }
 .deck {
   position: relative;
@@ -1418,6 +1436,58 @@ html.is-fullscreen .presenter-topbar {
 .deck-slide.is-active {
   opacity: 1;
   transform: translateX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-slide {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Accessibility helpers (shared: presenter + public exports) */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 9999;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.92);
+  color: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 140ms ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* Visible focus ring for interactive content in slides */
+.deck :is(a, button, input, textarea, select, summary, iframe):focus-visible {
+  outline: 3px solid rgba(226, 254, 82, 0.95);
+  outline-offset: 3px;
+}
+
+/* Semantic element defaults inside slides */
+.slide-quote blockquote.quote-text {
+  margin: 0;
+}
+.slide-quote blockquote.quote-text p {
+  margin: 0;
 }
 
 /* Presenter: step-by-step reveal (used by presenter.js) */
