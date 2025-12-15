@@ -3,6 +3,10 @@ import { notFound, serveFile } from '../utils/http.js';
 import { getPresentation } from '../storage/presentations.js';
 import { getPublishedById } from '../storage/published.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
+import {
+  buildEmbedHtml,
+  parseEmbedOptionsFromUrl,
+} from '../utils/embed-html.js';
 
 export async function handleStatic({
   repoRoot,
@@ -12,6 +16,54 @@ export async function handleStatic({
   clientDir,
   sharedPublicDirs,
 }) {
+  // Published embed player (iframe-friendly, public, no auth)
+  const embedMatch = url.pathname.match(
+    /^\/embed\/([a-f0-9]{8})(?:-([^/]+))?$/
+  );
+  if (embedMatch && req.method === 'GET') {
+    const publishId = embedMatch[1];
+    const reqSlug = String(embedMatch[2] || '').trim();
+    const entry = await getPublishedById(
+      repoRoot,
+      publishId
+    );
+    if (!entry?.presentationId) return notFound(res);
+
+    const pres = await getPresentation(
+      repoRoot,
+      entry.presentationId
+    );
+    if (!pres) return notFound(res);
+
+    const slug =
+      String(entry.slug || '').trim() || 'presentation';
+    const canonicalPath = `/embed/${publishId}-${slug}`;
+
+    // Only redirect when a slug is provided but incorrect.
+    // (If slug is omitted, keep it working for simple iframe use.)
+    if (reqSlug && reqSlug !== slug) {
+      const qs = url.search ? url.search : '';
+      res.writeHead(302, {
+        Location: `${canonicalPath}${qs}`,
+        'Cache-Control': 'no-store',
+      });
+      res.end();
+      return;
+    }
+
+    const opts = parseEmbedOptionsFromUrl(url);
+    const html = buildEmbedHtml(repoRoot, pres, {
+      publishId,
+      ...opts,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(html);
+    return;
+  }
+
   // Published public pages (open web, no auth)
   const pubMatch = url.pathname.match(
     /^\/p\/([a-f0-9]{8})(?:-([^/]+))?$/

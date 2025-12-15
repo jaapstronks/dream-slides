@@ -259,6 +259,10 @@ I can also add a workflow file for you if you tell me:
   - Generate a “Notes companion” session **before presenting** (Editor → **Notes (QR)**) and open `/notes/<sessionId>` on a phone to follow slide changes (slide identity only; no fragment/step sync).
   - Optional: enable **remote control** in the presenter, then the phone can send explicit Next/Prev/Goto commands.
   - Sessions use unguessable IDs, are persisted under `server/data/present-sessions/`, and expire after **~24 hours of inactivity**. Joining `/notes/...` requires auth (same as the rest of the app).
+- **Embed (public, iframe-friendly)**:
+  - Open an embed player at `GET /embed/:publishId` (optional `-:slug`)
+  - Query params: `controls=0|1`, `start=<index>`, `loop=0|1`, `ui=min|default`, `allowFullscreen=0|1`
+  - Optional JS SDK (no bundler): `GET /client/embed-sdk.js` → `window.PresentationSystemEmbed.createDeckEmbed(...)`
 - **Export HTML**: downloads a standalone `.html` file that works offline (images embedded)
 - **Export JSON / Import JSON**: portable deck format (readable `slides[]` objects) for building future import pipelines
 - **Print/PDF**: opens a print-friendly page (use browser “Print → Save as PDF”)

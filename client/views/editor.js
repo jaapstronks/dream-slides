@@ -342,6 +342,23 @@ export async function renderEditor(
     );
 
     const url = `${location.origin}${pub.path}`;
+    const embedUrl = `${location.origin}/embed/${pub.publishId}-${pub.slug}`;
+    const iframeSnippet = `<iframe src="${embedUrl}?controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`;
+    const sdkSnippet = `<div id="deck-embed"></div>
+<script src="${location.origin}/client/embed-sdk.js"></script>
+<script>
+  window.PresentationSystemEmbed.createDeckEmbed({
+    el: document.getElementById('deck-embed'),
+    publishId: '${pub.publishId}',
+    options: {
+      baseUrl: '${location.origin}',
+      controls: true,
+      ui: 'default',
+      start: 0,
+      allowedOrigins: [window.location.origin],
+    },
+  });
+</script>`;
     try {
       await navigator.clipboard?.writeText?.(url);
     } catch {
@@ -351,6 +368,12 @@ export async function renderEditor(
     // Simple UX: show the URL in a prompt for quick copy/share.
     // eslint-disable-next-line no-alert
     prompt('Publieke link (gedeeld op het open web):', url);
+    // eslint-disable-next-line no-alert
+    prompt('Embed URL:', embedUrl);
+    // eslint-disable-next-line no-alert
+    prompt('Embed code (iframe):', iframeSnippet);
+    // eslint-disable-next-line no-alert
+    prompt('Embed code (SDK):', sdkSnippet);
   };
 
   const makeTopbarDropdown = () => {
