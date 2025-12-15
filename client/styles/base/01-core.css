@@ -1,0 +1,277 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/assets/fonts/JetBrainsMono-Medium.woff2')
+    format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sb-bg: rgba(255, 255, 255, 0.06);
+  --sb-border: rgba(255, 255, 255, 0.15);
+  --sb-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+body {
+  padding: 0; /* override foundation's padding for app layout */
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.app-shell {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow);
+}
+
+.topbar .title-input {
+  flex: 1;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  list-style: none; /* Firefox summary marker */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hide default marker */
+.dropdown-trigger::-webkit-details-marker {
+  display: none;
+}
+.dropdown summary {
+  cursor: pointer;
+}
+
+.dropdown-caret {
+  opacity: 0.85;
+  font-size: 12px;
+  transform: translateY(1px);
+}
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--sb-border);
+  background: rgba(10, 12, 12, 0.98);
+  box-shadow: var(--sb-shadow);
+  z-index: 50;
+  display: none;
+}
+
+.dropdown[open] .dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ciiic-white);
+  cursor: pointer;
+  font: inherit;
+}
+
+.dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-item:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-sep {
+  height: 1px;
+  margin: 8px 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pill {
+  font-size: 13px;
+  color: var(--ciiic-white-70);
+  border: 1px solid var(--sb-border);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 360px 1fr 520px;
+  gap: 16px;
+  align-items: start;
+}
+
+/* On wide screens, keep the editor form at a comfortable reading width and give
+   the extra space to the live slide preview. */
+@media (min-width: 1400px) {
+  .layout {
+    grid-template-columns: 320px minmax(520px, 650px) minmax(560px, 1fr);
+  }
+}
+
+.panel {
+  border-radius: 10px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow);
+  padding: 12px;
+}
+
+/* Slide list can be a bit denser to free space for the preview column */
+.slides-panel {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* --- Editor: keep topbar + editor/preview in view; scroll panels instead of the page --- */
+@media (min-width: 821px) {
+  .is-editor,
+  .is-editor body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .is-editor #app {
+    height: 100vh;
+  }
+
+  .is-editor .editor-shell {
+    height: 100vh;
+  }
+
+  .is-editor .layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .is-editor .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .is-editor .panel-scroll {
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Avoid overlay scrollbars visually cutting into slide cards */
+  .is-editor .slides-panel .panel-scroll {
+    padding-top: 8px;
+    padding-right: 10px;
+    box-sizing: border-box;
+  }
+
+  /* Prevent 1-2px overflow glitches from showing a horizontal scrollbar in preview. */
+  .is-editor .preview-panel .panel-scroll {
+    overflow-x: hidden;
+  }
+}
+
+.login-panel {
+  max-width: 520px;
+  margin: 68px auto;
+  padding: 22px;
+}
+
+.login-panel h2 {
+  margin: 6px 0 8px;
+}
+
+.login-form {
+  margin-top: 14px;
+  gap: 12px;
+}
+
+.login-panel .form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 12px;
+}
+
+.login-status {
+  min-height: 18px;
+}
+
+.panel h2 {
+  margin: 6px 0 12px;
+  font-size: 20px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-item {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  user-select: none;
+}
+
+.drag-handle {
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+  flex: 0 0 auto;
+  background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      0 0 / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      7px 0 / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      0 7px / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      7px 7px / 7px 7px;
+}

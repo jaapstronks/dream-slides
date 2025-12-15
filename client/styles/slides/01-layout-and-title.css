@@ -1,0 +1,520 @@
+/* Shared slide rendering (used by preview, presenter, and exports) */
+
+.slide {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--slide-padding);
+  color: var(--color-text);
+  background: var(--slide-bg, var(--color-background));
+  display: flex;
+  /* Override global site typography defaults (e.g. centered white h1/h2). */
+  text-align: left;
+}
+
+/* Reset global heading styles inside slides (ciiic-base.css sets centered/white headings). */
+.slide h1,
+.slide h2,
+.slide h3 {
+  margin: 0;
+  color: inherit;
+  text-align: left;
+}
+
+.slide-bg-lime {
+  --slide-bg: var(--slide-bg-lime);
+}
+.slide-bg-mist {
+  --slide-bg: var(--slide-bg-mist);
+}
+
+.slide-payoff {
+  padding: 0;
+}
+.slide-payoff .slide-inner {
+  justify-content: center;
+  align-items: center;
+}
+.slide-payoff .payoff-logo {
+  width: 33.333%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+.slide-payoff .payoff-logo.is-payoff-pre {
+  opacity: 0;
+  transform: scale(2.6);
+}
+.slide-payoff .payoff-logo.is-payoff-anim {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: sb-payoff-logo-in 950ms
+    cubic-bezier(0.18, 0.82, 0.18, 1) both;
+}
+@keyframes sb-payoff-logo-in {
+  0% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-payoff .payoff-logo.is-payoff-pre,
+  .slide-payoff .payoff-logo.is-payoff-anim {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.slide-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.slide-title .title {
+  font-family: var(--font-heading);
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.slide-title .subtitle {
+  margin: 18px 0 0;
+  font-size: 18px;
+  color: rgba(11, 11, 11, 0.7);
+  font-weight: 400;
+  max-width: 60ch;
+}
+
+.slide-title {
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.slide-title .slide-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Ensure predictable layering for bg/overlay/content */
+  isolation: isolate;
+}
+.slide-title .slide-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.02);
+  z-index: 0;
+}
+.slide-title .slide-inner::before {
+  /* subtle readability layer without killing the background image */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0) 60%
+  );
+}
+
+.slide-title.is-transparent .slide-inner::before {
+  /* Contrast overlay for transparent title variant:
+     starts just above the title area (transparent) and fades to near-black at the bottom */
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 42%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+}
+
+.slide-title .title-bar {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 64px;
+  width: auto; /* stretch to the right, keeping equal margins */
+  background: var(--slide-bg, var(--slide-bg-lime));
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 78px 60px; /* ~3x vertical, ~2x horizontal padding (vs previous) */
+  box-sizing: border-box;
+  border-radius: 18px;
+  z-index: 2;
+}
+
+.slide-title.is-transparent .title-bar {
+  background: transparent; /* no solid bar */
+  color: #fff;
+}
+.slide-title.is-transparent .title {
+  color: rgba(255, 255, 255, 0.98);
+}
+.slide-title.is-transparent .subtitle {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.slide-title .title-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.slide-title .title-logo {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.slide-title .logo-img,
+.slide-title .logo-mark {
+  width: 210px;
+  height: 56px;
+  object-fit: contain;
+}
+
+/* Default: show the actual SVG image */
+.slide-title .logo-mark {
+  display: none;
+}
+.slide-title .logo-img {
+  display: block;
+}
+
+/* Transparent variant: color the logo using a mask to brand yellow */
+.slide-title.is-transparent .logo-img {
+  /* Fallback for browsers without CSS masks */
+  filter: brightness(0) saturate(100%) invert(92%)
+    sepia(96%) saturate(1691%) hue-rotate(10deg)
+    brightness(104%) contrast(108%);
+}
+
+@supports (
+  (-webkit-mask-image: url('/assets/images/logo.svg')) or
+    (mask-image: url('/assets/images/logo.svg'))
+) {
+  .slide-title.is-transparent .logo-img {
+    display: none;
+    filter: none;
+  }
+  .slide-title.is-transparent .logo-mark {
+    display: block;
+    background: var(--quote-author-color, #daff02);
+    -webkit-mask-image: url('/assets/images/logo.svg');
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-image: url('/assets/images/logo.svg');
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+  }
+}
+
+.slide-content .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+  margin: 0 0 18px;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Markdown tables (used in content-slide and image-text-slide) */
+.md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto; /* if a table is wider than the slide, scroll instead of breaking layout */
+  margin-top: 16px;
+}
+
+.md-table {
+  display: inline-table; /* shrink-to-fit when only a few columns */
+  width: auto;
+  max-width: 100%;
+  border-collapse: separate; /* allows us to control inner borders only */
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.md-table th,
+.md-table td {
+  padding: 16px 22px;
+  vertical-align: top;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text);
+  min-width: 140px; /* makes small-column tables feel roomier; wide tables will scroll */
+}
+
+.md-table th {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Inner gridlines only: no outer border */
+.md-table tr > *:not(:last-child) {
+  border-right: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Header/body separator: thead's only row is typically :last-child within thead, so handle explicitly */
+.md-table thead tr > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Body row separators (no bottom outer line on the final row) */
+.md-table tbody tr:not(:last-child) > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.md-table a {
+  color: var(--color-accent);
+}
+
+.slide-content .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-content .body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  columns: 2;
+  column-gap: 64px;
+  column-fill: auto; /* fill left column first, then flow to right */
+  flex: 1;
+  min-height: 0;
+}
+
+.slide-content.is-one-col .body {
+  columns: 1;
+  column-gap: 0;
+}
+
+/* In single-column mode, keep text line-length comfortable (tables are excluded). */
+.slide-content.is-one-col .body > p,
+.slide-content.is-one-col .body > ul,
+.slide-content.is-one-col .body > ol {
+  max-width: 65%;
+}
+
+/* Tables should not be constrained in single-column mode. */
+.slide-content.is-one-col .body > .md-table-wrap {
+  max-width: 100%;
+}
+
+.slide-content .body p {
+  margin: 0 0 14px;
+}
+.slide-content .body p.md-h2,
+.slide-content .body p.md-h3 {
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 18px 0 10px;
+}
+.slide-content .body p.md-h3 {
+  margin: 14px 0 8px;
+}
+.slide-content .body ul,
+.slide-content .body ol {
+  margin: 0 0 14px 1.2em;
+  padding: 0;
+}
+.slide-content .body li {
+  margin: 10px 0;
+}
+.slide-content .body ul li::marker {
+  color: var(--color-accent);
+}
+.slide-content .body a {
+  color: var(--color-accent);
+}
+
+.slide-content .body p,
+.slide-content .body ul,
+.slide-content .body ol,
+.slide-content .body li {
+  break-inside: avoid;
+}
+
+.slide-image .slide-inner {
+  padding: 0;
+  justify-content: center;
+}
+
+.slide-image.has-heading .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-image .img-heading {
+  padding: var(--slide-padding);
+  padding-bottom: 22px;
+}
+.slide-image .img-title {
+  font-family: var(--font-heading);
+  font-size: 44px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.slide-image .img-subtitle {
+  margin: 10px 0 0;
+  font-size: 18px;
+  color: var(--color-text-muted);
+  max-width: 70ch;
+}
+
+.slide-image .media {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slide-image-full .frame {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.slide-image-full .image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.slide-image-full .caption {
+  position: absolute;
+  left: 18px;
+  right: auto;
+  bottom: 18px;
+  padding: 16px 22px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 14px;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-block;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  white-space: normal;
+}
+.slide-image-full {
+  position: relative;
+}
+.slide-image-centered .slide-inner {
+  padding: var(--slide-padding);
+}
+.slide-image-centered .frame {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* keep caption aligned with image left edge */
+}
+.slide-image-centered .image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100% - 58px);
+  object-fit: contain;
+  border-radius: 18px;
+}
+.slide-image-centered .caption {
+  margin-top: 14px;
+  width: 100%;
+  font-size: 20px;
+  color: var(--color-text-muted);
+}
+
+/* Image + text split slide */
+.slide-image-text {
+  padding: 0; /* image should bleed to slide edges */
+}
+.slide-image-text .slide-inner {
+  justify-content: flex-start;
+  padding: 0;
+}
+.slide-image-text .split {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr; /* lock to full height so swapping columns can't change vertical sizing */
+  gap: 0;
+  align-items: stretch; /* top align content; fill full height */
+  min-height: 0;
+  min-width: 0;
+}
+.slide-image-text .media {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.08);
+  min-height: 0;
+  min-width: 0;
+}
+.slide-image-text .media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* Image + text (contain variant): never crop, keep padding around image */
+.slide-image-text.is-image-contain .media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Ensure there's always "breathing room" within the half-slide. */
+  padding: calc(var(--slide-padding) * 0.65);
+  box-sizing: border-box;
+  background: #fff;
+}
+.slide-image-text.is-image-contain .media img {
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  /* Keep the image a bit smaller than the padded box for extra whitespace */
+  max-width: 92%;
+  max-height: 92%;
+}
+.slide-image-text .copy {
+  height: 100%;
+  padding: var(--slide-padding);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
+  min-width: 0;
+}
+.slide-image-text .copy .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+  margin: 0 0 18px;
+  font-weight: 400;
+  font-synthesis: none;
+}

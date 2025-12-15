@@ -5,21 +5,25 @@ This project now supports publicly shareable URLs (`/p/<publishId>-<slug>`). Tre
 ## What we already improved (baseline)
 
 - **Only the active slide is exposed to screen readers**
+
   - Non-active slides are hidden from the accessibility tree (`aria-hidden="true"`) and made non-interactive (`inert`).
   - Active slide gets `aria-current="true"`.
   - Implemented in `server/utils/export-html.js`.
 
 - **Semantic page structure**
+
   - `header` + `main` + `footer` landmarks in the exported/public HTML.
   - SR-only `role="status"` updates and a `role="progressbar"` mirror of slide progress.
   - Implemented in `server/utils/export-html.js`.
 
 - **Keyboard handling that doesn’t break interactive content**
+
   - Avoids hijacking navigation keys while typing in inputs.
   - Space-to-advance only triggers when focus is on the “page background”.
   - Implemented in `server/utils/export-html.js`.
 
 - **Skip link + focus visibility**
+
   - “Skip to slides” link and visible `:focus-visible` outline for interactive elements.
   - Implemented in `client/styles/slides.css`.
 
@@ -108,5 +112,3 @@ Some slide designs may fail contrast, especially with background images/gradient
 - **Screen reader**: does it only read the active slide?
 - **Reduced motion**: check `prefers-reduced-motion: reduce` still works and avoids slide animation.
 - **Headings**: does heading order make sense (no random jumps)?
-
-

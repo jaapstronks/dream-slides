@@ -6,6 +6,7 @@ import {
   buildEmbeddedFontCss,
   stripFontFacesFromCss,
 } from './embed-fonts.js';
+import { readCssWithImports } from './read-css-with-imports.js';
 
 async function readTextIfExists(p) {
   try {
@@ -142,13 +143,15 @@ export async function buildSlidesPdfHtml(repoRoot, pres) {
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );
-  const appCss = await readTextIfExists(
+  const appCss = await readCssWithImports(
+    repoRoot,
     path.join(repoRoot, 'client', 'styles', 'base.css')
   );
   const themeCss = await readTextIfExists(
     path.join(repoRoot, 'client', 'styles', 'theme.css')
   );
-  const slidesCss = await readTextIfExists(
+  const slidesCss = await readCssWithImports(
+    repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot);
@@ -205,7 +208,7 @@ ${fontCss}
 ${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
 ${themeCss}
-${slidesCss}
+${stripFontFacesFromCss(slidesCss)}
 
       /* Make browsers preserve colors as much as possible in print/PDF */
       html, body {

@@ -197,7 +197,8 @@ export async function handleStatic({
     url.pathname.startsWith('/app') ||
     url.pathname.startsWith('/present') ||
     url.pathname.startsWith('/notes') ||
-    url.pathname.startsWith('/notes-join')
+    url.pathname.startsWith('/notes-join') ||
+    url.pathname.startsWith('/poll')
   ) {
     return serveFile(
       res,
