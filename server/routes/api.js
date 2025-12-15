@@ -23,6 +23,8 @@ import {
 } from '../utils/http.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
 import { buildPrintHtml } from '../utils/export-print.js';
+import { buildSlidesPdfHtml } from '../utils/export-pdf-slides.js';
+import { buildSlidesPngExportHtml } from '../utils/export-png-slides.js';
 import { safeFilename } from '../utils/filename.js';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import {
@@ -475,6 +477,48 @@ export async function handleApi({
     )
       return unauthorized(res);
     const html = await buildPrintHtml(repoRoot, pres);
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(html);
+    return;
+  }
+
+  const exportPdfSlidesMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/pdf-slides$/
+  );
+  if (exportPdfSlidesMatch && req.method === 'GET') {
+    const id = exportPdfSlidesMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
+    const html = await buildSlidesPdfHtml(repoRoot, pres);
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(html);
+    return;
+  }
+
+  const exportPngSlidesMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/png$/
+  );
+  if (exportPngSlidesMatch && req.method === 'GET') {
+    const id = exportPngSlidesMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (
+      !authedUser?.isAdmin &&
+      pres?.ownerEmail !== authedUser?.email
+    )
+      return unauthorized(res);
+    const html = await buildSlidesPngExportHtml(repoRoot, pres);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',

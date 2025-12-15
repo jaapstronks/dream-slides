@@ -350,11 +350,37 @@ export async function renderEditor(
       h('button', {
         class: 'dropdown-item',
         type: 'button',
-        text: 'Printen / PDF',
+        text: 'Printen (tekst)',
         onclick: () => {
           details.open = false;
           window.open(
             `/api/presentations/${id}/export/pdf`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'PDF exporteren (slides, A4 liggend)',
+        onclick: () => {
+          details.open = false;
+          window.open(
+            `/api/presentations/${id}/export/pdf-slides`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'PNG exporteren (slides)',
+        onclick: () => {
+          details.open = false;
+          window.open(
+            `/api/presentations/${id}/export/png`,
             '_blank',
             'noopener,noreferrer'
           );
