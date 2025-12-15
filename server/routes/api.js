@@ -14,6 +14,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { saveUploadFromDataUrl } from '../storage/uploads.js';
 import {
+  createImageLibraryItem,
+  deleteImageLibraryItem,
+  getImageLibraryItem,
+  listImageLibrary,
+  updateImageLibraryItem,
+} from '../storage/image-library.js';
+import {
   json,
   notFound,
   serveJson,
@@ -39,6 +46,8 @@ import {
 import {
   authEnabled,
   clearSessionCookie,
+  devAuthBypassEnabled,
+  devBypassUser,
   getUserFromRequest,
   setSessionCookie,
   verifyLogin,
@@ -70,6 +79,17 @@ export async function handleApi({
   url,
 }) {
   // Auth
+  if (
+    url.pathname === '/api/auth/dev-login' &&
+    req.method === 'POST'
+  ) {
+    if (!devAuthBypassEnabled())
+      return unauthorized(res, 'Dev bypass disabled');
+    // If auth isn't enabled, /api/auth/me already returns an admin user, but
+    // setting a session cookie makes the client path identical.
+    if (authEnabled()) setSessionCookie(req, res, devBypassUser());
+    return serveJson(res, 200, { user: devBypassUser() });
+  }
   if (
     url.pathname === '/api/auth/login' &&
     req.method === 'POST'
@@ -345,6 +365,54 @@ export async function handleApi({
       };
     }
     return serveJson(res, 200, meta);
+  }
+
+  // Shared image library (shared across users)
+  if (url.pathname === '/api/image-library') {
+    if (req.method === 'GET') {
+      const items = await listImageLibrary(repoRoot);
+      return serveJson(res, 200, { items });
+    }
+    if (req.method === 'POST') {
+      if (!authedUser?.isAdmin)
+        return unauthorized(res, 'Admin required');
+      const body = await json(req);
+      const created = await createImageLibraryItem(repoRoot, body);
+      return serveJson(res, 201, created);
+    }
+    return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const imgLibMatch = url.pathname.match(
+    /^\/api\/image-library\/([^/]+)$/
+  );
+  if (imgLibMatch) {
+    const imageId = imgLibMatch[1];
+    if (req.method === 'GET') {
+      const item = await getImageLibraryItem(repoRoot, imageId);
+      if (!item) return notFound(res);
+      return serveJson(res, 200, item);
+    }
+    if (req.method === 'PUT') {
+      if (!authedUser?.isAdmin)
+        return unauthorized(res, 'Admin required');
+      const body = await json(req);
+      const updated = await updateImageLibraryItem(
+        repoRoot,
+        imageId,
+        body
+      );
+      if (!updated) return notFound(res);
+      return serveJson(res, 200, updated);
+    }
+    if (req.method === 'DELETE') {
+      if (!authedUser?.isAdmin)
+        return unauthorized(res, 'Admin required');
+      const ok = await deleteImageLibraryItem(repoRoot, imageId);
+      if (!ok) return notFound(res);
+      return serveJson(res, 200, { ok: true });
+    }
+    return methodNotAllowed(res, ['GET', 'PUT', 'DELETE']);
   }
 
   // Presentations

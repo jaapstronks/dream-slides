@@ -9,6 +9,41 @@ import { $, $$, h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
 
+// Scroll locking for overlay modals (ref-counted; safe for nested modals).
+let sbScrollLockCount = 0;
+let sbPrevHtmlOverflow = '';
+let sbPrevBodyOverflow = '';
+function lockDocumentScroll() {
+  if (sbScrollLockCount === 0) {
+    sbPrevHtmlOverflow =
+      document.documentElement.style.overflow;
+    sbPrevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  }
+  sbScrollLockCount += 1;
+  let unlocked = false;
+  return () => {
+    if (unlocked) return;
+    unlocked = true;
+    sbScrollLockCount = Math.max(0, sbScrollLockCount - 1);
+    if (sbScrollLockCount === 0) {
+      document.documentElement.style.overflow =
+        sbPrevHtmlOverflow;
+      document.body.style.overflow = sbPrevBodyOverflow;
+    }
+  };
+}
+
+const TITLE_BG_PRESETS = [
+  '/assets/images/backgrounds/backgroundpic-1.jpg',
+  '/assets/images/backgrounds/backgroundpic-2.jpeg',
+  '/assets/images/backgrounds/backgroundpic-3.jpeg',
+  '/assets/images/backgrounds/backgroundpic-4.jpeg',
+  '/assets/images/backgrounds/backgroundpic-5.jpeg',
+  '/assets/images/backgrounds/backgroundpic-6.jpeg',
+];
+
 function slideLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
   if (slide.type === 'title-slide')
@@ -170,6 +205,7 @@ export async function renderEditor(
   let detachThumbScale = () => {};
   let detachTopbarDropdown = () => {};
   let keyHandler = null;
+  const openOverlayClosers = new Set();
   let editVersion = 0;
   let savedVersion = 0;
   let saveInFlight = null;
@@ -543,17 +579,7 @@ export async function renderEditor(
       slide.content?.bgImage || ''
     ).trim();
     if (current) return;
-    const pool =
-      Array.isArray(BACKGROUNDS) && BACKGROUNDS.length
-        ? BACKGROUNDS
-        : [
-            '/assets/images/backgrounds/backgroundpic-1.jpg',
-            '/assets/images/backgrounds/backgroundpic-2.jpeg',
-            '/assets/images/backgrounds/backgroundpic-3.jpeg',
-            '/assets/images/backgrounds/backgroundpic-4.jpeg',
-            '/assets/images/backgrounds/backgroundpic-5.jpeg',
-            '/assets/images/backgrounds/backgroundpic-6.jpeg',
-          ];
+    const pool = TITLE_BG_PRESETS;
     slide.content.bgImage =
       pool[Math.floor(Math.random() * pool.length)];
   };
@@ -1428,6 +1454,355 @@ export async function renderEditor(
       r.readAsDataURL(file);
     });
 
+  const openImageLibraryPicker = ({
+    title = 'Beeldbank',
+    allowCaptionCredit = false,
+    onPick,
+  } = {}) => {
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', {
+      class: 'modal',
+      style:
+        'width: min(980px, 100%); max-height: calc(100vh - 32px); overflow:auto;',
+    });
+
+    const unlockScroll = lockDocumentScroll();
+    let closed = false;
+
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      unlockScroll();
+      openOverlayClosers.delete(close);
+      backdrop.remove();
+    };
+    openOverlayClosers.add(close);
+
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center; gap:10px;',
+    });
+    header.append(
+      h('h2', { text: title }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Sluiten',
+        onclick: () => close(),
+      })
+    );
+
+    const status = h('div', {
+      class: 'help',
+      style: 'min-height:18px',
+    });
+
+    const qInput = h('input', {
+      class: 'form-input',
+      placeholder: 'Zoek op titel, fotograaf, alt-tekst…',
+    });
+
+    const creditRow = h('label', {
+      class: 'row',
+      style: 'gap:10px; align-items:center',
+    });
+    const creditCb = h('input', { type: 'checkbox' });
+    creditCb.checked = true;
+    creditRow.append(
+      creditCb,
+      h('div', {
+        class: 'help',
+        text: "Vul bijschrift automatisch met 'Foto: <fotograaf>' (alleen als bijschrift leeg is)",
+      })
+    );
+
+    const grid = h('div', {
+      class: 'row',
+      style:
+        'flex-wrap:wrap; gap:12px; align-items:flex-start',
+    });
+
+    let items = [];
+    let busy = false;
+
+    const setBusy = (v) => {
+      busy = v;
+      qInput.disabled = busy;
+    };
+
+    const matches = (item, query) => {
+      const q = String(query || '')
+        .trim()
+        .toLowerCase();
+      if (!q) return true;
+      const hay = [
+        item?.title,
+        item?.photographer,
+        item?.altNl,
+        item?.altEn,
+        item?.url,
+      ]
+        .map((x) => String(x || '').toLowerCase())
+        .join(' | ');
+      return hay.includes(q);
+    };
+
+    const renderGrid = () => {
+      grid.innerHTML = '';
+      const q = qInput.value || '';
+      const filtered = items.filter((it) => matches(it, q));
+      if (!filtered.length) {
+        grid.append(
+          h('div', {
+            class: 'help',
+            text: q.trim()
+              ? 'Geen resultaten.'
+              : 'Nog geen items in de beeldbank.',
+          })
+        );
+        return;
+      }
+      for (const it of filtered) {
+        const btn = h('button', {
+          class: 'btn btn-secondary',
+          style:
+            'padding:10px; width:220px; border-radius:12px; text-align:left; overflow:hidden;',
+          onclick: () => {
+            try {
+              onPick?.(it, {
+                applyCaptionCredit:
+                  allowCaptionCredit && creditCb.checked,
+              });
+            } finally {
+              close();
+            }
+          },
+        });
+        btn.append(
+          h('img', {
+            src: it.url,
+            alt: '',
+            style:
+              'display:block; width:100%; height:120px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.2);',
+            loading: 'lazy',
+          }),
+          h('div', { style: 'margin-top:8px' }, [
+            h('div', {
+              style:
+                'font-weight:650; font-size:14px; line-height:1.2',
+              text: it.title || '(Zonder titel)',
+              title: it.title || '',
+            }),
+            h('div', {
+              class: 'help',
+              text: it.photographer
+                ? `Fotograaf: ${it.photographer}`
+                : 'Fotograaf: —',
+            }),
+          ])
+        );
+        grid.append(btn);
+      }
+    };
+
+    const load = async () => {
+      setBusy(true);
+      status.textContent = 'Beeldbank laden…';
+      try {
+        const resp = await api('/api/image-library');
+        items = Array.isArray(resp?.items)
+          ? resp.items
+          : [];
+        status.textContent = `${items.length} items`;
+        renderGrid();
+      } catch (e) {
+        status.textContent = String(e?.message || e);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    qInput.addEventListener('input', () => renderGrid());
+
+    // Optional: add new image (admin only)
+    const addWrap = h('div', {
+      class: 'stack',
+      style:
+        'margin-top:14px; padding-top:14px; border-top: 1px solid rgba(255,255,255,0.10);',
+    });
+    if (user?.isAdmin) {
+      addWrap.append(
+        h('div', {
+          class: 'field-label',
+          text: 'Nieuw toevoegen',
+        }),
+        h('div', {
+          class: 'help',
+          text: 'Upload een foto en vul titel/alt/credit in. Daarna verschijnt hij in de beeldbank voor iedereen.',
+        })
+      );
+
+      let newUrl = '';
+      const preview = h('div', { class: 'help' });
+      const inputUrl = h('input', {
+        class: 'form-input',
+        placeholder:
+          'Of plak een bestaande URL (bijv. /uploads/...)',
+      });
+      const inputFile = h('input', {
+        type: 'file',
+        class: 'form-input',
+        accept: 'image/*,.svg',
+      });
+      const inTitle = h('input', {
+        class: 'form-input',
+        placeholder: 'Titel (optioneel)',
+      });
+      const inPhotographer = h('input', {
+        class: 'form-input',
+        placeholder: 'Fotograaf (optioneel)',
+      });
+      const inAltNl = h('input', {
+        class: 'form-input',
+        placeholder: 'Alt-tekst (NL)',
+      });
+      const inAltEn = h('input', {
+        class: 'form-input',
+        placeholder: 'Alt-tekst (EN)',
+      });
+      const btnCreate = h('button', {
+        class: 'btn btn-primary',
+        text: 'Toevoegen aan beeldbank',
+        onclick: async () => {
+          if (!newUrl) {
+            status.textContent =
+              'Upload eerst een afbeelding.';
+            return;
+          }
+          setBusy(true);
+          status.textContent = 'Opslaan…';
+          try {
+            const created = await api(
+              '/api/image-library',
+              {
+                method: 'POST',
+                body: JSON.stringify({
+                  url: newUrl,
+                  title: inTitle.value || '',
+                  photographer: inPhotographer.value || '',
+                  altNl: inAltNl.value || '',
+                  altEn: inAltEn.value || '',
+                }),
+              }
+            );
+            items = [created, ...items];
+            status.textContent = 'Toegevoegd.';
+            renderGrid();
+            // Immediately pick it for the current slide.
+            onPick?.(created, {
+              applyCaptionCredit:
+                allowCaptionCredit && creditCb.checked,
+            });
+            close();
+          } catch (e) {
+            status.textContent = String(e?.message || e);
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+
+      inputFile.addEventListener('change', async () => {
+        const file = inputFile.files?.[0];
+        if (!file) return;
+        setBusy(true);
+        status.textContent = 'Uploaden…';
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          const saved = await api('/api/uploads', {
+            method: 'POST',
+            body: JSON.stringify({
+              dataUrl,
+              originalName: file.name,
+            }),
+          });
+          newUrl = saved?.url || '';
+          preview.innerHTML = '';
+          if (newUrl) {
+            preview.append(
+              h('img', {
+                src: newUrl,
+                alt: '',
+                style:
+                  'display:block; max-width:100%; max-height:160px; width:auto; height:auto; object-fit:contain; border-radius:12px; border:1px solid rgba(255,255,255,0.12)',
+              })
+            );
+          }
+          status.textContent = 'Geüpload. Vul metadata in.';
+        } catch (e) {
+          status.textContent = String(e?.message || e);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      addWrap.append(
+        inputUrl,
+        inputFile,
+        preview,
+        inTitle,
+        inPhotographer,
+        inAltNl,
+        inAltEn,
+        btnCreate
+      );
+
+      inputUrl.addEventListener('input', () => {
+        newUrl = String(inputUrl.value || '').trim();
+        preview.innerHTML = '';
+        if (newUrl) {
+          preview.append(
+            h('img', {
+              src: newUrl,
+              alt: '',
+              style:
+                'display:block; max-width:100%; max-height:160px; width:auto; height:auto; object-fit:contain; border-radius:12px; border:1px solid rgba(255,255,255,0.12)',
+            })
+          );
+        }
+      });
+    } else {
+      addWrap.append(
+        h('div', {
+          class: 'help',
+          text: 'Alleen admins kunnen nieuwe items aan de beeldbank toevoegen.',
+        })
+      );
+    }
+
+    modal.append(
+      header,
+      status,
+      qInput,
+      allowCaptionCredit ? creditRow : null,
+      grid,
+      addWrap
+    );
+    backdrop.append(modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop && !busy) close();
+    });
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && !busy) close();
+      },
+      { once: true }
+    );
+    root.append(backdrop);
+    qInput.focus();
+    load();
+  };
+
   const fieldImage = (slide, field, onUploadedUrl) => {
     const wrap = h('div', { class: 'stack' });
     wrap.append(
@@ -1461,6 +1836,77 @@ export async function renderEditor(
         })
       );
     }
+    // Make "Image library" vs "Upload custom" explicit alternatives.
+    const uploadInput = h('input', {
+      type: 'file',
+      accept: 'image/*,.svg',
+      style: 'display:none',
+    });
+    uploadInput.addEventListener('change', async () => {
+      const file = uploadInput.files?.[0];
+      if (!file) return;
+      const dataUrl = await readFileAsDataUrl(file);
+      const saved = await api('/api/uploads', {
+        method: 'POST',
+        body: JSON.stringify({
+          dataUrl,
+          originalName: file.name,
+        }),
+      });
+      uploadInput.value = '';
+      onUploadedUrl(saved.url);
+    });
+
+    row.append(
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Kies uit beeldbank…',
+        onclick: () => {
+          openImageLibraryPicker({
+            title: 'Beeldbank: kies een afbeelding',
+            allowCaptionCredit:
+              'caption' in (slide?.content || {}),
+            onPick: (it, { applyCaptionCredit } = {}) => {
+              onUploadedUrl(it?.url || '');
+
+              // Store metadata on the slide (not editable per-slide, but persisted for a11y/crediting).
+              if (
+                slide?.content &&
+                typeof slide.content === 'object'
+              ) {
+                slide.content.altNl = it?.altNl || '';
+                slide.content.altEn = it?.altEn || '';
+                slide.content.photographer =
+                  it?.photographer || '';
+                slide.content.imageTitle = it?.title || '';
+
+                // Optional: auto-fill caption credit if the slide has a caption field.
+                if (
+                  applyCaptionCredit &&
+                  typeof slide.content.caption ===
+                    'string' &&
+                  !slide.content.caption.trim() &&
+                  typeof it?.photographer === 'string' &&
+                  it.photographer.trim()
+                ) {
+                  slide.content.caption = `Foto: ${it.photographer.trim()}`;
+                }
+              }
+
+              markDirty();
+              rerenderEditor();
+              scheduleUiRefresh();
+            },
+          });
+        },
+      }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Upload eigen afbeelding…',
+        onclick: () => uploadInput.click(),
+      }),
+      uploadInput
+    );
     wrap.append(row);
 
     const presetUrls =
@@ -1504,25 +1950,12 @@ export async function renderEditor(
       wrap.append(presetsWrap);
     }
 
-    const input = h('input', {
-      type: 'file',
-      class: 'form-input',
-      accept: 'image/*,.svg',
-    });
-    input.addEventListener('change', async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const dataUrl = await readFileAsDataUrl(file);
-      const saved = await api('/api/uploads', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataUrl,
-          originalName: file.name,
-        }),
-      });
-      onUploadedUrl(saved.url);
-    });
-    wrap.append(input);
+    wrap.append(
+      h('div', {
+        class: 'help',
+        text: 'Kies uit de beeldbank (aanbevolen) of upload een eigen afbeelding (custom).',
+      })
+    );
     wrap.append(
       h('div', {
         class: 'help',
@@ -1562,16 +1995,13 @@ export async function renderEditor(
         })
       );
     }
-    wrap.append(controls);
-
-    // Choose image (upload)
-    const input = h('input', {
+    const uploadInput = h('input', {
       type: 'file',
-      class: 'form-input',
       accept: 'image/*,.svg',
+      style: 'display:none',
     });
-    input.addEventListener('change', async () => {
-      const file = input.files?.[0];
+    uploadInput.addEventListener('change', async () => {
+      const file = uploadInput.files?.[0];
       if (!file) return;
       const dataUrl = await readFileAsDataUrl(file);
       const saved = await api('/api/uploads', {
@@ -1581,21 +2011,44 @@ export async function renderEditor(
           originalName: file.name,
         }),
       });
+      uploadInput.value = '';
       onUploadedUrl(saved.url);
     });
-    wrap.append(input);
+
+    controls.append(
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Kies uit beeldbank…',
+        onclick: () => {
+          openImageLibraryPicker({
+            title: 'Beeldbank: kies achtergrondafbeelding',
+            allowCaptionCredit: false,
+            onPick: (it) => onUploadedUrl(it?.url || ''),
+          });
+        },
+      }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Upload eigen afbeelding…',
+        onclick: () => uploadInput.click(),
+      })
+    );
+    wrap.append(controls, uploadInput);
+    wrap.append(
+      h('div', {
+        class: 'help',
+        text: 'Kies een bestaande afbeelding uit de beeldbank, of upload een eigen afbeelding voor alleen deze slide.',
+      })
+    );
 
     // Preset images
-    const presetUrls =
-      field?.presetSource === 'backgrounds'
-        ? BACKGROUNDS
-        : [];
+    const presetUrls = TITLE_BG_PRESETS;
     if (presetUrls.length) {
       const presetsWrap = h('div', { class: 'stack' });
       presetsWrap.append(
         h('div', {
           class: 'field-label',
-          text: 'Vooraf ingestelde afbeeldingen',
+          text: 'Standaard achtergronden',
         })
       );
       const grid = h('div', {
@@ -2393,14 +2846,14 @@ export async function renderEditor(
     notesWrap.append(
       h('div', {
         class: 'field-label',
-        text: 'Speaker notes (Markdown)',
+        text: 'Presentator-notities',
       })
     );
     const notesTa = h('textarea', {
       class: 'form-input',
       style: 'min-height:180px; resize:vertical',
       placeholder:
-        'Talk track, reminders, timing, links...\n- bullet\n- bullet',
+        "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' (en zorg dat popups niet geblokkeerd worden) om een link te krijgen voor je mobiel",
     });
     notesTa.value = slide.notes || '';
     notesTa.addEventListener('input', () => {
@@ -2456,6 +2909,15 @@ export async function renderEditor(
   // Allow app router to unmount this view cleanly.
   return () => {
     try {
+      // Ensure any open overlays release scroll lock.
+      for (const close of Array.from(openOverlayClosers)) {
+        try {
+          close();
+        } catch {
+          // ignore
+        }
+      }
+      openOverlayClosers.clear();
       if (autosaveTimer) clearTimeout(autosaveTimer);
       if (uiRaf) cancelAnimationFrame(uiRaf);
       detachThumbScale();

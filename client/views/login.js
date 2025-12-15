@@ -1,5 +1,5 @@
 import { h } from '../lib/dom.js';
-import { login } from '../lib/auth.js';
+import { login, me } from '../lib/auth.js';
 
 export async function renderLogin(root, { nav } = {}) {
   const url = new URL(location.href);
@@ -40,6 +40,7 @@ export async function renderLogin(root, { nav } = {}) {
     email.disabled = busy;
     password.disabled = busy;
     btn.disabled = busy;
+    if (btnDev) btnDev.disabled = busy;
   };
 
   const submit = async () => {
@@ -66,11 +67,63 @@ export async function renderLogin(root, { nav } = {}) {
     text: 'Inloggen',
     onclick: submit,
   });
-  row.append(email, password, btn, status);
+
+  const btnDev = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Doorgaan zonder inloggen (local dev)',
+    style: 'display:none',
+    onclick: async () => {
+      if (busy) return;
+      status.textContent = 'Dev login…';
+      setBusy(true);
+      try {
+        const res = await fetch('/api/auth/dev-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok)
+          throw new Error(
+            (await res.text()) || `Dev login failed (${res.status})`
+          );
+        // Confirm session / user and proceed.
+        await me();
+        nav?.(returnTo);
+      } catch (err) {
+        status.textContent = String(err?.message || err);
+        setBusy(false);
+      }
+    },
+  });
+
+  row.append(email, password, btn, btnDev, status);
 
   panel.append(title, help, row);
   shell.append(panel);
   root.append(shell);
+
+  // If already logged in (or auth disabled), immediately continue.
+  try {
+    const u = await me();
+    if (u) {
+      nav?.(returnTo);
+      return;
+    }
+  } catch {
+    // ignore
+  }
+
+  // Show dev bypass button only if server has it enabled.
+  try {
+    const resp = await fetch('/api/auth/dev-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ probe: true }),
+    });
+    if (resp.ok) btnDev.style.display = '';
+  } catch {
+    // ignore
+  }
 
   email.addEventListener(
     'keydown',

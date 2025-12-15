@@ -45,6 +45,16 @@ AUTH_USERS_JSON={"jaap@ciiic.nl":{"password":"CHANGE_ME","role":"admin"}}
 SECURE_COOKIES=0
 ```
 
+### Local dev: bypass login (easy testing)
+
+If you **do** have auth configured locally (or in your shell environment) but you still want to use the web UI without credentials, set:
+
+```bash
+AUTH_DEV_BYPASS=1
+```
+
+Then open `/login` and click **“Doorgaan zonder inloggen (local dev)”**.
+
 ## Deploy on Scaleway (recommended)
 
 This app is simplest to run on a small VPS because it uses:
