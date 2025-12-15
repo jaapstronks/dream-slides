@@ -1698,7 +1698,9 @@ export function validateSlide(slide) {
       field.type === 'string' ||
       field.type === 'markdown'
     ) {
-      if (typeof val !== 'string')
+      // Optional text fields may be missing/null in older decks or external integrations.
+      // Only enforce string type when the value is present.
+      if (val != null && typeof val !== 'string')
         errors.push(
           `Slide.content.${field.key} must be a string`
         );

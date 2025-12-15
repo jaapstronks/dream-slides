@@ -333,6 +333,44 @@ export async function renderEditor(
     if (!first)
       throw new Error('Geen slides om te publiceren');
 
+    // Hint about missing alt text on image-based slides (non-blocking, but recommended).
+    // This avoids silent accessibility regressions and helps editors fix content proactively.
+    const slides = Array.isArray(pres?.slides)
+      ? pres.slides
+      : [];
+    const missingAlt = [];
+    for (let i = 0; i < slides.length; i += 1) {
+      const s = slides[i];
+      if (!s || typeof s !== 'object') continue;
+      if (
+        s.type !== 'image-slide' &&
+        s.type !== 'image-text-slide'
+      )
+        continue;
+      const c =
+        s.content && typeof s.content === 'object'
+          ? s.content
+          : {};
+      const img =
+        typeof c.image === 'string' ? c.image.trim() : '';
+      if (!img) continue;
+      const altNl =
+        typeof c.altNl === 'string' ? c.altNl.trim() : '';
+      const altEn =
+        typeof c.altEn === 'string' ? c.altEn.trim() : '';
+      if (!altNl && !altEn) {
+        missingAlt.push(i + 1); // 1-based slide number
+      }
+    }
+    if (missingAlt.length) {
+      const msg = `Let op: deze slides hebben een afbeelding zonder alt-tekst (NL/EN): ${missingAlt.join(
+        ', '
+      )}\n\nWil je toch publiceren?`;
+      // eslint-disable-next-line no-alert
+      const ok = confirm(msg);
+      if (!ok) return;
+    }
+
     const pub = await api(
       `/api/presentations/${id}/publish`,
       {
