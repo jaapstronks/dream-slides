@@ -11,6 +11,7 @@ export function setupSlideList({
   markDirty,
   rerenderEditor,
   rerenderPreview,
+  onRequestInsert,
 } = {}) {
   let draggingSlideId = null;
   let dropTargetId = null;
@@ -53,6 +54,29 @@ export function setupSlideList({
     slideListEl.innerHTML = '';
     const slides = pres.slides || [];
     const selectedSlideId = getSelectedSlideId?.();
+
+    const insertRow = (afterSlideId) => {
+      const wrap = h('div', { class: 'slide-insert' });
+      const btn = h('button', {
+        class: 'btn btn-secondary slide-insert-btn',
+        text: '+',
+        title:
+          afterSlideId == null
+            ? 'Slide invoegen aan het begin'
+            : 'Slide invoegen tussen slides',
+        onclick: (e) => {
+          e?.preventDefault?.();
+          e?.stopPropagation?.();
+          onRequestInsert?.({ afterSlideId });
+        },
+      });
+      wrap.append(btn);
+      return wrap;
+    };
+
+    // Insert at the very start (before slide 1)
+    slideListEl.append(insertRow(null));
+
     for (let idx = 0; idx < slides.length; idx += 1) {
       const s = slides[idx];
       const item = h('div', { class: 'list-item slide-item' });
@@ -60,6 +84,15 @@ export function setupSlideList({
       if (s.id === selectedSlideId) item.classList.add('is-active');
 
       const num = h('div', { class: 'slide-num', text: String(idx + 1) });
+      const leftCol = h('div', { class: 'slide-left' });
+      leftCol.append(
+        num,
+        h('div', {
+          class: 'drag-handle slide-drag-hint',
+          'aria-hidden': 'true',
+          title: 'Sleep om te herschikken',
+        })
+      );
 
       const thumbMini = h('div', { class: 'thumb thumb-mini' });
       try {
@@ -81,14 +114,10 @@ export function setupSlideList({
             class: 'slide-type-pill',
             text: SLIDE_TYPES[s.type]?.label || s.type,
           }),
-          h('div', { class: 'slide-reorder-pill' }, [
-            h('div', { class: 'drag-handle', 'aria-hidden': 'true' }),
-            h('div', { text: 'Sleep' }),
-          ]),
         ]),
       ]);
 
-      item.append(num, thumbMini, meta);
+      item.append(leftCol, thumbMini, meta);
       item.addEventListener('click', () => {
         setSelectedSlideId?.(s.id);
         rerenderSlideList();
@@ -159,6 +188,8 @@ export function setupSlideList({
       });
 
       slideListEl.append(item);
+      // Insert after this slide (between idx and idx+1, and also after the last slide)
+      slideListEl.append(insertRow(s.id));
     }
   };
 

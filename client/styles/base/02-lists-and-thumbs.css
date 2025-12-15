@@ -1,11 +1,28 @@
 
 .list-item.slide-item {
   display: grid;
-  grid-template-columns: 22px 120px 1fr;
+  grid-template-columns: 24px 104px 1fr;
   gap: 10px;
   align-items: center;
-  padding: 10px;
+  padding: 8px;
   position: relative;
+}
+
+.slides-panel .list {
+  gap: 6px;
+}
+
+.slide-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.slide-left .slide-drag-hint {
+  opacity: 0.35;
+  width: 12px;
+  height: 12px;
 }
 
 .list-item.slide-item.is-drop-before::before,
@@ -70,13 +87,13 @@
     SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
   text-align: right;
-  padding-right: 2px;
+  padding-right: 1px;
 }
 
 .thumb.thumb-mini {
   aspect-ratio: 16 / 9;
-  width: 120px;
-  --thumb-scale: 0.075; /* 120 / 1600 */
+  width: 104px;
+  --thumb-scale: 0.065; /* 104 / 1600 */
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -117,21 +134,46 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
-.slide-reorder-pill {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.18);
-  padding: 4px 8px;
+.slides-panel-header h2 {
+  margin: 0;
+}
+
+.slide-insert {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.btn.slide-insert-btn {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  line-height: 20px;
   border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.14);
+  color: rgba(255, 255, 255, 0.9);
+}
+.btn.slide-insert-btn:hover {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.slide-add-drawer {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.slide-add-drawer.is-open {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
 
 .slide-add {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 

@@ -244,12 +244,12 @@ export function createRerenderEditor({
       form.append(cardControls);
 
       for (let i = 1; i <= count; i += 1) {
-        const cardWrap = h('div', { class: 'stack' });
+        const cardWrap = h('div', { class: 'stack card-group' });
         const cardHeader = h('div', {
-          class: 'row spread',
+          class: 'row spread card-group-header',
           style: 'align-items:center',
         });
-        cardHeader.append(h('div', { class: 'field-label', text: `Kaart ${i}` }));
+        cardHeader.append(h('div', { class: 'card-group-title', text: `Kaart ${i}` }));
         if (count > 1) {
           cardHeader.append(
             h('button', {
@@ -346,12 +346,12 @@ export function createRerenderEditor({
       form.append(cardControls);
 
       for (let i = 1; i <= count; i += 1) {
-        const cardWrap = h('div', { class: 'stack' });
+        const cardWrap = h('div', { class: 'stack card-group' });
         const cardHeader = h('div', {
-          class: 'row spread',
+          class: 'row spread card-group-header',
           style: 'align-items:center',
         });
-        cardHeader.append(h('div', { class: 'field-label', text: `Kaart ${i}` }));
+        cardHeader.append(h('div', { class: 'card-group-title', text: `Kaart ${i}` }));
         if (count > 1) {
           cardHeader.append(
             h('button', {
@@ -379,7 +379,7 @@ export function createRerenderEditor({
           markDirty?.();
           scheduleUiRefresh?.();
         }, {
-          helpText: 'Zoek op naam (Engels), bijv. “lightbulb”, “gear”, “users”.',
+          helpText: 'Zoek (EN), bv. lightbulb / gear / users.',
         });
 
         const titleInput = fieldText('Titel', slide.content?.[titleKey] || '', (v) => {
@@ -414,21 +414,46 @@ export function createRerenderEditor({
     } else if (slide.type === 'title-slide') {
       add('title');
       add('subtitle');
-      add('background');
+      // Background is a compact control; keep it half-width.
+      const bgField = fieldByKey.get('background');
+      if (bgField) {
+        used.add('background');
+        const bgEl = renderField(bgField);
+        if (bgEl) {
+          bgEl.style.maxWidth = '50%';
+          form.append(bgEl);
+        }
+      }
 
       // Custom ordered UI for title background image.
-      const bgField = fieldByKey.get('bgImage');
-      if (bgField) {
+      const bgImageField = fieldByKey.get('bgImage');
+      if (bgImageField) {
         used.add('bgImage');
         form.append(
-          fieldTitleBgImage(slide, bgField, (url) => {
-            slide.content[bgField.key] = url;
+          fieldTitleBgImage(slide, bgImageField, (url) => {
+            slide.content[bgImageField.key] = url;
             markDirty?.();
             rerenderEditor();
             scheduleUiRefresh?.();
           })
         );
       }
+    } else if (slide.type === 'content-slide') {
+      // Content slides benefit from keeping layout/background compact side-by-side.
+      add('title');
+
+      const layoutField = fieldByKey.get('layout');
+      const bgField = fieldByKey.get('background');
+      if (layoutField || bgField) {
+        used.add('layout');
+        used.add('background');
+        const layoutEl = layoutField ? renderField(layoutField) : null;
+        const bgEl = bgField ? renderField(bgField) : null;
+        const row = fieldGrid([layoutEl, bgEl], 2);
+        if (row) form.append(row);
+      }
+
+      add('body');
     } else {
       for (const f of def.fields || []) add(f.key);
     }
@@ -436,25 +461,6 @@ export function createRerenderEditor({
     for (const f of def.fields || []) {
       if (!used.has(f.key)) add(f.key);
     }
-
-    // Speaker notes (per-slide)
-    const notesWrap = h('div', { class: 'stack' });
-    notesWrap.append(
-      h('div', { class: 'field-label', text: 'Presentator-notities' })
-    );
-    const notesTa = h('textarea', {
-      class: 'form-input',
-      style: 'min-height:180px; resize:vertical',
-      placeholder:
-        "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' (en zorg dat popups niet geblokkeerd worden) om een link te krijgen voor je mobiel",
-    });
-    notesTa.value = slide.notes || '';
-    notesTa.addEventListener('input', () => {
-      slide.notes = notesTa.value;
-      markDirty?.();
-    });
-    notesWrap.append(h('div', { class: 'help', text: 'Wordt opgeslagen per slide.' }), notesTa);
-    form.append(notesWrap);
 
     editorMount.append(form);
   };

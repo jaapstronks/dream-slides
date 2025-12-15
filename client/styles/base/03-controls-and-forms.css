@@ -14,6 +14,38 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.card-group {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.card-group-header {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card-group-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.1;
+}
+
+/* Inside card groups, field labels should be clearly subordinate to the card title */
+.card-group .field-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.card-group .help {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
 .sb-segmented {
   display: flex;
   width: 100%;
@@ -25,6 +57,7 @@
 
 .sb-segmented-btn {
   flex: 1;
+  min-width: 0; /* allow buttons to shrink instead of forcing horizontal scroll */
   border: 0;
   background: transparent;
   color: rgba(255, 255, 255, 0.88);
@@ -35,6 +68,10 @@
   justify-content: center;
   gap: 8px;
   min-height: 40px;
+}
+
+.sb-segmented-btn > span {
+  min-width: 0;
 }
 .sb-segmented-btn + .sb-segmented-btn {
   border-left: 1px solid rgba(255, 255, 255, 0.12);

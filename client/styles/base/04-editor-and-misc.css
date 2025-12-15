@@ -61,6 +61,17 @@
   max-height: none;
 }
 
+.preview-notes {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.preview-notes-input {
+  min-height: 220px;
+  resize: vertical;
+}
+
 @media (max-width: 1200px) {
   .layout {
     grid-template-columns: 320px 1fr;

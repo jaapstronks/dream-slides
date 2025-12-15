@@ -76,6 +76,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let savedVersion = 0;
   let saveInFlight = null;
   let saveQueued = false;
+  let slideDrawerOpen = false;
+  let slideDrawerAfterId = null;
+  let lastNotesSlideId = null;
 
   const shell = h('div', { class: 'app-shell editor-shell' });
   const titleInput = h('input', {
@@ -254,19 +257,36 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   shell.append(topbar);
 
   const left = h('div', { class: 'panel slides-panel' });
-  left.append(h('h2', { text: 'Slides' }));
-  left.append(
-    h('div', { class: 'slide-list-hint' }, [
-      h('div', { class: 'drag-handle', 'aria-hidden': 'true' }),
-      h('div', {
-        text: 'Sleep om te herschikken · Gebruik ↑/↓ om te selecteren',
+  const leftHeader = h('div', { class: 'row spread slides-panel-header' });
+  leftHeader.append(
+    h('h2', { text: 'Slides' }),
+    h('div', { class: 'row', style: 'gap:10px; align-items:center' }, [
+      h('button', {
+        class: 'btn btn-primary',
+        text: '+ Slide',
+        onclick: () => {
+          slideDrawerOpen = true;
+          slideDrawerAfterId = selectedSlideId;
+          drawerEl.style.display = '';
+          drawerEl.classList.add('is-open');
+        },
+      }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'AI toevoegen…',
+        onclick: () => openAiAppendWizard(),
       }),
     ])
   );
+  left.append(leftHeader);
   const leftScroll = h('div', { class: 'panel-scroll' });
-  const slideListEl = h('div', { class: 'list' });
-  leftScroll.append(slideListEl);
-  left.append(leftScroll);
+
+  const closeDrawer = () => {
+    slideDrawerOpen = false;
+    slideDrawerAfterId = null;
+    drawerEl.classList.remove('is-open');
+    drawerEl.style.display = 'none';
+  };
 
   const maybeAssignRandomBg = (slide) => {
     // Back-compat: if title slides support bgImage, pick a random stock background.
@@ -279,15 +299,58 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     slide.content.bgImage = pool[Math.floor(Math.random() * pool.length)];
   };
 
-  const addSlide = (type) => {
+  const insertSlide = (type, { afterSlideId } = {}) => {
     const s = makeNewSlide(type, SLIDE_TYPES);
     maybeAssignRandomBg(s);
-    pres.slides.push(s);
+    const slides = pres.slides || [];
+    let insertIdx = slides.length;
+    if (afterSlideId == null) insertIdx = 0;
+    else {
+      const afterIdx = slides.findIndex((x) => x.id === afterSlideId);
+      insertIdx = afterIdx >= 0 ? afterIdx + 1 : slides.length;
+    }
+    slides.splice(insertIdx, 0, s);
     selectedSlideId = s.id;
     markDirty();
     rerenderSlideList();
     rerenderEditor();
     rerenderPreview();
+
+    // Keep user oriented: ensure the newly inserted slide is visible in the list.
+    requestAnimationFrame(() => {
+      const active = slideListEl.querySelector('.list-item.is-active');
+      active?.scrollIntoView?.({ block: 'nearest' });
+    });
+  };
+
+  const drawerEl = h('div', { class: 'slide-add-drawer', style: 'display:none' });
+  const drawerHeader = h('div', { class: 'row spread', style: 'align-items:center' });
+  drawerHeader.append(
+    h('div', { class: 'slide-add-title', text: 'Slide toevoegen' }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Sluiten',
+      onclick: () => closeDrawer(),
+    })
+  );
+  const drawerBody = h('div', { class: 'slide-add' });
+  drawerEl.append(drawerHeader, drawerBody);
+
+  const slideListEl = h('div', { class: 'list' });
+  left.append(drawerEl);
+  leftScroll.append(slideListEl);
+  left.append(leftScroll);
+
+  const openSlideDrawer = ({ afterSlideId } = {}) => {
+    slideDrawerOpen = true;
+    slideDrawerAfterId =
+      typeof afterSlideId === 'undefined' ? selectedSlideId : afterSlideId;
+    drawerEl.style.display = '';
+    drawerEl.classList.add('is-open');
+    renderSlideTypePicker(drawerBody, {
+      afterSlideId: slideDrawerAfterId,
+      onPicked: () => closeDrawer(),
+    });
   };
 
   const openAiAppendWizard = () =>
@@ -326,28 +389,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     return 'background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92);';
   };
 
-  const addPanel = h('div', { class: 'slide-add' });
-  addPanel.append(
-    h(
-      'div',
-      {
-        class: 'row',
-        style: 'justify-content:space-between; align-items:center; gap:10px;',
-      },
-      [
-        h('div', { class: 'slide-add-title', text: 'Slide toevoegen' }),
-        h('button', {
-          class: 'btn btn-secondary',
-          text: 'AI toevoegen…',
-          onclick: () => openAiAppendWizard(),
-        }),
-      ]
-    )
-  );
-
-  const renderAddGroup = (title, defs) => {
+  const renderAddGroup = (mount, title, defs, { onPick } = {}) => {
     if (!defs.length) return;
-    addPanel.append(h('div', { class: 'help slide-add-group-title', text: title }));
+    mount.append(h('div', { class: 'help slide-add-group-title', text: title }));
     const grid = h('div', { class: 'slide-add-grid' });
     for (const q of defs) {
       if (!SLIDE_TYPES[q.type]) continue;
@@ -356,7 +400,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
           'button',
           {
             class: 'btn slide-add-btn',
-            onclick: () => addSlide(q.type),
+            onclick: () => {
+              onPick?.(q.type);
+            },
             title: SLIDE_TYPES[q.type]?.label || q.type,
           },
           [
@@ -370,7 +416,7 @@ export async function renderEditor(root, id, { nav, user } = {}) {
         )
       );
     }
-    addPanel.append(grid);
+    mount.append(grid);
   };
 
   const coreDefs = [
@@ -381,43 +427,109 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     { type: 'image-slide', icon: '▣', label: 'Afbeelding' },
     { type: 'title-slide', icon: 'T', label: 'Titel' },
   ];
-  renderAddGroup('Kern', coreDefs);
+  const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
+    mount.innerHTML = '';
 
-  const stockTypes = Object.keys(SLIDE_TYPES)
-    .filter((t) => String(t).startsWith('stock-'))
-    .sort((a, b) =>
-      String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
-    );
-  const stockDefs = stockTypes.map((t) => ({
-    type: t,
-    icon: '★',
-    label: SLIDE_TYPES[t]?.label || t,
-  }));
-  renderAddGroup('Standaard', stockDefs);
+    const onPick = (type) => {
+      insertSlide(type, { afterSlideId });
+      onPicked?.();
+    };
 
-  const used = new Set([...coreDefs.map((d) => d.type), ...stockTypes]);
-  const otherTypes = Object.keys(SLIDE_TYPES)
-    .filter((t) => !used.has(t))
-    .sort((a, b) =>
-      String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
-    );
+    renderAddGroup(mount, 'Kern', coreDefs, { onPick });
 
-  const pinnedOtherDefs = [
-    { type: 'card-stack-slide', icon: '▤', label: '4 kaarten' },
-    { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
-    { type: 'payoff-slide', icon: '●', label: 'Payoff' },
-    { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
-  ].filter((d) => SLIDE_TYPES[d.type]);
-  const pinnedSet = new Set(pinnedOtherDefs.map((d) => d.type));
-  const otherDefs = [
-    ...pinnedOtherDefs,
-    ...otherTypes
-      .filter((t) => !pinnedSet.has(t))
-      .map((t) => ({ type: t, icon: '+', label: SLIDE_TYPES[t]?.label || t })),
-  ];
-  renderAddGroup('Overig', otherDefs);
+    const stockTypes = Object.keys(SLIDE_TYPES)
+      .filter((t) => String(t).startsWith('stock-'))
+      .sort((a, b) =>
+        String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
+      );
+    const stockDefs = stockTypes.map((t) => ({
+      type: t,
+      icon: '★',
+      label: SLIDE_TYPES[t]?.label || t,
+    }));
+    renderAddGroup(mount, 'Standaard', stockDefs, { onPick });
 
-  leftScroll.append(addPanel);
+    const used = new Set([...coreDefs.map((d) => d.type), ...stockTypes]);
+    const otherTypes = Object.keys(SLIDE_TYPES)
+      .filter((t) => !used.has(t))
+      .sort((a, b) =>
+        String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
+      );
+
+    const pinnedOtherDefs = [
+      { type: 'card-stack-slide', icon: '▤', label: '4 kaarten' },
+      { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
+      { type: 'payoff-slide', icon: '●', label: 'Payoff' },
+      { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
+    ].filter((d) => SLIDE_TYPES[d.type]);
+    const pinnedSet = new Set(pinnedOtherDefs.map((d) => d.type));
+    const otherDefs = [
+      ...pinnedOtherDefs,
+      ...otherTypes
+        .filter((t) => !pinnedSet.has(t))
+        .map((t) => ({ type: t, icon: '+', label: SLIDE_TYPES[t]?.label || t })),
+    ];
+    renderAddGroup(mount, 'Overig', otherDefs, { onPick });
+  };
+
+  // Drawer contents are re-rendered on open so it always inserts at the intended location.
+
+  const openSlideTypeModal = ({ afterSlideId } = {}) => {
+    closeDrawer();
+
+    const slides = pres.slides || [];
+    const afterIdx = afterSlideId == null ? -1 : slides.findIndex((s) => s.id === afterSlideId);
+    const a = afterIdx >= 0 ? afterIdx + 1 : 0;
+    const b = Math.min(slides.length, a + 1);
+    const locationText =
+      afterSlideId == null
+        ? 'Invoegen aan het begin'
+        : b <= slides.length - 1
+        ? `Invoegen tussen slide ${a} en ${b}`
+        : `Invoegen na slide ${a}`;
+
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', { class: 'modal' });
+    const header = h('div', { class: 'row spread', style: 'align-items:center' });
+    const title = h('div', { class: 'slide-add-title', text: 'Slide invoegen' });
+    const closeBtn = h('button', {
+      class: 'btn btn-secondary',
+      text: 'Sluiten',
+      onclick: () => close(),
+    });
+    header.append(title, closeBtn);
+
+    const hint = h('div', { class: 'help', text: locationText });
+    const body = h('div', { class: 'slide-add' });
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+
+    const close = () => {
+      try {
+        document.removeEventListener('keydown', onKey);
+        backdrop.remove();
+      } finally {
+        openOverlayClosers.delete(close);
+      }
+    };
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    renderSlideTypePicker(body, {
+      afterSlideId,
+      onPicked: () => close(),
+    });
+
+    modal.append(header, hint, body);
+    backdrop.append(modal);
+    root.append(backdrop);
+    openOverlayClosers.add(close);
+    document.addEventListener('keydown', onKey);
+  };
 
   const middle = h('div', { class: 'panel editor-panel' });
   middle.append(h('h2', { text: 'Bewerken' }));
@@ -430,12 +542,34 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   preview.append(h('h2', { text: 'Voorbeeld' }));
   const previewScroll = h('div', { class: 'panel-scroll' });
   const thumb = h('div', { class: 'thumb' });
+  const previewNotes = h('div', { class: 'preview-notes stack' });
+  const previewNotesHeader = h('div', {
+    class: 'field-label',
+    text: 'Presentator-notities',
+  });
+  const previewNotesHelp = h('div', {
+    class: 'help',
+    text: 'Wordt opgeslagen per slide.',
+  });
+  const previewNotesTa = h('textarea', {
+    class: 'form-input preview-notes-input',
+    placeholder:
+      "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' (en zorg dat popups niet geblokkeerd worden) om een link te krijgen voor je mobiel",
+  });
+  previewNotesTa.addEventListener('input', () => {
+    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    if (!slide) return;
+    slide.notes = previewNotesTa.value;
+    markDirty();
+  });
+  previewNotes.append(previewNotesHeader, previewNotesHelp, previewNotesTa);
   previewScroll.append(
     thumb,
     h('div', {
       class: 'help',
       text: 'Het voorbeeld werkt live terwijl je typt.',
-    })
+    }),
+    previewNotes
   );
   preview.append(previewScroll);
   detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
@@ -458,6 +592,7 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     markDirty,
     rerenderEditor: () => rerenderEditor(),
     rerenderPreview: () => rerenderPreview(),
+    onRequestInsert: ({ afterSlideId } = {}) => openSlideTypeModal({ afterSlideId }),
   });
   rerenderSlideList = slideListApi.rerenderSlideList;
   updateSelectedSlideListItem = slideListApi.updateSelectedSlideListItem;
@@ -509,6 +644,12 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     thumb.innerHTML = '';
     if (!slide) return;
     thumb.append(renderSlideElement(slide));
+
+    // Only sync notes when the selected slide changes (avoid clobbering caret/focus).
+    if (lastNotesSlideId !== slide.id) {
+      lastNotesSlideId = slide.id;
+      previewNotesTa.value = slide.notes || '';
+    }
   };
 
   rerenderSlideList();

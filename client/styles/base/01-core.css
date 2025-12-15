@@ -20,7 +20,7 @@ body {
 }
 
 .app-shell {
-  max-width: 1400px;
+  max-width: 1760px;
   margin: 0 auto;
   padding: 18px;
   display: flex;
@@ -125,9 +125,17 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: 340px 1fr 420px;
-  gap: 14px;
+  grid-template-columns: 360px 1fr 520px;
+  gap: 16px;
   align-items: start;
+}
+
+/* On wide screens, keep the editor form at a comfortable reading width and give
+   the extra space to the live slide preview. */
+@media (min-width: 1400px) {
+  .layout {
+    grid-template-columns: 320px minmax(520px, 650px) minmax(560px, 1fr);
+  }
 }
 
 .panel {
@@ -136,6 +144,12 @@ body {
   background: var(--sb-bg);
   box-shadow: var(--sb-shadow);
   padding: 12px;
+}
+
+/* Slide list can be a bit denser to free space for the preview column */
+.slides-panel {
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 /* --- Editor: keep topbar + editor/preview in view; scroll panels instead of the page --- */
@@ -171,6 +185,13 @@ body {
     min-width: 0;
     overflow: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* Avoid overlay scrollbars visually cutting into slide cards */
+  .is-editor .slides-panel .panel-scroll {
+    padding-top: 8px;
+    padding-right: 10px;
+    box-sizing: border-box;
   }
 
   /* Prevent 1-2px overflow glitches from showing a horizontal scrollbar in preview. */
@@ -222,16 +243,6 @@ body {
   background: rgba(0, 0, 0, 0.12);
   cursor: pointer;
   user-select: none;
-}
-
-.slide-list-hint {
-  margin-top: -4px;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ciiic-white-70);
 }
 
 .drag-handle {

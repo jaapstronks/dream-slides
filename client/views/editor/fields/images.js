@@ -24,7 +24,7 @@ export function createImageFields({
       ? h('img', {
           src: current,
           style:
-            'max-width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+            'display:block; width:160px; height:90px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18)',
         })
       : null;
     if (img) preview.append(img);
@@ -224,6 +224,18 @@ export function createImageFields({
       })
     );
 
+    // Small preview (the big live slide preview is in the right column)
+    if (current) {
+      wrap.append(
+        h('img', {
+          src: current,
+          alt: '',
+          style:
+            'display:block; width:160px; height:90px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18)',
+        })
+      );
+    }
+
     // Preset images
     const presetUrls = TITLE_BG_PRESETS;
     if (presetUrls.length) {
@@ -257,29 +269,6 @@ export function createImageFields({
       }
       presetsWrap.append(grid);
       wrap.append(presetsWrap);
-    }
-
-    // Large preview at bottom
-    if (current) {
-      const preview = h('div', { class: 'stack' });
-      preview.append(h('div', { class: 'field-label', text: 'Voorbeeld' }));
-      preview.append(
-        h(
-          'div',
-          {
-            style:
-              'border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.18); aspect-ratio: 16 / 9;',
-          },
-          [
-            h('img', {
-              src: current,
-              style:
-                'display:block; width:100%; height:100%; object-fit:cover;',
-            }),
-          ]
-        )
-      );
-      wrap.append(preview);
     }
 
     return wrap;
