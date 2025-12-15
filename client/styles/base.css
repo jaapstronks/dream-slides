@@ -792,6 +792,9 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.18);
 }
+.notes-controls > .help {
+  margin-bottom: 8px;
+}
 .notes-body {
   line-height: 1.45;
 }
@@ -808,4 +811,25 @@ body {
 .notes-body .md-table td {
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 8px 10px;
+}
+
+/* --- Notes join (QR) page --- */
+.join-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.join-panel {
+  width: min(720px, 100%);
+}
+.join-qr {
+  display: block;
+  width: min(560px, 100%);
+  height: auto;
+  margin: 14px auto;
+  border-radius: 14px;
+  background: #fff;
+  padding: 10px;
 }

@@ -95,31 +95,17 @@ export async function renderNotes(
     class: 'notes-title',
     text: 'Speaker notes',
   });
-  const status = h('div', {
-    class: 'pill',
-    text: 'Verbinden…',
-  });
   const refollowBtn = h('button', {
     class: 'btn btn-secondary',
     text: 'Re-follow',
     style: 'display:none',
   });
-  const logoutBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Terug',
-    onclick: () => {
-      if (typeof nav === 'function') nav('/app');
-      else location.href = '/app';
-    },
-  });
   topbar.append(
     h('div', { class: 'row', style: 'gap:10px' }, [
       title,
-      status,
     ]),
     h('div', { class: 'row', style: 'gap:10px' }, [
       refollowBtn,
-      logoutBtn,
     ])
   );
 
@@ -168,8 +154,6 @@ export async function renderNotes(
     follow = !!v;
     presenterHint.style.display = follow ? 'none' : '';
     refollowBtn.style.display = follow ? 'none' : '';
-    status.classList.toggle('danger', !follow);
-    status.textContent = follow ? 'Volgen' : 'Losgekoppeld';
   };
 
   const render = () => {
@@ -349,16 +333,17 @@ export async function renderNotes(
     {
       onStatus: ({ kind }) => {
         if (kind === 'connecting') {
-          status.textContent = follow ? 'Verbinden…' : 'Losgekoppeld';
-          status.classList.remove('danger');
+          // no-op (we'll show the presenter hint only when detached)
         }
         if (kind === 'open') {
-          status.textContent = follow ? 'Volgen' : 'Losgekoppeld';
-          status.classList.toggle('danger', !follow);
+          // no-op
         }
         if (kind === 'error') {
-          status.textContent = 'Verbinding verbroken (herstellen…)';
-          status.classList.add('danger');
+          if (!follow) {
+            presenterHint.textContent =
+              'Verbinding verbroken (herstellen…)';
+            presenterHint.style.display = '';
+          }
         }
       },
     }

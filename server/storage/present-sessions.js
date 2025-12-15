@@ -1,10 +1,13 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
 
 /** @type {Map<string, any>} */
 const sessions = new Map();
+const loadedRoots = new Set();
 
 let cleanupTimerStarted = false;
 function ensureCleanupTimer() {
@@ -28,6 +31,103 @@ function ensureCleanupTimer() {
   }, 60 * 1000).unref?.();
 }
 
+function sessionsDir(repoRoot) {
+  return path.join(repoRoot, 'server', 'data', 'present-sessions');
+}
+
+function sessionFile(repoRoot, sessionId) {
+  return path.join(sessionsDir(repoRoot), `${sessionId}.json`);
+}
+
+function isExpired(s) {
+  const last = Number(s?.lastActivityAt || 0) || 0;
+  if (!last) return true;
+  return Date.now() - last > TTL_MS;
+}
+
+function serializeSession(s) {
+  return {
+    sessionId: s.sessionId,
+    presentationId: s.presentationId,
+    state: s.state,
+    controlEnabled: !!s.controlEnabled,
+    createdAt: Number(s.createdAt || 0) || Date.now(),
+    lastActivityAt: Number(s.lastActivityAt || 0) || Date.now(),
+  };
+}
+
+async function writeSessionToDisk(s) {
+  const repoRoot = s?.repoRoot;
+  if (!repoRoot || !s?.sessionId) return;
+  const dir = sessionsDir(repoRoot);
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = path.join(
+    dir,
+    `${s.sessionId}.${crypto.randomUUID()}.tmp`
+  );
+  await fs.writeFile(
+    tmp,
+    JSON.stringify(serializeSession(s), null, 2),
+    'utf8'
+  );
+  await fs.rename(tmp, sessionFile(repoRoot, s.sessionId));
+}
+
+function schedulePersist(s) {
+  if (!s) return;
+  if (s.persistTimer) clearTimeout(s.persistTimer);
+  s.persistTimer = setTimeout(() => {
+    s.persistTimer = null;
+    writeSessionToDisk(s).catch(() => {});
+  }, 600);
+  s.persistTimer.unref?.();
+}
+
+async function loadSessionsFromDisk(repoRoot) {
+  const root = String(repoRoot || '');
+  if (!root || loadedRoots.has(root)) return;
+  loadedRoots.add(root);
+
+  const dir = sessionsDir(root);
+  await fs.mkdir(dir, { recursive: true });
+  const files = await fs.readdir(dir);
+  for (const f of files) {
+    if (!f.endsWith('.json')) continue;
+    const full = path.join(dir, f);
+    try {
+      const raw = await fs.readFile(full, 'utf8');
+      const data = JSON.parse(raw);
+      if (!data?.sessionId || !data?.presentationId) continue;
+      const s = {
+        sessionId: String(data.sessionId),
+        presentationId: String(data.presentationId),
+        state: data.state || {
+          slideId: '',
+          slideIndex: 0,
+          updatedAt: Date.now(),
+        },
+        controlEnabled: !!data.controlEnabled,
+        createdAt: Number(data.createdAt || 0) || Date.now(),
+        lastActivityAt:
+          Number(data.lastActivityAt || 0) || Date.now(),
+        repoRoot: root,
+        clients: new Set(),
+        heartbeatTimers: new Map(),
+        persistTimer: null,
+      };
+      if (isExpired(s)) {
+        try {
+          await fs.unlink(full);
+        } catch {}
+        continue;
+      }
+      sessions.set(s.sessionId, s);
+    } catch {
+      // ignore bad files
+    }
+  }
+}
+
 function newSessionId() {
   if (typeof crypto.randomUUID === 'function')
     return crypto.randomUUID();
@@ -38,22 +138,29 @@ function nowState() {
   return { updatedAt: Date.now() };
 }
 
-export function createPresentSession({ presentationId }) {
+export async function createPresentSession(repoRoot, { presentationId }) {
   ensureCleanupTimer();
+  await loadSessionsFromDisk(repoRoot);
   const presId = String(presentationId || '').trim();
-  // Enforce "one active presenter session per deck" (per presentationId).
-  // Creating a new session replaces older ones.
-  if (presId) {
-    for (const [id, s] of sessions.entries()) {
-      if (s?.presentationId === presId) {
-        try {
-          closeSession(id, 'replaced');
-        } catch {
-          sessions.delete(id);
-        }
-      }
+  if (!presId) return null;
+
+  // Reuse existing session for this deck if still active.
+  for (const s of sessions.values()) {
+    if (s?.presentationId !== presId) continue;
+    if (isExpired(s)) {
+      try {
+        closeSession(s.sessionId, 'expired');
+      } catch {}
+      continue;
     }
+    s.lastActivityAt = Date.now();
+    schedulePersist(s);
+    return {
+      sessionId: s.sessionId,
+      joinPath: `/notes/${s.sessionId}`,
+    };
   }
+
   const sessionId = newSessionId();
   const s = {
     sessionId,
@@ -64,25 +171,31 @@ export function createPresentSession({ presentationId }) {
       ...nowState(),
     },
     controlEnabled: false,
+    createdAt: Date.now(),
     lastActivityAt: Date.now(),
+    repoRoot,
     clients: new Set(),
     heartbeatTimers: new Map(),
+    persistTimer: null,
   };
   sessions.set(sessionId, s);
+  schedulePersist(s);
   return {
     sessionId,
     joinPath: `/notes/${sessionId}`,
   };
 }
 
-export function getPresentSession(sessionId) {
+export async function getPresentSession(repoRoot, sessionId) {
+  await loadSessionsFromDisk(repoRoot);
   return sessions.get(String(sessionId || '')) || null;
 }
 
-export function touchPresentSession(sessionId) {
-  const s = getPresentSession(sessionId);
+export async function touchPresentSession(repoRoot, sessionId) {
+  const s = await getPresentSession(repoRoot, sessionId);
   if (!s) return null;
   s.lastActivityAt = Date.now();
+  schedulePersist(s);
   return s;
 }
 
@@ -102,8 +215,8 @@ function sseComment(res, comment) {
   res.write(`: ${String(comment || '').replace(/\n/g, ' ')}\n\n`);
 }
 
-export function attachSessionSseClient(sessionId, res) {
-  const s = touchPresentSession(sessionId);
+export async function attachSessionSseClient(repoRoot, sessionId, res) {
+  const s = await touchPresentSession(repoRoot, sessionId);
   if (!s) return null;
 
   s.clients.add(res);
@@ -138,8 +251,8 @@ export function attachSessionSseClient(sessionId, res) {
   return detach;
 }
 
-function broadcast(sessionId, event, data) {
-  const s = touchPresentSession(sessionId);
+async function broadcast(repoRoot, sessionId, event, data) {
+  const s = await touchPresentSession(repoRoot, sessionId);
   if (!s) return false;
   for (const res of Array.from(s.clients)) {
     try {
@@ -154,8 +267,12 @@ function broadcast(sessionId, event, data) {
   return true;
 }
 
-export function updatePresentSessionState(sessionId, nextState) {
-  const s = touchPresentSession(sessionId);
+export async function updatePresentSessionState(
+  repoRoot,
+  sessionId,
+  nextState
+) {
+  const s = await touchPresentSession(repoRoot, sessionId);
   if (!s) return null;
   const slideId =
     typeof nextState?.slideId === 'string'
@@ -165,30 +282,38 @@ export function updatePresentSessionState(sessionId, nextState) {
   const updatedAt =
     Number(nextState?.updatedAt || 0) || Date.now();
   s.state = { slideId, slideIndex, updatedAt };
-  broadcast(sessionId, 'state', s.state);
+  schedulePersist(s);
+  broadcast(repoRoot, sessionId, 'state', s.state).catch(() => {});
   return s.state;
 }
 
 export function setPresentSessionControlEnabled(
+  repoRoot,
   sessionId,
   enabled
 ) {
-  const s = touchPresentSession(sessionId);
+  // Keep sync API surface (called on user interaction)
+  const s = sessions.get(String(sessionId || '')) || null;
   if (!s) return null;
   s.controlEnabled = !!enabled;
-  broadcast(sessionId, 'controlEnabled', {
+  s.lastActivityAt = Date.now();
+  schedulePersist(s);
+  broadcast(repoRoot, sessionId, 'controlEnabled', {
     controlEnabled: !!s.controlEnabled,
     updatedAt: Date.now(),
-  });
+  }).catch(() => {});
   return { controlEnabled: !!s.controlEnabled };
 }
 
 export function sendPresentSessionControlCommand(
+  repoRoot,
   sessionId,
   cmd
 ) {
-  const s = touchPresentSession(sessionId);
+  const s = sessions.get(String(sessionId || '')) || null;
   if (!s) return { ok: false, reason: 'not_found' };
+  s.lastActivityAt = Date.now();
+  schedulePersist(s);
   if (!s.controlEnabled)
     return { ok: false, reason: 'disabled' };
 
@@ -208,12 +333,12 @@ export function sendPresentSessionControlCommand(
   if (action === 'goto' && !Number.isFinite(payload.slideIndex))
     return { ok: false, reason: 'bad_slideIndex' };
 
-  broadcast(sessionId, 'control', payload);
+  broadcast(repoRoot, sessionId, 'control', payload).catch(() => {});
   return { ok: true };
 }
 
 export function closeSession(sessionId, reason = 'closed') {
-  const s = getPresentSession(sessionId);
+  const s = sessions.get(String(sessionId || '')) || null;
   if (!s) return false;
   for (const res of Array.from(s.clients)) {
     try {
@@ -228,7 +353,15 @@ export function closeSession(sessionId, reason = 'closed') {
       clearInterval(tid);
     } catch {}
   }
+  if (s.persistTimer) {
+    try {
+      clearTimeout(s.persistTimer);
+    } catch {}
+  }
   sessions.delete(sessionId);
+  if (s.repoRoot) {
+    fs.unlink(sessionFile(s.repoRoot, sessionId)).catch(() => {});
+  }
   return true;
 }
 

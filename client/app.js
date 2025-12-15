@@ -11,6 +11,7 @@ import { renderEditor } from './views/editor.js';
 import { renderPresenter } from './views/presenter.js';
 import { renderLogin } from './views/login.js';
 import { renderNotes } from './views/notes.js';
+import { renderNotesJoin } from './views/notes-join.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
@@ -90,6 +91,14 @@ async function render() {
     if (r.name === 'notes') {
       cleanup =
         (await renderNotes(root, r.sessionId, {
+          nav,
+          user,
+        })) || null;
+      return;
+    }
+    if (r.name === 'notesJoin') {
+      cleanup =
+        (await renderNotesJoin(root, r.sessionId, {
           nav,
           user,
         })) || null;

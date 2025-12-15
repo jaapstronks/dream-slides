@@ -129,9 +129,14 @@ export async function handleApi({
         res,
         'Expected { presentationId: string }'
       );
-    const created = createPresentSession({
+    const created = await createPresentSession(repoRoot, {
       presentationId: presentationId.trim(),
     });
+    if (!created)
+      return badRequest(
+        res,
+        'Expected { presentationId: string }'
+      );
     return serveJson(res, 201, created);
   }
 
@@ -140,7 +145,7 @@ export async function handleApi({
   );
   if (sessStateMatch) {
     const sessionId = sessStateMatch[1];
-    const s = getPresentSession(sessionId);
+    const s = await getPresentSession(repoRoot, sessionId);
     if (!s) return notFound(res);
     if (req.method === 'GET') {
       return serveJson(res, 200, {
@@ -175,7 +180,7 @@ export async function handleApi({
         body?.updatedAt != null
           ? Number(body.updatedAt)
           : Date.now();
-      const next = updatePresentSessionState(sessionId, {
+      const next = await updatePresentSessionState(repoRoot, sessionId, {
         slideId,
         slideIndex,
         updatedAt,
@@ -190,7 +195,7 @@ export async function handleApi({
   );
   if (sessEventsMatch && req.method === 'GET') {
     const sessionId = sessEventsMatch[1];
-    const s = getPresentSession(sessionId);
+    const s = await getPresentSession(repoRoot, sessionId);
     if (!s) return notFound(res);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -199,7 +204,7 @@ export async function handleApi({
       'X-Accel-Buffering': 'no',
     });
     res.write('\n');
-    attachSessionSseClient(sessionId, res);
+    await attachSessionSseClient(repoRoot, sessionId, res);
     return;
   }
 
@@ -208,9 +213,10 @@ export async function handleApi({
   );
   if (sessEnableMatch && req.method === 'POST') {
     const sessionId = sessEnableMatch[1];
-    const s = getPresentSession(sessionId);
+    const s = await getPresentSession(repoRoot, sessionId);
     if (!s) return notFound(res);
     const next = setPresentSessionControlEnabled(
+      repoRoot,
       sessionId,
       true
     );
@@ -222,9 +228,10 @@ export async function handleApi({
   );
   if (sessDisableMatch && req.method === 'POST') {
     const sessionId = sessDisableMatch[1];
-    const s = getPresentSession(sessionId);
+    const s = await getPresentSession(repoRoot, sessionId);
     if (!s) return notFound(res);
     const next = setPresentSessionControlEnabled(
+      repoRoot,
       sessionId,
       false
     );
@@ -236,10 +243,11 @@ export async function handleApi({
   );
   if (sessControlMatch && req.method === 'POST') {
     const sessionId = sessControlMatch[1];
-    const s = getPresentSession(sessionId);
+    const s = await getPresentSession(repoRoot, sessionId);
     if (!s) return notFound(res);
     const body = await json(req);
     const result = sendPresentSessionControlCommand(
+      repoRoot,
       sessionId,
       body
     );

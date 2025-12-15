@@ -483,6 +483,33 @@ export async function renderEditor(
         );
       },
     }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Notes (QR)',
+      title:
+        'Maak/hergebruik een notes-sessie en toon de QR-code (vooraf, zonder te presenteren)',
+      onclick: async () => {
+        try {
+          const created = await api(
+            '/api/present-sessions',
+            {
+              method: 'POST',
+              body: JSON.stringify({ presentationId: id }),
+            }
+          );
+          const sessionId = created?.sessionId;
+          if (!sessionId) throw new Error('No sessionId');
+          window.open(
+            `/notes-join/${sessionId}`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+        } catch (e) {
+          // eslint-disable-next-line no-alert
+          alert(String(e?.message || e));
+        }
+      },
+    }),
     makeTopbarDropdown(),
   ]);
   shell.append(topbar);

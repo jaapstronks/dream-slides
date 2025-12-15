@@ -24,6 +24,8 @@ export function route() {
   if (pm) return { name: 'present', id: pm[1] };
   const nm = p.match(/^\/notes\/([^/]+)$/);
   if (nm) return { name: 'notes', sessionId: nm[1] };
+  const jm = p.match(/^\/notes-join\/([^/]+)$/);
+  if (jm) return { name: 'notesJoin', sessionId: jm[1] };
   return { name: 'list' };
 }
 

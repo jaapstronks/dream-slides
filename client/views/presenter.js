@@ -29,7 +29,7 @@ export async function renderPresenter(
     disabled: true,
     onclick: () => {
       if (!sessionId) return;
-      window.open(`/notes/${sessionId}`, '_blank');
+      window.open(`/notes-join/${sessionId}`, '_blank');
     },
   });
   const copyJoinBtn = h('button', {
