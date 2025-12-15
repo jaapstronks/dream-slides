@@ -22,6 +22,8 @@ export function route() {
   if (m) return { name: 'edit', id: m[1] };
   const pm = p.match(/^\/present\/([^/]+)$/);
   if (pm) return { name: 'present', id: pm[1] };
+  const nm = p.match(/^\/notes\/([^/]+)$/);
+  if (nm) return { name: 'notes', sessionId: nm[1] };
   return { name: 'list' };
 }
 

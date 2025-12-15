@@ -9,10 +9,44 @@ export async function renderPresenter(
   { nav, user } = {}
 ) {
   const pres = await api(`/api/presentations/${id}`);
+  // Back-compat: notes are optional; normalize to empty string
+  for (const s of pres?.slides || []) {
+    if (!s || typeof s !== 'object') continue;
+    if (typeof s.notes !== 'string') s.notes = '';
+  }
   const shell = h('div', { class: 'presenter-shell' });
   const top = h('div', { class: 'presenter-topbar' });
   const actions = h('div', { class: 'presenter-actions' });
   const LS_STEP_KEY = 'presenter.stepParagraphs';
+  let sessionId = null;
+  let sessionPresId = null;
+  let controlEnabled = false;
+  let eventsEs = null;
+  let postingState = false;
+  const notesBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Notes companion',
+    disabled: true,
+    onclick: () => {
+      if (!sessionId) return;
+      window.open(`/notes/${sessionId}`, '_blank');
+    },
+  });
+  const copyJoinBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Kopieer link',
+    disabled: true,
+    onclick: async () => {
+      if (!sessionId) return;
+      const url = `${location.origin}/notes/${sessionId}`;
+      try {
+        await navigator.clipboard?.writeText?.(url);
+      } catch {
+        // Fallback
+        prompt('Kopieer deze link:', url);
+      }
+    },
+  });
 
   const getBodyEl = (section) =>
     section?.querySelector?.(
@@ -324,6 +358,47 @@ export async function renderPresenter(
   });
 
   actions.append(
+    // Notes companion + remote control
+    notesBtn,
+    copyJoinBtn,
+    (() => {
+      const label = h('label', {
+        class: 'presenter-toggle',
+      });
+      const input = h('input', {
+        type: 'checkbox',
+        checked: false,
+      });
+      const text = h('span', {
+        text: 'AB',
+        title: 'Afstandsbediening (remote control)',
+      });
+      label.append(input, text);
+      input.addEventListener('change', async () => {
+        if (!sessionId) {
+          input.checked = false;
+          return;
+        }
+        const on = !!input.checked;
+        try {
+          await api(
+            `/api/present-sessions/${sessionId}/control/${
+              on ? 'enable' : 'disable'
+            }`,
+            { method: 'POST', body: '{}' }
+          );
+          controlEnabled = on;
+          label.classList.toggle('is-active', on);
+        } catch (e) {
+          input.checked = false;
+          controlEnabled = false;
+          label.classList.remove('is-active');
+          // eslint-disable-next-line no-alert
+          alert(String(e?.message || e));
+        }
+      });
+      return label;
+    })(),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Bewerken',
@@ -335,14 +410,6 @@ export async function renderPresenter(
       onclick: () => toggleFullscreen(),
     }),
     stepToggle,
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'Uitloggen',
-      onclick: async () => {
-        await logout();
-        nav?.('/login');
-      },
-    }),
     h('div', {
       class: 'presenter-help',
       text: '←/→ of Spatie · F volledig scherm · Esc bewerken/afsluiten',
@@ -362,6 +429,7 @@ export async function renderPresenter(
     class: 'deck',
     'aria-live': 'polite',
   });
+  const stage = h('div', { class: 'deck-stage' });
   const progress = h('div', {
     class: 'presenter-progress',
   });
@@ -377,6 +445,7 @@ export async function renderPresenter(
   progressBar.append(progressFill);
   progress.append(progressText, progressBar);
 
+  deck.append(stage);
   shell.append(top, deck, progress);
   root.append(shell);
 
@@ -388,7 +457,7 @@ export async function renderPresenter(
     section.append(renderSlideElement(s));
     return section;
   });
-  for (const s of slides) deck.append(s);
+  for (const s of slides) stage.append(s);
 
   const startUrl = new URL(location.href);
   const startSlideId =
@@ -445,6 +514,30 @@ export async function renderPresenter(
     }
 
     runSlideAnimations(section);
+
+    // Sync slide identity only (no step state)
+    const current = pres.slides?.[idx];
+    if (
+      sessionId &&
+      sessionPresId &&
+      current &&
+      !postingState
+    ) {
+      postingState = true;
+      api(`/api/present-sessions/${sessionId}/state`, {
+        method: 'POST',
+        body: JSON.stringify({
+          presentationId: sessionPresId,
+          slideId: current.id,
+          slideIndex: idx,
+          updatedAt: Date.now(),
+        }),
+      })
+        .catch(() => {})
+        .finally(() => {
+          postingState = false;
+        });
+    }
   };
   const next = () => {
     const section = slides[idx];
@@ -550,6 +643,50 @@ export async function renderPresenter(
   );
   syncFullscreenClass();
 
+  // Create presenter session (for notes companion)
+  try {
+    const created = await api('/api/present-sessions', {
+      method: 'POST',
+      body: JSON.stringify({ presentationId: id }),
+    });
+    sessionId = created?.sessionId || null;
+    sessionPresId = id;
+    if (sessionId) {
+      notesBtn.disabled = false;
+      copyJoinBtn.disabled = false;
+    }
+
+    // Listen for remote control commands (optional)
+    if (sessionId) {
+      eventsEs = new EventSource(
+        `/api/present-sessions/${sessionId}/events`
+      );
+      eventsEs.addEventListener('control', (ev) => {
+        try {
+          const data = JSON.parse(ev.data || '{}');
+          const action = String(data?.action || '');
+          // Match desktop keyboard behavior: respect step-through mode.
+          if (action === 'next') next();
+          else if (action === 'prev') prev();
+          else if (action === 'goto')
+            show(Number(data?.slideIndex ?? idx));
+        } catch {
+          // ignore
+        }
+      });
+      eventsEs.addEventListener('controlEnabled', (ev) => {
+        try {
+          const data = JSON.parse(ev.data || '{}');
+          controlEnabled = !!data?.controlEnabled;
+        } catch {
+          // ignore
+        }
+      });
+    }
+  } catch {
+    // Ignore: presenter works without notes session
+  }
+
   show(idx);
 
   // Let the SPA router unmount this view cleanly (pushState navigation doesn't fire popstate).
@@ -565,6 +702,12 @@ export async function renderPresenter(
     document.documentElement.classList.remove(
       'is-fullscreen'
     );
+    if (eventsEs) {
+      try {
+        eventsEs.close();
+      } catch {}
+      eventsEs = null;
+    }
     if (document.fullscreenElement) {
       try {
         const p =

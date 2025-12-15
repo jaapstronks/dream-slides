@@ -143,7 +143,8 @@ export async function handleStatic({
   }
   if (
     url.pathname.startsWith('/app') ||
-    url.pathname.startsWith('/present')
+    url.pathname.startsWith('/present') ||
+    url.pathname.startsWith('/notes')
   ) {
     return serveFile(
       res,

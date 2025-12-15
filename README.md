@@ -244,6 +244,11 @@ I can also add a workflow file for you if you tell me:
 - **Create/edit** presentations (saved as JSON files under `server/data/presentations/`)
 - **Add/edit/reorder/delete** slides (title/content/image)
 - **Present** in full screen with keyboard navigation (open “Present”)
+- **Speaker notes + mobile companion**:
+  - Add per-slide notes in the editor (`slide.notes`, Markdown string).
+  - In the presenter view, start a “Notes companion” session and open `/notes/<sessionId>` on a phone to follow slide changes (slide identity only; no fragment/step sync).
+  - Optional: enable **remote control** in the presenter, then the phone can send explicit Next/Prev/Goto commands.
+  - Sessions are **in-memory**, use unguessable IDs, and expire after **~6 hours of inactivity**. Joining `/notes/...` requires auth (same as the rest of the app).
 - **Export HTML**: downloads a standalone `.html` file that works offline (images embedded)
 - **Export JSON / Import JSON**: portable deck format (readable `slides[]` objects) for building future import pipelines
 - **Print/PDF**: opens a print-friendly page (use browser “Print → Save as PDF”)

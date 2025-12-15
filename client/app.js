@@ -10,6 +10,7 @@ import { renderList } from './views/list.js';
 import { renderEditor } from './views/editor.js';
 import { renderPresenter } from './views/presenter.js';
 import { renderLogin } from './views/login.js';
+import { renderNotes } from './views/notes.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
@@ -81,6 +82,14 @@ async function render() {
     if (r.name === 'present') {
       cleanup =
         (await renderPresenter(root, r.id, {
+          nav,
+          user,
+        })) || null;
+      return;
+    }
+    if (r.name === 'notes') {
+      cleanup =
+        (await renderNotes(root, r.sessionId, {
           nav,
           user,
         })) || null;

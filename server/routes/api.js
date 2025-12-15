@@ -43,6 +43,14 @@ import {
   setSessionCookie,
   verifyLogin,
 } from '../auth/auth.js';
+import {
+  attachSessionSseClient,
+  createPresentSession,
+  getPresentSession,
+  sendPresentSessionControlCommand,
+  setPresentSessionControlEnabled,
+  updatePresentSessionState,
+} from '../storage/present-sessions.js';
 
 const NAME_BY_EMAIL_FALLBACK = {
   'jaap@ciiic.nl': 'Jaap Stronks',
@@ -105,6 +113,146 @@ export async function handleApi({
   const authedUser = getUserFromRequest(req);
   if (authEnabled() && !authedUser)
     return unauthorized(res);
+
+  // Presenter sessions (speaker notes companion / remote control)
+  if (
+    url.pathname === '/api/present-sessions' &&
+    req.method === 'POST'
+  ) {
+    const body = await json(req);
+    const presentationId =
+      typeof body?.presentationId === 'string'
+        ? body.presentationId
+        : '';
+    if (!presentationId.trim())
+      return badRequest(
+        res,
+        'Expected { presentationId: string }'
+      );
+    const created = createPresentSession({
+      presentationId: presentationId.trim(),
+    });
+    return serveJson(res, 201, created);
+  }
+
+  const sessStateMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/state$/
+  );
+  if (sessStateMatch) {
+    const sessionId = sessStateMatch[1];
+    const s = getPresentSession(sessionId);
+    if (!s) return notFound(res);
+    if (req.method === 'GET') {
+      return serveJson(res, 200, {
+        sessionId,
+        presentationId: s.presentationId,
+        slideId: s.state?.slideId || '',
+        slideIndex: Number(s.state?.slideIndex || 0) || 0,
+        updatedAt: Number(s.state?.updatedAt || 0) || 0,
+        controlEnabled: !!s.controlEnabled,
+      });
+    }
+    if (req.method === 'POST') {
+      const body = await json(req);
+      const presentationId =
+        typeof body?.presentationId === 'string'
+          ? body.presentationId
+          : '';
+      if (
+        !presentationId.trim() ||
+        presentationId.trim() !== s.presentationId
+      )
+        return badRequest(
+          res,
+          'presentationId mismatch'
+        );
+      const slideId =
+        typeof body?.slideId === 'string' ? body.slideId : '';
+      const slideIndex = Number(body?.slideIndex ?? NaN);
+      if (!Number.isFinite(slideIndex))
+        return badRequest(res, 'slideIndex must be a number');
+      const updatedAt =
+        body?.updatedAt != null
+          ? Number(body.updatedAt)
+          : Date.now();
+      const next = updatePresentSessionState(sessionId, {
+        slideId,
+        slideIndex,
+        updatedAt,
+      });
+      return serveJson(res, 200, next);
+    }
+    return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const sessEventsMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/events$/
+  );
+  if (sessEventsMatch && req.method === 'GET') {
+    const sessionId = sessEventsMatch[1];
+    const s = getPresentSession(sessionId);
+    if (!s) return notFound(res);
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write('\n');
+    attachSessionSseClient(sessionId, res);
+    return;
+  }
+
+  const sessEnableMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/control\/enable$/
+  );
+  if (sessEnableMatch && req.method === 'POST') {
+    const sessionId = sessEnableMatch[1];
+    const s = getPresentSession(sessionId);
+    if (!s) return notFound(res);
+    const next = setPresentSessionControlEnabled(
+      sessionId,
+      true
+    );
+    return serveJson(res, 200, next);
+  }
+
+  const sessDisableMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/control\/disable$/
+  );
+  if (sessDisableMatch && req.method === 'POST') {
+    const sessionId = sessDisableMatch[1];
+    const s = getPresentSession(sessionId);
+    if (!s) return notFound(res);
+    const next = setPresentSessionControlEnabled(
+      sessionId,
+      false
+    );
+    return serveJson(res, 200, next);
+  }
+
+  const sessControlMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/control$/
+  );
+  if (sessControlMatch && req.method === 'POST') {
+    const sessionId = sessControlMatch[1];
+    const s = getPresentSession(sessionId);
+    if (!s) return notFound(res);
+    const body = await json(req);
+    const result = sendPresentSessionControlCommand(
+      sessionId,
+      body
+    );
+    if (!result.ok) {
+      if (result.reason === 'disabled')
+        return unauthorized(
+          res,
+          'Remote control is disabled for this session'
+        );
+      return badRequest(res, `Control failed: ${result.reason}`);
+    }
+    return serveJson(res, 200, { ok: true });
+  }
 
   // List partner logos stored in /assets/images/partnerlogos (for editor checkbox UI)
   if (

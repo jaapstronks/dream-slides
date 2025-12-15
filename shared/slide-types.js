@@ -1475,6 +1475,7 @@ export function newSlide({ type }) {
     id: cryptoUuid(),
     type,
     content: structuredClone(def.defaults),
+    notes: '',
   };
   if (type === 'title-slide') {
     const bgImage =
@@ -1546,6 +1547,11 @@ export function validateSlide(slide) {
     errors.push('Slide.type must be a known slide type');
   if (!slide.content || typeof slide.content !== 'object')
     errors.push('Slide.content must be an object');
+  if (
+    slide.notes != null &&
+    typeof slide.notes !== 'string'
+  )
+    errors.push('Slide.notes must be a string');
   const def = SLIDE_TYPES[slide.type];
   if (!def) return errors;
 
