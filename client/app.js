@@ -67,7 +67,14 @@ async function render() {
     }
 
     const user = await getMeCached();
-    if (!user) return nav('/login');
+    if (!user) {
+      const returnTo = `${location.pathname}${
+        location.search || ''
+      }`;
+      return nav(
+        `/login?returnTo=${encodeURIComponent(returnTo)}`
+      );
+    }
 
     if (r.name === 'list') {
       cleanup =

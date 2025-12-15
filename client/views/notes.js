@@ -89,6 +89,9 @@ export async function renderNotes(
   sessionId,
   { nav } = {}
 ) {
+  // Lock page to avoid sideways scroll on mobile.
+  document.documentElement.classList.add('is-notes');
+
   const shell = h('div', { class: 'notes-shell' });
   const topbar = h('div', { class: 'notes-topbar' });
   const title = h('div', {
@@ -114,6 +117,30 @@ export async function renderNotes(
     style: 'display:none',
   });
 
+  const previewControls = h('div', {
+    class: 'notes-preview-controls',
+  });
+  const previewPrevBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: '◀︎ Preview',
+    title: 'Vorige slide (alleen lokaal)',
+  });
+  const previewNextBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Preview ▶︎',
+    title: 'Volgende slide (alleen lokaal)',
+  });
+  const previewMeta = h('div', {
+    class: 'help',
+    style: 'min-width:0',
+    text: '',
+  });
+  previewControls.append(
+    previewPrevBtn,
+    previewNextBtn,
+    previewMeta
+  );
+
   const previewWrap = h('div', {
     class: 'notes-preview thumb',
   });
@@ -127,7 +154,13 @@ export async function renderNotes(
   });
   notesWrap.append(notesTitle, notesBody);
 
-  shell.append(topbar, presenterHint, previewWrap, notesWrap);
+  shell.append(
+    topbar,
+    presenterHint,
+    previewControls,
+    previewWrap,
+    notesWrap
+  );
   root.append(shell);
 
   let detachThumb = () => {};
@@ -149,6 +182,17 @@ export async function renderNotes(
     Number(sess.slideIndex || 0) || 0;
   let viewSlideIndex = presenterSlideIndex;
   let controlEnabled = !!sess.controlEnabled;
+
+  const flashHint = (msg) => {
+    if (!msg) return;
+    presenterHint.textContent = String(msg);
+    presenterHint.style.display = '';
+    setTimeout(() => {
+      if (!follow)
+        presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
+      else presenterHint.style.display = 'none';
+    }, 2400);
+  };
 
   const setFollow = (v) => {
     follow = !!v;
@@ -176,6 +220,7 @@ export async function renderNotes(
     notesBody.innerHTML = html;
 
     notesTitle.textContent = `Notes · Slide ${idx + 1} / ${slides.length}`;
+    previewMeta.textContent = `Slide ${idx + 1} / ${slides.length}`;
 
     if (!follow) {
       presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
@@ -188,6 +233,11 @@ export async function renderNotes(
     viewSlideIndex = nextIdx;
     render();
   };
+
+  previewPrevBtn.onclick = () =>
+    localGo(viewSlideIndex - 1, { detach: true });
+  previewNextBtn.onclick = () =>
+    localGo(viewSlideIndex + 1, { detach: true });
 
   refollowBtn.onclick = () => {
     viewSlideIndex = presenterSlideIndex;
@@ -229,16 +279,14 @@ export async function renderNotes(
     try {
       await sendControl({ action: 'prev' });
     } catch (e) {
-      status.textContent = String(e?.message || e);
-      status.classList.add('danger');
+      flashHint(e?.message || e);
     }
   };
   nextBtn.onclick = async () => {
     try {
       await sendControl({ action: 'next' });
     } catch (e) {
-      status.textContent = String(e?.message || e);
-      status.classList.add('danger');
+      flashHint(e?.message || e);
     }
   };
   gotoBtn.onclick = async () => {
@@ -247,12 +295,11 @@ export async function renderNotes(
     try {
       await sendControl({ action: 'goto', slideIndex: n - 1 });
     } catch (e) {
-      status.textContent = String(e?.message || e);
-      status.classList.add('danger');
+      flashHint(e?.message || e);
     }
   };
   controls.append(
-    h('div', { class: 'help', text: 'Remote control' }),
+    h('div', { class: 'help', text: 'Afstandsbediening' }),
     h('div', { class: 'row', style: 'gap:10px' }, [
       prevBtn,
       nextBtn,
@@ -358,6 +405,7 @@ export async function renderNotes(
     try {
       detachThumb();
     } catch {}
+    document.documentElement.classList.remove('is-notes');
     shell.removeEventListener('touchstart', onTouchStart);
     shell.removeEventListener('touchend', onTouchEnd);
   };

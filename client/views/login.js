@@ -2,6 +2,14 @@ import { h } from '../lib/dom.js';
 import { login } from '../lib/auth.js';
 
 export async function renderLogin(root, { nav } = {}) {
+  const url = new URL(location.href);
+  const returnToRaw =
+    url.searchParams.get('returnTo') || '';
+  const returnTo =
+    returnToRaw.startsWith('/') &&
+    !returnToRaw.startsWith('//')
+      ? returnToRaw
+      : '/app';
   const shell = h('div', { class: 'app-shell' });
   const panel = h('div', { class: 'panel login-panel' });
 
@@ -46,7 +54,7 @@ export async function renderLogin(root, { nav } = {}) {
     setBusy(true);
     try {
       await login(e, p);
-      nav?.('/app');
+      nav?.(returnTo);
     } catch (err) {
       status.textContent = String(err?.message || err);
       setBusy(false);

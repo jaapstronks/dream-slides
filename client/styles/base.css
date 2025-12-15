@@ -743,10 +743,15 @@ body {
 }
 
 /* --- Mobile speaker notes companion --- */
+.is-notes,
+.is-notes body {
+  overflow-x: hidden;
+}
 .notes-shell {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 .notes-topbar {
   position: sticky;
@@ -760,9 +765,26 @@ body {
   background: rgba(16, 18, 22, 0.92);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(10px);
+  overflow-x: hidden;
 }
 .notes-title {
   font-weight: 700;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-preview-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 14px 0;
+  margin-bottom: 6px;
+}
+.notes-preview-controls .help {
+  margin-left: auto;
+  min-width: 0;
 }
 .notes-hint {
   padding: 8px 14px;
