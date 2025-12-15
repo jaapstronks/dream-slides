@@ -1,0 +1,31 @@
+import cardStackSlide from './types/card-stack-slide.js';
+import chapterTitleSlide from './types/chapter-title-slide.js';
+import contentSlide from './types/content-slide.js';
+import iconCardGridSlide from './types/icon-card-grid-slide.js';
+import imageSlide from './types/image-slide.js';
+import imageTextSlide from './types/image-text-slide.js';
+import payoffSlide from './types/payoff-slide.js';
+import quoteSlide from './types/quote-slide.js';
+import splitPartnerTitleSlide from './types/split-partner-title-slide.js';
+import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
+import titleSlide from './types/title-slide.js';
+import videoSlide from './types/video-slide.js';
+
+export const SLIDE_TYPES = {
+  'title-slide': titleSlide,
+  'chapter-title-slide': chapterTitleSlide,
+  'content-slide': contentSlide,
+  'split-partner-title-slide': splitPartnerTitleSlide,
+  'image-text-slide': imageTextSlide,
+  'video-slide': videoSlide,
+  'stock-team-overview-slide': stockTeamOverviewSlide,
+  'card-stack-slide': cardStackSlide,
+  'icon-card-grid-slide': iconCardGridSlide,
+  'payoff-slide': payoffSlide,
+  'quote-slide': quoteSlide,
+  'image-slide': imageSlide,
+};
+
+export const THEMES = ['default'];
+
+

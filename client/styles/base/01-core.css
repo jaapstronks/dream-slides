@@ -1,0 +1,225 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/assets/fonts/JetBrainsMono-Medium.woff2')
+    format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sb-bg: rgba(255, 255, 255, 0.06);
+  --sb-border: rgba(255, 255, 255, 0.15);
+  --sb-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+body {
+  padding: 0; /* override foundation's padding for app layout */
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.app-shell {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow);
+}
+
+.topbar .title-input {
+  flex: 1;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  list-style: none; /* Firefox summary marker */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hide default marker */
+.dropdown-trigger::-webkit-details-marker {
+  display: none;
+}
+.dropdown summary {
+  cursor: pointer;
+}
+
+.dropdown-caret {
+  opacity: 0.85;
+  font-size: 12px;
+  transform: translateY(1px);
+}
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--sb-border);
+  background: rgba(10, 12, 12, 0.98);
+  box-shadow: var(--sb-shadow);
+  z-index: 50;
+  display: none;
+}
+
+.dropdown[open] .dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ciiic-white);
+  cursor: pointer;
+  font: inherit;
+}
+
+.dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-item:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-sep {
+  height: 1px;
+  margin: 8px 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pill {
+  font-size: 13px;
+  color: var(--ciiic-white-70);
+  border: 1px solid var(--sb-border);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 340px 1fr 420px;
+  gap: 14px;
+  align-items: start;
+}
+
+.panel {
+  border-radius: 10px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow);
+  padding: 12px;
+}
+
+.login-panel {
+  max-width: 520px;
+  margin: 68px auto;
+  padding: 22px;
+}
+
+.login-panel h2 {
+  margin: 6px 0 8px;
+}
+
+.login-form {
+  margin-top: 14px;
+  gap: 12px;
+}
+
+.login-panel .form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 12px;
+}
+
+.login-status {
+  min-height: 18px;
+}
+
+.panel h2 {
+  margin: 6px 0 12px;
+  font-size: 20px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-item {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  user-select: none;
+}
+
+.slide-list-hint {
+  margin-top: -4px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ciiic-white-70);
+}
+
+.drag-handle {
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+  flex: 0 0 auto;
+  background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      0 0 / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      7px 0 / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      0 7px / 7px 7px,
+    radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 2px,
+        transparent 3px
+      )
+      7px 7px / 7px 7px;
+}

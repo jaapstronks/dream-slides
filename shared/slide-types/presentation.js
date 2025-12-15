@@ -1,0 +1,157 @@
+import {
+  isIsoString,
+  isNonEmptyString,
+  isUuid,
+  pickRandom,
+  TITLE_BG_PRESETS,
+  cryptoUuid,
+} from './helpers.js';
+import { SLIDE_TYPES, THEMES } from './registry.js';
+
+export function newPresentation({
+  title = 'Untitled presentation',
+  theme = 'default',
+} = {}) {
+  const now = new Date().toISOString();
+  return {
+    id: cryptoUuid(),
+    title,
+    created: now,
+    modified: now,
+    theme,
+    slides: [newSlide({ type: 'title-slide' })],
+  };
+}
+
+export function newSlide({ type }) {
+  const def = SLIDE_TYPES[type];
+  if (!def) throw new Error(`Unknown slide type: ${type}`);
+  const slide = {
+    id: cryptoUuid(),
+    type,
+    content: structuredClone(def.defaults),
+    notes: '',
+  };
+  if (type === 'title-slide') {
+    const bgImage =
+      typeof slide.content.bgImage === 'string'
+        ? slide.content.bgImage.trim()
+        : '';
+    if (!bgImage) slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
+  }
+  return slide;
+}
+
+export function renderSlideHtml(slide, ctx = {}) {
+  const def = SLIDE_TYPES[slide?.type];
+  if (!def || typeof def.renderHtml !== 'function') {
+    return `
+      <div class="slide">
+        <div class="slide-inner">
+          <div class="heading">Unknown slide type</div>
+        </div>
+      </div>
+    `;
+  }
+  return def.renderHtml(slide?.content || {}, slide, ctx);
+}
+
+export function validatePresentation(pres) {
+  const errors = [];
+  if (!pres || typeof pres !== 'object')
+    return {
+      ok: false,
+      errors: ['Presentation must be an object'],
+    };
+  if (!isUuid(pres.id)) errors.push('Presentation.id must be a UUID');
+  if (!isNonEmptyString(pres.title))
+    errors.push('Presentation.title is required');
+  if (!isIsoString(pres.created))
+    errors.push('Presentation.created must be ISO-8601');
+  if (!isIsoString(pres.modified))
+    errors.push('Presentation.modified must be ISO-8601');
+  if (pres.theme && !THEMES.includes(pres.theme))
+    errors.push(
+      `Presentation.theme must be one of: ${THEMES.join(', ')}`
+    );
+  if (!Array.isArray(pres.slides))
+    errors.push('Presentation.slides must be an array');
+
+  for (const slide of pres.slides || []) {
+    const slideErrors = validateSlide(slide);
+    for (const e of slideErrors) errors.push(e);
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+export function validateSlide(slide) {
+  const errors = [];
+  if (!slide || typeof slide !== 'object') return ['Slide must be an object'];
+  if (!isUuid(slide.id)) errors.push('Slide.id must be a UUID');
+  if (!isNonEmptyString(slide.type) || !SLIDE_TYPES[slide.type])
+    errors.push('Slide.type must be a known slide type');
+  if (!slide.content || typeof slide.content !== 'object')
+    errors.push('Slide.content must be an object');
+  if (slide.notes != null && typeof slide.notes !== 'string')
+    errors.push('Slide.notes must be a string');
+  const def = SLIDE_TYPES[slide.type];
+  if (!def) return errors;
+
+  for (const field of def.fields) {
+    const val = slide.content[field.key];
+    if (field.required) {
+      if (field.type === 'image') {
+        if (!isNonEmptyString(val))
+          errors.push(`Slide.content.${field.key} is required`);
+      } else if (field.type === 'images') {
+        if (
+          !Array.isArray(val) ||
+          val.filter((v) => isNonEmptyString(v)).length === 0
+        )
+          errors.push(`Slide.content.${field.key} is required`);
+      } else if (!isNonEmptyString(val)) {
+        errors.push(`Slide.content.${field.key} is required`);
+      }
+    }
+    if (field.type === 'string' || field.type === 'markdown') {
+      // Optional text fields may be missing/null in older decks or external integrations.
+      // Only enforce string type when the value is present.
+      if (val != null && typeof val !== 'string')
+        errors.push(`Slide.content.${field.key} must be a string`);
+      if (
+        field.maxLength &&
+        typeof val === 'string' &&
+        val.length > field.maxLength
+      ) {
+        errors.push(
+          `Slide.content.${field.key} exceeds max length (${field.maxLength})`
+        );
+      }
+    }
+    if (field.type === 'images') {
+      if (!Array.isArray(val))
+        errors.push(`Slide.content.${field.key} must be an array`);
+      else {
+        const bad = val.filter((v) => typeof v !== 'string' || !v.trim());
+        if (bad.length)
+          errors.push(
+            `Slide.content.${field.key} must be an array of non-empty strings`
+          );
+        if (field.maxItems && val.length > field.maxItems)
+          errors.push(
+            `Slide.content.${field.key} must have at most ${field.maxItems} items`
+          );
+      }
+    }
+    if (field.type === 'enum') {
+      if (val != null && !field.options.includes(val))
+        errors.push(
+          `Slide.content.${field.key} must be one of: ${field.options.join(', ')}`
+        );
+    }
+  }
+  return errors;
+}
+
+

@@ -1,0 +1,226 @@
+import { oneLine, slideLabel, slidePrimaryLabel } from './editor-utils.js';
+
+export function setupSlideList({
+  h,
+  slideListEl,
+  pres,
+  getSelectedSlideId,
+  setSelectedSlideId,
+  SLIDE_TYPES,
+  renderSlideElement,
+  markDirty,
+  rerenderEditor,
+  rerenderPreview,
+} = {}) {
+  let draggingSlideId = null;
+  let dropTargetId = null;
+  let dropTargetPos = null;
+
+  const clearDropIndicators = () => {
+    for (const el of slideListEl.querySelectorAll('.list-item.is-drop-before, .list-item.is-drop-after')) {
+      el.classList.remove('is-drop-before');
+      el.classList.remove('is-drop-after');
+    }
+    dropTargetId = null;
+    dropTargetPos = null;
+  };
+
+  const setDropIndicator = (itemEl, pos) => {
+    if (!itemEl) return;
+    if (dropTargetId === itemEl.dataset.slideId && dropTargetPos === pos) return;
+    clearDropIndicators();
+    dropTargetId = itemEl.dataset.slideId;
+    dropTargetPos = pos;
+    itemEl.classList.toggle('is-drop-before', pos === 'before');
+    itemEl.classList.toggle('is-drop-after', pos === 'after');
+  };
+
+  const makeDragGhost = ({ num, title, typeLabel }) => {
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.innerHTML = `
+      <div class="row" style="align-items:center;">
+        <div class="ghost-num">${String(num)}</div>
+        <div class="ghost-title">${String(title)}</div>
+      </div>
+      <div class="ghost-type">${String(typeLabel)}</div>
+    `;
+    document.body.appendChild(ghost);
+    return ghost;
+  };
+
+  const rerenderSlideList = () => {
+    slideListEl.innerHTML = '';
+    const slides = pres.slides || [];
+    const selectedSlideId = getSelectedSlideId?.();
+    for (let idx = 0; idx < slides.length; idx += 1) {
+      const s = slides[idx];
+      const item = h('div', { class: 'list-item slide-item' });
+      item.dataset.slideId = s.id;
+      if (s.id === selectedSlideId) item.classList.add('is-active');
+
+      const num = h('div', { class: 'slide-num', text: String(idx + 1) });
+
+      const thumbMini = h('div', { class: 'thumb thumb-mini' });
+      try {
+        thumbMini.append(renderSlideElement(s, { mode: 'thumb' }));
+      } catch {
+        // ignore render errors in list
+      }
+
+      const fullTitle = slideLabel(s, SLIDE_TYPES);
+      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
+      const meta = h('div', { class: 'slide-meta' }, [
+        h('div', {
+          class: 'slide-title-line',
+          text: primary,
+          title: oneLine(fullTitle),
+        }),
+        h('div', { class: 'slide-subline' }, [
+          h('div', {
+            class: 'slide-type-pill',
+            text: SLIDE_TYPES[s.type]?.label || s.type,
+          }),
+          h('div', { class: 'slide-reorder-pill' }, [
+            h('div', { class: 'drag-handle', 'aria-hidden': 'true' }),
+            h('div', { text: 'Sleep' }),
+          ]),
+        ]),
+      ]);
+
+      item.append(num, thumbMini, meta);
+      item.addEventListener('click', () => {
+        setSelectedSlideId?.(s.id);
+        rerenderSlideList();
+        rerenderEditor?.();
+        rerenderPreview?.();
+      });
+
+      item.setAttribute('draggable', 'true');
+      item.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', s.id);
+        e.dataTransfer.effectAllowed = 'move';
+        draggingSlideId = s.id;
+        clearDropIndicators();
+
+        // Use a custom drag image so the browser doesn't snapshot our big scaled thumbnails.
+        const ghost = makeDragGhost({
+          num: idx + 1,
+          title: slidePrimaryLabel(s, SLIDE_TYPES),
+          typeLabel: SLIDE_TYPES[s.type]?.label || s.type,
+        });
+        try {
+          e.dataTransfer.setDragImage(ghost, 18, 18);
+        } catch {
+          // ignore
+        }
+        setTimeout(() => ghost.remove(), 0);
+      });
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!draggingSlideId) return;
+        if (draggingSlideId === s.id) {
+          clearDropIndicators();
+          return;
+        }
+        const r = item.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        const pos = e.clientY < mid ? 'before' : 'after';
+        setDropIndicator(item, pos);
+      });
+      item.addEventListener('dragleave', (e) => {
+        if (e.currentTarget?.contains?.(e.relatedTarget)) return;
+        if (dropTargetId === item.dataset.slideId) clearDropIndicators();
+      });
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const fromId = e.dataTransfer.getData('text/plain') || draggingSlideId;
+        const toId = s.id;
+        const pos = dropTargetPos || 'before';
+        clearDropIndicators();
+        draggingSlideId = null;
+        if (!fromId || fromId === toId) return;
+
+        const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
+        const toIdxRaw = pres.slides.findIndex((x) => x.id === toId);
+        if (fromIdx < 0 || toIdxRaw < 0) return;
+
+        let insertIdx = pos === 'after' ? toIdxRaw + 1 : toIdxRaw;
+        const [moved] = pres.slides.splice(fromIdx, 1);
+        if (fromIdx < insertIdx) insertIdx -= 1;
+        pres.slides.splice(insertIdx, 0, moved);
+        markDirty?.();
+        rerenderSlideList();
+      });
+      item.addEventListener('dragend', () => {
+        draggingSlideId = null;
+        clearDropIndicators();
+      });
+
+      slideListEl.append(item);
+    }
+  };
+
+  const updateSelectedSlideListItem = () => {
+    const selectedSlideId = getSelectedSlideId?.();
+    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    if (!slide) return;
+    const item = slideListEl.querySelector(`.list-item[data-slide-id="${selectedSlideId}"]`);
+    if (!item) return;
+    const titleEl = item.querySelector('.slide-title-line');
+    if (titleEl) {
+      const fullTitle = slideLabel(slide, SLIDE_TYPES);
+      titleEl.textContent = slidePrimaryLabel(slide, SLIDE_TYPES);
+      titleEl.title = oneLine(fullTitle);
+    }
+  };
+
+  const selectSlideByIndex = (idx, { scroll = true } = {}) => {
+    const slides = pres.slides || [];
+    if (!slides.length) return;
+    const nextIdx = Math.max(0, Math.min(slides.length - 1, idx));
+    const next = slides[nextIdx];
+    if (!next) return;
+    setSelectedSlideId?.(next.id);
+    rerenderSlideList();
+    rerenderEditor?.();
+    rerenderPreview?.();
+    if (scroll) {
+      const active = slideListEl.querySelector('.list-item.is-active');
+      active?.scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+
+  const shouldIgnoreKeyEvent = (e) => {
+    const el = e?.target;
+    if (!el || typeof el !== 'object') return false;
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  };
+
+  const keyHandler = (e) => {
+    if (shouldIgnoreKeyEvent(e)) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const slides = pres.slides || [];
+    const curIdx = slides.findIndex((s) => s.id === getSelectedSlideId?.());
+    if (curIdx < 0) return;
+    if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
+    if (e.key === 'ArrowDown') selectSlideByIndex(curIdx + 1);
+  };
+  window.addEventListener('keydown', keyHandler);
+
+  const detach = () => window.removeEventListener('keydown', keyHandler);
+
+  return {
+    rerenderSlideList,
+    updateSelectedSlideListItem,
+    selectSlideByIndex,
+    detach,
+  };
+}
+
+

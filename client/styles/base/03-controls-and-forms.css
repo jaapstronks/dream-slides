@@ -1,0 +1,207 @@
+
+.field-grid {
+  display: grid;
+  gap: 10px;
+  align-items: start;
+}
+.field-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.field-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.field-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sb-segmented {
+  display: flex;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.sb-segmented-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 10px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.sb-segmented-btn + .sb-segmented-btn {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+.sb-segmented-btn:hover {
+  background: rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.sb-segmented-btn.is-active {
+  background: rgba(212, 230, 0, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(212, 230, 0, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.25);
+  color: rgba(255, 255, 255, 0.95);
+}
+.sb-segmented-btn:focus-visible {
+  outline: 2px solid rgba(212, 230, 0, 0.45);
+  outline-offset: -2px;
+}
+
+.sb-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--sb-swatch);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+.sb-swatch.sb-swatch-transparent {
+  background: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.18) 0 4px,
+      rgba(0, 0, 0, 0.12) 4px 8px
+    ),
+    rgba(0, 0, 0, 0.1);
+}
+
+.sb-chip-text {
+  font-size: 12px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.06em;
+}
+
+.sb-icon {
+  width: 28px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* Icons: image side */
+.sb-icon.sb-icon-side-left {
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.68) 48%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+}
+.sb-icon.sb-icon-side-right {
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.12) 52%,
+    rgba(255, 255, 255, 0.68) 52%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+}
+
+/* Icons: image fit */
+.sb-icon.sb-icon-fit-cover::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.62);
+}
+.sb-icon.sb-icon-fit-contain::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+.sb-icon.sb-icon-fit-contain::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+/* Icons: columns */
+.sb-icon.sb-icon-cols-2 {
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.58) 47%,
+    rgba(255, 255, 255, 0.12) 47%,
+    rgba(255, 255, 255, 0.12) 53%,
+    rgba(255, 255, 255, 0.58) 53%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+}
+.sb-icon.sb-icon-cols-1 {
+  background: rgba(255, 255, 255, 0.58);
+}
+
+/* Icons: toggle */
+.sb-icon.sb-icon-toggle-on::before,
+.sb-icon.sb-icon-toggle-off::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.sb-icon.sb-icon-toggle-on::after,
+.sb-icon.sb-icon-toggle-off::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  width: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.sb-icon.sb-icon-toggle-on::after {
+  right: 6px;
+}
+.sb-icon.sb-icon-toggle-off::after {
+  left: 6px;
+}
+
+.field-label {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.15;
+}
+
+/* Editor form: add a little air above field labels */
+.editor-form > .stack > .field-label,
+.editor-form > .field-grid > .stack > .field-label {
+  margin-top: 6px;
+}
+
+/* App panel headings should never appear faux-bold */
+.panel h2 {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.help {
+  font-size: 14px;
+  color: var(--ciiic-white-70);
+  line-height: 1.4;
+  margin-top: 6px;
+}
+
+.danger {
+  border-color: rgba(255, 80, 80, 0.6) !important;
+}

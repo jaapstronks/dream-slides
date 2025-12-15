@@ -1,0 +1,522 @@
+.slide-image-text .copy .body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+.slide-image-text .copy .body p {
+  margin: 0 0 14px;
+}
+.slide-image-text .copy .body p.md-h2,
+.slide-image-text .copy .body p.md-h3 {
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 18px 0 10px;
+}
+.slide-image-text .copy .body p.md-h3 {
+  margin: 14px 0 8px;
+}
+.slide-image-text .copy .body ul,
+.slide-image-text .copy .body ol {
+  margin: 0 0 14px 1.2em;
+  padding: 0;
+}
+.slide-image-text .copy .body li {
+  margin: 10px 0;
+}
+.slide-image-text .copy .body ul li::marker {
+  color: var(--color-accent);
+}
+.slide-image-text .copy .body a {
+  color: var(--color-accent);
+}
+.slide-image-text .split.is-right .media {
+  grid-column: 2;
+  grid-row: 1;
+}
+.slide-image-text .split.is-right .copy {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* Video slide */
+.slide-video {
+  padding: 0;
+}
+.slide-video .slide-inner {
+  padding: var(--slide-padding);
+  padding-bottom: calc(var(--slide-padding) + 28px);
+  justify-content: flex-start;
+  gap: 22px;
+}
+.slide-video .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.slide-video .video-frame {
+  /* Keep the video slightly smaller than full-slide */
+  flex: 0 0 auto;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.08);
+  aspect-ratio: 16 / 9;
+}
+.slide-video .video-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.slide-video .video-empty {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px dashed rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Split partner/title slide */
+.slide-partner-split {
+  padding: 0;
+  background: #000;
+}
+.slide-partner-split .slide-inner {
+  padding: 0;
+}
+.slide-partner-split .split-50 {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0; /* prevent grid auto-min sizing from reflowing the row */
+  min-width: 0;
+}
+.slide-partner-split .left {
+  background: #fff;
+  padding: 0;
+  display: flex;
+  align-items: center; /* vertical center */
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden; /* keep left content from affecting right panel sizing */
+}
+.slide-partner-split .logo-stack {
+  padding-left: 9%;
+  padding-right: 9%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 52px; /* 40–60px */
+  max-height: 100%;
+  overflow: hidden;
+}
+.slide-partner-split .partner-logo {
+  display: block;
+  /* Keep all partner logos visually consistent: fixed height, varying width */
+  height: 78px;
+  width: auto;
+  max-width: 60%;
+  object-fit: contain;
+  object-position: left center;
+}
+.slide-partner-split .right {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+}
+.slide-partner-split .right .bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.02);
+}
+.slide-partner-split .right .overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+.slide-partner-split .right .text {
+  position: absolute;
+  left: 9%;
+  bottom: 9%;
+  right: 9%;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.slide-partner-split .right .badge {
+  display: inline-block;
+  background: #d4e600;
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  font-weight: 400;
+  font-synthesis: none;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  border-radius: 999px;
+  margin-bottom: 22px; /* 20–30 */
+}
+.slide-partner-split .right .title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 64px;
+  line-height: 1.05;
+  margin: 0 0 16px; /* 15–20 */
+}
+.slide-partner-split .right .subtitle {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.25;
+  opacity: 0.95;
+}
+
+/* Quote slide */
+.slide-quote {
+  color: var(--quote-text-color);
+  --g1x: 55%;
+  --g1y: 12%;
+  --g2x: 92%;
+  --g2y: 92%;
+  --g3x: 10%;
+  --g3y: 92%;
+  position: relative;
+  overflow: hidden;
+  background: #242424; /* fallback */
+}
+.slide-quote::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  /* Brand gradient family:
+     3 radial gradients (one per primary brand color) + deep base.
+     Avoid "pistache grey" by keeping saturation, and fading into blue/black. */
+  background: radial-gradient(
+      circle at var(--g1x) var(--g1y),
+      rgba(219, 255, 0, 1) 0%,
+      rgba(219, 255, 0, 0.65) 18%,
+      rgba(219, 255, 0, 0.22) 42%,
+      rgba(219, 255, 0, 0) 72%
+    ),
+    radial-gradient(
+      circle at var(--g2x) var(--g2y),
+      rgba(55, 92, 93, 0.95) 0%,
+      rgba(55, 92, 93, 0.55) 22%,
+      rgba(55, 92, 93, 0.18) 48%,
+      rgba(55, 92, 93, 0) 78%
+    ),
+    radial-gradient(
+      circle at var(--g3x) var(--g3y),
+      rgba(142, 168, 162, 0.75) 0%,
+      rgba(142, 168, 162, 0.38) 26%,
+      rgba(142, 168, 162, 0.14) 52%,
+      rgba(142, 168, 162, 0) 82%
+    ),
+    radial-gradient(
+      circle at 55% 85%,
+      rgba(8, 66, 114, 0.55) 0%,
+      rgba(8, 66, 114, 0) 62%
+    ),
+    #06090b;
+  /* Make the gradient larger than the slide so background-position animation is visible */
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  background-position: 45% 35%;
+  will-change: background-position;
+  animation: sb-gradient-pan 80s ease-in-out infinite
+    alternate;
+}
+.slide-quote .slide-inner {
+  position: relative;
+  z-index: 1;
+  justify-content: space-between;
+}
+.slide-quote .quote-text {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-title);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  max-width: 32ch;
+  margin-top: 8px;
+}
+.slide-quote .quote-text.is-typewriting {
+  /* Preserve whitespace while text grows */
+  white-space: pre-wrap;
+}
+.slide-quote .quote-text.is-typewriting::after {
+  content: '';
+  display: inline-block;
+  width: 0.08em;
+  height: 0.95em;
+  margin-left: 0.06em;
+  background: currentColor;
+  opacity: 0.85;
+  transform: translateY(0.08em);
+  animation: sb-caret-blink 900ms steps(1) infinite;
+}
+.slide-quote .quote-author {
+  color: var(--quote-author-color);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.slide-quote .quote-author .name {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+.slide-quote .quote-author .role {
+  font-size: 28px;
+  opacity: 0.92;
+}
+
+/* 4 cards / card stack slide */
+.slide-card-stack {
+  /* Use the same "mist" grey as other slides */
+  background: var(--slide-bg-mist);
+  color: #0b0b0b;
+  /* More vertical room for the cards (tighter header + smaller bottom padding) */
+  padding: 48px 64px 40px;
+  /* Default row height (overridden per card-count) */
+  --cs-row-h: 132px;
+}
+.slide-card-stack[data-card-count='4'] {
+  /* slightly less tall so it feels less crowded */
+  --cs-row-h: 132px;
+}
+.slide-card-stack[data-card-count='3'] {
+  --cs-row-h: 150px;
+}
+.slide-card-stack[data-card-count='2'] {
+  --cs-row-h: 210px;
+}
+.slide-card-stack[data-card-count='1'] {
+  --cs-row-h: 320px;
+}
+.slide-card-stack .slide-inner {
+  justify-content: flex-start;
+  gap: 18px;
+}
+.slide-card-stack .header .title {
+  font-family: var(--font-heading);
+  font-size: 48px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.slide-card-stack .header .subtitle {
+  margin: 10px 0 0;
+  font-size: 20px;
+  line-height: 1.2;
+  color: rgba(11, 11, 11, 0.75);
+  max-width: 70ch;
+}
+.slide-card-stack .card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.slide-card-stack .card-stack-row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  /* Only the right side is rounded (left label remains square) */
+  border-radius: 0 18px 18px 0;
+  overflow: hidden; /* clip the rounded right side */
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+  background: transparent;
+  /* Equal-height rows regardless of content length */
+  height: var(--cs-row-h);
+}
+.slide-card-stack .card-stack-label {
+  flex: 0 0 clamp(260px, 24%, 350px);
+  background: var(--cs-label-bg, #dbff00);
+  color: var(--cs-label-fg, #0b0b0b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px 16px;
+  font-family: var(--font-heading);
+  /* Avoid faux-bold (GT America Extended is loaded at 500) */
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  font-size: 21px;
+}
+.slide-card-stack .card-stack-body {
+  flex: 1 1 auto;
+  background: #fff;
+  padding: 20px 24px;
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.3;
+  color: rgba(11, 11, 11, 0.92);
+  min-width: 0;
+  /* True vertical centering */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.slide-card-stack .card-stack-body ul,
+.slide-card-stack .card-stack-body ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.slide-card-stack .card-stack-body li {
+  margin: 6px 0;
+}
+.slide-card-stack .card-stack-body p {
+  margin: 0;
+}
+.slide-card-stack .card-stack-body > * + * {
+  margin-top: 10px;
+}
+
+/* Icon card grid slide (2 columns × 3 rows) */
+.slide-icon-card-grid {
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  background: #06090b; /* fallback */
+  /* Middle-ground bottom breathing room */
+  padding: 48px 64px 56px;
+  --g1x: 14%;
+  --g1y: 82%;
+  --g2x: 55%;
+  --g2y: 10%;
+  --g3x: 92%;
+  --g3y: 70%;
+  /* Card sizing */
+  /* Each card row height (3 rows). */
+  --icg-row-h: 198px;
+}
+.slide-icon-card-grid::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(
+      circle at var(--g2x) var(--g2y),
+      rgba(55, 92, 93, 1) 0%,
+      rgba(55, 92, 93, 0.62) 22%,
+      rgba(55, 92, 93, 0.22) 48%,
+      rgba(55, 92, 93, 0) 78%
+    ),
+    radial-gradient(
+      circle at var(--g1x) var(--g1y),
+      rgba(219, 255, 0, 1) 0%,
+      rgba(219, 255, 0, 0.62) 18%,
+      rgba(219, 255, 0, 0.18) 44%,
+      rgba(219, 255, 0, 0) 74%
+    ),
+    radial-gradient(
+      circle at var(--g3x) var(--g3y),
+      rgba(142, 168, 162, 0.7) 0%,
+      rgba(142, 168, 162, 0.34) 28%,
+      rgba(142, 168, 162, 0.12) 56%,
+      rgba(142, 168, 162, 0) 86%
+    ),
+    radial-gradient(
+      circle at 72% 84%,
+      rgba(8, 66, 114, 0.42) 0%,
+      rgba(8, 66, 114, 0) 62%
+    ),
+    #06090b;
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  background-position: 45% 35%;
+  will-change: background-position;
+  animation: sb-gradient-pan 95s ease-in-out infinite
+    alternate;
+}
+.slide-icon-card-grid::after {
+  /* Darken the top so the white header always has contrast */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.18) 46%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  pointer-events: none;
+}
+.slide-icon-card-grid .slide-inner {
+  position: relative;
+  z-index: 1;
+  justify-content: flex-start;
+  gap: 18px;
+}
+.slide-icon-card-grid .header .title {
+  font-family: var(--font-heading);
+  font-size: 48px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.slide-icon-card-grid .header .subtitle {
+  margin: 10px 0 0;
+  font-size: 20px;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 75ch;
+}
+.slide-icon-card-grid .icon-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Fixed row height + distribute remaining space evenly */
+  grid-template-rows: repeat(3, var(--icg-row-h));
+  gap: 20px 18px;
+  flex: 1 1 auto;
+  align-content: space-between;
+  /* 5% less wide, leaving extra room on the right side */
+  width: 95%;
+  margin-right: auto;
+  min-height: 0;
+}
+.slide-icon-card-grid .icon-card {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+}
+.slide-icon-card-grid .icon-card.is-empty {
+  visibility: hidden;
+}
+.slide-icon-card-grid .icon-card-icon {
+  flex: 0 0 92px;
+  background: #dbff00;
+  color: #0b0b0b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

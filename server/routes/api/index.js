@@ -1,0 +1,37 @@
+import { notFound, unauthorized } from '../../utils/http.js';
+import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
+
+import { handleAuth } from './auth.js';
+import { handlePresentSessions } from './present-sessions.js';
+import { handleAssets } from './assets.js';
+import { handleSlideTypes } from './slide-types.js';
+import { handleImageLibrary } from './image-library.js';
+import { handlePresentations } from './presentations.js';
+import { handleAi } from './ai.js';
+import { handleUploads } from './uploads.js';
+import { handleExports } from './export.js';
+import { handlePublish } from './publish.js';
+
+export async function handleApi({ repoRoot, req, res, url }) {
+  // Auth routes are special: some of them are allowed without a prior session.
+  if (await handleAuth({ repoRoot, req, res, url })) return;
+
+  const authedUser = getUserFromRequest(req);
+  if (authEnabled() && !authedUser) return unauthorized(res);
+
+  const ctx = { repoRoot, req, res, url, authedUser };
+
+  if (await handlePresentSessions(ctx)) return;
+  if (await handleAssets(ctx)) return;
+  if (await handleSlideTypes(ctx)) return;
+  if (await handleImageLibrary(ctx)) return;
+  if (await handlePresentations(ctx)) return;
+  if (await handleAi(ctx)) return;
+  if (await handleUploads(ctx)) return;
+  if (await handleExports(ctx)) return;
+  if (await handlePublish(ctx)) return;
+
+  return notFound(res);
+}
+
+

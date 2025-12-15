@@ -1,0 +1,93 @@
+import { renderSlideHtml } from '../render-slide.js';
+import {
+  detectLang,
+  escapeHtml,
+  parseAllowedOriginsParam,
+  parseBoolParam,
+  parseUiParam,
+  slideA11yLabel,
+} from './helpers.js';
+import { renderEmbedHtmlDocument } from './template.js';
+
+export function buildEmbedHtml(
+  repoRoot,
+  pres,
+  {
+    publishId = '',
+    controls = true,
+    start = 0,
+    loop = false,
+    ui = 'default',
+    allowFullscreen = true,
+    allowedOrigins = [],
+  } = {}
+) {
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  const title = pres?.title || 'Presentation';
+  const docLang = detectLang(pres);
+  const totalSlides = slides.length || 0;
+
+  const slidesHtml = slides
+    .map((s, i) => {
+      const label = escapeHtml(slideA11yLabel(s, i, totalSlides));
+      const isFirst = i === 0;
+      const inertAttr = isFirst ? '' : ' inert';
+      const activeClass = isFirst ? ' is-active' : '';
+      const ariaHidden = isFirst ? 'false' : 'true';
+      return `<section id="slide-${i + 1}" class="deck-slide${activeClass}" data-slide-id="${escapeHtml(
+        s.id
+      )}" data-slide-index="${i}" role="group" aria-roledescription="slide" aria-label="${label}" aria-hidden="${ariaHidden}" tabindex="-1"${inertAttr}>${renderSlideHtml(
+        s
+      )}</section>`;
+    })
+    .join('\n');
+
+  // Values used by the runtime script
+  const boot = {
+    publishId: String(publishId || ''),
+    totalSlides,
+    options: {
+      controls: !!controls,
+      loop: !!loop,
+      start: Number(start || 0) || 0,
+      ui: ui === 'min' ? 'min' : 'default',
+      allowFullscreen: !!allowFullscreen,
+      allowedOrigins: Array.isArray(allowedOrigins) ? allowedOrigins : [],
+    },
+  };
+
+  return renderEmbedHtmlDocument({
+    title,
+    docLang,
+    totalSlides,
+    publishId,
+    ui,
+    slidesHtml,
+    boot,
+  });
+}
+
+export function parseEmbedOptionsFromUrl(url) {
+  const sp = url?.searchParams;
+  const controls = parseBoolParam(sp?.get('controls'), true);
+  const loop = parseBoolParam(sp?.get('loop'), false);
+  const allowFullscreen = parseBoolParam(sp?.get('allowFullscreen'), true);
+  const ui = parseUiParam(sp?.get('ui'), 'default');
+
+  // start/slideIndex: both supported; prefer explicit start
+  const startRaw = sp?.get('start') != null ? sp.get('start') : sp?.get('slideIndex');
+  const start = Math.max(0, Number(startRaw || 0) || 0);
+
+  const allowedOrigins = parseAllowedOriginsParam(sp?.get('allowedOrigins'));
+
+  return {
+    controls,
+    loop,
+    allowFullscreen,
+    ui,
+    start,
+    allowedOrigins,
+  };
+}
+
+
