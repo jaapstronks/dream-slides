@@ -29,7 +29,10 @@ import {
   deckToPresentationParts,
   presentationToDeck,
 } from '../../shared/slide-types.js';
-import { generateDeckJsonFromRawContent } from '../utils/openai.js';
+import {
+  generateDeckJsonFromRawContent,
+  generateSlidesToAppendFromRawContent,
+} from '../utils/openai.js';
 import {
   authEnabled,
   clearSessionCookie,
@@ -281,6 +284,59 @@ export async function handleApi({
       }
     );
     return serveJson(res, 201, updated);
+  }
+
+  // AI Wizard: generate slides to append to an existing presentation (editor flow).
+  if (
+    url.pathname === '/api/ai/append-slides' &&
+    req.method === 'POST'
+  ) {
+    const body = await json(req);
+    const raw =
+      typeof body?.raw === 'string' ? body.raw : '';
+    if (!raw.trim())
+      return badRequest(res, 'Expected { raw: "..." }');
+
+    const existingDeck =
+      body?.deck && typeof body.deck === 'object'
+        ? body.deck
+        : body?.presentation &&
+          typeof body.presentation === 'object'
+        ? presentationToDeck(body.presentation)
+        : null;
+
+    const slidesDeck =
+      await generateSlidesToAppendFromRawContent(raw, {
+        existingDeck,
+      });
+
+    // Normalize into internal slide format so validation is stable and ids exist.
+    const parts = deckToPresentationParts(slidesDeck);
+    const slides = Array.isArray(parts?.slides)
+      ? parts.slides
+      : [];
+
+    // Extra safety: ensure required image URLs are never blank.
+    for (const s of slides) {
+      if (!s || typeof s !== 'object') continue;
+      if (
+        (s.type === 'image-slide' ||
+          s.type === 'image-text-slide') &&
+        (!s.content ||
+          typeof s.content !== 'object' ||
+          typeof s.content.image !== 'string' ||
+          !s.content.image.trim())
+      ) {
+        s.content =
+          s.content && typeof s.content === 'object'
+            ? s.content
+            : {};
+        s.content.image =
+          '/assets/images/backgrounds/backgroundpic-1.jpg';
+      }
+    }
+
+    return serveJson(res, 200, { slides });
   }
 
   const presMatch = url.pathname.match(

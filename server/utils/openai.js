@@ -104,6 +104,94 @@ function extractJsonObject(text) {
   return null;
 }
 
+function truncateForPrompt(v, max = 480) {
+  const s = String(v == null ? '' : v)
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return '';
+  if (s.length <= max) return s;
+  return `${s.slice(0, Math.max(0, max - 1))}…`;
+}
+
+function summarizeDeckForPrompt(
+  deck,
+  { maxSlides = 60 } = {}
+) {
+  const slides = Array.isArray(deck?.slides)
+    ? deck.slides
+    : [];
+  const title = truncateForPrompt(deck?.title || '', 120);
+  const theme = truncateForPrompt(deck?.theme || '', 60);
+
+  const lines = [];
+  lines.push(`Title: ${title || '(untitled)'}`);
+  lines.push(`Theme: ${theme || '(default)'}`);
+  lines.push('');
+  lines.push('Slides (in order):');
+
+  const shown = slides.slice(0, Math.max(0, maxSlides));
+  for (let i = 0; i < shown.length; i += 1) {
+    const s = shown[i] || {};
+    const type =
+      truncateForPrompt(s?.type || '', 60) ||
+      '(missing type)';
+    const c =
+      s?.content && typeof s.content === 'object'
+        ? s.content
+        : {};
+
+    const summaryBits = [];
+    if (typeof c.title === 'string' && c.title.trim())
+      summaryBits.push(
+        `title="${truncateForPrompt(c.title, 120)}"`
+      );
+    if (typeof c.subtitle === 'string' && c.subtitle.trim())
+      summaryBits.push(
+        `subtitle="${truncateForPrompt(c.subtitle, 120)}"`
+      );
+    if (typeof c.quote === 'string' && c.quote.trim())
+      summaryBits.push(
+        `quote="${truncateForPrompt(c.quote, 180)}"`
+      );
+    if (typeof c.caption === 'string' && c.caption.trim())
+      summaryBits.push(
+        `caption="${truncateForPrompt(c.caption, 160)}"`
+      );
+    if (typeof c.label === 'string' && c.label.trim())
+      summaryBits.push(
+        `label="${truncateForPrompt(c.label, 120)}"`
+      );
+    if (typeof c.body === 'string' && c.body.trim())
+      summaryBits.push(
+        `body="${truncateForPrompt(c.body, 260)}"`
+      );
+    if (typeof c.image === 'string' && c.image.trim())
+      summaryBits.push(
+        `image="${truncateForPrompt(c.image, 120)}"`
+      );
+    if (typeof c.bgImage === 'string' && c.bgImage.trim())
+      summaryBits.push(
+        `bgImage="${truncateForPrompt(c.bgImage, 120)}"`
+      );
+
+    const bitStr = summaryBits.length
+      ? ` — ${summaryBits.join(' · ')}`
+      : '';
+    lines.push(`${i + 1}. ${type}${bitStr}`);
+  }
+
+  if (slides.length > shown.length) {
+    lines.push('');
+    lines.push(
+      `(${
+        slides.length - shown.length
+      } more slides not shown)`
+    );
+  }
+
+  return lines.join('\n');
+}
+
 export async function generateDeckJsonFromRawContent(
   rawContent,
   { userName = '' } = {}
@@ -309,4 +397,156 @@ export async function generateDeckJsonFromRawContent(
     throw err;
   }
   return deck;
+}
+
+export async function generateSlidesToAppendFromRawContent(
+  rawContent,
+  {
+    existingDeck = null,
+    preferredPlaceholderImage = '/assets/images/backgrounds/backgroundpic-1.jpg',
+  } = {}
+) {
+  const apiKey = requireEnv('OPENAI_API');
+  const model = (
+    process.env.OPENAI_MODEL || 'gpt-4o-mini'
+  ).trim();
+
+  const detectedLang = detectDeckLanguage(rawContent);
+  const deckSummary = existingDeck
+    ? summarizeDeckForPrompt(existingDeck, {
+        maxSlides: 60,
+      })
+    : 'Title: (unknown)\nTheme: (unknown)\n\nSlides (in order):\n(none provided)';
+
+  const system = [
+    'You are a presentation-slide generator for a self-hosted slide editor.',
+    'You will be given an EXISTING presentation deck summary, and a user request for NEW slides to add.',
+    'Return ONLY valid JSON. No markdown fences, no commentary.',
+    '',
+    `DETECTED REQUEST LANGUAGE: ${detectedLang.label}.`,
+    `You MUST write all generated slide titles and bodies in ${detectedLang.label}.`,
+    'Keep consistent wording/style with the existing deck when possible.',
+    '',
+    'IMPORTANT: You are NOT creating a new deck. You are appending slides to an existing presentation.',
+    '- Do NOT return "title", "theme", "format", or "version".',
+    '- Output MUST be exactly: { "slides": [ { "type": "...", "content": { ... } }, ... ] }',
+    '- Do NOT include UUIDs or ids.',
+    '- Do NOT repeat existing slides; build logically on what already exists.',
+    '- Do NOT add a new title-slide unless the user explicitly asks for it.',
+    '',
+    'Available slide types (use these exact type strings):',
+    '- title-slide: content { title (required), subtitle (optional), background (optional: lime|transparent) }',
+    '- content-slide: content { title (required), layout (optional: two-column|one-column), body (required markdown), background (optional: lime|mist) }',
+    '- image-slide: content { image (required URL), caption (optional), layout (optional: full|centered), title (optional), subtitle (optional) }',
+    '- image-text-slide: content { image (required URL), imageSide (optional: left|right), title (required), body (required markdown), background (optional: lime|mist) }',
+    '- quote-slide: content { quote (required), authorName (required), authorTitle (required) }',
+    '- chapter-title-slide: content { title (required) }',
+    '- split-partner-title-slide: content { logos (required array of 1-5 URLs), bgImage (optional URL), label (optional), title (required), subtitle (optional) }',
+    '- card-stack-slide (4 kaarten): content { title (required), subtitle (optional), cardCount ("1".."4"), card1Label..card4Label (short), card1Body..card4Body (markdown) }',
+    '- icon-card-grid-slide (iconen kaarten, max 6): content { title (required), subtitle (optional), cardCount ("1".."6"), card1Icon..card6Icon (string), card1Title..card6Title (short), card1Body..card6Body (markdown) }',
+    '',
+    'Rules:',
+    '- Prefer specialized slide types when they fit (quote-slide, card-stack-slide, icon-card-grid-slide, image-text-slide).',
+    '- Use MORE slides rather than cramming content: prefer splitting into smaller chunks.',
+    '- For each NEW major topic/section you introduce, add a chapter-title-slide to announce the topic, THEN immediately follow it with ONE slide that elaborates on that topic.',
+    '- Quote slides are IMPORTANT for interviews and narrative source text.',
+    '- Images: If the user asks for a photo/image (or you choose to add an image slide), you MUST use a placeholder image URL from the app so the slide validates.',
+    `  - Use this placeholder URL: "${preferredPlaceholderImage}".`,
+    '  - Also add a clear TODO marker in the body (last bullet) so the user knows to replace the image, e.g. "- TODO: replace image".',
+    '- For content-slide.body and image-text-slide.body use a safe markdown subset: paragraphs, lists (- or 1.), **bold**, *italic*, links [text](https://...).',
+    '- For section headings inside slide bodies, use ONLY "## Heading" (not ###).',
+    '- IMPORTANT: after any "## Heading" line, add a blank line before starting a list so bullets render correctly.',
+    '',
+    'Card slides (IMPORTANT):',
+    '- Use card slides when the content naturally forms 4–6 items of the SAME kind (phases, goals, challenges, pillars, principles, workstreams).',
+    'PRIORITY (very important):',
+    '- Prefer icon-card-grid-slide for ANY section with 4–6 parallel items.',
+    '- STRONG RULE: if a section contains exactly 6 parallel items, you MUST represent it as an icon-card-grid-slide (cardCount:"6").',
+    '- Each icon-card-grid-slide card MUST use an allowed icon value (pick from the list below).',
+    '',
+    'Allowed icon values for icon-card-grid-slide (pick from this list only):',
+    ...(() => {
+      const preferred = [
+        'user',
+        'users',
+        'users-three',
+        'handshake',
+        'link',
+        'arrow-right',
+        'arrow-up',
+        'trend-up',
+        'chart-line-up',
+        'file-text',
+        'clipboard-text',
+        'lightbulb',
+        'target',
+        'rocket-launch',
+        'gear',
+        'shield-check',
+        'check-circle',
+        'warning-circle',
+        'calendar',
+        'globe',
+      ];
+      const allowed = new Set(
+        Array.isArray(PHOSPHOR_ICON_NAMES)
+          ? PHOSPHOR_ICON_NAMES
+          : []
+      );
+      const list = preferred.filter((n) => allowed.has(n));
+      return ['  ' + list.join(', ')];
+    })(),
+  ].join('\n');
+
+  const user = [
+    'EXISTING PRESENTATION SUMMARY:',
+    deckSummary,
+    '',
+    'USER REQUEST (new slides to add):',
+    String(rawContent || ''),
+  ].join('\n');
+
+  const resp = await fetch(
+    'https://api.openai.com/v1/chat/completions',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      }),
+    }
+  );
+
+  const bodyText = await resp.text();
+  if (!resp.ok) {
+    const err = new Error(
+      `OpenAI request failed (${resp.status}).`
+    );
+    err.statusCode = 502;
+    err.details = bodyText.slice(0, 5000);
+    throw err;
+  }
+
+  const parsed = safeJsonParse(bodyText);
+  const content = parsed?.choices?.[0]?.message?.content;
+  const obj = extractJsonObject(content);
+  const slides = obj?.slides;
+  if (!Array.isArray(slides)) {
+    const err = new Error(
+      'OpenAI did not return a valid { slides: [...] } JSON object.'
+    );
+    err.statusCode = 502;
+    err.details = String(content || '').slice(0, 5000);
+    throw err;
+  }
+  return slides;
 }
