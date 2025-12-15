@@ -634,10 +634,19 @@ export const SLIDE_TYPES = {
         content?.imageFit === 'contain'
           ? 'is-image-contain'
           : 'is-image-cover';
+      const altNl =
+        typeof content?.altNl === 'string'
+          ? content.altNl.trim()
+          : '';
+      const altEn =
+        typeof content?.altEn === 'string'
+          ? content.altEn.trim()
+          : '';
+      const alt = altNl || altEn || 'Slide image';
       const img = content?.image
         ? `<img src="${esc(
             content.image
-          )}" alt="Slide image" />`
+          )}" alt="${esc(alt)}" />`
         : '';
       return `
         <div class="slide slide-image-text ${bg} ${fit}">
@@ -1422,10 +1431,19 @@ export const SLIDE_TYPES = {
         title || subtitle
           ? `<div class="img-heading">${title}${subtitle}</div>`
           : '';
+      const altNl =
+        typeof content?.altNl === 'string'
+          ? content.altNl.trim()
+          : '';
+      const altEn =
+        typeof content?.altEn === 'string'
+          ? content.altEn.trim()
+          : '';
+      const alt = altNl || altEn || 'Slide image';
       const img = content?.image
         ? `<img class="image" src="${esc(
             content.image
-          )}" alt="Slide image" />`
+          )}" alt="${esc(alt)}" />`
         : '';
       const caption = content?.caption
         ? `<div class="caption">${esc(

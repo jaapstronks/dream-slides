@@ -67,6 +67,15 @@ export function authEnabled() {
   return hasUsers && hasSecret;
 }
 
+export function devAuthBypassEnabled() {
+  const v = String(process.env.AUTH_DEV_BYPASS || '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'yes';
+}
+
+export function devBypassUser() {
+  return { email: 'dev@local', role: 'admin', name: 'Dev', isAdmin: true, v: 'dev' };
+}
+
 export function getUsers() {
   if (cachedUsers) return cachedUsers;
   let raw = String(process.env.AUTH_USERS_JSON || '').trim();
@@ -107,6 +116,7 @@ function sign(secret, payloadB64) {
 
 export function getUserFromRequest(req) {
   if (!authEnabled()) return { email: 'anonymous', role: 'admin', isAdmin: true };
+  if (devAuthBypassEnabled()) return devBypassUser();
   const secret = getSecret();
   const cookies = parseCookies(req.headers?.cookie);
   const token = cookies[COOKIE_NAME];
@@ -178,6 +188,7 @@ export function clearSessionCookie(req, res) {
 
 export function verifyLogin(emailRaw, passwordRaw) {
   if (!authEnabled()) return { email: 'anonymous', role: 'admin', isAdmin: true, v: 'anon' };
+  if (devAuthBypassEnabled()) return devBypassUser();
   const email = String(emailRaw || '').trim().toLowerCase();
   const password = String(passwordRaw || '');
   const users = getUsers();
