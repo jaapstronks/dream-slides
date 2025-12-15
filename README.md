@@ -59,13 +59,14 @@ On a VPS, those directories can live on disk and you get predictable behavior, e
 SSH in:
 
 ```bash
-ssh root@<YOUR_VPS_IP>
+ssh root@51.158.116.31
 cd /opt/slidecreator
 ```
 
 then:
 
 ```
+git pull
 docker compose build --no-cache
 docker compose up -d
 docker compose logs -f --tail=200 app
