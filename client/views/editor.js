@@ -111,6 +111,7 @@ function makeNewSlide(type, slideTypes) {
     id,
     type,
     content: deepClone(def.defaults || {}),
+    notes: '',
   };
 }
 
@@ -120,6 +121,11 @@ export async function renderEditor(
   { nav, user } = {}
 ) {
   const pres = await api(`/api/presentations/${id}`);
+  // Back-compat: notes are optional; normalize to empty string
+  for (const s of pres?.slides || []) {
+    if (!s || typeof s !== 'object') continue;
+    if (typeof s.notes !== 'string') s.notes = '';
+  }
   // Load slide type meta from server so the editor UI can't get out of sync with validation.
   let SLIDE_TYPES = null;
   try {
@@ -2354,6 +2360,34 @@ export async function renderEditor(
     for (const f of def.fields || []) {
       if (!used.has(f.key)) add(f.key);
     }
+
+    // Speaker notes (per-slide)
+    const notesWrap = h('div', { class: 'stack' });
+    notesWrap.append(
+      h('div', {
+        class: 'field-label',
+        text: 'Speaker notes (Markdown)',
+      })
+    );
+    const notesTa = h('textarea', {
+      class: 'form-input',
+      style: 'min-height:180px; resize:vertical',
+      placeholder:
+        'Talk track, reminders, timing, links...\n- bullet\n- bullet',
+    });
+    notesTa.value = slide.notes || '';
+    notesTa.addEventListener('input', () => {
+      slide.notes = notesTa.value;
+      markDirty();
+    });
+    notesWrap.append(
+      h('div', {
+        class: 'help',
+        text: 'Wordt opgeslagen per slide.',
+      }),
+      notesTa
+    );
+    form.append(notesWrap);
 
     editorMount.append(form);
   };
