@@ -10,6 +10,49 @@ function esc(s) {
     .replace(/'/g, '&#039;');
 }
 
+function inferAltFromUrl(urlOrPath) {
+  const raw = String(urlOrPath || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw.startsWith('//') ? `https:${raw}` : raw);
+    const base = decodeURIComponent(u.pathname.split('/').pop() || '');
+    return humanizeFilename(base);
+  } catch {
+    const base = raw.split('?')[0].split('#')[0].split('/').pop() || '';
+    return humanizeFilename(base);
+  }
+}
+
+function humanizeFilename(filename) {
+  const f = String(filename || '').trim();
+  if (!f) return '';
+  const noExt = f.replace(/\.[a-z0-9]{2,5}$/i, '');
+  const cleaned = noExt
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  // Capitalize first letter, keep the rest as-is.
+  return cleaned[0].toUpperCase() + cleaned.slice(1);
+}
+
+function pickAltText({
+  explicit,
+  src,
+  fallbacks = [],
+  hardFallback = '',
+} = {}) {
+  const e = String(explicit || '').trim();
+  if (e) return e;
+  for (const f of fallbacks) {
+    const t = String(f || '').trim();
+    if (t) return t;
+  }
+  const inferred = inferAltFromUrl(src);
+  if (inferred) return inferred;
+  return String(hardFallback || '').trim();
+}
+
 const TITLE_BG_PRESETS = [
   '/assets/images/backgrounds/backgroundpic-1.jpg',
   '/assets/images/backgrounds/backgroundpic-2.jpeg',
@@ -348,9 +391,9 @@ export const SLIDE_TYPES = {
           )}" alt="" aria-hidden="true" />`
         : '';
       const subtitle = content?.subtitle
-        ? `<div class="subtitle">${esc(
+        ? `<p class="subtitle">${esc(
             content.subtitle
-          )}</div>`
+          )}</p>`
         : '';
       return `
         <div class="slide slide-title ${bg}${
@@ -358,18 +401,18 @@ export const SLIDE_TYPES = {
       }">
           <div class="slide-inner">
             ${bgImgHtml}
-            <div class="title-bar" role="group" aria-label="Title">
+            <header class="title-bar">
               <div class="title-text">
-                <div class="title">${esc(
+                <h1 class="title">${esc(
                   content?.title
-                )}</div>
+                )}</h1>
                 ${subtitle}
               </div>
               <div class="title-logo" aria-label="CIIIC">
                 <span class="logo-mark" aria-hidden="true"></span>
                 <img class="logo-img" src="/assets/images/logo.svg" alt="CIIIC" />
               </div>
-            </div>
+            </header>
           </div>
         </div>
       `;
@@ -398,7 +441,7 @@ export const SLIDE_TYPES = {
           vars
         )}>
           <div class="slide-inner">
-            <div class="title">${esc(content?.title)}</div>
+            <h1 class="title">${esc(content?.title)}</h1>
           </div>
         </div>
       `;
@@ -452,9 +495,9 @@ export const SLIDE_TYPES = {
       return `
         <div class="slide slide-content ${layout} ${bg}">
           <div class="slide-inner">
-            <div class="heading">${esc(
+            <h2 class="heading">${esc(
               content?.title
-            )}</div>
+            )}</h2>
             <div class="body">${markdownToSafeHtml(
               content?.body || ''
             )}</div>
@@ -526,7 +569,12 @@ export const SLIDE_TYPES = {
           (u) =>
             `<img class="partner-logo" src="${esc(
               u
-            )}" alt="Partner logo" />`
+            )}" alt="${esc(
+              pickAltText({
+                src: u,
+                hardFallback: 'Partner logo',
+              })
+            )}" />`
         )
         .join('');
 
@@ -539,9 +587,9 @@ export const SLIDE_TYPES = {
         ? `<div class="badge">${esc(content.label)}</div>`
         : '';
       const subtitle = content?.subtitle
-        ? `<div class="subtitle">${esc(
+        ? `<p class="subtitle">${esc(
             content.subtitle
-          )}</div>`
+          )}</p>`
         : '';
 
       return `
@@ -558,9 +606,9 @@ export const SLIDE_TYPES = {
                 <div class="overlay" aria-hidden="true"></div>
                 <div class="text">
                   ${label}
-                  <div class="title">${esc(
+                  <h2 class="title">${esc(
                     content?.title
-                  )}</div>
+                  )}</h2>
                   ${subtitle}
                 </div>
               </div>
@@ -579,6 +627,20 @@ export const SLIDE_TYPES = {
         label: 'Afbeelding',
         type: 'image',
         required: true,
+      },
+      {
+        key: 'altNl',
+        label: 'Alt-tekst (NL, optioneel)',
+        type: 'string',
+        required: false,
+        maxLength: 180,
+      },
+      {
+        key: 'altEn',
+        label: 'Alt text (EN, optional)',
+        type: 'string',
+        required: false,
+        maxLength: 180,
       },
       {
         key: 'imageSide',
@@ -642,7 +704,12 @@ export const SLIDE_TYPES = {
         typeof content?.altEn === 'string'
           ? content.altEn.trim()
           : '';
-      const alt = altNl || altEn || 'Slide image';
+      const alt = pickAltText({
+        explicit: altNl || altEn || content?.alt,
+        src: content?.image,
+        fallbacks: [content?.title],
+        hardFallback: 'Image',
+      });
       const img = content?.image
         ? `<img src="${esc(
             content.image
@@ -654,9 +721,9 @@ export const SLIDE_TYPES = {
             <div class="split ${side}">
               <div class="media">${img}</div>
               <div class="copy">
-                <div class="heading">${esc(
+                <h2 class="heading">${esc(
                   content?.title
-                )}</div>
+                )}</h2>
                 <div class="body">${markdownToSafeHtml(
                   content?.body || ''
                 )}</div>
@@ -724,9 +791,9 @@ export const SLIDE_TYPES = {
       const title =
         typeof content?.title === 'string' &&
         content.title.trim()
-          ? `<div class="heading">${esc(
+          ? `<h2 class="heading">${esc(
               content.title.trim()
-            )}</div>`
+            )}</h2>`
           : '';
 
       const sourceRaw = String(
@@ -799,6 +866,14 @@ export const SLIDE_TYPES = {
       const allow = isThumb
         ? 'accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen'
         : 'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen';
+      const iframeTitle = pickAltText({
+        explicit: content?.title,
+        fallbacks: [
+          provider ? `${provider} video` : '',
+          'Video',
+        ],
+        hardFallback: 'Video',
+      });
       const frame = embed
         ? `
             <div class="video-frame">
@@ -806,7 +881,7 @@ export const SLIDE_TYPES = {
                 id="${iframeId}"
                 class="video-iframe"
                 src="${esc(embed)}"
-                title="Embedded video"
+                title="${esc(iframeTitle)}"
                 frameborder="0"
                 loading="lazy"
                 allow="${allow}"
@@ -958,25 +1033,25 @@ export const SLIDE_TYPES = {
         <div class="slide slide-stock-team slide-bg-mist">
           <div class="slide-inner">
             <div class="stock-team-header">
-              <div class="stock-team-title">${esc(
+              <h2 class="stock-team-title">${esc(
                 t.title
-              )}</div>
+              )}</h2>
             </div>
 
             <div class="stock-team-grid">
               <section class="stock-team-section">
-                <div class="stock-team-section-title">${esc(
+                <h3 class="stock-team-section-title">${esc(
                   t.program
-                )}</div>
+                )}</h3>
                 <div class="stock-team-people stock-team-people-3">
                   ${programTeam.map(personCard).join('')}
                 </div>
               </section>
 
               <section class="stock-team-section">
-                <div class="stock-team-section-title">${esc(
+                <h3 class="stock-team-section-title">${esc(
                   t.liaisons
-                )}</div>
+                )}</h3>
                 <div class="stock-team-people stock-team-people-2">
                   ${liaisons.map(personCard).join('')}
                 </div>
@@ -1090,9 +1165,9 @@ export const SLIDE_TYPES = {
       const subtitle =
         typeof content?.subtitle === 'string' &&
         content.subtitle.trim()
-          ? `<div class="subtitle">${esc(
+          ? `<p class="subtitle">${esc(
               content.subtitle.trim()
-            )}</div>`
+            )}</p>`
           : '';
 
       const palette = [
@@ -1131,9 +1206,9 @@ export const SLIDE_TYPES = {
         <div class="slide slide-card-stack slide-bg-mist" data-card-count="${count}">
           <div class="slide-inner">
             <div class="header">
-              <div class="title">${esc(
+              <h2 class="title">${esc(
                 content?.title
-              )}</div>
+              )}</h2>
               ${subtitle}
             </div>
             <div class="card-stack">
@@ -1230,9 +1305,9 @@ export const SLIDE_TYPES = {
       const subtitle =
         typeof content?.subtitle === 'string' &&
         content.subtitle.trim()
-          ? `<div class="subtitle">${esc(
+          ? `<p class="subtitle">${esc(
               content.subtitle.trim()
-            )}</div>`
+            )}</p>`
           : '';
 
       const cards = [];
@@ -1265,9 +1340,9 @@ export const SLIDE_TYPES = {
               ${iconHtml}
             </div>
             <div class="icon-card-body">
-              <div class="icon-card-title">${esc(
+              <h3 class="icon-card-title">${esc(
                 title || 'Titel'
-              )}</div>
+              )}</h3>
               <div class="icon-card-text">
                 ${markdownToSafeHtml(bodyRaw)}
               </div>
@@ -1280,9 +1355,9 @@ export const SLIDE_TYPES = {
         <div class="slide slide-icon-card-grid">
           <div class="slide-inner">
             <div class="header">
-              <div class="title">${esc(
+              <h2 class="title">${esc(
                 content?.title
-              )}</div>
+              )}</h2>
               ${subtitle}
             </div>
             <div class="icon-card-grid" data-card-count="${count}">
@@ -1350,17 +1425,17 @@ export const SLIDE_TYPES = {
           vars
         )}>
           <div class="slide-inner">
-            <div class="quote-text">${esc(
-              curlyQuote(content?.quote)
-            )}</div>
-            <div class="quote-author">
+            <blockquote class="quote-text">
+              <p>${esc(curlyQuote(content?.quote))}</p>
+            </blockquote>
+            <footer class="quote-author">
               <div class="name">${esc(
                 content?.authorName
               )}</div>
               <div class="role">${esc(
                 content?.authorTitle
               )}</div>
-            </div>
+            </footer>
           </div>
         </div>
       `;
@@ -1391,6 +1466,20 @@ export const SLIDE_TYPES = {
         required: true,
       },
       {
+        key: 'altNl',
+        label: 'Alt-tekst (NL, optioneel)',
+        type: 'string',
+        required: false,
+        maxLength: 180,
+      },
+      {
+        key: 'altEn',
+        label: 'Alt text (EN, optional)',
+        type: 'string',
+        required: false,
+        maxLength: 180,
+      },
+      {
         key: 'caption',
         label: 'Bijschrift',
         type: 'string',
@@ -1418,14 +1507,14 @@ export const SLIDE_TYPES = {
           ? 'centered'
           : 'full';
       const title = content?.title
-        ? `<div class="img-title">${esc(
+        ? `<h2 class="img-title">${esc(
             content.title
-          )}</div>`
+          )}</h2>`
         : '';
       const subtitle = content?.subtitle
-        ? `<div class="img-subtitle">${esc(
+        ? `<p class="img-subtitle">${esc(
             content.subtitle
-          )}</div>`
+          )}</p>`
         : '';
       const heading =
         title || subtitle
@@ -1439,16 +1528,25 @@ export const SLIDE_TYPES = {
         typeof content?.altEn === 'string'
           ? content.altEn.trim()
           : '';
-      const alt = altNl || altEn || 'Slide image';
+      const alt = pickAltText({
+        explicit: altNl || altEn || content?.alt,
+        src: content?.image,
+        fallbacks: [
+          content?.caption,
+          content?.title,
+          content?.subtitle,
+        ],
+        hardFallback: 'Image',
+      });
       const img = content?.image
         ? `<img class="image" src="${esc(
             content.image
           )}" alt="${esc(alt)}" />`
         : '';
       const caption = content?.caption
-        ? `<div class="caption">${esc(
+        ? `<figcaption class="caption">${esc(
             content.caption
-          )}</div>`
+          )}</figcaption>`
         : '';
       return `
         <div class="slide slide-image slide-image-${layout}${
@@ -1457,10 +1555,10 @@ export const SLIDE_TYPES = {
           <div class="slide-inner">
             ${heading}
             <div class="media">
-              <div class="frame">
+              <figure class="frame">
                 ${img}
                 ${caption}
-              </div>
+              </figure>
             </div>
           </div>
         </div>
