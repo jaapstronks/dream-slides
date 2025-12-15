@@ -63,6 +63,14 @@ ssh root@<YOUR_VPS_IP>
 cd /opt/slidecreator
 ```
 
+then:
+
+```
+docker compose build --no-cache
+docker compose up -d
+docker compose logs -f --tail=200 app
+```
+
 Update to latest code:
 
 ```bash
