@@ -238,6 +238,8 @@ const RUNTIME_SCRIPT_BODY = `
           section.appendChild(center);
         }
 
+        let lastStageW = 0;
+        let lastStageH = 0;
         function applyScale() {
           if (!stage || !deck) return;
           // First: size the stage to fit a 16:9 viewport inside the available deck area.
@@ -247,8 +249,15 @@ const RUNTIME_SCRIPT_BODY = `
           if (!deckW || !deckH) return;
           const stageW = Math.min(deckW, deckH * 16 / 9);
           const stageH = Math.min(deckH, deckW * 9 / 16);
-          stage.style.width = stageW + 'px';
-          stage.style.height = stageH + 'px';
+          // Avoid triggering resize loops (notably on iOS Safari) by only writing when changed.
+          if (Math.abs(stageW - lastStageW) > 0.25) {
+            stage.style.width = stageW + 'px';
+            lastStageW = stageW;
+          }
+          if (Math.abs(stageH - lastStageH) > 0.25) {
+            stage.style.height = stageH + 'px';
+            lastStageH = stageH;
+          }
 
           const rect = stage.getBoundingClientRect();
           const w = rect.width || 0;
@@ -441,12 +450,8 @@ const RUNTIME_SCRIPT_BODY = `
         window.addEventListener('resize', scheduleScale);
         document.addEventListener('fullscreenchange', scheduleScale);
         if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleScale);
-        if (stage && window.ResizeObserver) {
-          try {
-            const ro = new ResizeObserver(() => scheduleScale());
-            ro.observe(stage);
-          } catch (e) {}
-        }
+        // NOTE: Avoid observing the stage element with ResizeObserver because applyScale() mutates stage size,
+        // which can cause tight resize loops and crashes on mobile Safari.
 `;
 
 

@@ -453,6 +453,7 @@
 /* Presenter layout (also used in standalone export) */
 .presenter-shell {
   height: 100vh;
+  height: 100dvh;
   display: grid;
   grid-template-rows: var(--presenter-topbar-height) 1fr 56px;
 }
@@ -548,12 +549,12 @@ html.is-fullscreen .presenter-topbar {
   width: min(
     100vw,
     calc(
-      (100vh - var(--presenter-topbar-height) - 56px) * 16 /
+      (100dvh - var(--presenter-topbar-height) - 56px) * 16 /
         9
     )
   );
   height: min(
-    calc(100vh - var(--presenter-topbar-height) - 56px),
+    calc(100dvh - var(--presenter-topbar-height) - 56px),
     calc(100vw * 9 / 16)
   );
 }
@@ -647,7 +648,8 @@ html.is-fullscreen .presenter-topbar {
 }
 .presenter-progress-text {
   font-size: 14px;
-  color: var(--color-text-muted);
+  /* Presenter UI is on a dark overlay; do not use slide theme (often dark text). */
+  color: rgba(255, 255, 255, 0.86);
   margin-bottom: 6px;
 }
 .presenter-progress-bar {
@@ -660,4 +662,20 @@ html.is-fullscreen .presenter-topbar {
   height: 100%;
   width: 0%;
   background: var(--color-accent);
+}
+
+/* Standalone/export scaling wrappers (16:9 stage -> design px layout scaled to fit) */
+.sb-scale-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  will-change: width, height, margin-left, margin-top;
+}
+.sb-scale-design {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
 }

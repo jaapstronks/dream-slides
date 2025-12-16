@@ -79,6 +79,28 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let slideDrawerOpen = false;
   let slideDrawerAfterId = null;
   let lastNotesSlideId = null;
+  let notesSessionId = null;
+  let notesSessionInFlight = null;
+
+  const ensureNotesSession = async () => {
+    if (notesSessionId) return notesSessionId;
+    if (notesSessionInFlight) return notesSessionInFlight;
+    notesSessionInFlight = (async () => {
+      const created = await api('/api/present-sessions', {
+        method: 'POST',
+        body: JSON.stringify({ presentationId: id }),
+      });
+      const sid = created?.sessionId;
+      if (!sid) throw new Error('No sessionId');
+      notesSessionId = sid;
+      return sid;
+    })();
+    try {
+      return await notesSessionInFlight;
+    } finally {
+      notesSessionInFlight = null;
+    }
+  };
 
   const shell = h('div', { class: 'app-shell editor-shell' });
   const titleInput = h('input', {
@@ -193,6 +215,8 @@ export async function renderEditor(root, id, { nav, user } = {}) {
             lastError = String(e?.message || e);
             updatePills();
       },
+      root,
+      openOverlayClosers,
     });
   detachTopbarDropdown = detachDropdown;
 
@@ -237,24 +261,50 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       text: 'Notes (QR)',
       title:
         'Maak/hergebruik een notes-sessie en toon de QR-code (vooraf, zonder te presenteren)',
-      onclick: async () => {
-        try {
-          const created = await api('/api/present-sessions', {
-              method: 'POST',
-              body: JSON.stringify({ presentationId: id }),
-          });
-          const sessionId = created?.sessionId;
-          if (!sessionId) throw new Error('No sessionId');
-          window.open(`/notes-join/${sessionId}`, '_blank', 'noopener,noreferrer');
-        } catch (e) {
-          // eslint-disable-next-line no-alert
-          alert(String(e?.message || e));
+      onclick: () => {
+        if (notesSessionId) {
+          window.open(
+            `/notes-join/${notesSessionId}`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+          return;
         }
+
+        // Safari blocks popups if window.open happens after an await. Open a blank
+        // tab synchronously, then navigate it once the session is ready.
+        const w = window.open('about:blank', '_blank');
+        try {
+          if (w) w.opener = null;
+        } catch {}
+
+        ensureNotesSession()
+          .then((sid) => {
+            const path = `/notes-join/${sid}`;
+            try {
+              if (w && !w.closed) w.location.href = path;
+              else window.open(path, '_blank', 'noopener,noreferrer');
+            } catch {
+              // Last-resort: hard navigate the current tab.
+              location.href = path;
+            }
+          })
+          .catch((e) => {
+            try {
+              if (w && !w.closed) w.close();
+            } catch {}
+            // eslint-disable-next-line no-alert
+            alert(String(e?.message || e));
+          });
       },
     }),
     topbarDropdown,
   ]);
   shell.append(topbar);
+
+  // Warm the notes session in the background so the first click is instant.
+  // Errors are non-fatal; the click handler can still retry.
+  ensureNotesSession().catch(() => {});
 
   const left = h('div', { class: 'panel slides-panel' });
   const leftHeader = h('div', { class: 'row spread slides-panel-header' });
@@ -554,7 +604,7 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   const previewNotesTa = h('textarea', {
     class: 'form-input preview-notes-input',
     placeholder:
-      "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' (en zorg dat popups niet geblokkeerd worden) om een link te krijgen voor je mobiel",
+      "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' om een QR-code te tonen voor je mobiel.",
   });
   previewNotesTa.addEventListener('input', () => {
     const slide = pres.slides.find((s) => s.id === selectedSlideId);
