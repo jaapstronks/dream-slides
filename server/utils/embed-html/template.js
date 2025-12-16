@@ -64,16 +64,11 @@ export function renderEmbedHtmlDocument({
         flex: 0 0 auto;
       }
       /* Scale slide contents to fit small embeds.
-         We render at a higher design resolution for sharpness, but keep a logical 1600x900
-         box (scaled inside the design box) so existing slide CSS keeps its proportions. */
+         Render into a fixed 1920x1080 "design box" and scale that into the available stage.
+         This matches presenter/export sizing most closely and avoids embed-only layout drift. */
       .embed-shell {
         --embed-design-w: 1920;
         --embed-design-h: 1080;
-        --embed-logical-w: 1600;
-        --embed-logical-h: 900;
-        --embed-logical-scale: calc(
-          var(--embed-design-w) / var(--embed-logical-w)
-        );
       }
       .deck-slide {
         overflow: hidden;
@@ -92,12 +87,6 @@ export function renderEmbedHtmlDocument({
         overflow: hidden;
         transform-origin: 0 0;
         will-change: transform;
-      }
-      .embed-scale-logical {
-        width: calc(var(--embed-logical-w) * 1px);
-        height: calc(var(--embed-logical-h) * 1px);
-        transform: scale(var(--embed-logical-scale));
-        transform-origin: 0 0;
       }
       .embed-shell {
         height: 100vh;
@@ -187,6 +176,59 @@ ${RUNTIME_SCRIPT_BODY}
 // NOTE: kept as a template literal so this file is still mostly "data".
 // It intentionally avoids referencing outer-scope variables except `boot`.
 const RUNTIME_SCRIPT_BODY = `
+        // Step-by-step reveal (cards first; otherwise body fragments)
+        function getBodyEl(section) {
+          return (section && section.querySelector && section.querySelector('.slide-content .body, .slide-image-text .copy .body')) || null;
+        }
+        function collectCardsForSlide(section) {
+          if (!section || !section.querySelectorAll) return [];
+          const stack = Array.from(section.querySelectorAll('.slide-card-stack .card-stack-row'));
+          if (stack.length) return stack;
+          const iconCards = Array.from(section.querySelectorAll('.slide-icon-card-grid .icon-card:not(.is-empty)'));
+          if (iconCards.length) return iconCards;
+          return [];
+        }
+        function applyCardsVisibility(section, shownCount) {
+          const cards = collectCardsForSlide(section);
+          for (let i = 0; i < cards.length; i += 1) {
+            cards[i].classList.toggle('sb-step-hidden', i >= shownCount);
+          }
+        }
+        function collectFragmentsForSlide(section) {
+          const body = getBodyEl(section);
+          if (!body) return [];
+          const lis = Array.from(body.querySelectorAll('li'));
+          const ps = Array.from(body.querySelectorAll('p')).filter((p) => !p.closest('li'));
+          const all = lis.concat(ps).sort((a, b) => {
+            if (a === b) return 0;
+            const pos = a.compareDocumentPosition(b);
+            if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+            if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+            return 0;
+          });
+          return all.filter((el) => String(el.textContent || '').trim().length > 0);
+        }
+        function applyFragmentsVisibility(section, shownCount) {
+          const body = getBodyEl(section);
+          if (!body) return;
+          const frags = collectFragmentsForSlide(section);
+          for (let i = 0; i < frags.length; i += 1) {
+            frags[i].style.display = i < shownCount ? '' : 'none';
+          }
+          const lists = Array.from(body.querySelectorAll('ul, ol'));
+          for (const list of lists) {
+            const anyVisible = Array.from(list.querySelectorAll('li')).some((li) => li.style.display !== 'none');
+            list.style.display = anyVisible ? '' : 'none';
+          }
+        }
+        function getStepMode(section) {
+          const cards = collectCardsForSlide(section);
+          if (cards.length) return 'cards';
+          const body = getBodyEl(section);
+          if (body) return 'body';
+          return null;
+        }
+
         const allowedOrigins = Array.isArray(boot?.options?.allowedOrigins) ? boot.options.allowedOrigins : [];
         const allowAllOrigins = allowedOrigins.includes('*');
 
@@ -230,11 +272,11 @@ const RUNTIME_SCRIPT_BODY = `
           slideId: slides[0] ? String(slides[0].dataset.slideId || '') : '',
           totalSlides: slides.length,
         };
+        let stepIdx = 0;
 
         // Wrap slide content in a scaling container so px-based layouts (cards/team/etc)
         // scale down cleanly inside small embeds (instead of overflowing/cropping).
-        // Use a higher design resolution so fullscreen uses less upscaling (less blur),
-        // but keep a logical 1600x900 layout box so CSS proportions stay consistent.
+        // Use the same 1920x1080 design box as presenter/export so layout matches.
         const DESIGN_W = 1920;
         const DESIGN_H = 1080;
         for (const section of slides) {
@@ -246,11 +288,8 @@ const RUNTIME_SCRIPT_BODY = `
           center.className = 'embed-scale-center';
           const design = document.createElement('div');
           design.className = 'embed-scale-design';
-          const logical = document.createElement('div');
-          logical.className = 'embed-scale-logical';
-          // Move all slide markup into logical container
-          while (section.firstChild) logical.appendChild(section.firstChild);
-          design.appendChild(logical);
+          // Move all slide markup into the design container
+          while (section.firstChild) design.appendChild(section.firstChild);
           center.appendChild(design);
           section.appendChild(center);
         }
@@ -346,6 +385,21 @@ const RUNTIME_SCRIPT_BODY = `
           const active = slides[next];
           state.slideId = active ? String(active.dataset.slideId || '') : '';
 
+          // Reset stepping *before* activating the slide to avoid a visible "flash"
+          // where cards briefly render and then get hidden (they have transitions).
+          stepIdx = 0;
+          const mode = getStepMode(active);
+          if (!mode) {
+            applyFragmentsVisibility(active, Number.POSITIVE_INFINITY);
+            applyCardsVisibility(active, Number.POSITIVE_INFINITY);
+          } else if (mode === 'body') {
+            applyCardsVisibility(active, Number.POSITIVE_INFINITY);
+            applyFragmentsVisibility(active, 0);
+          } else if (mode === 'cards') {
+            applyFragmentsVisibility(active, Number.POSITIVE_INFINITY);
+            applyCardsVisibility(active, 0);
+          }
+
           for (let j = 0; j < slides.length; j += 1) {
             const s = slides[j];
             const isActive = j === next;
@@ -364,8 +418,50 @@ const RUNTIME_SCRIPT_BODY = `
           if (!silent) safePost('SLIDE_CHANGE', { slideIndex: state.slideIndex, slideId: state.slideId });
         }
 
-        function next() { show(state.slideIndex + 1); }
-        function prev() { show(state.slideIndex - 1); }
+        function next() {
+          const section = slides[state.slideIndex];
+          const mode = getStepMode(section);
+          if (mode === 'body') {
+            const frags = collectFragmentsForSlide(section);
+            if (stepIdx < frags.length) {
+              stepIdx += 1;
+              applyFragmentsVisibility(section, stepIdx);
+              updateUi();
+              return;
+            }
+          }
+          if (mode === 'cards') {
+            const cards = collectCardsForSlide(section);
+            if (stepIdx < cards.length) {
+              stepIdx += 1;
+              applyCardsVisibility(section, stepIdx);
+              updateUi();
+              return;
+            }
+          }
+          show(state.slideIndex + 1);
+        }
+        function prev() {
+          const section = slides[state.slideIndex];
+          const mode = getStepMode(section);
+          if (mode === 'body') {
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              applyFragmentsVisibility(section, stepIdx);
+              updateUi();
+              return;
+            }
+          }
+          if (mode === 'cards') {
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              applyCardsVisibility(section, stepIdx);
+              updateUi();
+              return;
+            }
+          }
+          show(state.slideIndex - 1);
+        }
         function goToSlide(i) { show(parseIntSafe(i, 0)); }
 
         function toggleFullscreen() {

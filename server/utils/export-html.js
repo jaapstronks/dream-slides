@@ -245,6 +245,59 @@ ${slidesCss}
           }).catch(() => {});
         }
 
+        // Step-by-step reveal (cards first; otherwise body fragments)
+        function getBodyEl(section) {
+          return (section && section.querySelector && section.querySelector('.slide-content .body, .slide-image-text .copy .body')) || null;
+        }
+        function collectCardsForSlide(section) {
+          if (!section || !section.querySelectorAll) return [];
+          const stack = Array.from(section.querySelectorAll('.slide-card-stack .card-stack-row'));
+          if (stack.length) return stack;
+          const iconCards = Array.from(section.querySelectorAll('.slide-icon-card-grid .icon-card:not(.is-empty)'));
+          if (iconCards.length) return iconCards;
+          return [];
+        }
+        function applyCardsVisibility(section, shownCount) {
+          const cards = collectCardsForSlide(section);
+          for (let i = 0; i < cards.length; i += 1) {
+            cards[i].classList.toggle('sb-step-hidden', i >= shownCount);
+          }
+        }
+        function collectFragmentsForSlide(section) {
+          const body = getBodyEl(section);
+          if (!body) return [];
+          const lis = Array.from(body.querySelectorAll('li'));
+          const ps = Array.from(body.querySelectorAll('p')).filter((p) => !p.closest('li'));
+          const all = lis.concat(ps).sort((a, b) => {
+            if (a === b) return 0;
+            const pos = a.compareDocumentPosition(b);
+            if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+            if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+            return 0;
+          });
+          return all.filter((el) => String(el.textContent || '').trim().length > 0);
+        }
+        function applyFragmentsVisibility(section, shownCount) {
+          const body = getBodyEl(section);
+          if (!body) return;
+          const frags = collectFragmentsForSlide(section);
+          for (let i = 0; i < frags.length; i += 1) {
+            frags[i].style.display = i < shownCount ? '' : 'none';
+          }
+          const lists = Array.from(body.querySelectorAll('ul, ol'));
+          for (const list of lists) {
+            const anyVisible = Array.from(list.querySelectorAll('li')).some((li) => li.style.display !== 'none');
+            list.style.display = anyVisible ? '' : 'none';
+          }
+        }
+        function getStepMode(section) {
+          const cards = collectCardsForSlide(section);
+          if (cards.length) return 'cards';
+          const body = getBodyEl(section);
+          if (body) return 'body';
+          return null;
+        }
+
         const deckTitleBase = document.title;
         const deck = document.getElementById('deck');
         const stage = document.querySelector('.deck-stage');
@@ -253,6 +306,7 @@ ${slidesCss}
         const btnNext = document.getElementById('btnNext');
         const btnFs = document.getElementById('btnFs');
         let idx = 0;
+        let stepIdx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
         function isTypingTarget(el) {
           const t = el && el.nodeType === 1 ? el : null;
@@ -320,6 +374,23 @@ ${slidesCss}
 
         function show(i, { moveFocus = false } = {}) {
           idx = clamp(i);
+          const active = slides[idx];
+
+          // Reset stepping *before* activating the slide to avoid a visible "flash"
+          // where cards briefly render and then get hidden (they have transitions).
+          stepIdx = 0;
+          const mode = getStepMode(active);
+          if (!mode) {
+            applyFragmentsVisibility(active, Number.POSITIVE_INFINITY);
+            applyCardsVisibility(active, Number.POSITIVE_INFINITY);
+          } else if (mode === 'body') {
+            applyCardsVisibility(active, Number.POSITIVE_INFINITY);
+            applyFragmentsVisibility(active, 0);
+          } else if (mode === 'cards') {
+            applyFragmentsVisibility(active, Number.POSITIVE_INFINITY);
+            applyCardsVisibility(active, 0);
+          }
+
           slides.forEach((s, j) => {
             const isActive = j === idx;
             s.classList.toggle('is-active', isActive);
@@ -328,8 +399,8 @@ ${slidesCss}
             if (isActive) s.setAttribute('aria-current', 'true');
             else s.removeAttribute('aria-current');
           });
-          const active = slides[idx];
           initVideoEmbeds(active);
+
           const txt = document.getElementById('progressText');
           const fill = document.getElementById('progressFill');
           if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
@@ -353,10 +424,59 @@ ${slidesCss}
           }
           applyScale();
           if (btnPrev) btnPrev.disabled = idx <= 0;
-          if (btnNext) btnNext.disabled = idx >= slides.length - 1;
+          if (btnNext) {
+            const section = slides[idx];
+            const m = getStepMode(section);
+            const canStep =
+              (m === 'body' && stepIdx < collectFragmentsForSlide(section).length) ||
+              (m === 'cards' && stepIdx < collectCardsForSlide(section).length);
+            btnNext.disabled = !canStep && idx >= slides.length - 1;
+          }
         }
-        function next() { show(idx + 1); }
-        function prev() { show(idx - 1); }
+        function next() {
+          const section = slides[idx];
+          const mode = getStepMode(section);
+          if (mode === 'body') {
+            const frags = collectFragmentsForSlide(section);
+            if (stepIdx < frags.length) {
+              stepIdx += 1;
+              applyFragmentsVisibility(section, stepIdx);
+              if (btnNext) btnNext.disabled = !(stepIdx < frags.length) && idx >= slides.length - 1;
+              return;
+            }
+          }
+          if (mode === 'cards') {
+            const cards = collectCardsForSlide(section);
+            if (stepIdx < cards.length) {
+              stepIdx += 1;
+              applyCardsVisibility(section, stepIdx);
+              if (btnNext) btnNext.disabled = !(stepIdx < cards.length) && idx >= slides.length - 1;
+              return;
+            }
+          }
+          show(idx + 1);
+        }
+        function prev() {
+          const section = slides[idx];
+          const mode = getStepMode(section);
+          if (mode === 'body') {
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              applyFragmentsVisibility(section, stepIdx);
+              if (btnNext) btnNext.disabled = false;
+              return;
+            }
+          }
+          if (mode === 'cards') {
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              applyCardsVisibility(section, stepIdx);
+              if (btnNext) btnNext.disabled = false;
+              return;
+            }
+          }
+          show(idx - 1);
+        }
         function toggleFullscreen() {
           const d = document.documentElement;
           if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
@@ -373,14 +493,14 @@ ${slidesCss}
           const key = e.key;
 
           // Navigation (avoid hijacking when typing or when focus is on an interactive element for Space)
-          if (!typing && (key === 'ArrowRight' || key === 'PageDown')) { e.preventDefault(); show(idx + 1, { moveFocus: true }); return; }
-          if (!typing && (key === 'ArrowLeft' || key === 'PageUp')) { e.preventDefault(); show(idx - 1, { moveFocus: true }); return; }
+          if (!typing && (key === 'ArrowRight' || key === 'PageDown')) { e.preventDefault(); next(); return; }
+          if (!typing && (key === 'ArrowLeft' || key === 'PageUp')) { e.preventDefault(); prev(); return; }
           if (!typing && key === 'Home') { e.preventDefault(); show(0, { moveFocus: true }); return; }
           if (!typing && key === 'End') { e.preventDefault(); show(slides.length - 1, { moveFocus: true }); return; }
 
           // Space to advance only when focus isn't inside interactive content.
           const isBodyFocus = !activeEl || activeEl === document.body || activeEl === document.documentElement;
-          if (!typing && key === ' ' && isBodyFocus) { e.preventDefault(); show(idx + 1, { moveFocus: true }); return; }
+          if (!typing && key === ' ' && isBodyFocus) { e.preventDefault(); next(); return; }
 
           // Fullscreen
           if (key && key.toLowerCase && key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); return; }

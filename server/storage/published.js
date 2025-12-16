@@ -113,3 +113,4 @@ export async function removePublishedEntry(
   await writeJsonAtomic(indexPath(repoRoot), idx);
   return true;
 }
+

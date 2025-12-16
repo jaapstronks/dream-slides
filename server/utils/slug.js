@@ -13,3 +13,4 @@ export function safeSlug(input) {
     .slice(0, 80);
   return s || 'presentation';
 }
+

@@ -112,3 +112,4 @@ Some slide designs may fail contrast, especially with background images/gradient
 - **Screen reader**: does it only read the active slide?
 - **Reduced motion**: check `prefers-reduced-motion: reduce` still works and avoids slide animation.
 - **Headings**: does heading order make sense (no random jumps)?
+

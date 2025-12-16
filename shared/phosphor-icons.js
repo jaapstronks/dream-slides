@@ -54,3 +54,4 @@ export function phosphorIconUrl(name) {
   if (!/^[a-z0-9-]+$/.test(n)) return '';
   return `/client/vendor/phosphor-icons/regular/${n}.svg`;
 }
+
