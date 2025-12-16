@@ -662,6 +662,33 @@ export async function renderEditor(
           '_blank',
           'noopener,noreferrer'
         );
+
+        // Background-fill missing translations for the other language so follow-along is ready
+        // without blocking the presenter.
+        try {
+          const from =
+            pres?.i18n?.active === 'nl' ||
+            pres?.i18n?.active === 'en-GB'
+              ? pres.i18n.active
+              : 'nl';
+          const to = from === 'nl' ? 'en-GB' : 'nl';
+          api(
+            `/api/presentations/${id}/translate/missing`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                from,
+                to,
+                mode: 'background',
+              }),
+            }
+          ).catch((e) => {
+            lastError = String(e?.message || e);
+            updatePills();
+          });
+        } catch {
+          // ignore
+        }
       },
     }),
     h('button', {
@@ -736,10 +763,10 @@ export async function renderEditor(
           class: 'btn btn-primary',
           text: '+ Slide',
           onclick: () => {
-            slideDrawerOpen = true;
-            slideDrawerAfterId = selectedSlideId;
-            drawerEl.style.display = '';
-            drawerEl.classList.add('is-open');
+            // Use the same insert modal as the inline "+" buttons between slides.
+            openSlideTypeModal({
+              afterSlideId: selectedSlideId,
+            });
           },
         }),
         h('button', {

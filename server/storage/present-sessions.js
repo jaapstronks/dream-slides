@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
+const LIVE_WINDOW_MS = 90 * 1000; // considered "live" if presenter updated recently
 
 /** @type {Map<string, any>} */
 const sessions = new Map();
@@ -189,6 +190,81 @@ export async function createPresentSession(repoRoot, { presentationId }) {
 export async function getPresentSession(repoRoot, sessionId) {
   await loadSessionsFromDisk(repoRoot);
   return sessions.get(String(sessionId || '')) || null;
+}
+
+export async function findMostRecentSessionForPresentation(
+  repoRoot,
+  presentationId
+) {
+  await loadSessionsFromDisk(repoRoot);
+  const pid = String(presentationId || '').trim();
+  if (!pid) return null;
+  let best = null;
+  let bestTs = -1;
+  for (const s of sessions.values()) {
+    if (!s || s.presentationId !== pid) continue;
+    const ts = Number(s?.state?.updatedAt || 0) || Number(s?.createdAt || 0) || 0;
+    if (ts > bestTs) {
+      bestTs = ts;
+      best = s;
+    }
+  }
+  return best;
+}
+
+export async function getFollowStateForPresentation(
+  repoRoot,
+  presentationId,
+  { liveWindowMs = LIVE_WINDOW_MS } = {}
+) {
+  await loadSessionsFromDisk(repoRoot);
+  const pid = String(presentationId || '').trim();
+  if (!pid)
+    return {
+      status: 'not_found',
+      presentationId: '',
+      sessionId: '',
+      slideId: '',
+      slideIndex: 0,
+      updatedAt: 0,
+    };
+
+  let foundAny = false;
+  let best = null;
+  let bestTs = -1;
+  for (const s of sessions.values()) {
+    if (!s || s.presentationId !== pid) continue;
+    foundAny = true;
+    const ts = Number(s?.state?.updatedAt || 0) || Number(s?.createdAt || 0) || 0;
+    if (ts > bestTs) {
+      bestTs = ts;
+      best = s;
+    }
+  }
+
+  if (!best) {
+    return {
+      status: foundAny ? 'ended' : 'not_started',
+      presentationId: pid,
+      sessionId: '',
+      slideId: '',
+      slideIndex: 0,
+      updatedAt: 0,
+    };
+  }
+
+  const updatedAt = Number(best?.state?.updatedAt || 0) || 0;
+  const now = Date.now();
+  const isLive = updatedAt && now - updatedAt <= Math.max(10_000, Number(liveWindowMs || 0) || LIVE_WINDOW_MS);
+
+  return {
+    status: isLive ? 'live' : foundAny ? 'ended' : 'not_started',
+    presentationId: pid,
+    sessionId: best.sessionId,
+    slideId: String(best?.state?.slideId || ''),
+    slideIndex: Number(best?.state?.slideIndex || 0) || 0,
+    updatedAt,
+  };
 }
 
 export async function touchPresentSession(repoRoot, sessionId) {

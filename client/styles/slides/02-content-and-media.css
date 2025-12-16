@@ -518,3 +518,5 @@
   color: #0b0b0b;
   display: flex;
   align-items: center;
+  justify-content: center;
+}

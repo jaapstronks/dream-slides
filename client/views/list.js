@@ -343,9 +343,9 @@ export async function renderList(root, { nav, user } = {}) {
           return;
         }
         try {
-          await api(`/api/presentations/${p.id}/translate`, {
+          await api(`/api/presentations/${p.id}/translate/missing`, {
             method: 'POST',
-            body: JSON.stringify({ from: dominantLang, to: otherLang }),
+            body: JSON.stringify({ from: dominantLang, to: otherLang, mode: 'wait' }),
           });
           nav?.('/app');
         } catch (err) {
@@ -357,6 +357,30 @@ export async function renderList(root, { nav, user } = {}) {
 
     langRow.append(langLabel, langSelect, btnEditDominant, btnOther);
     meta.append(langRow);
+
+    // Translation completeness hint (based on server-side missing count)
+    const otherMissing =
+      typeof p?.i18n?.otherMissingCount === 'number'
+        ? p.i18n.otherMissingCount
+        : null;
+    if (otherMissing != null) {
+      meta.append(
+        h('div', {
+          class: 'small',
+          text:
+            otherMissing > 0
+              ? `Andere taal mist ${otherMissing} veld(en) (nog niet vertaald).`
+              : 'Andere taal is compleet.',
+        })
+      );
+    } else if (p?.i18n?.otherLang) {
+      meta.append(
+        h('div', {
+          class: 'small',
+          text: 'Andere taalversie bestaat nog niet.',
+        })
+      );
+    }
 
     meta.append(
       h(
