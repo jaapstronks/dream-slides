@@ -256,20 +256,15 @@
   margin-top: 8px;
 }
 .slide-quote .quote-text.is-typewriting {
-  /* Keep line breaks if the author entered them, but avoid preserving runs of spaces.
-     This reduces subtle reflow/jitter while typing. */
-  white-space: pre-line;
+  /* Preserve whitespace while text grows */
+  white-space: pre-wrap;
 }
 .slide-quote .quote-text.is-typewriting::after {
   content: '';
   display: inline-block;
-  /* Render a caret without affecting wrapping/layout width:
-     we "pay back" the caret's width using a negative right margin so it doesn't
-     push the last word onto a new line (which can create subtle vertical jitter). */
   width: 0.08em;
   height: 0.95em;
   margin-left: 0.06em;
-  margin-right: -0.14em; /* -(width + margin-left) */
   background: currentColor;
   opacity: 0.85;
   transform: translateY(0.08em);
@@ -523,5 +518,3 @@
   color: #0b0b0b;
   display: flex;
   align-items: center;
-  justify-content: center;
-}

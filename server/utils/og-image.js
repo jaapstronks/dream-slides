@@ -63,3 +63,4 @@ export function pickOgImageUrlFromPresentation(pres) {
   return '';
 }
 
+
