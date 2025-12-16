@@ -4,7 +4,10 @@ import { logout } from '../lib/auth.js';
 import { $, $$, h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
-import { TITLE_BG_PRESETS, makeNewSlide } from './editor/editor-utils.js';
+import {
+  TITLE_BG_PRESETS,
+  makeNewSlide,
+} from './editor/editor-utils.js';
 import { setupPublishExportDropdown } from './editor/publish-export.js';
 import { openAiAppendWizard as openAiAppendWizardModal } from './editor/ai-append.js';
 import {
@@ -15,8 +18,64 @@ import { createFieldRenderers } from './editor/fields.js';
 import { setupSlideList } from './editor/slide-list.js';
 import { createRerenderEditor } from './editor/editor-form.js';
 
-export async function renderEditor(root, id, { nav, user } = {}) {
-  const pres = await api(`/api/presentations/${id}`);
+export async function renderEditor(
+  root,
+  id,
+  { nav, user } = {}
+) {
+  const startUrl = new URL(location.href);
+  const initialLang = startUrl.searchParams.get('lang');
+  const langParam =
+    initialLang === 'nl' || initialLang === 'en-GB'
+      ? `?lang=${encodeURIComponent(initialLang)}`
+      : '';
+  const pres = await api(
+    `/api/presentations/${id}${langParam}`
+  );
+  pres.i18n =
+    pres.i18n && typeof pres.i18n === 'object'
+      ? pres.i18n
+      : {};
+  pres.i18n.versions =
+    pres.i18n.versions &&
+    typeof pres.i18n.versions === 'object'
+      ? pres.i18n.versions
+      : {};
+  if (
+    pres.i18n.active !== 'nl' &&
+    pres.i18n.active !== 'en-GB'
+  ) {
+    pres.i18n.active =
+      initialLang === 'nl' || initialLang === 'en-GB'
+        ? initialLang
+        : pres.i18n.dominant === 'nl' ||
+          pres.i18n.dominant === 'en-GB'
+        ? pres.i18n.dominant
+        : 'nl';
+  }
+  if (
+    pres.i18n.dominant !== 'nl' &&
+    pres.i18n.dominant !== 'en-GB'
+  ) {
+    pres.i18n.dominant = pres.i18n.active;
+  }
+  // Ensure the active version exists and references the current editable buffers.
+  if (!pres.i18n.versions[pres.i18n.active]) {
+    pres.i18n.versions[pres.i18n.active] = {
+      title: pres.title,
+      slides: pres.slides,
+    };
+  } else {
+    pres.i18n.versions[pres.i18n.active].title = pres.title;
+    pres.i18n.versions[pres.i18n.active].slides =
+      pres.slides;
+  }
+  if (!pres.i18n.versions[pres.i18n.dominant]) {
+    pres.i18n.versions[pres.i18n.dominant] = {
+      title: pres.title,
+      slides: pres.slides,
+    };
+  }
   // Back-compat: notes are optional; normalize to empty string
   for (const s of pres?.slides || []) {
     if (!s || typeof s !== 'object') continue;
@@ -32,7 +91,11 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     SLIDE_TYPES = Object.fromEntries(
       Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [
         k,
-        { label: v.label, fields: v.fields, defaults: v.defaults },
+        {
+          label: v.label,
+          fields: v.fields,
+          defaults: v.defaults,
+        },
       ])
     );
   }
@@ -40,7 +103,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let PARTNER_LOGOS = [];
   try {
     const resp = await api('/api/assets/partnerlogos');
-    PARTNER_LOGOS = Array.isArray(resp?.logos) ? resp.logos : [];
+    PARTNER_LOGOS = Array.isArray(resp?.logos)
+      ? resp.logos
+      : [];
   } catch {
     PARTNER_LOGOS = [];
   }
@@ -48,7 +113,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   let BACKGROUNDS = [];
   try {
     const resp = await api('/api/assets/backgrounds');
-    BACKGROUNDS = Array.isArray(resp?.backgrounds) ? resp.backgrounds : [];
+    BACKGROUNDS = Array.isArray(resp?.backgrounds)
+      ? resp.backgrounds
+      : [];
   } catch {
     BACKGROUNDS = [];
   }
@@ -102,14 +169,22 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     }
   };
 
-  const shell = h('div', { class: 'app-shell editor-shell' });
+  const shell = h('div', {
+    class: 'app-shell editor-shell',
+  });
   const titleInput = h('input', {
     class: 'form-input title-input',
     value: pres.title,
   });
 
-  const statusPill = h('div', { class: 'pill', text: 'Opgeslagen' });
-  const errorPill = h('div', { class: 'pill', style: 'display:none' });
+  const statusPill = h('div', {
+    class: 'pill',
+    text: 'Opgeslagen',
+  });
+  const errorPill = h('div', {
+    class: 'pill',
+    style: 'display:none',
+  });
   const updatePills = () => {
     statusPill.textContent = saving
       ? 'Opslaan…'
@@ -151,16 +226,28 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
   titleInput.addEventListener('input', () => {
     pres.title = titleInput.value;
+    if (
+      pres?.i18n?.active &&
+      pres?.i18n?.versions &&
+      pres.i18n.versions[pres.i18n.active]
+    ) {
+      pres.i18n.versions[pres.i18n.active].title =
+        pres.title;
+    }
     markDirty();
   });
 
   const applyServerMeta = (updated) => {
     // Only apply server-enforced metadata; never overwrite local edits with a stale response.
     if (!updated || typeof updated !== 'object') return;
-    if (typeof updated.modified === 'string') pres.modified = updated.modified;
-    if (typeof updated.created === 'string') pres.created = updated.created;
-    if (typeof updated.id === 'string') pres.id = updated.id;
-    if (typeof updated.theme === 'string') pres.theme = updated.theme;
+    if (typeof updated.modified === 'string')
+      pres.modified = updated.modified;
+    if (typeof updated.created === 'string')
+      pres.created = updated.created;
+    if (typeof updated.id === 'string')
+      pres.id = updated.id;
+    if (typeof updated.theme === 'string')
+      pres.theme = updated.theme;
   };
 
   const requestSave = async () => {
@@ -176,11 +263,24 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     updatePills();
 
     saveInFlight = (async () => {
+      // Ensure server knows which language buffer is currently in pres.title/slides.
+      pres.i18n =
+        pres.i18n && typeof pres.i18n === 'object'
+          ? pres.i18n
+          : {};
+      pres.i18n.active =
+        pres.i18n.active === 'nl' ||
+        pres.i18n.active === 'en-GB'
+          ? pres.i18n.active
+          : 'nl';
       const payload = JSON.stringify(pres);
-      const updated = await api(`/api/presentations/${id}`, {
-        method: 'PUT',
-        body: payload,
-      });
+      const updated = await api(
+        `/api/presentations/${id}`,
+        {
+          method: 'PUT',
+          body: payload,
+        }
+      );
       applyServerMeta(updated);
       return updated;
     })();
@@ -212,13 +312,298 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       id,
       requestSave,
       onError: (e) => {
-            lastError = String(e?.message || e);
-            updatePills();
+        lastError = String(e?.message || e);
+        updatePills();
       },
       root,
       openOverlayClosers,
     });
   detachTopbarDropdown = detachDropdown;
+
+  const openSettingsModal = () => {
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', { class: 'modal' });
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center',
+    });
+    const title = h('h2', { text: 'Instellingen' });
+    const closeBtn = h('button', {
+      class: 'btn btn-secondary',
+      text: 'Sluiten',
+      onclick: () => close(),
+    });
+    header.append(title, closeBtn);
+
+    const status = h('div', {
+      class: 'help',
+      style: 'min-height:18px',
+    });
+    const setStatus = (t) => {
+      status.textContent = String(t || '');
+    };
+
+    let busy = false;
+    const setBusy = (v) => {
+      busy = !!v;
+      btnTranslate.disabled = busy;
+      dominantSelect.disabled = busy;
+      activeSelect.disabled = busy;
+      closeBtn.disabled = busy;
+    };
+
+    const supported = [
+      { value: 'nl', label: 'Nederlands' },
+      { value: 'en-GB', label: 'English (UK)' },
+    ];
+
+    const dominantSelect = h(
+      'select',
+      {
+        class: 'form-input',
+        style: 'max-width:220px; padding:8px 10px;',
+        onclick: (e) => e.stopPropagation(),
+      },
+      supported.map((o) =>
+        h('option', {
+          value: o.value,
+          text: o.label,
+          selected: o.value === pres.i18n.dominant,
+        })
+      )
+    );
+
+    const activeSelect = h(
+      'select',
+      {
+        class: 'form-input',
+        style: 'max-width:220px; padding:8px 10px;',
+        onclick: (e) => e.stopPropagation(),
+      },
+      supported.map((o) =>
+        h('option', {
+          value: o.value,
+          text: o.label,
+          selected: o.value === pres.i18n.active,
+        })
+      )
+    );
+
+    const ensureVersionBuffers = (lang) => {
+      pres.i18n.versions =
+        pres.i18n.versions &&
+        typeof pres.i18n.versions === 'object'
+          ? pres.i18n.versions
+          : {};
+      if (!pres.i18n.versions[lang]) return false;
+      return true;
+    };
+
+    const switchActiveLanguage = async (nextLang) => {
+      if (nextLang !== 'nl' && nextLang !== 'en-GB') return;
+      if (nextLang === pres.i18n.active) return;
+      if (dirty) {
+        setStatus('Eerst opslaan…');
+        await requestSave();
+        if (dirty) {
+          setStatus(
+            'Kon niet opslaan; taal wisselen afgebroken.'
+          );
+          return;
+        }
+      }
+
+      if (!ensureVersionBuffers(nextLang)) {
+        const doTranslate = confirm(
+          `Deze taalversie bestaat nog niet. Nu vertalen naar ${
+            nextLang === 'nl'
+              ? 'Nederlands'
+              : 'English (UK)'
+          }?`
+        );
+        if (!doTranslate) return;
+        setBusy(true);
+        setStatus('Bezig met vertalen…');
+        try {
+          await api(`/api/presentations/${id}/translate`, {
+            method: 'POST',
+            body: JSON.stringify({
+              from: pres.i18n.active,
+              to: nextLang,
+            }),
+          });
+          const refreshed = await api(
+            `/api/presentations/${id}?lang=${encodeURIComponent(
+              nextLang
+            )}`
+          );
+          // Merge i18n + editable buffers into the existing pres object.
+          pres.i18n = refreshed.i18n;
+          pres.title = refreshed.title;
+          pres.slides = refreshed.slides;
+          pres.theme = refreshed.theme;
+        } catch (e) {
+          setStatus(String(e?.message || e));
+          return;
+        } finally {
+          setBusy(false);
+        }
+      } else {
+        const v = pres.i18n.versions[nextLang];
+        pres.title = v.title;
+        pres.slides = v.slides;
+      }
+
+      pres.i18n.active = nextLang;
+      pres.i18n.versions[nextLang].title = pres.title;
+      pres.i18n.versions[nextLang].slides = pres.slides;
+      titleInput.value = pres.title;
+      selectedSlideId = pres.slides?.[0]?.id || null;
+      markDirty();
+      rerenderSlideList();
+      rerenderEditor();
+      rerenderPreview();
+      setStatus('');
+    };
+
+    dominantSelect.addEventListener('change', async () => {
+      const v = String(dominantSelect.value || '');
+      if (v !== 'nl' && v !== 'en-GB') return;
+      pres.i18n.dominant = v;
+      markDirty();
+    });
+
+    activeSelect.addEventListener('change', async () => {
+      const v = String(activeSelect.value || '');
+      switchActiveLanguage(v).catch((e) =>
+        setStatus(String(e?.message || e))
+      );
+    });
+
+    const otherLang =
+      pres.i18n.active === 'nl' ? 'en-GB' : 'nl';
+    const btnTranslate = h('button', {
+      class: 'btn btn-primary',
+      text:
+        otherLang === 'nl'
+          ? 'Vertaal naar NL'
+          : 'Translate to EN (UK)',
+      onclick: async () => {
+        const from = pres.i18n.active;
+        const to = from === 'nl' ? 'en-GB' : 'nl';
+        const overwrite = !!pres.i18n.versions?.[to];
+        if (overwrite) {
+          const ok = confirm(
+            `De ${
+              to === 'nl' ? 'Nederlandse' : 'Engelse (UK)'
+            } versie bestaat al. Overschrijven?`
+          );
+          if (!ok) return;
+        }
+        if (dirty) {
+          setStatus('Eerst opslaan…');
+          await requestSave();
+          if (dirty) {
+            setStatus(
+              'Kon niet opslaan; vertalen afgebroken.'
+            );
+            return;
+          }
+        }
+        setBusy(true);
+        setStatus('Bezig met vertalen…');
+        try {
+          const resp = await api(
+            `/api/presentations/${id}/translate`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ from, to, overwrite }),
+            }
+          );
+          const updated = resp?.presentation;
+          if (updated?.i18n) pres.i18n = updated.i18n;
+          setStatus('Vertaling klaar.');
+          // Refresh selects so they reflect newly available versions.
+          dominantSelect.value = pres.i18n.dominant;
+          activeSelect.value = pres.i18n.active;
+        } catch (e) {
+          setStatus(String(e?.message || e));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+
+    const body = h('div', {
+      class: 'stack',
+      style: 'gap:12px',
+    });
+    body.append(
+      h('div', {
+        class: 'help',
+        text: 'Taalinstellingen per presentatie.',
+      }),
+      h(
+        'div',
+        {
+          class: 'row',
+          style:
+            'gap:10px; align-items:center; flex-wrap:wrap',
+        },
+        [
+          h('div', {
+            class: 'small',
+            text: 'Dominante taal',
+          }),
+          dominantSelect,
+        ]
+      ),
+      h(
+        'div',
+        {
+          class: 'row',
+          style:
+            'gap:10px; align-items:center; flex-wrap:wrap',
+        },
+        [
+          h('div', { class: 'small', text: 'Bewerk-taal' }),
+          activeSelect,
+        ]
+      ),
+      h(
+        'div',
+        {
+          class: 'row',
+          style:
+            'justify-content:flex-end; gap:10px; flex-wrap:wrap',
+        },
+        [btnTranslate]
+      ),
+      status
+    );
+
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !busy) close();
+    };
+    const close = () => {
+      try {
+        document.removeEventListener('keydown', onKey);
+        backdrop.remove();
+      } finally {
+        openOverlayClosers.delete(close);
+      }
+    };
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop && !busy) close();
+    });
+    document.addEventListener('keydown', onKey);
+    openOverlayClosers.add(close);
+
+    modal.append(header, body);
+    backdrop.append(modal);
+    root.append(backdrop);
+  };
 
   const topbar = h('div', { class: 'topbar' }, [
     h('button', {
@@ -231,7 +616,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     errorPill,
     h('div', {
       class: 'pill',
-      text: user?.email ? `Ingelogd: ${user.email}` : 'Ingelogd',
+      text: user?.email
+        ? `Ingelogd: ${user.email}`
+        : 'Ingelogd',
     }),
     h('button', {
       class: 'btn btn-secondary',
@@ -247,13 +634,61 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       onclick: () => requestSave(),
     }),
     h('button', {
+      class: 'btn btn-secondary',
+      text: 'Instellingen',
+      onclick: () => openSettingsModal(),
+    }),
+    h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',
       onclick: () => {
-        const idx = (pres.slides || []).findIndex((s) => s.id === selectedSlideId);
-        const slideId = idx >= 0 ? pres.slides[idx].id : null;
-        const qs = slideId ? `?slideId=${encodeURIComponent(slideId)}` : '';
-        window.open(`/present/${id}${qs}`, '_blank', 'noopener,noreferrer');
+        const idx = (pres.slides || []).findIndex(
+          (s) => s.id === selectedSlideId
+        );
+        const slideId =
+          idx >= 0 ? pres.slides[idx].id : null;
+        const qs = slideId
+          ? `?slideId=${encodeURIComponent(slideId)}`
+          : '';
+        const langQs =
+          pres?.i18n?.active === 'nl' ||
+          pres?.i18n?.active === 'en-GB'
+            ? `${qs ? '&' : '?'}lang=${encodeURIComponent(
+                pres.i18n.active
+              )}`
+            : '';
+        window.open(
+          `/present/${id}${qs}${langQs}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
+
+        // Background-fill missing translations for the other language so follow-along is ready
+        // without blocking the presenter.
+        try {
+          const from =
+            pres?.i18n?.active === 'nl' ||
+            pres?.i18n?.active === 'en-GB'
+              ? pres.i18n.active
+              : 'nl';
+          const to = from === 'nl' ? 'en-GB' : 'nl';
+          api(
+            `/api/presentations/${id}/translate/missing`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                from,
+                to,
+                mode: 'background',
+              }),
+            }
+          ).catch((e) => {
+            lastError = String(e?.message || e);
+            updatePills();
+          });
+        } catch {
+          // ignore
+        }
       },
     }),
     h('button', {
@@ -283,7 +718,12 @@ export async function renderEditor(root, id, { nav, user } = {}) {
             const path = `/notes-join/${sid}`;
             try {
               if (w && !w.closed) w.location.href = path;
-              else window.open(path, '_blank', 'noopener,noreferrer');
+              else
+                window.open(
+                  path,
+                  '_blank',
+                  'noopener,noreferrer'
+                );
             } catch {
               // Last-resort: hard navigate the current tab.
               location.href = path;
@@ -307,26 +747,35 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   ensureNotesSession().catch(() => {});
 
   const left = h('div', { class: 'panel slides-panel' });
-  const leftHeader = h('div', { class: 'row spread slides-panel-header' });
+  const leftHeader = h('div', {
+    class: 'row spread slides-panel-header',
+  });
   leftHeader.append(
     h('h2', { text: 'Slides' }),
-    h('div', { class: 'row', style: 'gap:10px; align-items:center' }, [
-      h('button', {
-        class: 'btn btn-primary',
-        text: '+ Slide',
-        onclick: () => {
-          slideDrawerOpen = true;
-          slideDrawerAfterId = selectedSlideId;
-          drawerEl.style.display = '';
-          drawerEl.classList.add('is-open');
-        },
-      }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'AI toevoegen…',
-        onclick: () => openAiAppendWizard(),
-      }),
-    ])
+    h(
+      'div',
+      {
+        class: 'row',
+        style: 'gap:10px; align-items:center',
+      },
+      [
+        h('button', {
+          class: 'btn btn-primary',
+          text: '+ Slide',
+          onclick: () => {
+            // Use the same insert modal as the inline "+" buttons between slides.
+            openSlideTypeModal({
+              afterSlideId: selectedSlideId,
+            });
+          },
+        }),
+        h('button', {
+          class: 'btn btn-secondary',
+          text: 'AI toevoegen…',
+          onclick: () => openAiAppendWizard(),
+        }),
+      ]
+    )
   );
   left.append(leftHeader);
   const leftScroll = h('div', { class: 'panel-scroll' });
@@ -341,12 +790,19 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   const maybeAssignRandomBg = (slide) => {
     // Back-compat: if title slides support bgImage, pick a random stock background.
     if (slide?.type !== 'title-slide') return;
-    if (!slide?.content || typeof slide.content !== 'object') return;
+    if (
+      !slide?.content ||
+      typeof slide.content !== 'object'
+    )
+      return;
     if (!('bgImage' in slide.content)) return;
-    const current = String(slide.content?.bgImage || '').trim();
+    const current = String(
+      slide.content?.bgImage || ''
+    ).trim();
     if (current) return;
     const pool = TITLE_BG_PRESETS;
-    slide.content.bgImage = pool[Math.floor(Math.random() * pool.length)];
+    slide.content.bgImage =
+      pool[Math.floor(Math.random() * pool.length)];
   };
 
   const insertSlide = (type, { afterSlideId } = {}) => {
@@ -356,8 +812,11 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     let insertIdx = slides.length;
     if (afterSlideId == null) insertIdx = 0;
     else {
-      const afterIdx = slides.findIndex((x) => x.id === afterSlideId);
-      insertIdx = afterIdx >= 0 ? afterIdx + 1 : slides.length;
+      const afterIdx = slides.findIndex(
+        (x) => x.id === afterSlideId
+      );
+      insertIdx =
+        afterIdx >= 0 ? afterIdx + 1 : slides.length;
     }
     slides.splice(insertIdx, 0, s);
     selectedSlideId = s.id;
@@ -368,15 +827,26 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
     // Keep user oriented: ensure the newly inserted slide is visible in the list.
     requestAnimationFrame(() => {
-      const active = slideListEl.querySelector('.list-item.is-active');
+      const active = slideListEl.querySelector(
+        '.list-item.is-active'
+      );
       active?.scrollIntoView?.({ block: 'nearest' });
     });
   };
 
-  const drawerEl = h('div', { class: 'slide-add-drawer', style: 'display:none' });
-  const drawerHeader = h('div', { class: 'row spread', style: 'align-items:center' });
+  const drawerEl = h('div', {
+    class: 'slide-add-drawer',
+    style: 'display:none',
+  });
+  const drawerHeader = h('div', {
+    class: 'row spread',
+    style: 'align-items:center',
+  });
   drawerHeader.append(
-    h('div', { class: 'slide-add-title', text: 'Slide toevoegen' }),
+    h('div', {
+      class: 'slide-add-title',
+      text: 'Slide toevoegen',
+    }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'Sluiten',
@@ -394,7 +864,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   const openSlideDrawer = ({ afterSlideId } = {}) => {
     slideDrawerOpen = true;
     slideDrawerAfterId =
-      typeof afterSlideId === 'undefined' ? selectedSlideId : afterSlideId;
+      typeof afterSlideId === 'undefined'
+        ? selectedSlideId
+        : afterSlideId;
     drawerEl.style.display = '';
     drawerEl.classList.add('is-open');
     renderSlideTypePicker(drawerBody, {
@@ -432,16 +904,29 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       return 'background: rgba(219, 255, 0, 0.16); border-color: rgba(219, 255, 0, 0.24); color: rgba(255, 255, 255, 0.92);';
     if (type === 'payoff-slide')
       return 'background: rgba(219, 255, 0, 0.22); border-color: rgba(219, 255, 0, 0.3); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'image-slide' || type === 'image-text-slide')
+    if (
+      type === 'image-slide' ||
+      type === 'image-text-slide'
+    )
       return 'background: rgba(120, 160, 255, 0.16); border-color: rgba(120, 160, 255, 0.24); color: rgba(255, 255, 255, 0.92);';
     if (type === 'split-partner-title-slide')
       return 'background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.92);';
     return 'background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92);';
   };
 
-  const renderAddGroup = (mount, title, defs, { onPick } = {}) => {
+  const renderAddGroup = (
+    mount,
+    title,
+    defs,
+    { onPick } = {}
+  ) => {
     if (!defs.length) return;
-    mount.append(h('div', { class: 'help slide-add-group-title', text: title }));
+    mount.append(
+      h('div', {
+        class: 'help slide-add-group-title',
+        text: title,
+      })
+    );
     const grid = h('div', { class: 'slide-add-grid' });
     for (const q of defs) {
       if (!SLIDE_TYPES[q.type]) continue;
@@ -457,11 +942,18 @@ export async function renderEditor(root, id, { nav, user } = {}) {
           },
           [
             h('span', {
-              class: 'slide-add-icon' + (q.type === 'title-slide' ? ' is-title' : ''),
+              class:
+                'slide-add-icon' +
+                (q.type === 'title-slide'
+                  ? ' is-title'
+                  : ''),
               text: q.icon,
               style: iconStyleForType(q.type),
             }),
-            h('span', { class: 'slide-add-label', text: q.label }),
+            h('span', {
+              class: 'slide-add-label',
+              text: q.label,
+            }),
           ]
         )
       );
@@ -471,13 +963,24 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
   const coreDefs = [
     { type: 'content-slide', icon: '≡', label: 'Inhoud' },
-    { type: 'chapter-title-slide', icon: '§', label: 'Sectie' },
+    {
+      type: 'chapter-title-slide',
+      icon: '§',
+      label: 'Sectie',
+    },
     { type: 'quote-slide', icon: '❝', label: 'Citaat' },
-    { type: 'image-text-slide', icon: '▥', label: 'Img + tekst' },
+    {
+      type: 'image-text-slide',
+      icon: '▥',
+      label: 'Img + tekst',
+    },
     { type: 'image-slide', icon: '▣', label: 'Afbeelding' },
     { type: 'title-slide', icon: 'T', label: 'Titel' },
   ];
-  const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
+  const renderSlideTypePicker = (
+    mount,
+    { afterSlideId, onPicked } = {}
+  ) => {
     mount.innerHTML = '';
 
     const onPick = (type) => {
@@ -490,34 +993,61 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     const stockTypes = Object.keys(SLIDE_TYPES)
       .filter((t) => String(t).startsWith('stock-'))
       .sort((a, b) =>
-        String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
+        String(SLIDE_TYPES[a]?.label || a).localeCompare(
+          String(SLIDE_TYPES[b]?.label || b)
+        )
       );
     const stockDefs = stockTypes.map((t) => ({
       type: t,
       icon: '★',
       label: SLIDE_TYPES[t]?.label || t,
     }));
-    renderAddGroup(mount, 'Standaard', stockDefs, { onPick });
+    renderAddGroup(mount, 'Standaard', stockDefs, {
+      onPick,
+    });
 
-    const used = new Set([...coreDefs.map((d) => d.type), ...stockTypes]);
+    const used = new Set([
+      ...coreDefs.map((d) => d.type),
+      ...stockTypes,
+    ]);
     const otherTypes = Object.keys(SLIDE_TYPES)
       .filter((t) => !used.has(t))
       .sort((a, b) =>
-        String(SLIDE_TYPES[a]?.label || a).localeCompare(String(SLIDE_TYPES[b]?.label || b))
+        String(SLIDE_TYPES[a]?.label || a).localeCompare(
+          String(SLIDE_TYPES[b]?.label || b)
+        )
       );
 
     const pinnedOtherDefs = [
-      { type: 'card-stack-slide', icon: '▤', label: '4 kaarten' },
-      { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
+      {
+        type: 'card-stack-slide',
+        icon: '▤',
+        label: '4 kaarten',
+      },
+      {
+        type: 'icon-card-grid-slide',
+        icon: '☷',
+        label: 'Iconen kaarten',
+      },
       { type: 'payoff-slide', icon: '●', label: 'Payoff' },
-      { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
+      {
+        type: 'split-partner-title-slide',
+        icon: '⎘',
+        label: 'Partner split',
+      },
     ].filter((d) => SLIDE_TYPES[d.type]);
-    const pinnedSet = new Set(pinnedOtherDefs.map((d) => d.type));
+    const pinnedSet = new Set(
+      pinnedOtherDefs.map((d) => d.type)
+    );
     const otherDefs = [
       ...pinnedOtherDefs,
       ...otherTypes
         .filter((t) => !pinnedSet.has(t))
-        .map((t) => ({ type: t, icon: '+', label: SLIDE_TYPES[t]?.label || t })),
+        .map((t) => ({
+          type: t,
+          icon: '+',
+          label: SLIDE_TYPES[t]?.label || t,
+        })),
     ];
     renderAddGroup(mount, 'Overig', otherDefs, { onPick });
   };
@@ -528,7 +1058,10 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     closeDrawer();
 
     const slides = pres.slides || [];
-    const afterIdx = afterSlideId == null ? -1 : slides.findIndex((s) => s.id === afterSlideId);
+    const afterIdx =
+      afterSlideId == null
+        ? -1
+        : slides.findIndex((s) => s.id === afterSlideId);
     const a = afterIdx >= 0 ? afterIdx + 1 : 0;
     const b = Math.min(slides.length, a + 1);
     const locationText =
@@ -540,8 +1073,14 @@ export async function renderEditor(root, id, { nav, user } = {}) {
 
     const backdrop = h('div', { class: 'modal-backdrop' });
     const modal = h('div', { class: 'modal' });
-    const header = h('div', { class: 'row spread', style: 'align-items:center' });
-    const title = h('div', { class: 'slide-add-title', text: 'Slide invoegen' });
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center',
+    });
+    const title = h('div', {
+      class: 'slide-add-title',
+      text: 'Slide invoegen',
+    });
     const closeBtn = h('button', {
       class: 'btn btn-secondary',
       text: 'Sluiten',
@@ -549,7 +1088,10 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     });
     header.append(title, closeBtn);
 
-    const hint = h('div', { class: 'help', text: locationText });
+    const hint = h('div', {
+      class: 'help',
+      text: locationText,
+    });
     const body = h('div', { class: 'slide-add' });
 
     const onKey = (e) => {
@@ -588,11 +1130,15 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   middleScroll.append(editorMount);
   middle.append(middleScroll);
 
-  const preview = h('div', { class: 'panel preview-panel' });
+  const preview = h('div', {
+    class: 'panel preview-panel',
+  });
   preview.append(h('h2', { text: 'Voorbeeld' }));
   const previewScroll = h('div', { class: 'panel-scroll' });
   const thumb = h('div', { class: 'thumb' });
-  const previewNotes = h('div', { class: 'preview-notes stack' });
+  const previewNotes = h('div', {
+    class: 'preview-notes stack',
+  });
   const previewNotesHeader = h('div', {
     class: 'field-label',
     text: 'Presentator-notities',
@@ -607,12 +1153,18 @@ export async function renderEditor(root, id, { nav, user } = {}) {
       "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' om een QR-code te tonen voor je mobiel.",
   });
   previewNotesTa.addEventListener('input', () => {
-    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
     if (!slide) return;
     slide.notes = previewNotesTa.value;
     markDirty();
   });
-  previewNotes.append(previewNotesHeader, previewNotesHelp, previewNotesTa);
+  previewNotes.append(
+    previewNotesHeader,
+    previewNotesHelp,
+    previewNotesTa
+  );
   previewScroll.append(
     thumb,
     h('div', {
@@ -622,9 +1174,15 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     previewNotes
   );
   preview.append(previewScroll);
-  detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
+  detachThumbScale = attachThumbScale(thumb, {
+    virtualWidth: 1600,
+  });
 
-  const layout = h('div', { class: 'layout' }, [left, middle, preview]);
+  const layout = h('div', { class: 'layout' }, [
+    left,
+    middle,
+    preview,
+  ]);
   shell.append(layout);
   root.append(shell);
 
@@ -642,14 +1200,16 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     markDirty,
     rerenderEditor: () => rerenderEditor(),
     rerenderPreview: () => rerenderPreview(),
-    onRequestInsert: ({ afterSlideId } = {}) => openSlideTypeModal({ afterSlideId }),
+    onRequestInsert: ({ afterSlideId } = {}) =>
+      openSlideTypeModal({ afterSlideId }),
   });
   rerenderSlideList = slideListApi.rerenderSlideList;
-  updateSelectedSlideListItem = slideListApi.updateSelectedSlideListItem;
+  updateSelectedSlideListItem =
+    slideListApi.updateSelectedSlideListItem;
   detachSlideListKeys = slideListApi.detach;
 
   const openImageLibrary = (opts) =>
-          openImageLibraryPicker({
+    openImageLibraryPicker({
       ...opts,
       user,
       api,
@@ -690,7 +1250,9 @@ export async function renderEditor(root, id, { nav, user } = {}) {
   });
 
   rerenderPreview = () => {
-    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
     thumb.innerHTML = '';
     if (!slide) return;
     thumb.append(renderSlideElement(slide));
@@ -748,5 +1310,3 @@ export async function renderEditor(root, id, { nav, user } = {}) {
     }
   };
 }
-
-

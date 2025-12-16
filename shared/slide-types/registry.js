@@ -11,6 +11,7 @@ import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
 import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
+import followInviteSlide from './types/follow-invite-slide.js';
 
 export const SLIDE_TYPES = {
   'title-slide': titleSlide,
@@ -26,6 +27,7 @@ export const SLIDE_TYPES = {
   'quote-slide': quoteSlide,
   'image-slide': imageSlide,
   'poll-slide': pollSlide,
+  'follow-invite-slide': followInviteSlide,
 };
 
 export const THEMES = ['default'];

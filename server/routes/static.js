@@ -198,7 +198,8 @@ export async function handleStatic({
     url.pathname.startsWith('/present') ||
     url.pathname.startsWith('/notes') ||
     url.pathname.startsWith('/notes-join') ||
-    url.pathname.startsWith('/poll')
+    url.pathname.startsWith('/poll') ||
+    url.pathname.startsWith('/follow')
   ) {
     return serveFile(
       res,
