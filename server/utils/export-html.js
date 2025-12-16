@@ -159,6 +159,20 @@ export async function buildStandaloneHtml(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title}</title>
     ${extraHead}
+    <!-- Google Tag Manager -->
+    <script>
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || [];
+        w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s),
+          dl = l != 'dataLayer' ? '&l=' + l : '';
+        j.async = true;
+        j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+        f.parentNode.insertBefore(j, f);
+      })(window, document, 'script', 'dataLayer', 'GTM-MKH7DZD5');
+    </script>
+    <!-- End Google Tag Manager -->
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <style>
 ${fontCss}
@@ -169,6 +183,9 @@ ${slidesCss}
     </style>
   </head>
   <body class="export-body">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MKH7DZD5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <a class="skip-link" href="#deck">Skip to slides</a>
     <div class="presenter-shell">
       <header class="presenter-topbar">

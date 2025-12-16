@@ -15,6 +15,51 @@ This ticket is for the website agency to implement the **Craft data model + Nuxt
 
 ---
 
+## Production example (copy/paste)
+
+Use this as a working reference for implementation and QA:
+
+- Public standalone page:
+  - `https://slides.ciiic.nl/p/fd4e446d-ciiic-versterkt-governance-begeleidingscommissie-adviesraad`
+- Embed player URL (iframe-friendly):
+  - `https://slides.ciiic.nl/embed/fd4e446d-ciiic-versterkt-governance-begeleidingscommissie-adviesraad`
+
+### Embed code (iframe)
+
+```html
+<iframe
+  src="https://slides.ciiic.nl/embed/fd4e446d-ciiic-versterkt-governance-begeleidingscommissie-adviesraad?controls=1&ui=default&start=0"
+  style="width:100%;aspect-ratio:16/9;border:0;"
+  allowfullscreen
+></iframe>
+```
+
+### Embed code (SDK)
+
+```html
+<div id="deck-embed"></div>
+<script src="https://slides.ciiic.nl/client/embed-sdk.js"></script>
+<script>
+  window.PresentationSystemEmbed.createDeckEmbed({
+    el: document.getElementById('deck-embed'),
+    publishId: 'fd4e446d',
+    options: {
+      baseUrl: 'https://slides.ciiic.nl',
+      controls: true,
+      ui: 'default',
+      start: 0,
+      // Production + staging website origins:
+      allowedOrigins: [
+        'https://www.ciiic.nl',
+        'https://ciiic.natives.dev',
+      ],
+    },
+  });
+</script>
+```
+
+---
+
 ## Goals
 
 ### What the user (site visitor) gets
@@ -47,6 +92,12 @@ This ticket is for the website agency to implement the **Craft data model + Nuxt
 
 ## SlideCreator embed interface (what already exists)
 
+### Public standalone page
+
+- URL:
+  - `GET {SLIDECREATOR_BASE_URL}/p/:publishId-:slug`
+  - Example: `https://slides.ciiic.nl/p/fd4e446d-ciiic-versterkt-governance-begeleidingscommissie-adviesraad`
+
 ### Embed page
 
 - URL:
@@ -58,6 +109,8 @@ This ticket is for the website agency to implement the **Craft data model + Nuxt
   - `loop=0|1` (default `0`)
   - `ui=min|default` (default `default`)
   - `allowFullscreen=0|1` (default `1`)
+  - `allowedOrigins=<comma-separated-origins>` (optional; default empty)
+    - Example: `allowedOrigins=https://www.example.com,https://staging.example.com`
 
 ### Embed SDK (optional, recommended)
 
@@ -79,23 +132,26 @@ All messages:
 
 Iframe → parent:
 
-- `READY`: `{ publishId, totalSlides }`
+- `READY`: `{ slideIndex, slideId, totalSlides }`
 - `SLIDE_CHANGE`: `{ slideIndex, slideId }`
 - `ERROR`: `{ message }`
-- `STATE`: `{ slideIndex, slideId, totalSlides }`
 
 Parent → iframe:
 
 - `NEXT`: `{}`
 - `PREV`: `{}`
 - `GOTO`: `{ slideIndex }`
-- `SET_OPTIONS`: `{ controls?, loop?, start?, ui?, allowFullscreen? }`
-- `GET_STATE`: `{}`
+- `SET_CONTROLS`: `{ controls }`
+- `FULLSCREEN`: `{}`
 
 Security:
 
-- The iframe validates `event.source === window.parent`
-- The iframe can validate `event.origin` against an allowlist via `allowedOrigins`
+- The SDK validates iframe → parent messages by requiring:
+  - `event.source === iframe.contentWindow`
+  - `event.origin === iframeOrigin`
+- The iframe validates parent → iframe messages by checking:
+  - `event.origin` is allowed via `allowedOrigins` (or allows all when unset for simple direct iframe usage)
+  - `data.source === "presentation-system-embed"`
 
 ---
 
@@ -104,7 +160,7 @@ Security:
 Create a field/group (or a Matrix block) called **Presentation Embed** with:
 
 - **publishId** (string, required)
-  - Example: `8990e7b8`
+  - Example: `fd4e446d`
 - **slug** (string, optional)
   - Example: `my-presentation-title`
   - Note: slug is optional; SlideCreator accepts `/embed/:publishId` without it.
@@ -176,8 +232,8 @@ We must pass a strict allowlist so the embed iframe only accepts messages from o
 
 If we have multiple environments, include them explicitly:
 
-- `https://www.example.com`
-- `https://staging.example.com`
+- Production website: `https://www.ciiic.nl`
+- Staging website: `https://ciiic.natives.dev`
 
 ### CSP considerations (website side)
 
@@ -189,6 +245,7 @@ If the corporate site uses CSP, it must allow:
 ### Cross-origin iframe
 
 The embed is designed to work cross-origin (parent site and SlideCreator can be different origins).
+For Notion (and some other CMSes), you may only be able to use the plain `<iframe>` embed (no SDK script injection).
 
 ---
 
@@ -254,6 +311,15 @@ The embed is designed to work cross-origin (parent site and SlideCreator can be 
 
 Please confirm/provide:
 
-- **SlideCreator base URL** for production: `{SLIDECREATOR_BASE_URL}`
-- Allowed origins list (prod + staging)
+- **SlideCreator base URL** for production:
+  - `https://slides.ciiic.nl`
+- **Corporate website frontends (embed parents)**:
+  - Production: `https://www.ciiic.nl`
+  - Staging: `https://ciiic.natives.dev`
+- **Craft CMS** (for editor configuration only; not an embed parent origin):
+  - Production: `https://cms.ciiic.nl/admin`
+  - Staging: `https://cms.ciiic.natives.dev/admin/`
+- Allowed origins list (prod + staging) for `allowedOrigins`:
+  - `https://www.ciiic.nl`
+  - `https://ciiic.natives.dev`
 - Whether the corporate site has CSP enabled and needs CSP updates
