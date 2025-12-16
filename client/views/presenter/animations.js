@@ -7,11 +7,34 @@ export function createPresenterAnimator() {
   let animToken = 0;
   let cancelActiveTyping = null;
 
+  const typewriterMsPerChar = () => {
+    // Debug helper: allow slowing down the typewriter via URL param.
+    // Example: `?typewriterMsPerChar=250`
+    try {
+      const raw = globalThis.location?.search
+        ? new URLSearchParams(globalThis.location.search).get(
+            'typewriterMsPerChar'
+          )
+        : null;
+      const n = raw == null ? NaN : Number(raw);
+      // Official default: slightly slower than before for readability.
+      if (!Number.isFinite(n)) return 24;
+      // Clamp so we don't accidentally freeze animations.
+      return Math.max(1, Math.min(2000, n));
+    } catch {
+      return 24;
+    }
+  };
+
   const ensureTypewriterText = (el) => {
     if (!el) return '';
     const existing = el.dataset.typewriterFulltext;
     if (typeof existing === 'string') return existing;
-    const t = el.textContent || '';
+    // IMPORTANT:
+    // `textContent` on a container element includes template/newline indentation whitespace
+    // from the HTML source. During the typewriter animation we enable `white-space: pre-wrap`,
+    // which would otherwise render that leading whitespace as a visible top gap + indentation.
+    const t = (el.textContent || '').trim();
     el.dataset.typewriterFulltext = t;
     return t;
   };
@@ -55,7 +78,7 @@ export function createPresenterAnimator() {
     }
 
     el.classList.add('is-typewriting');
-    const msPerChar = 18; // ~7s for a 400-char quote
+    const msPerChar = typewriterMsPerChar(); // default ~7s for a 400-char quote
     const startAt = performance.now();
     let cancelled = false;
     let lastLen = 0;
