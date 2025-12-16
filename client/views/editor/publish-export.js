@@ -1,3 +1,5 @@
+import { lockDocumentScroll } from './editor-utils.js';
+
 export function setupPublishExportDropdown({
   h,
   api,
@@ -5,7 +7,199 @@ export function setupPublishExportDropdown({
   id,
   requestSave,
   onError,
+  root,
+  openOverlayClosers,
 } = {}) {
+  const copyToClipboard = async (text) => {
+    const t = String(text ?? '');
+    try {
+      await navigator.clipboard?.writeText?.(t);
+      return true;
+    } catch {
+      // Fallback: execCommand (best-effort for older Safari / blocked clipboard API)
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = t;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.append(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return Boolean(ok);
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const openPublishModal = ({
+    url,
+    embedUrl,
+    iframeSnippet,
+    sdkSnippet,
+  } = {}) => {
+    if (!root) {
+      // Back-compat (shouldn't happen in the editor): just open the public URL.
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', {
+      class: 'modal publish-modal',
+      style:
+        'width: min(920px, 100%); max-height: calc(100vh - 32px); overflow:auto;',
+    });
+
+    const unlockScroll = lockDocumentScroll();
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      unlockScroll();
+      openOverlayClosers?.delete?.(close);
+      backdrop.remove();
+    };
+    openOverlayClosers?.add?.(close);
+
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center; gap:10px;',
+    });
+    header.append(
+      h('h2', { text: 'Gepubliceerd' }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Sluiten',
+        onclick: () => close(),
+      })
+    );
+
+    const topHelp = h('div', {
+      class: 'help',
+      text: 'Kopieer hieronder de publieke link of embed-code. Tip: de publieke link staat ook op je clipboard.',
+    });
+
+    const makeField = ({
+      label,
+      value,
+      kind = 'input', // 'input' | 'textarea'
+      openHref,
+    }) => {
+      const wrap = h('div', { class: 'publish-field' });
+      const head = h('div', { class: 'publish-field-head' });
+      const labelEl = h('div', { class: 'publish-field-label', text: label });
+      const actions = h('div', { class: 'publish-field-actions' });
+      const status = h('div', {
+        class: 'help publish-field-status',
+        style: 'min-height:18px',
+      });
+
+      let fieldEl = null;
+      if (kind === 'textarea') {
+        const ta = h('textarea', {
+          class: 'form-input publish-field-input publish-field-textarea',
+          readonly: true,
+        });
+        ta.value = String(value ?? '');
+        fieldEl = ta;
+      } else {
+        fieldEl = h('input', {
+          class: 'form-input publish-field-input',
+          readonly: true,
+          value: String(value ?? ''),
+        });
+      }
+
+      const showStatus = (msg) => {
+        status.textContent = msg || '';
+        if (msg) {
+          clearTimeout(showStatus._t);
+          showStatus._t = setTimeout(() => {
+            status.textContent = '';
+          }, 1500);
+        }
+      };
+
+      const btnCopy = h('button', {
+        class: 'btn btn-secondary',
+        type: 'button',
+        text: 'Kopieer',
+        onclick: async () => {
+          const ok = await copyToClipboard(value);
+          showStatus(ok ? 'Gekopieerd.' : 'Kopiëren mislukt (selecteer en kopieer handmatig).');
+          try {
+            fieldEl.focus?.();
+            fieldEl.select?.();
+          } catch {
+            // ignore
+          }
+        },
+      });
+      actions.append(btnCopy);
+
+      if (openHref) {
+        actions.append(
+          h('a', {
+            class: 'btn btn-secondary',
+            href: openHref,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            text: 'Open',
+          })
+        );
+      }
+
+      head.append(labelEl, actions);
+      wrap.append(head, fieldEl, status);
+      return wrap;
+    };
+
+    const grid = h('div', { class: 'publish-grid' }, [
+      makeField({
+        label: 'Publieke link (open web)',
+        value: url,
+        kind: 'input',
+        openHref: url,
+      }),
+      makeField({
+        label: 'Embed URL',
+        value: embedUrl,
+        kind: 'input',
+      }),
+      makeField({
+        label: 'Embed code (iframe)',
+        value: iframeSnippet,
+        kind: 'textarea',
+      }),
+      makeField({
+        label: 'Embed code (SDK)',
+        value: sdkSnippet,
+        kind: 'textarea',
+      }),
+    ]);
+
+    modal.append(header, topHelp, grid);
+    backdrop.append(modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') close();
+      },
+      { once: true }
+    );
+    root.append(backdrop);
+
+    // Convenience: copy the public URL on open, but never block the UI if it fails.
+    copyToClipboard(url).catch(() => {});
+  };
+
   const doPublish = async () => {
     // Make sure the latest edits are persisted before publishing.
     await requestSave?.();
@@ -60,20 +254,8 @@ export function setupPublishExportDropdown({
     },
   });
 </script>`;
-    try {
-      await navigator.clipboard?.writeText?.(url);
-    } catch {
-      // ignore
-    }
 
-    // eslint-disable-next-line no-alert
-    prompt('Publieke link (gedeeld op het open web):', url);
-    // eslint-disable-next-line no-alert
-    prompt('Embed URL:', embedUrl);
-    // eslint-disable-next-line no-alert
-    prompt('Embed code (iframe):', iframeSnippet);
-    // eslint-disable-next-line no-alert
-    prompt('Embed code (SDK):', sdkSnippet);
+    openPublishModal({ url, embedUrl, iframeSnippet, sdkSnippet });
   };
 
   const details = h('details', { class: 'dropdown' });

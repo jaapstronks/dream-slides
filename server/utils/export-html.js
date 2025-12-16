@@ -173,10 +173,16 @@ ${slidesCss}
     <div class="presenter-shell">
       <header class="presenter-topbar">
         <div class="presenter-title">${title}</div>
-        <p id="deckHelp" class="presenter-help">←/→ or Space · F fullscreen · Esc</p>
+        <div class="presenter-actions">
+          <button class="btn btn-secondary" id="btnPrev" type="button" aria-label="Previous slide">←</button>
+          <button class="btn btn-secondary" id="btnNext" type="button" aria-label="Next slide">→</button>
+          <button class="btn btn-secondary" id="btnFs" type="button" aria-label="Fullscreen">⛶</button>
+        </div>
       </header>
-      <main id="deck" class="deck" role="main" aria-label="Presentation" aria-describedby="deckHelp deckStatus">
-        ${slidesHtml}
+      <main id="deck" class="deck" role="main" aria-label="Presentation" aria-describedby="deckStatus">
+        <div class="deck-stage">
+          ${slidesHtml}
+        </div>
         <div id="deckStatus" class="sr-only" role="status" aria-live="polite"></div>
       </main>
       <footer class="presenter-progress">
@@ -223,7 +229,12 @@ ${slidesCss}
         }
 
         const deckTitleBase = document.title;
+        const deck = document.getElementById('deck');
+        const stage = document.querySelector('.deck-stage');
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnFs = document.getElementById('btnFs');
         let idx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
         function isTypingTarget(el) {
@@ -250,6 +261,46 @@ ${slidesCss}
         function getSlideLabel(el) {
           return String(el && el.getAttribute && el.getAttribute('aria-label') || '').trim();
         }
+
+        // Scale slide contents down cleanly for small viewports (mobile), so px-based layouts don't overflow.
+        // We render into a design box and scale it into the available 16:9 stage.
+        const DESIGN_W = 1920;
+        const DESIGN_H = 1080;
+        for (const section of slides) {
+          const existing = section.firstElementChild;
+          if (!existing) continue;
+          if (existing.classList && existing.classList.contains('sb-scale-center')) continue;
+          const center = document.createElement('div');
+          center.className = 'sb-scale-center';
+          const design = document.createElement('div');
+          design.className = 'sb-scale-design';
+          while (section.firstChild) design.appendChild(section.firstChild);
+          center.appendChild(design);
+          section.appendChild(center);
+        }
+        function applyScale() {
+          if (!stage) return;
+          const rect = stage.getBoundingClientRect();
+          const w = rect.width || 0;
+          const h = rect.height || 0;
+          if (!w || !h) return;
+          const rawScale = Math.min(w / DESIGN_W, h / DESIGN_H);
+          const dpr = Math.max(1, Number(window.devicePixelRatio || 1) || 1);
+          const scaledW = Math.max(1, Math.round(DESIGN_W * rawScale * dpr) / dpr);
+          const scaledH = Math.max(1, Math.round(DESIGN_H * rawScale * dpr) / dpr);
+          const scale = scaledW / DESIGN_W;
+          const centers = document.querySelectorAll('.sb-scale-center');
+          for (const c of centers) {
+            const center = c;
+            const design = center.querySelector('.sb-scale-design');
+            center.style.width = scaledW + 'px';
+            center.style.height = scaledH + 'px';
+            center.style.marginLeft = (-scaledW / 2) + 'px';
+            center.style.marginTop = (-scaledH / 2) + 'px';
+            if (design) design.style.transform = 'scale(' + scale + ')';
+          }
+        }
+
         function show(i, { moveFocus = false } = {}) {
           idx = clamp(i);
           slides.forEach((s, j) => {
@@ -283,6 +334,9 @@ ${slidesCss}
           if (moveFocus && active && typeof active.focus === 'function') {
             try { active.focus({ preventScroll: true }); } catch (e) { active.focus(); }
           }
+          applyScale();
+          if (btnPrev) btnPrev.disabled = idx <= 0;
+          if (btnNext) btnNext.disabled = idx >= slides.length - 1;
         }
         function next() { show(idx + 1); }
         function prev() { show(idx - 1); }
@@ -291,6 +345,9 @@ ${slidesCss}
           if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
           else document.exitFullscreen && document.exitFullscreen();
         }
+        if (btnPrev) btnPrev.addEventListener('click', () => prev());
+        if (btnNext) btnNext.addEventListener('click', () => next());
+        if (btnFs) btnFs.addEventListener('click', () => toggleFullscreen());
         document.addEventListener('keydown', (e) => {
           if (e.defaultPrevented) return;
           if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -312,9 +369,44 @@ ${slidesCss}
           if (key && key.toLowerCase && key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); return; }
           if (key === 'Escape' && document.fullscreenElement) { e.preventDefault(); document.exitFullscreen(); return; }
         });
+
+        // Touch / swipe navigation (mobile-friendly)
+        let swipe = null;
+        const SWIPE_MIN = 40;
+        if (deck) {
+          deck.addEventListener('pointerdown', (e) => {
+            if (!e || e.pointerType === 'mouse') return;
+            swipe = { x0: e.clientX, y0: e.clientY, id: e.pointerId };
+          });
+          deck.addEventListener('pointerup', (e) => {
+            if (!swipe || !e || e.pointerId !== swipe.id) return;
+            const dx = e.clientX - swipe.x0;
+            const dy = e.clientY - swipe.y0;
+            swipe = null;
+            if (Math.abs(dx) < SWIPE_MIN) return;
+            if (Math.abs(dx) < Math.abs(dy)) return;
+            if (dx < 0) next();
+            else prev();
+          });
+          deck.addEventListener('pointercancel', () => { swipe = null; });
+        }
+
         const m = location.hash.match(/slide=(\d+)/);
         if (m) idx = clamp(parseInt(m[1], 10));
         show(idx, { moveFocus: false });
+
+        // Keep scale correct on resize/fullscreen/orientation changes.
+        let raf = 0;
+        function scheduleScale() {
+          if (raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            applyScale();
+          });
+        }
+        window.addEventListener('resize', scheduleScale);
+        document.addEventListener('fullscreenchange', scheduleScale);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleScale);
       })();
     </script>
   </body>
