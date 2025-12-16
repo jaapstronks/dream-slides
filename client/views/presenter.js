@@ -17,7 +17,13 @@ export async function renderPresenter(
   id,
   { nav, user } = {}
 ) {
-  const pres = await api(`/api/presentations/${id}`);
+  const startUrl = new URL(location.href);
+  const lang = startUrl.searchParams.get('lang');
+  const langQs =
+    lang === 'nl' || lang === 'en-GB'
+      ? `?lang=${encodeURIComponent(lang)}`
+      : '';
+  const pres = await api(`/api/presentations/${id}${langQs}`);
   // Back-compat: notes are optional; normalize to empty string
   for (const s of pres?.slides || []) {
     if (!s || typeof s !== 'object') continue;
@@ -66,9 +72,14 @@ export async function renderPresenter(
     );
   };
   const goToEditor = () => {
+    const lang = startUrl.searchParams.get('lang');
+    const qs =
+      lang === 'nl' || lang === 'en-GB'
+        ? `?lang=${encodeURIComponent(lang)}`
+        : '';
     // Prefer SPA navigation; fallback to hard navigation (works even in a fresh tab).
-    if (typeof nav === 'function') nav(`/app/${id}`);
-    else location.href = `/app/${id}`;
+    if (typeof nav === 'function') nav(`/app/${id}${qs}`);
+    else location.href = `/app/${id}${qs}`;
   };
   const toggleFullscreen = () => {
     // Prefer fullscreening the presenter container (more reliable than fullscreening <html> in some browsers).
@@ -244,7 +255,6 @@ export async function renderPresenter(
   });
   for (const s of slides) stage.append(s);
 
-  const startUrl = new URL(location.href);
   const startSlideId =
     startUrl.searchParams.get('slideId') ||
     startUrl.searchParams.get('s') ||

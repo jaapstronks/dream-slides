@@ -1,4 +1,5 @@
 import { PHOSPHOR_ICON_NAMES } from '../../shared/phosphor-icons.js';
+import { SLIDE_TYPES } from '../../shared/slide-types.js';
 
 function detectDeckLanguage(rawContent) {
   const s = String(rawContent || '')
@@ -549,4 +550,170 @@ export async function generateSlidesToAppendFromRawContent(
     throw err;
   }
   return slides;
+}
+
+function normalizeLang(v) {
+  return v === 'nl' || v === 'en-GB' ? v : null;
+}
+
+function labelForLang(v) {
+  if (v === 'nl') return 'DUTCH';
+  if (v === 'en-GB') return 'BRITISH ENGLISH';
+  return 'UNKNOWN';
+}
+
+function translateKeysForSlideType(type) {
+  const def = SLIDE_TYPES?.[type];
+  if (!def || !Array.isArray(def.fields)) return [];
+  return def.fields
+    .filter((f) => f && (f.type === 'string' || f.type === 'markdown'))
+    .map((f) => f.key)
+    .filter((k) => typeof k === 'string' && k.trim());
+}
+
+export async function translatePresentationStrings(
+  presentation,
+  { from, to } = {}
+) {
+  const fromLang = normalizeLang(from);
+  const toLang = normalizeLang(to);
+  if (!fromLang || !toLang || fromLang === toLang) {
+    const err = new Error('Invalid translation language pair.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const apiKey = requireEnv('OPENAI_API');
+  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+
+  const srcTitle = typeof presentation?.title === 'string' ? presentation.title : '';
+  const srcSlides = Array.isArray(presentation?.slides) ? presentation.slides : [];
+
+  const slideMeta = srcSlides.map((s) => ({
+    id: typeof s?.id === 'string' ? s.id : '',
+    type: typeof s?.type === 'string' ? s.type : '',
+    translateKeys: translateKeysForSlideType(s?.type),
+  }));
+
+  const system = [
+    'You are a careful, professional translation engine for a slide editor.',
+    'Return ONLY valid JSON. No markdown fences, no commentary.',
+    '',
+    `SOURCE LANGUAGE: ${labelForLang(fromLang)}.`,
+    `TARGET LANGUAGE: ${labelForLang(toLang)}.`,
+    '',
+    'CRITICAL RULES:',
+    '- Keep slide count, order, ids, and types EXACTLY the same.',
+    '- Do NOT change any non-text values: URLs, icon names, enums like layout/background/imageSide/cardCount, booleans, numbers.',
+    '- Only translate string fields that are explicitly listed per slide in slideMeta.translateKeys and the top-level "title".',
+    '- Preserve markdown structure in body fields (lists, headings, links).',
+    '',
+    ...(toLang === 'en-GB'
+      ? [
+          'When translating into English, use British English spelling and phrasing (en-GB).',
+        ]
+      : []),
+    ...(toLang === 'nl'
+      ? [
+          'When translating into Dutch:',
+          '- Use natural Dutch.',
+          '- IMPORTANT: Titles must be in Dutch sentence case (only the first letter capitalized), e.g. "Dit is een mooie titel", not "Dit Is Een Mooie Titel".',
+        ]
+      : []),
+    '',
+    'Output format MUST be exactly:',
+    '{',
+    '  "title": "...",',
+    '  "slides": [',
+    '    { "id": "...", "type": "...", "content": { ... } },',
+    '    ...',
+    '  ]',
+    '}',
+  ].join('\n');
+
+  const user = [
+    'TRANSLATE THIS PRESENTATION JSON:',
+    JSON.stringify(
+      {
+        title: srcTitle,
+        slides: srcSlides.map((s) => ({
+          id: s?.id,
+          type: s?.type,
+          content: s?.content && typeof s.content === 'object' ? s.content : {},
+        })),
+      },
+      null,
+      2
+    ),
+    '',
+    'SLIDE META (translate keys per slide id):',
+    JSON.stringify(slideMeta, null, 2),
+  ].join('\n');
+
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  });
+
+  const bodyText = await resp.text();
+  if (!resp.ok) {
+    const err = new Error(`OpenAI request failed (${resp.status}).`);
+    err.statusCode = 502;
+    err.details = bodyText.slice(0, 5000);
+    throw err;
+  }
+
+  const parsed = safeJsonParse(bodyText);
+  const content = parsed?.choices?.[0]?.message?.content;
+  const obj = extractJsonObject(content);
+  if (!obj || typeof obj !== 'object') {
+    const err = new Error('OpenAI did not return valid translation JSON.');
+    err.statusCode = 502;
+    err.details = String(content || '').slice(0, 5000);
+    throw err;
+  }
+
+  const outTitle = typeof obj.title === 'string' ? obj.title : srcTitle;
+  const outSlides = Array.isArray(obj.slides) ? obj.slides : [];
+  const outById = new Map(
+    outSlides
+      .filter((s) => s && typeof s === 'object' && typeof s.id === 'string')
+      .map((s) => [s.id, s])
+  );
+
+  // Post-process: only accept translated values for known text fields.
+  const mergedSlides = srcSlides.map((src) => {
+    const t = outById.get(src.id);
+    const srcContent =
+      src?.content && typeof src.content === 'object' ? src.content : {};
+    const nextContent = { ...srcContent };
+    const keys = translateKeysForSlideType(src?.type);
+    const tContent =
+      t?.content && typeof t.content === 'object' ? t.content : null;
+    for (const k of keys) {
+      const v = tContent?.[k];
+      if (typeof v === 'string') nextContent[k] = v;
+    }
+    return {
+      ...src,
+      // Ensure ids/types are unchanged
+      id: src.id,
+      type: src.type,
+      content: nextContent,
+    };
+  });
+
+  return { title: outTitle, slides: mergedSlides };
 }

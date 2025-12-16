@@ -250,6 +250,114 @@ export async function renderList(root, { nav, user } = {}) {
         text: `Gewijzigd: ${fmtDate(p.modified)}`,
       })
     );
+
+    const supported = [
+      { value: 'nl', label: 'Nederlands' },
+      { value: 'en-GB', label: 'English (UK)' },
+    ];
+    const dominantLang =
+      p?.i18n?.dominant === 'en-GB' || p?.i18n?.dominant === 'nl'
+        ? p.i18n.dominant
+        : 'nl';
+    const hasNl = !!p?.i18n?.hasNl;
+    const hasEnGb = !!p?.i18n?.hasEnGb;
+
+    const langRow = h('div', {
+      class: 'row',
+      style: 'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap',
+    });
+    const langLabel = h('div', { class: 'small', text: 'Taal:' });
+    const langSelect = h(
+      'select',
+      {
+        class: 'form-input',
+        style: 'max-width:190px; padding:8px 10px;',
+        onchange: async (e) => {
+          e.stopPropagation();
+          const v = String(langSelect.value || 'nl');
+          if (v !== 'nl' && v !== 'en-GB') return;
+          try {
+            const full = await api(`/api/presentations/${p.id}`);
+            full.i18n = full.i18n && typeof full.i18n === 'object' ? full.i18n : {};
+            full.i18n.versions =
+              full.i18n.versions && typeof full.i18n.versions === 'object'
+                ? full.i18n.versions
+                : {};
+            if (!full.i18n.versions.nl && v === 'nl')
+              full.i18n.versions.nl = { title: full.title, slides: full.slides };
+            if (!full.i18n.versions['en-GB'] && v === 'en-GB')
+              full.i18n.versions['en-GB'] = {
+                title: full.title,
+                slides: full.slides,
+              };
+            full.i18n.dominant = v;
+            // Keep active as-is; overview is just setting dominance.
+            await api(`/api/presentations/${p.id}`, {
+              method: 'PUT',
+              body: JSON.stringify(full),
+            });
+            nav?.('/app');
+          } catch (err) {
+            // eslint-disable-next-line no-alert
+            alert(String(err?.message || err));
+          }
+        },
+        onclick: (e) => e.stopPropagation(),
+      },
+      supported.map((opt) =>
+        h('option', {
+          value: opt.value,
+          text: opt.label,
+          selected: opt.value === dominantLang,
+        })
+      )
+    );
+
+    const btnEditDominant = h('button', {
+      class: 'btn btn-secondary',
+      text:
+        dominantLang === 'nl'
+          ? 'Bewerk NL'
+          : 'Bewerk EN',
+      onclick: (e) => {
+        e.stopPropagation();
+        nav?.(`/app/${p.id}?lang=${encodeURIComponent(dominantLang)}`);
+      },
+    });
+
+    const otherLang = dominantLang === 'nl' ? 'en-GB' : 'nl';
+    const hasOther = otherLang === 'nl' ? hasNl : hasEnGb;
+    const btnOther = h('button', {
+      class: 'btn btn-secondary',
+      text: hasOther
+        ? otherLang === 'nl'
+          ? 'Bewerk NL'
+          : 'Bewerk EN'
+        : otherLang === 'nl'
+        ? 'Vertaal → NL'
+        : 'Translate → EN',
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (hasOther) {
+          nav?.(`/app/${p.id}?lang=${encodeURIComponent(otherLang)}`);
+          return;
+        }
+        try {
+          await api(`/api/presentations/${p.id}/translate`, {
+            method: 'POST',
+            body: JSON.stringify({ from: dominantLang, to: otherLang }),
+          });
+          nav?.('/app');
+        } catch (err) {
+          // eslint-disable-next-line no-alert
+          alert(String(err?.message || err));
+        }
+      },
+    });
+
+    langRow.append(langLabel, langSelect, btnEditDominant, btnOther);
+    meta.append(langRow);
+
     meta.append(
       h(
         'div',
