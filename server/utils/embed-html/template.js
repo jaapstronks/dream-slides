@@ -74,7 +74,7 @@ export function renderEmbedHtmlDocument({
         user-select: none;
         white-space: nowrap;
       }
-      /* The slide CSS already defines `.deck` and `.deck-slide` */
+      /* The slide CSS already defines .deck and .deck-slide */
       .ps-embed-deck-wrap {
         flex: 1;
         min-height: 0;
@@ -154,7 +154,7 @@ export function renderEmbedHtmlDocument({
       const btnLangNl = document.getElementById('btnLangNl');
       const btnLangEn = document.getElementById('btnLangEn');
 
-      // Poll slides: connect/disconnect based on `.is-active`
+      // Poll slides: connect/disconnect based on .is-active
       try { initPollSlides(deckEl); } catch {}
 
       // Bunny video embeds: best-effort init on active slide
