@@ -5,6 +5,7 @@ import { translateShortText } from '../utils/openai.js';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
+const translationInFlight = new Map(); // questionId -> Promise<void>
 
 /** @type {Map<string, any>} */
 const sessions = new Map(); // sessionId -> session object
@@ -349,20 +350,32 @@ export async function createQuestion(
   s.questions = Array.isArray(s.questions) ? s.questions : [];
   s.questions.push(q);
 
-  // Translate immediately (best-effort; keep original if no API key).
-  try {
-    if (from) {
-      const to = otherLang(from);
-      const translated = await translateShortText(t, { from, to });
-      if (translated) {
-        q.texts = q.texts && typeof q.texts === 'object' ? q.texts : {};
-        q.texts[to] = translated;
-        q.translatedAt = now();
-        q.translatedFrom = from;
-      }
+  // Translate async (best-effort) so asking a question is instant even if the LLM is slow.
+  if (from) {
+    const to = otherLang(from);
+    const qid = q.id;
+    if (!translationInFlight.has(qid)) {
+      const p = (async () => {
+        try {
+          const translated = await translateShortText(t, { from, to });
+          if (translated) {
+            q.texts = q.texts && typeof q.texts === 'object' ? q.texts : {};
+            q.texts[to] = translated;
+            q.translatedAt = now();
+            q.translatedFrom = from;
+            schedulePersist(s);
+            broadcast(repoRoot, sessionId, 'questions', {
+              questions: await listQuestions(repoRoot, sessionId),
+            }).catch(() => {});
+          }
+        } catch {
+          // ignore translation errors
+        }
+      })().finally(() => {
+        translationInFlight.delete(qid);
+      });
+      translationInFlight.set(qid, p);
     }
-  } catch {
-    // Ignore translation errors (still store original).
   }
 
   schedulePersist(s);

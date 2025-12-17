@@ -40,6 +40,10 @@ const COPY = {
     qaEmpty: 'Nog geen vragen. Stel de eerste vraag!',
     qaPromoted:
       'Wordt behandeld (toegevoegd aan de presentatie)',
+    qaTranslatedFromEn: 'vertaald uit Engels',
+    qaTranslatedFromNl: 'vertaald uit Nederlands',
+    qaViewOriginal: 'Toon origineel',
+    qaViewTranslation: 'Toon vertaling',
   },
   'en-GB': {
     title: 'Live follow-along',
@@ -55,6 +59,10 @@ const COPY = {
     qaAsk: 'Ask',
     qaEmpty: 'No questions yet. Ask the first one!',
     qaPromoted: 'Will be addressed (added to the deck)',
+    qaTranslatedFromEn: 'translated from English',
+    qaTranslatedFromNl: 'translated from Dutch',
+    qaViewOriginal: 'View original',
+    qaViewTranslation: 'View translation',
   },
 };
 
@@ -191,6 +199,7 @@ export async function renderFollow(root, presentationId) {
   let qaEs = null;
   let questions = [];
   let qaBusy = false;
+  const showOriginalQ = new Set(); // questionId -> bool
   let qaRefreshTid = null;
 
   const renderLangButtons = () => {
@@ -352,6 +361,9 @@ export async function renderFollow(root, presentationId) {
       : [];
     // Ensure ranked order client-side too (in case of optimistic inserts).
     q.sort((a, b) => {
+      const ap = String(a?.status || '') === 'promoted';
+      const bp = String(b?.status || '') === 'promoted';
+      if (ap !== bp) return ap ? -1 : 1;
       const au = Math.max(0, Number(a?.upvotes || 0) || 0);
       const bu = Math.max(0, Number(b?.upvotes || 0) || 0);
       if (bu !== au) return bu - au;
@@ -369,7 +381,31 @@ export async function renderFollow(root, presentationId) {
     const myIds = new Set(getMyQuestionIds(presentationId));
     for (const item of q) {
       const qid = String(item?.id || '');
-      const text = String(item?.text || '');
+      const originalText = String(
+        item?.original?.text || item?.text || ''
+      ).trim();
+      const originalLang =
+        item?.original?.lang === 'nl' ||
+        item?.original?.lang === 'en-GB'
+          ? item.original.lang
+          : null;
+      const texts =
+        item?.texts && typeof item.texts === 'object'
+          ? item.texts
+          : {};
+      const translatedText =
+        typeof texts?.[lang] === 'string' &&
+        String(texts[lang]).trim()
+          ? String(texts[lang]).trim()
+          : originalText;
+      const isTranslated =
+        !!originalLang &&
+        originalLang !== lang &&
+        translatedText !== originalText;
+      const showOrig = qid && showOriginalQ.has(qid);
+      const displayText = showOrig
+        ? originalText
+        : translatedText;
       const authorName = String(
         item?.authorName || ''
       ).trim();
@@ -459,9 +495,49 @@ export async function renderFollow(root, presentationId) {
       qaList.append(
         h('div', { class: 'follow-qa-item' }, [
           h('div', { class: 'follow-qa-item-top' }, [
-            h('div', { class: 'follow-qa-text', text }),
+            h('div', {
+              class: 'follow-qa-text',
+              text: displayText,
+            }),
             actions,
           ]),
+          isTranslated
+            ? h(
+                'div',
+                {
+                  class: 'row',
+                  style:
+                    'gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;',
+                },
+                [
+                  h('div', {
+                    class: 'help',
+                    style: 'opacity:0.85;',
+                    text:
+                      originalLang === 'nl'
+                        ? copy.qaTranslatedFromNl
+                        : originalLang === 'en-GB'
+                        ? copy.qaTranslatedFromEn
+                        : '',
+                  }),
+                  h('button', {
+                    class: 'btn btn-secondary',
+                    text: showOrig
+                      ? copy.qaViewTranslation
+                      : copy.qaViewOriginal,
+                    style:
+                      'padding:6px 10px; border-radius:999px;',
+                    onclick: () => {
+                      if (!qid) return;
+                      if (showOriginalQ.has(qid))
+                        showOriginalQ.delete(qid);
+                      else showOriginalQ.add(qid);
+                      renderQuestions();
+                    },
+                  }),
+                ]
+              )
+            : null,
           isPromoted
             ? h('div', {
                 class: 'help',
