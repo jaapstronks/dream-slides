@@ -37,11 +37,14 @@ export function newSlide({ type }) {
       typeof slide.content.bgImage === 'string'
         ? slide.content.bgImage.trim()
         : '';
-    if (!bgImage) slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
+    if (!bgImage)
+      slide.content.bgImage = pickRandom(TITLE_BG_PRESETS);
   }
   if (type === 'poll-slide') {
     const pollId =
-      typeof slide.content.pollId === 'string' ? slide.content.pollId.trim() : '';
+      typeof slide.content.pollId === 'string'
+        ? slide.content.pollId.trim()
+        : '';
     if (!pollId) slide.content.pollId = cryptoUuid();
   }
   return slide;
@@ -68,7 +71,8 @@ export function validatePresentation(pres) {
       ok: false,
       errors: ['Presentation must be an object'],
     };
-  if (!isUuid(pres.id)) errors.push('Presentation.id must be a UUID');
+  if (!isUuid(pres.id))
+    errors.push('Presentation.id must be a UUID');
   if (!isNonEmptyString(pres.title))
     errors.push('Presentation.title is required');
   if (!isIsoString(pres.created))
@@ -77,7 +81,9 @@ export function validatePresentation(pres) {
     errors.push('Presentation.modified must be ISO-8601');
   if (pres.theme && !THEMES.includes(pres.theme))
     errors.push(
-      `Presentation.theme must be one of: ${THEMES.join(', ')}`
+      `Presentation.theme must be one of: ${THEMES.join(
+        ', '
+      )}`
     );
   if (!Array.isArray(pres.slides))
     errors.push('Presentation.slides must be an array');
@@ -92,13 +98,21 @@ export function validatePresentation(pres) {
 
 export function validateSlide(slide) {
   const errors = [];
-  if (!slide || typeof slide !== 'object') return ['Slide must be an object'];
-  if (!isUuid(slide.id)) errors.push('Slide.id must be a UUID');
-  if (!isNonEmptyString(slide.type) || !SLIDE_TYPES[slide.type])
+  if (!slide || typeof slide !== 'object')
+    return ['Slide must be an object'];
+  if (!isUuid(slide.id))
+    errors.push('Slide.id must be a UUID');
+  if (
+    !isNonEmptyString(slide.type) ||
+    !SLIDE_TYPES[slide.type]
+  )
     errors.push('Slide.type must be a known slide type');
   if (!slide.content || typeof slide.content !== 'object')
     errors.push('Slide.content must be an object');
-  if (slide.notes != null && typeof slide.notes !== 'string')
+  if (
+    slide.notes != null &&
+    typeof slide.notes !== 'string'
+  )
     errors.push('Slide.notes must be a string');
   const def = SLIDE_TYPES[slide.type];
   if (!def) return errors;
@@ -108,25 +122,39 @@ export function validateSlide(slide) {
     if (field.required) {
       if (field.type === 'image') {
         if (!isNonEmptyString(val))
-          errors.push(`Slide.content.${field.key} is required`);
+          errors.push(
+            `Slide.content.${field.key} is required`
+          );
       } else if (field.type === 'images') {
         if (
           !Array.isArray(val) ||
-          val.filter((v) => isNonEmptyString(v)).length === 0
+          val.filter((v) => isNonEmptyString(v)).length ===
+            0
         )
-          errors.push(`Slide.content.${field.key} is required`);
+          errors.push(
+            `Slide.content.${field.key} is required`
+          );
       } else if (field.type === 'items') {
         if (!Array.isArray(val) || val.length === 0)
-          errors.push(`Slide.content.${field.key} is required`);
+          errors.push(
+            `Slide.content.${field.key} is required`
+          );
       } else if (!isNonEmptyString(val)) {
-        errors.push(`Slide.content.${field.key} is required`);
+        errors.push(
+          `Slide.content.${field.key} is required`
+        );
       }
     }
-    if (field.type === 'string' || field.type === 'markdown') {
+    if (
+      field.type === 'string' ||
+      field.type === 'markdown'
+    ) {
       // Optional text fields may be missing/null in older decks or external integrations.
       // Only enforce string type when the value is present.
       if (val != null && typeof val !== 'string')
-        errors.push(`Slide.content.${field.key} must be a string`);
+        errors.push(
+          `Slide.content.${field.key} must be a string`
+        );
       if (
         field.maxLength &&
         typeof val === 'string' &&
@@ -139,9 +167,13 @@ export function validateSlide(slide) {
     }
     if (field.type === 'images') {
       if (!Array.isArray(val))
-        errors.push(`Slide.content.${field.key} must be an array`);
+        errors.push(
+          `Slide.content.${field.key} must be an array`
+        );
       else {
-        const bad = val.filter((v) => typeof v !== 'string' || !v.trim());
+        const bad = val.filter(
+          (v) => typeof v !== 'string' || !v.trim()
+        );
         if (bad.length)
           errors.push(
             `Slide.content.${field.key} must be an array of non-empty strings`
@@ -154,9 +186,14 @@ export function validateSlide(slide) {
     }
     if (field.type === 'items') {
       if (!Array.isArray(val))
-        errors.push(`Slide.content.${field.key} must be an array`);
+        errors.push(
+          `Slide.content.${field.key} must be an array`
+        );
       else {
-        const minItems = Math.max(0, Number(field.minItems || 0) || 0);
+        const minItems = Math.max(
+          0,
+          Number(field.minItems || 0) || 0
+        );
         const maxItems = Number(field.maxItems || 0) || 0;
         if (minItems && val.length < minItems)
           errors.push(
@@ -166,11 +203,15 @@ export function validateSlide(slide) {
           errors.push(
             `Slide.content.${field.key} must have at most ${maxItems} items`
           );
-        const itemFields = Array.isArray(field.itemFields) ? field.itemFields : [];
+        const itemFields = Array.isArray(field.itemFields)
+          ? field.itemFields
+          : [];
         for (let i = 0; i < val.length; i += 1) {
           const it = val[i];
           if (!it || typeof it !== 'object') {
-            errors.push(`Slide.content.${field.key}[${i}] must be an object`);
+            errors.push(
+              `Slide.content.${field.key}[${i}] must be an object`
+            );
             continue;
           }
           for (const f of itemFields) {
@@ -185,7 +226,11 @@ export function validateSlide(slide) {
                 errors.push(
                   `Slide.content.${field.key}[${i}].${f.key} must be a string`
                 );
-              if (f.maxLength && typeof iv === 'string' && iv.length > f.maxLength)
+              if (
+                f.maxLength &&
+                typeof iv === 'string' &&
+                iv.length > f.maxLength
+              )
                 errors.push(
                   `Slide.content.${field.key}[${i}].${f.key} exceeds max length (${f.maxLength})`
                 );
@@ -197,11 +242,11 @@ export function validateSlide(slide) {
     if (field.type === 'enum') {
       if (val != null && !field.options.includes(val))
         errors.push(
-          `Slide.content.${field.key} must be one of: ${field.options.join(', ')}`
+          `Slide.content.${
+            field.key
+          } must be one of: ${field.options.join(', ')}`
         );
     }
   }
   return errors;
 }
-
-

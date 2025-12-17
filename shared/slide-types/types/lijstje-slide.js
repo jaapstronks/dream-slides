@@ -62,8 +62,14 @@ export default {
     subtitle: '',
     variant: 'bullets',
     items: [
-      { title: 'Eerste punt', text: 'Korte toelichting op één regel' },
-      { title: 'Tweede punt', text: 'Nog een korte toelichting' },
+      {
+        title: 'Eerste punt',
+        text: 'Korte toelichting op één regel',
+      },
+      {
+        title: 'Tweede punt',
+        text: 'Nog een korte toelichting',
+      },
       { title: 'Derde punt', text: 'Hou dit compact' },
     ],
     background: 'lime',
@@ -71,15 +77,25 @@ export default {
   renderHtml: (content) => {
     const bg = bgClass(content?.background);
     const variant =
-      content?.variant === 'numbers' ? 'is-numbers' : 'is-bullets';
+      content?.variant === 'numbers'
+        ? 'is-numbers'
+        : 'is-bullets';
     const subtitle =
-      typeof content?.subtitle === 'string' && content.subtitle.trim()
-        ? `<p class="subtitle">${esc(content.subtitle.trim())}</p>`
+      typeof content?.subtitle === 'string' &&
+      content.subtitle.trim()
+        ? `<p class="subtitle">${esc(
+            content.subtitle.trim()
+          )}</p>`
         : '';
-    const items = Array.isArray(content?.items) ? content.items : [];
+    const items = Array.isArray(content?.items)
+      ? content.items
+      : [];
     const rows = items
       .map((it, idx) => {
-        const t = typeof it?.title === 'string' ? it.title.trim() : '';
+        const t =
+          typeof it?.title === 'string'
+            ? it.title.trim()
+            : '';
         // Force single-line text (also enforced visually via CSS).
         const x =
           typeof it?.text === 'string'
@@ -87,7 +103,9 @@ export default {
             : '';
         const marker =
           variant === 'is-numbers'
-            ? `<div class="marker" aria-hidden="true">${idx + 1}</div>`
+            ? `<div class="marker" aria-hidden="true">${
+                idx + 1
+              }</div>`
             : `<div class="marker" aria-hidden="true"></div>`;
         return `
           <div class="lijst-item" role="listitem">
@@ -114,5 +132,3 @@ export default {
     `;
   },
 };
-
-
