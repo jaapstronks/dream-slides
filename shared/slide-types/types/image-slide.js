@@ -21,7 +21,9 @@ export default {
       key: 'image',
       label: 'Afbeelding',
       type: 'image',
-      required: true,
+      // Allow creating a new image slide without selecting an image yet.
+      // Rendering/export already handle missing images gracefully.
+      required: false,
     },
     {
       key: 'altNl',

@@ -296,7 +296,7 @@
 
 .slide-content .body {
   font-family: var(--font-body);
-  font-size: var(--font-size-body);
+  font-size: calc(var(--font-size-body) + 2px);
   line-height: var(--line-height-body);
   columns: 2;
   column-gap: 64px;
@@ -309,7 +309,7 @@
   columns: 1;
   column-gap: 0;
   /* One-column content is typically used for “big type” slides. */
-  font-size: calc(var(--font-size-body) + 4px);
+  font-size: calc(var(--font-size-body) + 6px);
 }
 
 /* In single-column mode, keep text line-length comfortable (tables are excluded). */

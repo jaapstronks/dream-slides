@@ -1,0 +1,161 @@
+{
+  "format": "slidecreator.deck",
+  "version": 1,
+  "title": "Slides-systeem (CIIIC) — Live features, export & delen",
+  "theme": "default",
+  "slides": [
+    {
+      "type": "title-slide",
+      "content": {
+        "title": "Slides-systeem — Live & delen",
+        "subtitle": "Presenteren • Mobiel • Polls • Export • (Later) delen",
+        "background": "lime",
+        "bgImage": ""
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Presenteren" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Presenteren (praktisch)",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- Fullscreen presenteren\n- Navigatie met pijltjes/spatie\n- Optioneel: **stap-voor-stap** opbouw (handig bij tekst/kaarten/charts)\n\nTip: zet je eerste slide klaar (check audio/video) voordat mensen binnenkomen."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 1 — Presentermodus (vervang dit)",
+        "subtitle": "Markers: (1) voortgang, (2) fullscreen, (3) stap-voor-stap",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van presentermodus (vervang later).",
+        "altEn": "Placeholder image for presenter mode screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Mobiel tijdens je talk" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Speaker notes op je telefoon",
+        "layout": "two-column",
+        "background": "lime",
+        "body": "- Scan de QR om je telefoon te koppelen\n- Boven: slide preview\n- Onder: jouw notes\n- Je kunt lokaal vooruit/terug bladeren zonder je talk te beïnvloeden\n\nOptioneel: zet afstandsbediening aan (bewust) zodat je telefoon ook Next/Prev kan doen."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 2 — Notes companion op mobiel (vervang dit)",
+        "subtitle": "Laat preview + notes + re-follow zien",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van notes companion op mobiel (vervang later).",
+        "altEn": "Placeholder image for mobile notes companion screenshot (replace later)."
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Live meekijken (andere taal)",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- Handig bij gemengd publiek: jij presenteert in NL, publiek leest EN (of andersom)\n- De telefoon volgt live de huidige slide\n- Gebruik de **Follow-along invite** slide om een QR-code te tonen"
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 3 — Follow-along invite slide (vervang dit)",
+        "subtitle": "QR-code om live mee te kijken in de andere taal",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van follow-along invite slide (vervang later).",
+        "altEn": "Placeholder image for follow-along invite slide screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Interactie: Polls" }
+    },
+    {
+      "type": "poll-slide",
+      "content": {
+        "pollId": "00000000-0000-0000-0000-000000000001",
+        "question": "Welke actielijn is voor jou het meest relevant?",
+        "option1": "Innovatie/open calls",
+        "option2": "Talentontwikkeling",
+        "option3": "Labs & faciliteiten",
+        "option4": "Challenge-programma’s",
+        "background": "lime"
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Polls (hoe gebruik je het?)",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- Zet een poll-slide in je deck\n- Tijdens de talk: publiek scant de QR en stemt\n- Jij ziet live resultaten op de slide\n\nTip: gebruik polls voor check-ins (wie zit er in de zaal?) en keuzes (wat wil men horen?)."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 4 — Poll slide + stemmen op mobiel (vervang dit)",
+        "subtitle": "Laat QR + live bars + mobiele stem-pagina zien",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van poll functionaliteit (vervang later).",
+        "altEn": "Placeholder image for poll feature screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Export & delen (later)" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Export (handig voor events en delen)",
+        "layout": "two-column",
+        "background": "lime",
+        "body": "- **PDF**: delen met mensen die het later willen teruglezen\n- **PNG**: losse slides voor social of een verslag\n- **HTML**: offline/standalone versie\n- **JSON**: hergebruik/archief/doorontwikkeling"
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 5 — Export menu (vervang dit)",
+        "subtitle": "Laat PDF/PNG/HTML/JSON zien",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van exportmenu (vervang later).",
+        "altEn": "Placeholder image for export menu screenshot (replace later)."
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Delen / embedden (bewaar dit voor later)",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- Als je deck af is, kun je een **publieke link** maken\n- Daarna kun je het **embedden** (bijv. in Notion of op een website)\n\nTip: maak eerst de inhoud goed, daarna pas ‘publiceren & embedden’."
+      }
+    }
+  ]
+}
+
+

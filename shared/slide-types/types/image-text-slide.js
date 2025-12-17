@@ -8,7 +8,9 @@ export default {
       key: 'image',
       label: 'Afbeelding',
       type: 'image',
-      required: true,
+      // Allow creating a new image+text slide without selecting an image yet.
+      // Rendering/export already handle missing images gracefully.
+      required: false,
     },
     {
       key: 'caption',
@@ -78,12 +80,26 @@ export default {
   },
   renderHtml: (content) => {
     const bg = bgClass(content?.background);
-    const side = content?.imageSide === 'right' ? 'is-right' : 'is-left';
-    const fit = content?.imageFit === 'contain' ? 'is-image-contain' : 'is-image-cover';
-    const altNl = typeof content?.altNl === 'string' ? content.altNl.trim() : '';
-    const altEn = typeof content?.altEn === 'string' ? content.altEn.trim() : '';
+    const side =
+      content?.imageSide === 'right'
+        ? 'is-right'
+        : 'is-left';
+    const fit =
+      content?.imageFit === 'contain'
+        ? 'is-image-contain'
+        : 'is-image-cover';
+    const altNl =
+      typeof content?.altNl === 'string'
+        ? content.altNl.trim()
+        : '';
+    const altEn =
+      typeof content?.altEn === 'string'
+        ? content.altEn.trim()
+        : '';
     const caption = content?.caption
-      ? `<figcaption class="caption">${esc(content.caption)}</figcaption>`
+      ? `<figcaption class="caption">${esc(
+          content.caption
+        )}</figcaption>`
       : '';
     const alt = pickAltText({
       explicit: altNl || altEn || content?.alt,
@@ -92,7 +108,9 @@ export default {
       hardFallback: 'Image',
     });
     const img = content?.image
-      ? `<img src="${esc(content.image)}" alt="${esc(alt)}" />`
+      ? `<img src="${esc(content.image)}" alt="${esc(
+          alt
+        )}" />`
       : '';
     return `
         <div class="slide slide-image-text ${bg} ${fit}">
@@ -105,8 +123,12 @@ export default {
                 </figure>
               </div>
               <div class="copy">
-                <h2 class="heading">${esc(content?.title)}</h2>
-                <div class="body">${markdownToSafeHtml(content?.body || '')}</div>
+                <h2 class="heading">${esc(
+                  content?.title
+                )}</h2>
+                <div class="body">${markdownToSafeHtml(
+                  content?.body || ''
+                )}</div>
               </div>
             </div>
           </div>
@@ -114,7 +136,3 @@ export default {
       `;
   },
 };
-
-
-
-

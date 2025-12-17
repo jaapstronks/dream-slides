@@ -1,0 +1,124 @@
+{
+  "format": "slidecreator.deck",
+  "version": 1,
+  "title": "Slides-systeem (CIIIC) — Editor & content maken",
+  "theme": "default",
+  "slides": [
+    {
+      "type": "title-slide",
+      "content": {
+        "title": "Slides-systeem — Editor",
+        "subtitle": "Slides maken, bijwerken en netjes houden",
+        "background": "lime",
+        "bgImage": ""
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "De editor in 3 delen",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- **Links**: je slides (volgorde, invoegen, slepen)\n- **Midden**: bewerken (velden per diatype)\n- **Rechts**: live voorbeeld + speaker notes\n\nAlles wordt automatisch opgeslagen."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 1 — Editor-overzicht (vervang dit)",
+        "subtitle": "Zet markers op: (1) slides lijst, (2) bewerken, (3) voorbeeld, (4) notes",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van de editor (vervang later).",
+        "altEn": "Placeholder image for editor screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Slides toevoegen & ordenen" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Nieuwe slide toevoegen",
+        "layout": "two-column",
+        "background": "lime",
+        "body": "- Klik **+ Slide** en kies een diatype\n- Of **voeg in tussen slides** (handig bij herstructureren)\n- Tip: gebruik **Sectiedia** om je verhaal in blokken te verdelen"
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 2 — Slide type picker (vervang dit)",
+        "subtitle": "Laat zien: Kern / Standaard / Overig",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van de diatype picker (vervang later).",
+        "altEn": "Placeholder image for slide type picker screenshot (replace later)."
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Slides verplaatsen en opruimen",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- **Slepen** om de volgorde te wijzigen\n- **Kopieer/knip/plak** je tekst in één keer; het voorbeeld loopt live mee\n- Hou het simpel: liever 2 duidelijke slides dan 1 overvolle"
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Speaker notes" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Notes per slide (voor je mobiel)",
+        "layout": "two-column",
+        "background": "lime",
+        "body": "- Notes zijn bedoeld voor **wat jij zegt**, niet wat op de slide staat\n- Denk aan: timing, voorbeelden, namen, moeilijke termen, Q&A reminders\n- Tip: begin elke notes met 1 zin ‘kernboodschap’"
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 3 — Notes in de editor (vervang dit)",
+        "subtitle": "Laat de notes editor zien bij een slide",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van speaker notes in de editor (vervang later).",
+        "altEn": "Placeholder image for speaker notes editor screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Afbeeldingen" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Beeldbank & alt-tekst (publieke waarden)",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- Voeg afbeeldingen toe via de **beeldbank** of via upload (afhankelijk van rechten)\n- Vul **alt-tekst** in (NL en/of EN) als de afbeelding informatie draagt\n- Bijschrift: gebruik dit voor bron/credit (bijv. Foto: …)\n\n> Dit helpt toegankelijkheid en sluit aan bij CIIIC’s publieke waarden."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 4 — Afbeelding + alt-tekst velden (vervang dit)",
+        "subtitle": "Laat zien waar je image, caption en alt NL/EN invult",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van afbeeldingsvelden (vervang later).",
+        "altEn": "Placeholder image for image fields screenshot (replace later)."
+      }
+    }
+  ]
+}
+
+

@@ -1,0 +1,107 @@
+{
+  "format": "slidecreator.deck",
+  "version": 1,
+  "title": "Slides-systeem (CIIIC) — Intro & snel starten",
+  "theme": "default",
+  "slides": [
+    {
+      "type": "title-slide",
+      "content": {
+        "title": "Slides-systeem (CIIIC)",
+        "subtitle": "Snel presentaties maken • Consistente vormgeving • Tweetalig (NL/EN) • Sterke live features",
+        "background": "lime",
+        "bgImage": ""
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Waar gebruiken we dit voor?",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- **Infosessies & events**: calls uitleggen, agenda/flow strak houden, Q&A ondersteunen\n- **Matchmaking**: consortia helpen vormen, key points snel overbrengen\n- **Interne afstemming**: strategieplannen, contentstrategie, programmatische updates\n- **Publieke waarden**: toegankelijkheid (alt-tekst), interoperabel werken, minder afhankelijk van walled gardens"
+      }
+    },
+    {
+      "type": "lijstje-slide",
+      "content": {
+        "title": "Wat levert het op?",
+        "subtitle": "Waarom dit fijner is dan “even iets in PowerPoint”",
+        "variant": "bullets",
+        "background": "lime",
+        "items": [
+          { "title": "Consistent", "text": "Altijd CIIIC-look & feel zonder designwerk" },
+          { "title": "Snel", "text": "Van ruwe tekst naar eerste deck (AI) en dan finetunen" },
+          { "title": "Tweetalig", "text": "Werk in NL of EN en maak de tweede versie erbij" },
+          { "title": "Live", "text": "Notes op mobiel, live meekijken, polls" },
+          { "title": "Delen", "text": "Later makkelijk embedden in Notion/website" }
+        ]
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 1 — Voorbeeld (vervang dit)",
+        "subtitle": "Plaats hier een screenshot/collage die het systeem in 1 oogopslag laat zien",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot (vervang later).",
+        "altEn": "Placeholder image for screenshot (replace later)."
+      }
+    },
+    {
+      "type": "chapter-title-slide",
+      "content": { "title": "Snel starten (5–10 min)" }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Workflow: van idee naar presentatie",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "1. **Nieuwe presentatie** → kies NL of EN\n2. **Titel goed zetten** (zodat je ’m terugvindt)\n3. **Slides toevoegen** met passende diatypen\n4. **Speaker notes** toevoegen per slide (optioneel)\n5. **Presenteren** (fullscreen)\n\n> Tip: maak eerst “80% goed”, schaaf daarna bij."
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Supersnel: AI-wizard (deck uit tekst)",
+        "layout": "two-column",
+        "background": "lime",
+        "body": "- Plak een strategiedocument / briefing / call-tekst\n- Kies taalmodus (NL of EN)\n- Laat een eerste set slides genereren\n- Loop daarna langs:\n  - koppen aanscherpen\n  - slides opsplitsen/samenvoegen\n  - afbeeldingen toevoegen\n  - notes toevoegen\n\n**Goede input werkt het best als:** het al headings + bullets bevat."
+      }
+    },
+    {
+      "type": "image-slide",
+      "content": {
+        "title": "Screenshot 2 — AI-wizard (vervang dit)",
+        "subtitle": "Screenshot van de AI-wizard + een voorbeeldprompt",
+        "image": "/assets/images/slides-previewimage.png",
+        "layout": "centered",
+        "caption": "Screenshot placeholder — vervang deze afbeelding in de editor.",
+        "altNl": "Placeholder afbeelding voor screenshot van de AI-wizard (vervang later).",
+        "altEn": "Placeholder image for AI wizard screenshot (replace later)."
+      }
+    },
+    {
+      "type": "content-slide",
+      "content": {
+        "title": "Checklist voor een infosessie",
+        "layout": "two-column",
+        "background": "mist",
+        "body": "- **Doel**: wat moeten deelnemers na afloop weten/doen?\n- **Flow**: intro → call in het kort → voorwaarden → timeline → Q&A\n- **Tweetalig**: zorg dat NL/EN klaarstaat als je publiek gemengd is\n- **Live**: notes op mobiel klaarzetten (en evt. poll)\n- **CTA**: waar kunnen mensen terecht (link, community, contact)"
+      }
+    },
+    {
+      "type": "quote-slide",
+      "content": {
+        "quote": "Make it easy to do the right thing.",
+        "authorName": "CIIIC",
+        "authorTitle": "Gebruiksvriendelijk + publieke waarden"
+      }
+    }
+  ]
+}
+
+
