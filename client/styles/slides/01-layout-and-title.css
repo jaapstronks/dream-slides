@@ -308,6 +308,8 @@
 .slide-content.is-one-col .body {
   columns: 1;
   column-gap: 0;
+  /* One-column content is typically used for “big type” slides. */
+  font-size: calc(var(--font-size-body) + 4px);
 }
 
 /* In single-column mode, keep text line-length comfortable (tables are excluded). */
@@ -483,6 +485,13 @@
   background: rgba(0, 0, 0, 0.08);
   min-height: 0;
   min-width: 0;
+  position: relative;
+}
+.slide-image-text .frame {
+  width: 100%;
+  height: 100%;
+  margin: 0; /* reset default figure margins */
+  position: relative;
 }
 .slide-image-text .media img {
   width: 100%;
@@ -490,6 +499,22 @@
   object-fit: cover;
   object-position: center;
   display: block;
+}
+.slide-image-text .caption {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  padding: 14px 18px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 14px;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-block;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  white-space: normal;
 }
 
 /* Image + text (contain variant): never crop, keep padding around image */
@@ -528,4 +553,91 @@
   margin: 0 0 18px;
   font-weight: 400;
   font-synthesis: none;
+}
+
+/* Lijstje slide */
+.slide-lijstje .slide-inner {
+  justify-content: flex-start;
+}
+.slide-lijstje .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+  margin: 0 0 26px;
+  font-weight: 400;
+  font-synthesis: none;
+}
+.slide-lijstje .subtitle {
+  margin: -6px 0 36px;
+  font-family: var(--font-body);
+  font-size: 20px;
+  color: var(--color-text-muted);
+  max-width: 70ch;
+}
+.slide-lijstje .lijst {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* Match the readable one-column content slide width */
+  max-width: 65%;
+  /* Match the “one-column content” big-type feel */
+  font-size: calc(var(--font-size-body) + 2px);
+  line-height: var(--line-height-body);
+}
+.slide-lijstje .lijst-item {
+  display: flex;
+  gap: 28px; /* more horizontal room between marker and text */
+  align-items: flex-start;
+  padding: 26px 0; /* more breathing room between items */
+}
+.slide-lijstje .lijst-item:first-child {
+  padding-top: 12px; /* more room above the first item */
+}
+.slide-lijstje .lijst-item + .lijst-item {
+  border-top: 2px solid rgba(0, 0, 0, 0.18);
+}
+.slide-lijstje .marker {
+  flex: 0 0 auto;
+}
+.slide-lijstje.is-numbers .marker {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: #375c5d;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1;
+  margin-top: 2px;
+}
+.slide-lijstje.is-bullets .marker {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #375c5d;
+  margin-top: 16px; /* align with first line of text */
+}
+.slide-lijstje .lijst-item-body {
+  min-width: 0;
+  flex: 1;
+}
+.slide-lijstje .item-title {
+  font-family: var(--font-heading);
+  font-size: 0.95em; /* slightly smaller than body */
+  line-height: 1.12;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0 0 6px;
+}
+.slide-lijstje .item-text {
+  font-family: var(--font-body);
+  font-size: 0.95em;
+  line-height: 1.22;
+  white-space: nowrap; /* forced single line */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

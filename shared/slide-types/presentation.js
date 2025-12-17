@@ -115,6 +115,9 @@ export function validateSlide(slide) {
           val.filter((v) => isNonEmptyString(v)).length === 0
         )
           errors.push(`Slide.content.${field.key} is required`);
+      } else if (field.type === 'items') {
+        if (!Array.isArray(val) || val.length === 0)
+          errors.push(`Slide.content.${field.key} is required`);
       } else if (!isNonEmptyString(val)) {
         errors.push(`Slide.content.${field.key} is required`);
       }
@@ -147,6 +150,48 @@ export function validateSlide(slide) {
           errors.push(
             `Slide.content.${field.key} must have at most ${field.maxItems} items`
           );
+      }
+    }
+    if (field.type === 'items') {
+      if (!Array.isArray(val))
+        errors.push(`Slide.content.${field.key} must be an array`);
+      else {
+        const minItems = Math.max(0, Number(field.minItems || 0) || 0);
+        const maxItems = Number(field.maxItems || 0) || 0;
+        if (minItems && val.length < minItems)
+          errors.push(
+            `Slide.content.${field.key} must have at least ${minItems} items`
+          );
+        if (maxItems && val.length > maxItems)
+          errors.push(
+            `Slide.content.${field.key} must have at most ${maxItems} items`
+          );
+        const itemFields = Array.isArray(field.itemFields) ? field.itemFields : [];
+        for (let i = 0; i < val.length; i += 1) {
+          const it = val[i];
+          if (!it || typeof it !== 'object') {
+            errors.push(`Slide.content.${field.key}[${i}] must be an object`);
+            continue;
+          }
+          for (const f of itemFields) {
+            if (!f || typeof f.key !== 'string') continue;
+            const iv = it[f.key];
+            if (f.required && !isNonEmptyString(iv))
+              errors.push(
+                `Slide.content.${field.key}[${i}].${f.key} is required`
+              );
+            if (f.type === 'string') {
+              if (iv != null && typeof iv !== 'string')
+                errors.push(
+                  `Slide.content.${field.key}[${i}].${f.key} must be a string`
+                );
+              if (f.maxLength && typeof iv === 'string' && iv.length > f.maxLength)
+                errors.push(
+                  `Slide.content.${field.key}[${i}].${f.key} exceeds max length (${f.maxLength})`
+                );
+            }
+          }
+        }
       }
     }
     if (field.type === 'enum') {

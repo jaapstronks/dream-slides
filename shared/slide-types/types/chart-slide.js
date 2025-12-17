@@ -426,13 +426,13 @@ function renderBarSvg(
   }
 
   const axes = `
+    ${yTicks}
     <line x1="${plotX}" y1="${baseY}" x2="${
     plotX + plotW
   }" y2="${baseY}" class="chart-axis"></line>
     <line x1="${plotX}" y1="${
     margin.t
   }" x2="${plotX}" y2="${baseY}" class="chart-axis"></line>
-    ${yTicks}
   `;
 
   const yTitleX = plotX - 78;
@@ -508,13 +508,20 @@ function renderLineSvg(
   for (const v of y2 || []) if (v != null) all.push(v);
   const minV = all.length ? Math.min(...all) : 0;
   const maxV = all.length ? Math.max(...all) : 1;
-  const range = maxV === minV ? 1 : maxV - minV;
-  const yMin = minV - (maxV === minV ? 0.5 : 0);
-  const yMax = maxV + (maxV === minV ? 0.5 : 0);
+  // IMPORTANT: include 0 in the visible range so the x-axis baseline is at 0,
+  // not at the minimum observed value (prevents "floating baseline" bugs).
+  let yMin = Math.min(0, minV);
+  let yMax = Math.max(0, maxV);
+  if (yMax === yMin) {
+    yMin -= 0.5;
+    yMax += 0.5;
+  }
+  const range = yMax - yMin || 1;
   const yTicks = makeTicks({
     min: yMin,
     max: yMax,
     desired: 6,
+    forceMinZero: yMin >= 0,
   });
 
   const n = Math.max(2, (x || []).length);
@@ -522,6 +529,7 @@ function renderLineSvg(
   const toX = (i) => margin.l + i * step;
   const toY = (v) =>
     margin.t + ((yMax - v) / (yMax - yMin || range)) * ph;
+  const axisY = toY(0);
 
   // Step-by-step friendly: render per-point fragments (segments + markers + tick label).
   const stride = (x || []).length > 10 ? 2 : 1;
@@ -539,7 +547,7 @@ function renderLineSvg(
     if (i % stride === 0 || i === (x || []).length - 1) {
       frag += svgText(
         toX(i),
-        baseY + 44,
+        axisY + 44,
         truncateLabel(x[i], 10),
         {
           anchor: 'middle',
@@ -581,12 +589,6 @@ function renderLineSvg(
   }
 
   const axes = `
-    <line x1="${margin.l}" y1="${baseY}" x2="${
-    W - margin.r
-  }" y2="${baseY}" class="chart-axis"></line>
-    <line x1="${margin.l}" y1="${margin.t}" x2="${
-    margin.l
-  }" y2="${baseY}" class="chart-axis"></line>
     ${yTicks
       .map((tv) => {
         const y = toY(tv);
@@ -603,6 +605,12 @@ function renderLineSvg(
         `;
       })
       .join('')}
+    <line x1="${margin.l}" y1="${axisY}" x2="${
+    W - margin.r
+  }" y2="${axisY}" class="chart-axis"></line>
+    <line x1="${margin.l}" y1="${margin.t}" x2="${
+    margin.l
+  }" y2="${baseY}" class="chart-axis"></line>
   `;
 
   const axisTitles = `

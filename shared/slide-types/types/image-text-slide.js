@@ -11,6 +11,13 @@ export default {
       required: true,
     },
     {
+      key: 'caption',
+      label: 'Bijschrift (optioneel)',
+      type: 'string',
+      required: false,
+      maxLength: 160,
+    },
+    {
       key: 'altNl',
       label: 'Alt-tekst (NL, optioneel)',
       type: 'string',
@@ -62,6 +69,7 @@ export default {
   ],
   defaults: {
     image: '',
+    caption: '',
     imageSide: 'left',
     imageFit: 'cover',
     title: 'New split slide',
@@ -74,10 +82,13 @@ export default {
     const fit = content?.imageFit === 'contain' ? 'is-image-contain' : 'is-image-cover';
     const altNl = typeof content?.altNl === 'string' ? content.altNl.trim() : '';
     const altEn = typeof content?.altEn === 'string' ? content.altEn.trim() : '';
+    const caption = content?.caption
+      ? `<figcaption class="caption">${esc(content.caption)}</figcaption>`
+      : '';
     const alt = pickAltText({
       explicit: altNl || altEn || content?.alt,
       src: content?.image,
-      fallbacks: [content?.title],
+      fallbacks: [content?.caption, content?.title],
       hardFallback: 'Image',
     });
     const img = content?.image
@@ -87,7 +98,12 @@ export default {
         <div class="slide slide-image-text ${bg} ${fit}">
           <div class="slide-inner">
             <div class="split ${side}">
-              <div class="media">${img}</div>
+              <div class="media">
+                <figure class="frame">
+                  ${img}
+                  ${caption}
+                </figure>
+              </div>
               <div class="copy">
                 <h2 class="heading">${esc(content?.title)}</h2>
                 <div class="body">${markdownToSafeHtml(content?.body || '')}</div>
