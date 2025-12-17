@@ -4,7 +4,11 @@ import path from 'node:path';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
-const LIVE_WINDOW_MS = 90 * 1000; // considered "live" if presenter updated recently
+const LIVE_WINDOW_MS =
+  Math.max(
+    60_000,
+    Number(process.env.PRESENT_LIVE_WINDOW_MS || 0) || 15 * 60 * 1000
+  ); // considered "live" if presenter updated recently
 
 /** @type {Map<string, any>} */
 const sessions = new Map();
@@ -116,6 +120,14 @@ async function loadSessionsFromDisk(repoRoot) {
         heartbeatTimers: new Map(),
         persistTimer: null,
       };
+      // Back-compat: older sessions had no step state.
+      s.state = s.state && typeof s.state === 'object' ? s.state : {};
+      if (typeof s.state.slideId !== 'string') s.state.slideId = '';
+      s.state.slideIndex = Number(s.state.slideIndex || 0) || 0;
+      s.state.updatedAt = Number(s.state.updatedAt || 0) || Date.now();
+      s.state.stepIdx = Math.max(0, Number(s.state.stepIdx || 0) || 0);
+      if (typeof s.state.stepParagraphs !== 'boolean')
+        s.state.stepParagraphs = false;
       if (isExpired(s)) {
         try {
           await fs.unlink(full);
@@ -136,7 +148,7 @@ function newSessionId() {
 }
 
 function nowState() {
-  return { updatedAt: Date.now() };
+  return { updatedAt: Date.now(), stepIdx: 0, stepParagraphs: false };
 }
 
 export async function createPresentSession(repoRoot, { presentationId }) {
@@ -263,6 +275,8 @@ export async function getFollowStateForPresentation(
     sessionId: best.sessionId,
     slideId: String(best?.state?.slideId || ''),
     slideIndex: Number(best?.state?.slideIndex || 0) || 0,
+    stepIdx: Math.max(0, Number(best?.state?.stepIdx || 0) || 0),
+    stepParagraphs: !!best?.state?.stepParagraphs,
     updatedAt,
   };
 }
@@ -343,6 +357,23 @@ async function broadcast(repoRoot, sessionId, event, data) {
   return true;
 }
 
+export function notifyPresentSessionDeckUpdated(
+  repoRoot,
+  sessionId,
+  { presentationId = '', slideId = '', reason = 'deck_updated' } = {}
+) {
+  const sid = String(sessionId || '').trim();
+  if (!sid) return { ok: false, reason: 'missing_sessionId' };
+  const payload = {
+    presentationId: String(presentationId || '').trim(),
+    slideId: String(slideId || '').trim(),
+    reason: String(reason || 'deck_updated'),
+    updatedAt: Date.now(),
+  };
+  broadcast(repoRoot, sid, 'deckUpdated', payload).catch(() => {});
+  return { ok: true };
+}
+
 export async function updatePresentSessionState(
   repoRoot,
   sessionId,
@@ -355,9 +386,20 @@ export async function updatePresentSessionState(
       ? nextState.slideId
       : '';
   const slideIndex = Number(nextState?.slideIndex || 0) || 0;
+  const stepIdx = Math.max(0, Number(nextState?.stepIdx || 0) || 0);
+  const stepParagraphs =
+    typeof nextState?.stepParagraphs === 'boolean'
+      ? nextState.stepParagraphs
+      : !!s.state?.stepParagraphs;
   const updatedAt =
     Number(nextState?.updatedAt || 0) || Date.now();
-  s.state = { slideId, slideIndex, updatedAt };
+  s.state = {
+    slideId,
+    slideIndex,
+    stepIdx,
+    stepParagraphs,
+    updatedAt,
+  };
   schedulePersist(s);
   broadcast(repoRoot, sessionId, 'state', s.state).catch(() => {});
   return s.state;

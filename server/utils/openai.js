@@ -845,6 +845,74 @@ export async function translatePresentationStrings(
   return { title: outTitle, slides: mergedSlides };
 }
 
+export async function translateShortText(
+  text,
+  { from, to } = {}
+) {
+  const fromLang = normalizeLang(from);
+  const toLang = normalizeLang(to);
+  if (!fromLang || !toLang || fromLang === toLang) {
+    const err = new Error('Invalid translation language pair.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const apiKey = requireEnv('OPENAI_API');
+  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const src = String(text || '').trim();
+  if (!src) return '';
+
+  const system = [
+    'You are a careful, professional translation engine.',
+    'Return ONLY valid JSON. No markdown fences, no commentary.',
+    '',
+    `SOURCE LANGUAGE: ${labelForLang(fromLang)}.`,
+    `TARGET LANGUAGE: ${labelForLang(toLang)}.`,
+    '',
+    'Rules:',
+    '- Preserve meaning and tone.',
+    '- Keep it as one text (do not add quotes).',
+    '- Do not add extra explanations.',
+    ...(toLang === 'en-GB'
+      ? ['- Use British English spelling (en-GB).']
+      : []),
+    '',
+    'Output format MUST be exactly:',
+    '{ "text": "..." }',
+  ].join('\n');
+
+  const user = src;
+
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.1,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  });
+
+  const bodyText = await resp.text();
+  if (!resp.ok) {
+    const err = new Error(`OpenAI request failed (${resp.status}).`);
+    err.statusCode = 502;
+    err.details = bodyText.slice(0, 5000);
+    throw err;
+  }
+  const parsed = safeJsonParse(bodyText);
+  const content = parsed?.choices?.[0]?.message?.content;
+  const obj = extractJsonObject(content);
+  const out = typeof obj?.text === 'string' ? obj.text : '';
+  return String(out || '').trim();
+}
+
 export async function translatePresentationStringsFillMissing(
   {
     sourcePresentation,

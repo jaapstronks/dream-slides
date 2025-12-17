@@ -31,7 +31,7 @@ export async function renderPresenter(
     lang === 'nl' || lang === 'en-GB'
       ? `?lang=${encodeURIComponent(lang)}`
       : '';
-  const pres = await api(`/api/presentations/${id}${langQs}`);
+  let pres = await api(`/api/presentations/${id}${langQs}`);
   const modeLang =
     activeLang ||
     normalizeLang(pres?.i18n?.active) ||
@@ -52,6 +52,7 @@ export async function renderPresenter(
   let controlEnabled = false;
   let eventsEs = null;
   let postingState = false;
+  let pendingPostedState = null;
   const notesBtn = h('button', {
     class: 'btn btn-secondary',
     text: 'Notes companion',
@@ -159,6 +160,7 @@ export async function renderPresenter(
   };
 
   let closeSessionEvents = null;
+  let keepAliveTid = null;
 
   let stepParagraphs =
     (localStorage.getItem(LS_STEP_KEY) ?? '1') !== '0';
@@ -233,7 +235,53 @@ export async function renderPresenter(
       );
       applyChartVisibility(section, 0);
     }
+
+    // Sync step setting to audience/notes.
+    const current = presentSlides?.[idx];
+    if (sessionId && sessionPresId && current) {
+      postSessionState({
+        slideId: current.id,
+        slideIndex: idx,
+        stepIdx,
+        stepParagraphs,
+      });
+    }
   });
+
+  const postSessionState = (partial) => {
+    const current = presentSlides?.[idx];
+    if (!sessionId || !sessionPresId || !current) return;
+    pendingPostedState = {
+      presentationId: sessionPresId,
+      slideId: typeof partial?.slideId === 'string' ? partial.slideId : current.id,
+      slideIndex:
+        Number.isFinite(Number(partial?.slideIndex))
+          ? Number(partial.slideIndex)
+          : idx,
+      stepIdx: Math.max(0, Number(partial?.stepIdx || 0) || 0),
+      stepParagraphs: typeof partial?.stepParagraphs === 'boolean' ? partial.stepParagraphs : stepParagraphs,
+      updatedAt: Date.now(),
+    };
+    if (postingState) return;
+    postingState = true;
+    const drain = async () => {
+      while (pendingPostedState) {
+        const payload = pendingPostedState;
+        pendingPostedState = null;
+        // eslint-disable-next-line no-await-in-loop
+        await api(`/api/present-sessions/${sessionId}/state`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }).catch(() => {});
+      }
+    };
+    drain()
+      .catch(() => {})
+      .finally(() => {
+        postingState = false;
+        if (pendingPostedState) postSessionState(pendingPostedState);
+      });
+  };
 
   actions.append(
     // Notes companion + remote control
@@ -329,7 +377,7 @@ export async function renderPresenter(
   shell.append(top, deck, progress);
   root.append(shell);
 
-  const presentSlides = (pres.slides || []).filter(
+  let presentSlides = (pres.slides || []).filter(
     (s) =>
       !(
         s?.type === 'follow-invite-slide' &&
@@ -339,15 +387,20 @@ export async function renderPresenter(
       )
   );
 
-  const slides = presentSlides.map((s) => {
-    const section = h('section', {
-      class: 'deck-slide',
-      'data-slide-id': s.id,
+  let slides = [];
+  const mountSlides = () => {
+    stage.innerHTML = '';
+    slides = presentSlides.map((s) => {
+      const section = h('section', {
+        class: 'deck-slide',
+        'data-slide-id': s.id,
+      });
+      section.append(renderSlideElement(s));
+      return section;
     });
-    section.append(renderSlideElement(s));
-    return section;
-  });
-  for (const s of slides) stage.append(s);
+    for (const s of slides) stage.append(s);
+  };
+  mountSlides();
 
   const startSlideId =
     startUrl.searchParams.get('slideId') ||
@@ -431,28 +484,47 @@ export async function renderPresenter(
       pauseVideoEmbeds(prevSection);
     activateVideoEmbeds(section);
 
-    // Sync slide identity only (no step state)
+    // Sync slide + step state
     const current = presentSlides?.[idx];
-    if (
-      sessionId &&
-      sessionPresId &&
-      current &&
-      !postingState
-    ) {
-      postingState = true;
-      api(`/api/present-sessions/${sessionId}/state`, {
-        method: 'POST',
-        body: JSON.stringify({
-          presentationId: sessionPresId,
-          slideId: current.id,
-          slideIndex: idx,
-          updatedAt: Date.now(),
-        }),
-      })
-        .catch(() => {})
-        .finally(() => {
-          postingState = false;
-        });
+    if (sessionId && sessionPresId && current) {
+      postSessionState({
+        slideId: current.id,
+        slideIndex: idx,
+        stepIdx,
+        stepParagraphs,
+      });
+    }
+  };
+
+  const refreshDeck = async () => {
+    const currentId = presentSlides?.[idx]?.id || '';
+    try {
+      const next = await api(`/api/presentations/${id}${langQs}`);
+      // Normalize notes strings (back-compat).
+      for (const s of next?.slides || []) {
+        if (!s || typeof s !== 'object') continue;
+        if (typeof s.notes !== 'string') s.notes = '';
+      }
+      pres = next;
+      // Recompute slide list + remount.
+      presentSlides = (pres.slides || []).filter(
+        (s) =>
+          !(
+            s?.type === 'follow-invite-slide' &&
+            s?.content &&
+            typeof s.content === 'object' &&
+            s.content.enabled === false
+          )
+      );
+      mountSlides();
+      // Keep current slide if possible.
+      const nextIdx = currentId
+        ? presentSlides.findIndex((s) => s?.id === currentId)
+        : -1;
+      idx = nextIdx >= 0 ? nextIdx : clamp(idx);
+      show(idx);
+    } catch {
+      // ignore
     }
   };
   const next = () => {
@@ -464,6 +536,12 @@ export async function renderPresenter(
         if (stepIdx < frags.length) {
           stepIdx += 1;
           applyFragmentsVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -472,6 +550,12 @@ export async function renderPresenter(
         if (stepIdx < cards.length) {
           stepIdx += 1;
           applyCardsVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -480,6 +564,12 @@ export async function renderPresenter(
         if (stepIdx < frags.length) {
           stepIdx += 1;
           applyChartVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -494,6 +584,12 @@ export async function renderPresenter(
         if (stepIdx > 0) {
           stepIdx -= 1;
           applyFragmentsVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -501,6 +597,12 @@ export async function renderPresenter(
         if (stepIdx > 0) {
           stepIdx -= 1;
           applyCardsVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -508,6 +610,12 @@ export async function renderPresenter(
         if (stepIdx > 0) {
           stepIdx -= 1;
           applyChartVisibility(section, stepIdx);
+          postSessionState({
+            slideId: presentSlides?.[idx]?.id || '',
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
           return;
         }
       }
@@ -585,6 +693,15 @@ export async function renderPresenter(
       onControlEnabled: (enabled) => {
         controlEnabled = !!enabled;
       },
+      onDeckUpdated: (data) => {
+        // Live-update deck when a question is promoted into the presentation.
+        if (
+          data?.presentationId &&
+          String(data.presentationId) !== String(id)
+        )
+          return;
+        refreshDeck().catch(() => {});
+      },
     });
     sessionId = sess?.sessionId || null;
     sessionPresId = id;
@@ -592,6 +709,27 @@ export async function renderPresenter(
     if (sessionId) {
       notesBtn.disabled = false;
       copyJoinBtn.disabled = false;
+    }
+    // Keep the session "live" while the presenter is talking (even if no slide/step changes happen).
+    if (sessionId) {
+      try {
+        if (keepAliveTid) clearInterval(keepAliveTid);
+      } catch {}
+      keepAliveTid = setInterval(() => {
+        try {
+          const current = presentSlides?.[idx];
+          if (!current) return;
+          postSessionState({
+            slideId: current.id,
+            slideIndex: idx,
+            stepIdx,
+            stepParagraphs,
+          });
+        } catch {
+          // ignore
+        }
+      }, 25_000);
+      keepAliveTid.unref?.();
     }
   } catch {
     // Ignore: presenter works without notes session
@@ -673,6 +811,12 @@ export async function renderPresenter(
     if (typeof closeSessionEvents === 'function')
       closeSessionEvents();
     closeSessionEvents = null;
+    if (keepAliveTid) {
+      try {
+        clearInterval(keepAliveTid);
+      } catch {}
+      keepAliveTid = null;
+    }
     if (document.fullscreenElement) {
       try {
         const p =

@@ -6,6 +6,22 @@ import {
   renderSlideElement,
 } from '../lib/slide-render.js';
 import { normalizeLang } from '../lib/i18n.js';
+import {
+  addMyQuestionId,
+  getMyQuestionIds,
+  getOrCreateQaUserId,
+  getQaName,
+  hasUpvoted,
+  markUpvoted,
+  removeMyQuestionId,
+  setQaName,
+} from '../lib/questions.js';
+import {
+  applyCardsVisibility,
+  applyChartVisibility,
+  applyFragmentsVisibility,
+  getStepMode,
+} from './presenter/step.js';
 
 const COPY = {
   nl: {
@@ -15,6 +31,19 @@ const COPY = {
     translating:
       'Bezig met vertalen… (ververs om te controleren of het klaar is)',
     connecting: 'Verbinden…',
+    qaTitle: 'Q&A',
+    qaName: 'Je naam (optioneel)',
+    qaNameUnset: 'Naam instellen',
+    qaNameSet: 'Naam:',
+    qaPlaceholder: 'Stel je vraag…',
+    qaAsk: 'Vraag',
+    qaEmpty: 'Nog geen vragen. Stel de eerste vraag!',
+    qaPromoted:
+      'Wordt behandeld (toegevoegd aan de presentatie)',
+    qaTranslatedFromEn: 'vertaald uit Engels',
+    qaTranslatedFromNl: 'vertaald uit Nederlands',
+    qaViewOriginal: 'Toon origineel',
+    qaViewTranslation: 'Toon vertaling',
   },
   'en-GB': {
     title: 'Live follow-along',
@@ -22,6 +51,18 @@ const COPY = {
     ended: 'The presentation is not active (anymore).',
     translating: 'Translating… (refresh to check if done)',
     connecting: 'Connecting…',
+    qaTitle: 'Q&A',
+    qaName: 'Your name (optional)',
+    qaNameUnset: 'Set name',
+    qaNameSet: 'Name:',
+    qaPlaceholder: 'Ask a question…',
+    qaAsk: 'Ask',
+    qaEmpty: 'No questions yet. Ask the first one!',
+    qaPromoted: 'Will be addressed (added to the deck)',
+    qaTranslatedFromEn: 'translated from English',
+    qaTranslatedFromNl: 'translated from Dutch',
+    qaViewOriginal: 'View original',
+    qaViewTranslation: 'View translation',
   },
 };
 
@@ -49,10 +90,11 @@ function slideByIdOrIndex(
 
 export async function renderFollow(root, presentationId) {
   const startUrl = new URL(location.href);
-  const lang =
+  let lang =
     normalizeLang(startUrl.searchParams.get('lang')) ||
     'nl';
-  const copy = COPY[lang] || COPY.nl;
+  let meta = { dominantLang: null, availableLangs: [] };
+  let copy = COPY[lang] || COPY.nl;
 
   document.documentElement.classList.add('is-follow');
 
@@ -62,16 +104,85 @@ export async function renderFollow(root, presentationId) {
     class: 'follow-title',
     text: copy.title,
   });
+  const langWrap = h('div', { class: 'follow-lang' });
   const status = h('div', {
     class: 'follow-status',
     text: copy.connecting,
   });
-  topbar.append(title, status);
+  topbar.append(title, langWrap, status);
 
   const stageWrap = h('div', {
     class: 'follow-stage thumb',
   });
-  shell.append(topbar, stageWrap);
+
+  const qaWrap = h('div', { class: 'follow-qa' });
+  const qaHeader = h('div', {
+    class: 'row spread',
+    style: 'gap:10px; align-items:center;',
+  });
+  const qaTitle = h('div', {
+    class: 'follow-qa-title',
+    text: copy.qaTitle,
+  });
+  const qaActionsTop = h('div', {
+    class: 'row',
+    style: 'gap:10px; align-items:center;',
+  });
+  const qaHint = h('div', { class: 'help', text: '' });
+  const qaNameBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: '',
+    style:
+      'padding:6px 10px; border-radius:999px; font-size:13px; max-width: 44vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;',
+  });
+  const syncQaNameBtn = () => {
+    const n = getQaName();
+    qaNameBtn.textContent = n
+      ? `${copy.qaNameSet} ${n}`
+      : copy.qaNameUnset;
+  };
+  qaNameBtn.onclick = () => {
+    const current = getQaName();
+    const next = prompt(copy.qaName, current);
+    if (next == null) return;
+    setQaName(next);
+    syncQaNameBtn();
+    renderQuestions();
+  };
+  syncQaNameBtn();
+  qaActionsTop.append(qaNameBtn, qaHint);
+  qaHeader.append(qaTitle, qaActionsTop);
+
+  const qaInput = h('textarea', {
+    class: 'form-input follow-qa-input',
+    placeholder: copy.qaPlaceholder,
+  });
+  qaInput.addEventListener('keydown', (ev) => {
+    // Submit on Enter (mobile-friendly). Keep Shift+Enter as a newline escape hatch.
+    if (ev.key !== 'Enter') return;
+    if (ev.shiftKey) return;
+    // Avoid interfering with IME composition.
+    if (ev.isComposing) return;
+    ev.preventDefault();
+    try {
+      qaAskBtn.click();
+    } catch {
+      // ignore
+    }
+  });
+  const qaAskBtn = h('button', {
+    class: 'btn btn-primary',
+    text: copy.qaAsk,
+  });
+  const qaForm = h('div', { class: 'follow-qa-form' }, [
+    qaInput,
+    qaAskBtn,
+  ]);
+  const qaList = h('div', { class: 'follow-qa-list' });
+  // Put questions ABOVE the input (so your own question shows above the box after posting).
+  qaWrap.append(qaHeader, qaList, qaForm);
+
+  shell.append(topbar, stageWrap, qaWrap);
   root.append(shell);
 
   let detachThumb = () => {};
@@ -83,6 +194,59 @@ export async function renderFollow(root, presentationId) {
   let es = null;
   let lastSlideId = '';
   let lastSlideIndex = 0;
+  let lastStepIdx = 0;
+  let lastStepParagraphs = false;
+  let qaEs = null;
+  let questions = [];
+  let qaBusy = false;
+  const showOriginalQ = new Set(); // questionId -> bool
+  let qaRefreshTid = null;
+
+  const renderLangButtons = () => {
+    langWrap.innerHTML = '';
+    const avail = Array.isArray(meta?.availableLangs)
+      ? meta.availableLangs
+      : [];
+    const langsToShow =
+      avail.length >= 2 ? avail : ['nl', 'en-GB'];
+    const makeBtn = (code, label) =>
+      h('button', {
+        class: `btn btn-secondary ${
+          code === lang ? 'is-active' : ''
+        }`,
+        text: label,
+        onclick: async () => {
+          if (code === lang) return;
+          lang = code;
+          copy = COPY[lang] || COPY.nl;
+          title.textContent = copy.title;
+          qaTitle.textContent = copy.qaTitle;
+          qaAskBtn.textContent = copy.qaAsk;
+          qaInput.placeholder = copy.qaPlaceholder;
+          syncQaNameBtn();
+          try {
+            const u = new URL(location.href);
+            u.searchParams.set('lang', lang);
+            history.replaceState(null, '', u.toString());
+          } catch {
+            // ignore
+          }
+          pres = null;
+          try {
+            const ok = await refreshPresentationIfLive();
+            if (ok) renderSlide();
+          } catch {
+            // ignore
+          }
+          renderLangButtons();
+        },
+      });
+
+    langWrap.append(
+      makeBtn('nl', 'NL'),
+      makeBtn('en-GB', 'EN')
+    );
+  };
 
   const renderSlide = () => {
     stageWrap.innerHTML = '';
@@ -92,7 +256,83 @@ export async function renderFollow(root, presentationId) {
       slideIndex: lastSlideIndex,
     });
     if (slide) {
-      stageWrap.append(renderSlideElement(slide));
+      const el = renderSlideElement(slide);
+      stageWrap.append(el);
+
+      // Apply presenter step state (if enabled) so follow-along matches "Tekst stap voor stap".
+      try {
+        if (!lastStepParagraphs) {
+          applyFragmentsVisibility(
+            el,
+            Number.POSITIVE_INFINITY
+          );
+          applyCardsVisibility(
+            el,
+            Number.POSITIVE_INFINITY
+          );
+          applyChartVisibility(
+            el,
+            Number.POSITIVE_INFINITY
+          );
+        } else {
+          const mode = getStepMode(el);
+          if (!mode) {
+            applyFragmentsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyCardsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyChartVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+          } else if (mode === 'body') {
+            applyCardsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyChartVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyFragmentsVisibility(
+              el,
+              Math.max(0, Number(lastStepIdx || 0) || 0)
+            );
+          } else if (mode === 'cards') {
+            applyFragmentsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyChartVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyCardsVisibility(
+              el,
+              Math.max(0, Number(lastStepIdx || 0) || 0)
+            );
+          } else if (mode === 'chart') {
+            applyFragmentsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyCardsVisibility(
+              el,
+              Number.POSITIVE_INFINITY
+            );
+            applyChartVisibility(
+              el,
+              Math.max(0, Number(lastStepIdx || 0) || 0)
+            );
+          }
+        }
+      } catch {
+        // ignore
+      }
       // The follow-along view renders only the current slide, so it's safe to
       // enable autoplay when the slide becomes visible.
       activateVideoEmbeds(stageWrap);
@@ -114,11 +354,216 @@ export async function renderFollow(root, presentationId) {
     );
   };
 
+  const renderQuestions = () => {
+    qaList.innerHTML = '';
+    const q = Array.isArray(questions)
+      ? [...questions]
+      : [];
+    // Ensure ranked order client-side too (in case of optimistic inserts).
+    q.sort((a, b) => {
+      const ap = String(a?.status || '') === 'promoted';
+      const bp = String(b?.status || '') === 'promoted';
+      if (ap !== bp) return ap ? -1 : 1;
+      const au = Math.max(0, Number(a?.upvotes || 0) || 0);
+      const bu = Math.max(0, Number(b?.upvotes || 0) || 0);
+      if (bu !== au) return bu - au;
+      const at = Number(a?.createdAt || 0) || 0;
+      const bt = Number(b?.createdAt || 0) || 0;
+      return at - bt;
+    });
+    qaHint.textContent = q.length ? `${q.length}` : '';
+    if (!q.length) {
+      qaList.append(
+        h('div', { class: 'help', text: copy.qaEmpty })
+      );
+      return;
+    }
+    const myIds = new Set(getMyQuestionIds(presentationId));
+    for (const item of q) {
+      const qid = String(item?.id || '');
+      const originalText = String(
+        item?.original?.text || item?.text || ''
+      ).trim();
+      const originalLang =
+        item?.original?.lang === 'nl' ||
+        item?.original?.lang === 'en-GB'
+          ? item.original.lang
+          : null;
+      const texts =
+        item?.texts && typeof item.texts === 'object'
+          ? item.texts
+          : {};
+      const translatedText =
+        typeof texts?.[lang] === 'string' &&
+        String(texts[lang]).trim()
+          ? String(texts[lang]).trim()
+          : originalText;
+      const isTranslated =
+        !!originalLang &&
+        originalLang !== lang &&
+        translatedText !== originalText;
+      const showOrig = qid && showOriginalQ.has(qid);
+      const displayText = showOrig
+        ? originalText
+        : translatedText;
+      const authorName = String(
+        item?.authorName || ''
+      ).trim();
+      const isPromoted =
+        String(item?.status || '') === 'promoted';
+      const upvotes = Math.max(
+        0,
+        Number(item?.upvotes || 0) || 0
+      );
+      const actions = h('div', {
+        class: 'follow-qa-actions',
+      });
+      const votes = h('div', {
+        class: 'follow-qa-votes',
+        text: String(upvotes),
+      });
+      const upvoteBtn = h('button', {
+        class: 'btn btn-secondary',
+        text: '▲',
+        title: 'Upvote',
+        style: 'padding:6px 10px; border-radius:999px;',
+        onclick: async () => {
+          if (!qid || qaBusy) return;
+          if (isPromoted) return;
+          if (hasUpvoted(presentationId, qid)) return;
+          qaBusy = true;
+          try {
+            await api(
+              `/api/follow/${encodeURIComponent(
+                presentationId
+              )}/questions/${encodeURIComponent(
+                qid
+              )}/upvote`,
+              {
+                method: 'POST',
+                body: JSON.stringify({}),
+              }
+            );
+            markUpvoted(presentationId, qid);
+            renderQuestions();
+          } catch {
+            // ignore
+          } finally {
+            qaBusy = false;
+          }
+        },
+      });
+      if (isPromoted || hasUpvoted(presentationId, qid))
+        upvoteBtn.disabled = true;
+
+      actions.append(votes, upvoteBtn);
+
+      if (myIds.has(qid)) {
+        const cancelBtn = h('button', {
+          class: 'btn btn-secondary',
+          text: '✕',
+          title: 'Cancel my question',
+          style: 'padding:6px 10px; border-radius:999px;',
+          onclick: async () => {
+            if (!qid || qaBusy) return;
+            if (isPromoted) return;
+            qaBusy = true;
+            try {
+              await api(
+                `/api/follow/${encodeURIComponent(
+                  presentationId
+                )}/questions/${encodeURIComponent(
+                  qid
+                )}/cancel`,
+                {
+                  method: 'POST',
+                  body: JSON.stringify({}),
+                }
+              );
+              removeMyQuestionId(presentationId, qid);
+            } catch {
+              // ignore
+            } finally {
+              qaBusy = false;
+            }
+          },
+        });
+        if (isPromoted) cancelBtn.disabled = true;
+        actions.append(cancelBtn);
+      }
+
+      qaList.append(
+        h('div', { class: 'follow-qa-item' }, [
+          h('div', { class: 'follow-qa-item-top' }, [
+            h('div', {
+              class: 'follow-qa-text',
+              text: displayText,
+            }),
+            actions,
+          ]),
+          isTranslated
+            ? h(
+                'div',
+                {
+                  class: 'row',
+                  style:
+                    'gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;',
+                },
+                [
+                  h('div', {
+                    class: 'help',
+                    style: 'opacity:0.85;',
+                    text:
+                      originalLang === 'nl'
+                        ? copy.qaTranslatedFromNl
+                        : originalLang === 'en-GB'
+                        ? copy.qaTranslatedFromEn
+                        : '',
+                  }),
+                  h('button', {
+                    class: 'btn btn-secondary',
+                    text: showOrig
+                      ? copy.qaViewTranslation
+                      : copy.qaViewOriginal,
+                    style:
+                      'padding:6px 10px; border-radius:999px;',
+                    onclick: () => {
+                      if (!qid) return;
+                      if (showOriginalQ.has(qid))
+                        showOriginalQ.delete(qid);
+                      else showOriginalQ.add(qid);
+                      renderQuestions();
+                    },
+                  }),
+                ]
+              )
+            : null,
+          isPromoted
+            ? h('div', {
+                class: 'help',
+                style:
+                  'margin-top:8px; padding:6px 10px; border-radius:999px; display:inline-block; background: rgba(219,255,0,0.16); border: 1px solid rgba(219,255,0,0.28);',
+                text: copy.qaPromoted,
+              })
+            : null,
+          authorName
+            ? h('div', {
+                class: 'help',
+                style: 'margin-top:8px; opacity:0.85;',
+                text: `— ${authorName}`,
+              })
+            : null,
+        ])
+      );
+    }
+  };
+
   const refreshPresentationIfLive = async () => {
+    const base = `/api/follow/${encodeURIComponent(
+      presentationId
+    )}/presentation`;
     const resp = await api(
-      `/api/follow/${encodeURIComponent(
-        presentationId
-      )}/presentation?lang=${encodeURIComponent(lang)}`
+      `${base}?lang=${encodeURIComponent(lang)}`
     );
     if (resp?.status !== 'live') {
       pres = null;
@@ -135,7 +580,44 @@ export async function renderFollow(root, presentationId) {
       return false;
     }
     pres = resp.presentation;
+    meta = resp?.meta || meta;
+    // Also sync current slide/step state (helps initial render before SSE connects).
+    lastSlideId = String(
+      resp?.slideId || lastSlideId || ''
+    );
+    lastSlideIndex =
+      Number(resp?.slideIndex ?? lastSlideIndex) || 0;
+    lastStepIdx = Math.max(
+      0,
+      Number(resp?.stepIdx || 0) || 0
+    );
+    lastStepParagraphs = !!resp?.stepParagraphs;
+    renderLangButtons();
     return true;
+  };
+
+  const refreshQuestionsIfLive = async () => {
+    try {
+      const resp = await api(
+        `/api/follow/${encodeURIComponent(
+          presentationId
+        )}/questions`
+      );
+      if (resp?.status !== 'live') {
+        questions = [];
+        renderQuestions();
+        return false;
+      }
+      questions = Array.isArray(resp?.questions)
+        ? resp.questions
+        : [];
+      renderQuestions();
+      return true;
+    } catch {
+      questions = [];
+      renderQuestions();
+      return false;
+    }
   };
 
   // Initial load
@@ -146,6 +628,9 @@ export async function renderFollow(root, presentationId) {
     status.textContent = '';
     showMessage(copy.ended);
   }
+
+  // Initial questions
+  refreshQuestionsIfLive().catch(() => {});
 
   const connect = () => {
     if (es) return;
@@ -175,6 +660,11 @@ export async function renderFollow(root, presentationId) {
         const data = JSON.parse(ev.data || '{}');
         lastSlideId = String(data?.slideId || '');
         lastSlideIndex = Number(data?.slideIndex || 0) || 0;
+        lastStepIdx = Math.max(
+          0,
+          Number(data?.stepIdx || 0) || 0
+        );
+        lastStepParagraphs = !!data?.stepParagraphs;
         if (!pres) {
           const ok = await refreshPresentationIfLive();
           if (!ok) return;
@@ -198,6 +688,122 @@ export async function renderFollow(root, presentationId) {
 
   connect();
 
+  const connectQa = () => {
+    if (qaEs) return;
+    qaEs = new EventSource(
+      `/api/follow/${encodeURIComponent(
+        presentationId
+      )}/questions/events`
+    );
+    qaEs.addEventListener('questions', (ev) => {
+      try {
+        const data = JSON.parse(ev.data || '{}');
+        questions = Array.isArray(data?.questions)
+          ? data.questions
+          : [];
+        renderQuestions();
+      } catch {
+        // ignore
+      }
+    });
+    qaEs.addEventListener('status', (ev) => {
+      try {
+        const data = JSON.parse(ev.data || '{}');
+        if (data?.status !== 'live') {
+          questions = [];
+          renderQuestions();
+        }
+      } catch {
+        // ignore
+      }
+    });
+    qaEs.addEventListener('close', () => {
+      try {
+        qaEs?.close?.();
+      } catch {}
+      qaEs = null;
+    });
+    qaEs.addEventListener('error', () => {
+      // Some browsers/mobile contexts can silently drop SSE when backgrounded.
+      // Close + retry to ensure we eventually reflect removals/promotions.
+      try {
+        qaEs?.close?.();
+      } catch {}
+      qaEs = null;
+      setTimeout(() => {
+        if (!qaEs) connectQa();
+      }, 1200);
+    });
+  };
+
+  connectQa();
+
+  // Safety net: periodically refresh questions so removals never "stick" client-side
+  // if SSE dropped (common on mobile).
+  qaRefreshTid = setInterval(() => {
+    refreshQuestionsIfLive().catch(() => {});
+  }, 8000);
+  qaRefreshTid.unref?.();
+
+  qaAskBtn.onclick = async () => {
+    if (qaBusy) return;
+    const text = String(qaInput.value || '').trim();
+    if (!text) return;
+    qaBusy = true;
+    qaAskBtn.disabled = true;
+    try {
+      const authorName = getQaName();
+      const resp = await api(
+        `/api/follow/${encodeURIComponent(
+          presentationId
+        )}/questions`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            authorName,
+            lang,
+            text,
+          }),
+        }
+      );
+      const qid = String(resp?.question?.id || '').trim();
+      if (qid) addMyQuestionId(presentationId, qid);
+      // Optimistic insert so it appears immediately above the input.
+      const created =
+        resp?.question && typeof resp.question === 'object'
+          ? resp.question
+          : null;
+      if (created && String(created.id || '').trim()) {
+        const exists = (
+          Array.isArray(questions) ? questions : []
+        ).some(
+          (x) =>
+            String(x?.id || '') === String(created.id || '')
+        );
+        if (!exists) {
+          questions = Array.isArray(questions)
+            ? questions
+            : [];
+          questions.push(created);
+          renderQuestions();
+          try {
+            qaList.scrollTop = 0;
+          } catch {}
+        }
+      }
+      qaInput.value = '';
+      try {
+        qaInput.focus();
+      } catch {}
+      refreshQuestionsIfLive().catch(() => {});
+    } catch {
+      // ignore
+    } finally {
+      qaAskBtn.disabled = false;
+      qaBusy = false;
+    }
+  };
+
   return () => {
     document.documentElement.classList.remove('is-follow');
     try {
@@ -209,6 +815,18 @@ export async function renderFollow(root, presentationId) {
         es.close();
       } catch {}
       es = null;
+    }
+    if (qaEs) {
+      try {
+        qaEs.close();
+      } catch {}
+      qaEs = null;
+    }
+    if (qaRefreshTid) {
+      try {
+        clearInterval(qaRefreshTid);
+      } catch {}
+      qaRefreshTid = null;
     }
   };
 }

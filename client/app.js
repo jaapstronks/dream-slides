@@ -14,6 +14,7 @@ import { renderNotes } from './views/notes.js';
 import { renderNotesJoin } from './views/notes-join.js';
 import { renderPoll } from './views/poll.js';
 import { renderFollow } from './views/follow.js';
+import { renderModerate } from './views/moderate.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
@@ -123,6 +124,14 @@ async function render() {
     if (r.name === 'notesJoin') {
       cleanup =
         (await renderNotesJoin(root, r.sessionId, {
+          nav,
+          user,
+        })) || null;
+      return;
+    }
+    if (r.name === 'moderate') {
+      cleanup =
+        (await renderModerate(root, r.presentationId, {
           nav,
           user,
         })) || null;

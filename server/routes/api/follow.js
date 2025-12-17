@@ -1,9 +1,24 @@
-import { serveJson, notFound } from '../../utils/http.js';
+import {
+  badRequest,
+  json,
+  methodNotAllowed,
+  notFound,
+  serveJson,
+} from '../../utils/http.js';
+import crypto from 'node:crypto';
 import {
   attachSessionSseClient,
   getFollowStateForPresentation,
 } from '../../storage/present-sessions.js';
 import { getPresentation } from '../../storage/presentations.js';
+import {
+  attachQuestionsSseClient,
+  cancelQuestion,
+  createQuestion,
+  ensureQuestionsSession,
+  listQuestions,
+  upvoteQuestion,
+} from '../../storage/questions.js';
 import {
   computeMissingTranslation,
   otherLang,
@@ -32,6 +47,64 @@ function pickPresentationForLang(pres, lang) {
   return pres;
 }
 
+function parseCookies(header) {
+  const out = {};
+  if (!header) return out;
+  for (const part of String(header).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (!k) continue;
+    out[k] = decodeURIComponent(v);
+  }
+  return out;
+}
+
+function isHttpsRequest(req) {
+  const xf = String(req.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  if (xf === 'https') return true;
+  return false;
+}
+
+function ensureQaDeviceCookie(req) {
+  const NAME = 'sb_qa';
+  const cookies = parseCookies(req.headers?.cookie);
+  const existing = String(cookies[NAME] || '').trim();
+  if (existing) return { id: existing, setCookie: null };
+  const id =
+    typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : crypto.randomBytes(16).toString('hex');
+  // Keep it lightweight (not ironclad): stable per-device id via cookie.
+  const maxAge = 60 * 60 * 24 * 90; // 90 days
+  const parts = [
+    `${NAME}=${encodeURIComponent(id)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttpsRequest(req)) parts.push('Secure');
+  return { id, setCookie: parts.join('; ') };
+}
+
+function followMetaFromPresentation(pres) {
+  const dominant =
+    typeof pres?.i18n?.dominant === 'string' ? pres.i18n.dominant : null;
+  const versions =
+    pres?.i18n?.versions && typeof pres.i18n.versions === 'object'
+      ? pres.i18n.versions
+      : {};
+  const availableLangs = [];
+  if (versions?.nl) availableLangs.push('nl');
+  if (versions?.['en-GB']) availableLangs.push('en-GB');
+  return {
+    dominantLang: normalizeLang(dominant),
+    availableLangs,
+  };
+}
+
 function sseWrite(res, { event, data } = {}) {
   if (!res?.writable || res.writableEnded) return;
   if (event) res.write(`event: ${event}\n`);
@@ -52,6 +125,224 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     return true;
   }
 
+  const questionsMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/questions$/
+  );
+  if (questionsMatch) {
+    const presentationId = questionsMatch[1];
+    if (req.method === 'GET') {
+      const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      if (state.status !== 'live' || !state.sessionId) {
+        const dev = ensureQaDeviceCookie(req);
+        serveJson(
+          res,
+          200,
+          { ...state, questions: [] },
+          dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+        );
+        return true;
+      }
+      await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
+      const questions = (await listQuestions(repoRoot, state.sessionId)) || [];
+      const dev = ensureQaDeviceCookie(req);
+      serveJson(
+        res,
+        200,
+        { ...state, questions },
+        dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+      );
+      return true;
+    }
+    if (req.method === 'POST') {
+      const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      if (state.status !== 'live' || !state.sessionId)
+        return badRequest(res, 'Presentation is not live');
+      await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
+      const body = await json(req);
+      const dev = ensureQaDeviceCookie(req);
+      const authorId = dev.id;
+      const authorName =
+        typeof body?.authorName === 'string' ? body.authorName : '';
+      const originalLang = normalizeLang(body?.lang) || null;
+      const text = typeof body?.text === 'string' ? body.text : '';
+      const result = await createQuestion(repoRoot, state.sessionId, {
+        authorId,
+        authorName,
+        originalLang,
+        text,
+      });
+      if (!result.ok) {
+        serveJson(
+          res,
+          400,
+          { error: result.reason },
+          dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+        );
+        return true;
+      }
+      serveJson(
+        res,
+        201,
+        { ok: true, question: result.question },
+        dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+      );
+      return true;
+    }
+    return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const questionsEventsMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/questions\/events$/
+  );
+  if (questionsEventsMatch && req.method === 'GET') {
+    const presentationId = questionsEventsMatch[1];
+    const dev = ensureQaDeviceCookie(req);
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      ...(dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}),
+    });
+    res.write('\n');
+
+    let detach = null;
+    let currentSessionId = '';
+    let stopped = false;
+
+    const cleanup = () => {
+      stopped = true;
+      if (typeof detach === 'function') {
+        try {
+          detach();
+        } catch {}
+      }
+      detach = null;
+      currentSessionId = '';
+    };
+
+    const tick = async () => {
+      if (stopped) return;
+      const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      sseWrite(res, { event: 'status', data: state });
+
+      if (state.status === 'live' && state.sessionId) {
+        if (state.sessionId !== currentSessionId) {
+          if (typeof detach === 'function') {
+            try {
+              detach();
+            } catch {}
+          }
+          detach = null;
+          currentSessionId = state.sessionId;
+          await ensureQuestionsSession(repoRoot, currentSessionId, { presentationId });
+          detach = await attachQuestionsSseClient(repoRoot, currentSessionId, res);
+        }
+      } else {
+        if (typeof detach === 'function') {
+          try {
+            detach();
+          } catch {}
+        }
+        detach = null;
+        currentSessionId = '';
+      }
+    };
+
+    tick().catch(() => {});
+    const tid = setInterval(() => {
+      tick().catch(() => {});
+    }, 4000);
+    tid.unref?.();
+
+    res.on?.('close', () => {
+      try {
+        clearInterval(tid);
+      } catch {}
+      cleanup();
+    });
+    res.on?.('finish', () => {
+      try {
+        clearInterval(tid);
+      } catch {}
+      cleanup();
+    });
+
+    return true;
+  }
+
+  const upvoteMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/questions\/([^/]+)\/upvote$/
+  );
+  if (upvoteMatch) {
+    const presentationId = upvoteMatch[1];
+    const questionId = upvoteMatch[2];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    const state = await getFollowStateForPresentation(repoRoot, presentationId);
+    if (state.status !== 'live' || !state.sessionId)
+      return badRequest(res, 'Presentation is not live');
+    await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
+    const dev = ensureQaDeviceCookie(req);
+    const voterId = dev.id;
+    const result = await upvoteQuestion(repoRoot, state.sessionId, {
+      questionId,
+      voterId,
+    });
+    if (!result.ok) {
+      const status = result.reason === 'already_voted' ? 409 : 400;
+      serveJson(
+        res,
+        status,
+        { error: result.reason },
+        dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+      );
+      return true;
+    }
+    serveJson(
+      res,
+      200,
+      { ok: true, upvotes: result.upvotes },
+      dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+    );
+    return true;
+  }
+
+  const cancelMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/questions\/([^/]+)\/cancel$/
+  );
+  if (cancelMatch) {
+    const presentationId = cancelMatch[1];
+    const questionId = cancelMatch[2];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    const state = await getFollowStateForPresentation(repoRoot, presentationId);
+    if (state.status !== 'live' || !state.sessionId)
+      return badRequest(res, 'Presentation is not live');
+    await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
+    const dev = ensureQaDeviceCookie(req);
+    const authorId = dev.id;
+    const result = await cancelQuestion(repoRoot, state.sessionId, {
+      questionId,
+      authorId,
+    });
+    if (!result.ok) {
+      const status = result.reason === 'forbidden' ? 403 : 400;
+      serveJson(
+        res,
+        status,
+        { error: result.reason },
+        dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+      );
+      return true;
+    }
+    serveJson(
+      res,
+      200,
+      { ok: true },
+      dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+    );
+    return true;
+  }
+
   const presMatch = url.pathname.match(
     /^\/api\/follow\/([^/]+)\/presentation$/
   );
@@ -65,6 +356,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     }
     const pres = await getPresentation(repoRoot, presentationId);
     if (!pres) return notFound(res);
+    const meta = followMetaFromPresentation(pres);
 
     // If the requested language version is missing or incomplete, signal "translating".
     if (lang) {
@@ -85,6 +377,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
           ...state,
           status: 'translating',
           lang,
+          meta,
           missing: typeof missing === 'number' ? missing : null,
           job:
             pres?.i18n?.translation?.[lang] &&
@@ -101,6 +394,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     serveJson(res, 200, {
       ...state,
       lang: lang || null,
+      meta,
       presentation: {
         id: picked.id,
         title: picked.title,

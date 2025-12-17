@@ -335,8 +335,8 @@ function renderBarSvg(
     l: yLab ? 132 : 96,
     r: 40,
     t: 40,
-    // Reduce bottom whitespace so chart sits lower on the slide
-    b: xLab ? 120 : 96,
+    // Move chart slightly down on the slide: lower the bottom margin (baseline).
+    b: xLab ? 100 : 76,
   };
   const pw = W - margin.l - margin.r;
   const ph = H - margin.t - margin.b;
@@ -483,6 +483,7 @@ function prevValidIndex(arr, fromIdx) {
 function renderLineSvg(
   { x, y1, y2, series1Label, series2Label },
   {
+    showValues = false,
     showLegend = false,
     xAxisLabel = '',
     yAxisLabel = '',
@@ -496,8 +497,8 @@ function renderLineSvg(
     l: yLab ? 140 : 110,
     r: 48,
     t: 46,
-    // Reduce bottom whitespace so chart sits lower on the slide
-    b: xLab ? 120 : 96,
+    // Move chart slightly down on the slide: lower the bottom margin (baseline).
+    b: xLab ? 100 : 76,
   };
   const pw = W - margin.l - margin.r;
   const ph = H - margin.t - margin.b;
@@ -533,6 +534,7 @@ function renderLineSvg(
 
   // Step-by-step friendly: render per-point fragments (segments + markers + tick label).
   const stride = (x || []).length > 10 ? 2 : 1;
+  const valueStride = (x || []).length > 12 ? 2 : 1;
   let frags = '';
   for (let i = 0; i < (x || []).length; i += 1) {
     let frag = '';
@@ -570,6 +572,18 @@ function renderLineSvg(
       frag += `<circle class="chart-point chart-point-1" cx="${toX(
         i
       )}" cy="${toY(v1)}" r="6"></circle>`;
+      if (
+        showValues &&
+        (i % valueStride === 0 ||
+          i === (x || []).length - 1)
+      ) {
+        frag += svgText(toX(i), toY(v1) - 14, String(v1), {
+          anchor: 'middle',
+          cls: 'chart-value',
+          size: 20,
+          opacity: 0.9,
+        });
+      }
     }
     if (has2) {
       const p = prevValidIndex(y2, i);
@@ -583,6 +597,18 @@ function renderLineSvg(
       frag += `<circle class="chart-point chart-point-2" cx="${toX(
         i
       )}" cy="${toY(v2)}" r="6"></circle>`;
+      if (
+        showValues &&
+        (i % valueStride === 0 ||
+          i === (x || []).length - 1)
+      ) {
+        frag += svgText(toX(i), toY(v2) + 26, String(v2), {
+          anchor: 'middle',
+          cls: 'chart-value',
+          size: 20,
+          opacity: 0.9,
+        });
+      }
     }
 
     frags += `<g class="chart-frag">${frag}</g>`;
@@ -691,8 +717,9 @@ function renderPieSvg(
   const H = 620;
   // Center the pie; legend is rendered in HTML above the chart (not inside SVG).
   const cx = 800;
-  const cy = 330;
-  const r = 310;
+  // Keep geometry safely inside the viewBox so it never clips at the bottom.
+  const cy = 310;
+  const r = 280;
 
   const entries = pieEntriesFromDataset({ labels, values });
   const total =
@@ -949,7 +976,7 @@ export default {
           series1Label: series1Name,
           series2Label: series2Name,
         },
-        { showLegend, xAxisLabel, yAxisLabel }
+        { showLegend, showValues, xAxisLabel, yAxisLabel }
       );
     } else if (parsed.kind === 'pie') {
       const pieLabelModeRaw = String(
@@ -960,15 +987,17 @@ export default {
         pieLabelModeRaw === 'percent'
           ? '%'
           : pieLabelModeRaw;
-      const pieLabelMode =
-        pieLabelModeNormalized === 'none' ||
-        pieLabelModeNormalized === 'value' ||
-        pieLabelModeNormalized === '%' ||
-        pieLabelModeNormalized === 'both'
-          ? pieLabelModeNormalized
-          : showValues
-          ? '%'
-          : 'none';
+      // Make "Waarden tonen" apply to pie:
+      // - if off: hide labels regardless of pieLabelMode
+      // - if on: show labels using pieLabelMode (default: %)
+      const pieLabelMode = !showValues
+        ? 'none'
+        : pieLabelModeNormalized === 'none' ||
+          pieLabelModeNormalized === 'value' ||
+          pieLabelModeNormalized === '%' ||
+          pieLabelModeNormalized === 'both'
+        ? pieLabelModeNormalized
+        : '%';
       svg = renderPieSvg(parsed.dataset, {
         showLegend,
         pieLabelMode,
