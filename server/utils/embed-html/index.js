@@ -39,11 +39,23 @@ export function buildEmbedHtml(
       const inertAttr = isFirst ? '' : ' inert';
       const activeClass = isFirst ? ' is-active' : '';
       const ariaHidden = isFirst ? 'false' : 'true';
+      let innerHtml = '';
+      try {
+        innerHtml = renderSlideHtml(s);
+      } catch (e) {
+        const msg = escapeHtml(String(e?.message || e));
+        innerHtml = `
+          <div class="slide slide-bg-mist">
+            <div class="slide-inner">
+              <div class="heading">Deze slide kan niet worden weergegeven</div>
+              <div class="help" style="margin-top:12px; opacity:0.9;">${msg}</div>
+            </div>
+          </div>
+        `;
+      }
       return `<section id="slide-${i + 1}" class="deck-slide${activeClass}" data-slide-id="${escapeHtml(
         s.id
-      )}" data-slide-index="${i}" role="group" aria-roledescription="slide" aria-label="${label}" aria-hidden="${ariaHidden}" tabindex="-1"${inertAttr}>${renderSlideHtml(
-        s
-      )}</section>`;
+      )}" data-slide-index="${i}" role="group" aria-roledescription="slide" aria-label="${label}" aria-hidden="${ariaHidden}" tabindex="-1"${inertAttr}>${innerHtml}</section>`;
     })
     .join('\n');
 

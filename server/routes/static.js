@@ -60,18 +60,54 @@ export async function handleStatic({
     const opts = parseEmbedOptionsFromUrl(url);
     const modeLang = resolveLangModeFromPresOrUrl(pres, url);
     const projected = projectPresentationForLang(pres, modeLang);
-    const html = buildEmbedHtml(repoRoot, projected, {
-      publishId,
-      lang: modeLang,
-      hasOtherLang: hasLangVersion(pres, otherLang(modeLang)),
-      ...opts,
-    });
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return;
+    try {
+      const html = buildEmbedHtml(repoRoot, projected, {
+        publishId,
+        lang: modeLang,
+        hasOtherLang: hasLangVersion(pres, otherLang(modeLang)),
+        ...opts,
+      });
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(html);
+      return;
+    } catch (e) {
+      // Important: keep embed iframe-friendly even if something goes wrong.
+      // If we let this throw, `server/server.js` will return JSON, which is a terrible UX in Notion/iframes.
+      const msg = escapeHtml(String(e?.message || e));
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Embed error</title>
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #0b0f0e; color: rgba(255,255,255,0.92); }
+      .wrap { padding: 18px; }
+      .card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 14px; max-width: 900px; }
+      .title { font-weight: 700; margin: 0 0 8px; }
+      .help { opacity: 0.85; margin: 0; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <p class="title">Deze presentatie kan nu niet worden geladen</p>
+        <p class="help">Foutmelding: <code>${msg}</code></p>
+      </div>
+    </div>
+  </body>
+</html>`);
+      return;
+    }
   }
 
   // Published public pages (open web, no auth)
