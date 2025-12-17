@@ -27,10 +27,24 @@ export const applyCardsVisibility = (section, shownCount) => {
   }
 };
 
+export const collectChartFragmentsForSlide = (section) => {
+  if (!section?.querySelectorAll) return [];
+  return Array.from(section.querySelectorAll('.slide-chart .chart-frag'));
+};
+
+export const applyChartVisibility = (section, shownCount) => {
+  const frags = collectChartFragmentsForSlide(section);
+  for (let i = 0; i < frags.length; i += 1) {
+    frags[i].classList.toggle('sb-step-hidden', i >= shownCount);
+  }
+};
+
 export const getStepMode = (section) => {
   // Prefer card stepping for card-based slides; otherwise step the body.
   const cards = collectCardsForSlide(section);
   if (cards.length) return 'cards';
+  const chartFrags = collectChartFragmentsForSlide(section);
+  if (chartFrags.length) return 'chart';
   const body = getBodyEl(section);
   if (body) return 'body';
   return null;

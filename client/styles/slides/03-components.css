@@ -200,8 +200,9 @@
   transition: width 260ms ease;
 }
 .slide-poll .poll-bar-count {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: 'JetBrains Mono', ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
   font-size: 18px;
   color: rgba(0, 0, 0, 0.78);
   text-align: right;
@@ -215,11 +216,232 @@
 }
 .slide-poll .poll-total {
   margin-top: 10px;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: 'JetBrains Mono', ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
   font-size: 16px;
   color: rgba(0, 0, 0, 0.72);
   text-align: right;
+}
+
+/* --- Chart slide --- */
+.slide-chart .slide-inner {
+  justify-content: flex-start;
+}
+.slide-chart .chart-header {
+  margin-bottom: 18px;
+}
+.slide-chart .chart-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.slide-chart .chart-title {
+  font-family: var(--font-heading);
+  font-size: 52px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.slide-chart .chart-subtitle {
+  margin-top: 10px;
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  max-width: 70ch;
+}
+.slide-chart .chart-area {
+  flex: 1;
+  min-height: 0;
+  /* No background for chart area (per design) */
+  background: transparent;
+  border: 0;
+  padding: 8px 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.slide-chart .chart-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.slide-chart .chart-legend-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 6px 0 10px;
+}
+.slide-chart .chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.35);
+}
+.slide-chart .chart-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+.slide-chart .chart-legend-name {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 1.1;
+  color: rgba(0, 0, 0, 0.82);
+}
+
+/* Line swatches */
+.slide-chart .chart-legend-swatch.chart-swatch-1 {
+  background: #375c5d;
+}
+.slide-chart .chart-legend-swatch.chart-swatch-2 {
+  background: #5d989a;
+}
+
+/* Pie swatches (match slice palette) */
+.slide-chart .chart-legend-swatch.chart-slice-0 {
+  background: #375c5d;
+}
+.slide-chart .chart-legend-swatch.chart-slice-1 {
+  background: #5d989a;
+}
+.slide-chart .chart-legend-swatch.chart-slice-2 {
+  background: #848f52;
+}
+.slide-chart .chart-legend-swatch.chart-slice-3 {
+  background: #aebd63;
+}
+.slide-chart .chart-legend-swatch.chart-slice-4 {
+  background: #a2afa7;
+}
+.slide-chart .chart-legend-swatch.chart-slice-5 {
+  background: #e0e6e2;
+}
+.slide-chart .chart-legend-swatch.chart-slice-6 {
+  background: #2c4a4b;
+}
+.slide-chart .chart-legend-swatch.chart-slice-7 {
+  background: #cfd887;
+}
+.slide-chart .chart-grid {
+  stroke: rgba(0, 0, 0, 0.14);
+  stroke-width: 2;
+}
+.slide-chart .chart-axis {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 4;
+}
+.slide-chart .chart-axis-label {
+  fill: rgba(0, 0, 0, 0.78);
+  font-family: var(--font-mono);
+}
+.slide-chart .chart-axis-title {
+  fill: rgba(0, 0, 0, 0.78);
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+.slide-chart .chart-value,
+.slide-chart .chart-legend-text,
+.slide-chart .chart-pie-label {
+  fill: rgba(0, 0, 0, 0.86);
+  font-family: var(--font-mono);
+}
+.slide-chart .chart-pie-label.is-invert {
+  fill: rgba(255, 255, 255, 0.96);
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.28);
+  stroke-width: 2px;
+}
+.slide-chart .chart-bar {
+  shape-rendering: geometricPrecision;
+}
+.slide-chart .chart-line {
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.slide-chart .chart-line-1 {
+  stroke: #375c5d;
+}
+.slide-chart .chart-line-2 {
+  stroke: #5d989a;
+}
+.slide-chart .chart-point {
+  stroke: rgba(255, 255, 255, 0.65);
+  stroke-width: 2;
+}
+.slide-chart .chart-point-1 {
+  fill: #375c5d;
+}
+.slide-chart .chart-point-2 {
+  fill: #5d989a;
+}
+.slide-chart .chart-legend-swatch.chart-swatch-1 {
+  fill: #375c5d;
+}
+.slide-chart .chart-legend-swatch.chart-swatch-2 {
+  fill: #5d989a;
+}
+
+/* Pie palette (8 max, cycles) */
+.slide-chart .chart-slice-0 {
+  fill: #375c5d;
+}
+.slide-chart .chart-slice-1 {
+  fill: #5d989a;
+}
+.slide-chart .chart-slice-2 {
+  fill: #848f52;
+}
+.slide-chart .chart-slice-3 {
+  fill: #aebd63;
+}
+.slide-chart .chart-slice-4 {
+  fill: #a2afa7;
+}
+.slide-chart .chart-slice-5 {
+  fill: #e0e6e2;
+}
+/* Similar extras (for >6 values) */
+.slide-chart .chart-slice-6 {
+  fill: #2c4a4b;
+}
+.slide-chart .chart-slice-7 {
+  fill: #cfd887;
+}
+
+.slide-chart .chart-error {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+  padding: 18px 20px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.7);
+  overflow: auto;
+}
+.slide-chart .chart-error-title {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  margin-bottom: 10px;
+  color: rgba(0, 0, 0, 0.9);
+}
+.slide-chart .chart-error-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 18px;
+  line-height: 1.35;
+  color: rgba(0, 0, 0, 0.82);
 }
 
 /* Chapter title slide (same gradient family as quote, but deterministic "random-ish" control points per slide) */
@@ -321,10 +543,6 @@
   .slide-quote::before,
   .slide-chapter-title::before {
     animation: none;
-  }
-  .slide-quote .quote-text.is-typewriting::after {
-    animation: none;
-    opacity: 0;
   }
 }
 
@@ -609,7 +827,16 @@ html.is-fullscreen .presenter-topbar {
 }
 
 /* Visible focus ring for interactive content in slides */
-.deck :is(a, button, input, textarea, select, summary, iframe):focus-visible {
+.deck
+  :is(
+    a,
+    button,
+    input,
+    textarea,
+    select,
+    summary,
+    iframe
+  ):focus-visible {
   outline: 3px solid rgba(226, 254, 82, 0.95);
   outline-offset: 3px;
 }

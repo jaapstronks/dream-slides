@@ -9,8 +9,10 @@ import {
 import { createPresenterAnimator } from './presenter/animations.js';
 import {
   applyCardsVisibility,
+  applyChartVisibility,
   applyFragmentsVisibility,
   collectCardsForSlide,
+  collectChartFragmentsForSlide,
   collectFragmentsForSlide,
   getStepMode,
 } from './presenter/step.js';
@@ -191,6 +193,10 @@ export async function renderPresenter(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyChartVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
       return;
     }
 
@@ -201,13 +207,31 @@ export async function renderPresenter(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyChartVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
       applyFragmentsVisibility(section, 0);
     } else if (mode === 'cards') {
       applyFragmentsVisibility(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyChartVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
       applyCardsVisibility(section, 0);
+    } else if (mode === 'chart') {
+      applyFragmentsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyChartVisibility(section, 0);
     }
   });
 
@@ -363,8 +387,16 @@ export async function renderPresenter(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyChartVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
     } else if (mode === 'body') {
       applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyChartVisibility(
         section,
         Number.POSITIVE_INFINITY
       );
@@ -374,7 +406,21 @@ export async function renderPresenter(
         section,
         Number.POSITIVE_INFINITY
       );
+      applyChartVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
       applyCardsVisibility(section, 0);
+    } else if (mode === 'chart') {
+      applyFragmentsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyCardsVisibility(
+        section,
+        Number.POSITIVE_INFINITY
+      );
+      applyChartVisibility(section, 0);
     }
 
     animator.runSlideAnimations(section);
@@ -429,6 +475,14 @@ export async function renderPresenter(
           return;
         }
       }
+      if (mode === 'chart') {
+        const frags = collectChartFragmentsForSlide(section);
+        if (stepIdx < frags.length) {
+          stepIdx += 1;
+          applyChartVisibility(section, stepIdx);
+          return;
+        }
+      }
     }
     show(idx + 1);
   };
@@ -447,6 +501,13 @@ export async function renderPresenter(
         if (stepIdx > 0) {
           stepIdx -= 1;
           applyCardsVisibility(section, stepIdx);
+          return;
+        }
+      }
+      if (mode === 'chart') {
+        if (stepIdx > 0) {
+          stepIdx -= 1;
+          applyChartVisibility(section, stepIdx);
           return;
         }
       }

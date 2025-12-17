@@ -224,6 +224,9 @@ body {
   /* Editor form: prevent 1–2px overflow from causing a horizontal scrollbar. */
   .is-editor .editor-panel .panel-scroll {
     overflow-x: hidden;
+    /* Keep the last field from hugging the viewport bottom */
+    padding-bottom: 28px;
+    box-sizing: border-box;
   }
 
   /* Avoid overlay scrollbars visually cutting into slide cards */

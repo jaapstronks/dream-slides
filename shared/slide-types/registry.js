@@ -12,6 +12,7 @@ import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
 import followInviteSlide from './types/follow-invite-slide.js';
+import chartSlide from './types/chart-slide.js';
 
 export const SLIDE_TYPES = {
   'title-slide': titleSlide,
@@ -28,6 +29,7 @@ export const SLIDE_TYPES = {
   'image-slide': imageSlide,
   'poll-slide': pollSlide,
   'follow-invite-slide': followInviteSlide,
+  'chart-slide': chartSlide,
 };
 
 export const THEMES = ['default'];

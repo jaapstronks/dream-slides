@@ -255,21 +255,6 @@
   max-width: 32ch;
   margin-top: 8px;
 }
-.slide-quote .quote-text.is-typewriting {
-  /* Preserve whitespace while text grows */
-  white-space: pre-wrap;
-}
-.slide-quote .quote-text.is-typewriting::after {
-  content: '';
-  display: inline-block;
-  width: 0.08em;
-  height: 0.95em;
-  margin-left: 0.06em;
-  background: currentColor;
-  opacity: 0.85;
-  transform: translateY(0.08em);
-  animation: sb-caret-blink 900ms steps(1) infinite;
-}
 .slide-quote .quote-author {
   color: var(--quote-author-color);
   font-family: var(--font-mono);

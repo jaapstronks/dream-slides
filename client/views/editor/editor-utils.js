@@ -41,6 +41,8 @@ export function slideLabel(slide, slideTypes) {
     return slide.content.title || def?.label || 'Sectie-titel';
   if (slide.type === 'content-slide')
     return slide.content.title || def?.label || 'Content slide';
+  if (slide.type === 'chart-slide')
+    return slide.content.title || def?.label || 'Chart';
   if (slide.type === 'image-text-slide')
     return (
       slide.content.title || def?.label || 'Image + text (split)'
