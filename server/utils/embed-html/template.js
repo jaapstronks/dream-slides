@@ -12,13 +12,21 @@ export function renderEmbedHtmlDocument({
   const safeTitle = escapeHtml(title || 'Presentation');
   const lang = docLang === 'nl' ? 'nl' : 'en';
   const mode = ui === 'min' ? 'min' : 'default';
-  const safeTotalSlides = Math.max(0, Number(totalSlides || 0) || 0);
+  const safeTotalSlides = Math.max(
+    0,
+    Number(totalSlides || 0) || 0
+  );
   const safeBoot = {
     publishId: String(boot?.publishId || publishId || ''),
     totalSlides: safeTotalSlides,
     options:
-      boot?.options && typeof boot.options === 'object' ? boot.options : {},
-    lang: boot?.lang === 'nl' || boot?.lang === 'en-GB' ? boot.lang : null,
+      boot?.options && typeof boot.options === 'object'
+        ? boot.options
+        : {},
+    lang:
+      boot?.lang === 'nl' || boot?.lang === 'en-GB'
+        ? boot.lang
+        : null,
     hasOtherLang: !!boot?.hasOtherLang,
   };
   const bootJson = JSON.stringify(safeBoot, null, 0);
@@ -81,6 +89,30 @@ export function renderEmbedHtmlDocument({
       }
       .ps-embed-deck-wrap .deck {
         height: 100%;
+        /* Override presenter styling from slides CSS (.deck centers content).
+           In embeds we want the stage wrapper to fill the available space under the top controls. */
+        align-items: stretch;
+        justify-content: stretch;
+      }
+
+      /* Embed stage scaling: slides use fixed px typography; scale the whole stage like exports do. */
+      .ps-embed-stage-wrap {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      .ps-embed-stage {
+        position: absolute;
+        width: 1600px;
+        height: 900px;
+        left: 0;
+        top: 0;
+        transform-origin: top left;
+        max-width: none;
+        max-height: none;
       }
       /* In embed mode, we always show exactly 1 slide */
       .deck-slide {
@@ -109,16 +141,24 @@ export function renderEmbedHtmlDocument({
       </div>
       <div class="ps-embed-deck-wrap">
         <div id="deck" class="deck" aria-live="polite">
-          ${slidesHtml || ''}
+          <div id="stageWrap" class="ps-embed-stage-wrap">
+            <div id="stage" class="ps-embed-stage">
+              ${slidesHtml || ''}
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <script id="boot" type="application/json">${escapeHtml(bootJson)}</script>
+    <script id="boot" type="application/json">${escapeHtml(
+      bootJson
+    )}</script>
     <script type="module">
       import { initPollSlides } from '/client/lib/poll-slide-runtime.js';
 
       const EMBED_SOURCE = 'presentation-system-embed';
+      const BASE_W = 1600;
+      const BASE_H = 900;
 
       function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
       function safeJsonParse(s) { try { return JSON.parse(s); } catch { return null; } }
@@ -146,6 +186,8 @@ export function renderEmbedHtmlDocument({
       if (controlsEl) controlsEl.style.display = controls ? '' : 'none';
 
       const deckEl = document.getElementById('deck');
+      const stageWrapEl = document.getElementById('stageWrap');
+      const stageEl = document.getElementById('stage');
       const slides = Array.from(document.querySelectorAll('.deck-slide'));
       const btnPrev = document.getElementById('btnPrev');
       const btnNext = document.getElementById('btnNext');
@@ -153,6 +195,29 @@ export function renderEmbedHtmlDocument({
       const progress = document.getElementById('progress');
       const btnLangNl = document.getElementById('btnLangNl');
       const btnLangEn = document.getElementById('btnLangEn');
+
+      // Scale the fixed 1600×900 stage to fit the available iframe area.
+      function updateStageScale() {
+        if (!stageWrapEl || !stageEl) return;
+        const w = stageWrapEl.clientWidth || 1;
+        const h = stageWrapEl.clientHeight || 1;
+        const scale = Math.max(0.05, Math.min(w / BASE_W, h / BASE_H));
+        const sw = BASE_W * scale;
+        const sh = BASE_H * scale;
+        const left = Math.max(0, (w - sw) / 2);
+        const top = Math.max(0, (h - sh) / 2);
+        stageEl.style.left = left + 'px';
+        stageEl.style.top = top + 'px';
+        stageEl.style.transform = 'scale(' + scale + ')';
+      }
+      updateStageScale();
+      try {
+        const ro = new ResizeObserver(() => updateStageScale());
+        ro.observe(stageWrapEl);
+      } catch {
+        // Fallback for older browsers (best-effort)
+        window.addEventListener('resize', updateStageScale, { passive: true });
+      }
 
       // Poll slides: connect/disconnect based on .is-active
       try { initPollSlides(deckEl); } catch {}
@@ -396,4 +461,3 @@ export function renderEmbedHtmlDocument({
   </body>
 </html>`;
 }
-
