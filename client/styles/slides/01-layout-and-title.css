@@ -365,9 +365,17 @@
   justify-content: flex-start;
 }
 
+.slide-image .frame {
+  /* `figure` has browser default margins (often 1em 40px) which creates an
+     unintended left/right gutter and breaks alignment between heading and image. */
+  margin: 0;
+}
+
 .slide-image .img-heading {
-  padding: var(--slide-padding);
-  padding-bottom: 22px;
+  /* `.slide` already applies slide padding; don't add it again here.
+     This keeps the title higher and preserves more height for the image. */
+  padding: 0;
+  margin: 0 0 22px;
 }
 .slide-image .img-title {
   font-family: var(--font-heading);
@@ -411,6 +419,7 @@
   padding: 16px 22px;
   background: rgba(0, 0, 0, 0.45);
   border-radius: 14px;
+  font-family: var(--font-mono);
   font-size: 20px;
   color: rgba(255, 255, 255, 0.92);
   display: inline-block;
@@ -422,7 +431,8 @@
   position: relative;
 }
 .slide-image-centered .slide-inner {
-  padding: var(--slide-padding);
+  /* Keep centered layout aligned with the heading; `.slide` already pads. */
+  padding: 0;
 }
 .slide-image-centered .frame {
   max-width: 100%;
@@ -442,6 +452,7 @@
 .slide-image-centered .caption {
   margin-top: 14px;
   width: 100%;
+  font-family: var(--font-mono);
   font-size: 20px;
   color: var(--color-text-muted);
 }
