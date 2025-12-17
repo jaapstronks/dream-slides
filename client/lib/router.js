@@ -30,6 +30,8 @@ export function route() {
   if (pollm) return { name: 'poll', pollId: pollm[1] };
   const fm = p.match(/^\/follow\/([^/]+)$/);
   if (fm) return { name: 'follow', presentationId: fm[1] };
+  const mm = p.match(/^\/moderate\/([^/]+)$/);
+  if (mm) return { name: 'moderate', presentationId: mm[1] };
   return { name: 'list' };
 }
 

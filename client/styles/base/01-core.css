@@ -168,7 +168,10 @@ body {
    the extra space to the live slide preview. */
 @media (min-width: 1400px) {
   .layout {
-    grid-template-columns: 320px minmax(520px, 650px) minmax(560px, 1fr);
+    grid-template-columns: 320px minmax(520px, 650px) minmax(
+        560px,
+        1fr
+      );
   }
 }
 

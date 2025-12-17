@@ -44,6 +44,8 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
         presentationId: s.presentationId,
         slideId: s.state?.slideId || '',
         slideIndex: Number(s.state?.slideIndex || 0) || 0,
+        stepIdx: Math.max(0, Number(s.state?.stepIdx || 0) || 0),
+        stepParagraphs: !!s.state?.stepParagraphs,
         updatedAt: Number(s.state?.updatedAt || 0) || 0,
         controlEnabled: !!s.controlEnabled,
       });
@@ -59,11 +61,22 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       const slideIndex = Number(body?.slideIndex ?? NaN);
       if (!Number.isFinite(slideIndex))
         return badRequest(res, 'slideIndex must be a number');
+      const stepIdxRaw = body?.stepIdx;
+      const stepIdx =
+        stepIdxRaw == null ? undefined : Number(stepIdxRaw ?? NaN);
+      if (stepIdx != null && !Number.isFinite(stepIdx))
+        return badRequest(res, 'stepIdx must be a number');
+      const stepParagraphs =
+        typeof body?.stepParagraphs === 'boolean'
+          ? body.stepParagraphs
+          : undefined;
       const updatedAt =
         body?.updatedAt != null ? Number(body.updatedAt) : Date.now();
       const next = await updatePresentSessionState(repoRoot, sessionId, {
         slideId,
         slideIndex,
+        stepIdx: stepIdx != null ? Math.max(0, stepIdx) : undefined,
+        stepParagraphs,
         updatedAt,
       });
       serveJson(res, 200, next);
