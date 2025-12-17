@@ -31,7 +31,7 @@ export function openAiAppendWizard({
     class: 'form-input',
     style: 'min-height:220px; resize:vertical',
     placeholder:
-      'Bijv.\n- Voeg 2 slides toe over de aanpak en planning\n- Voeg een slide toe met een foto (placeholder) en 4 bullets met de kernpunten\n',
+      'Bijv.\n- Voeg 2 slides toe over de aanpak en planning\n- Voeg een slide toe met een foto (placeholder) en 4 bullets met de kernpunten\n- Voeg een "lijstje" slide toe met 6 tips (bullets)\n- Voeg een chart slide toe met een bar chart op basis van deze cijfers: ...\n',
   });
   const status = h('div', {
     class: 'help',

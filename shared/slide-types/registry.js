@@ -4,6 +4,7 @@ import contentSlide from './types/content-slide.js';
 import iconCardGridSlide from './types/icon-card-grid-slide.js';
 import imageSlide from './types/image-slide.js';
 import imageTextSlide from './types/image-text-slide.js';
+import lijstjeSlide from './types/lijstje-slide.js';
 import payoffSlide from './types/payoff-slide.js';
 import quoteSlide from './types/quote-slide.js';
 import splitPartnerTitleSlide from './types/split-partner-title-slide.js';
@@ -18,6 +19,7 @@ export const SLIDE_TYPES = {
   'title-slide': titleSlide,
   'chapter-title-slide': chapterTitleSlide,
   'content-slide': contentSlide,
+  'lijstje-slide': lijstjeSlide,
   'split-partner-title-slide': splitPartnerTitleSlide,
   'image-text-slide': imageTextSlide,
   'video-slide': videoSlide,

@@ -997,6 +997,7 @@ export async function renderEditor(
 
   const coreDefs = [
     { type: 'content-slide', icon: '≡', label: 'Inhoud' },
+    { type: 'lijstje-slide', icon: '•', label: 'Lijstje' },
     {
       type: 'chapter-title-slide',
       icon: '§',

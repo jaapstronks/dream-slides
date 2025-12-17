@@ -189,6 +189,8 @@ export function createRerenderEditor({
         field.key === 'title') ||
       (slide.type === 'content-slide' &&
         field.key === 'title') ||
+      (slide.type === 'lijstje-slide' &&
+        field.key === 'title') ||
       (slide.type === 'chart-slide' &&
         field.key === 'title') ||
       (slide.type === 'image-text-slide' &&
@@ -260,6 +262,150 @@ export function createRerenderEditor({
             scheduleUiRefresh?.();
           }
         );
+      }
+      if (field.type === 'items') {
+        const arr = Array.isArray(
+          slide.content?.[field.key]
+        )
+          ? slide.content[field.key]
+          : structuredClone(
+              def?.defaults?.[field.key] || []
+            );
+        const minItems = Math.max(
+          0,
+          Number(field?.minItems || 0) || 0
+        );
+        const maxItems = Math.max(
+          minItems,
+          Number(field?.maxItems || 99) || 99
+        );
+        const itemDefaults =
+          field?.itemDefaults &&
+          typeof field.itemDefaults === 'object'
+            ? field.itemDefaults
+            : {};
+        const itemFields = Array.isArray(field?.itemFields)
+          ? field.itemFields
+          : [];
+
+        const wrap = h('div', { class: 'stack' });
+        wrap.append(
+          h('div', {
+            class: 'field-label',
+            text: field.label || field.key,
+          })
+        );
+
+        const setArr = (next) => {
+          slide.content[field.key] = next;
+          markDirty?.();
+          rerenderEditor(); // easier than diffing DOM for add/remove
+          scheduleUiRefresh?.();
+        };
+
+        const makeInput = (
+          label,
+          value,
+          { maxLength } = {},
+          onChange
+        ) => {
+          const input = h('input', {
+            class: 'form-input',
+            value: value ?? '',
+          });
+          if (Number(maxLength) > 0)
+            input.maxLength = Number(maxLength);
+          input.addEventListener('input', () =>
+            onChange(input.value)
+          );
+          return h('div', { class: 'stack' }, [
+            h('div', { class: 'field-label', text: label }),
+            input,
+          ]);
+        };
+
+        const list = h('div', {
+          class: 'stack',
+          style: 'gap:12px',
+        });
+        for (let i = 0; i < arr.length; i += 1) {
+          const item =
+            arr[i] && typeof arr[i] === 'object'
+              ? arr[i]
+              : {};
+          const group = h('div', {
+            class: 'stack card-group',
+          });
+          const header = h('div', {
+            class: 'row spread card-group-header',
+            style: 'align-items:center',
+          });
+          header.append(
+            h('div', {
+              class: 'card-group-title',
+              text: `Item ${i + 1}`,
+            })
+          );
+          header.append(
+            h('button', {
+              class: 'btn btn-danger',
+              text: 'Verwijderen',
+              disabled: arr.length <= minItems,
+              onclick: () => {
+                if (arr.length <= minItems) return;
+                const next = arr.slice();
+                next.splice(i, 1);
+                setArr(next);
+              },
+            })
+          );
+          group.append(header);
+
+          const rowFields = [];
+          for (const f of itemFields) {
+            if (!f || f.type !== 'string') continue;
+            const key = String(f.key || '');
+            rowFields.push(
+              makeInput(
+                f.label || key,
+                item?.[key] || '',
+                { maxLength: f.maxLength },
+                (v) => {
+                  const next = arr.slice();
+                  const nextItem =
+                    next[i] && typeof next[i] === 'object'
+                      ? { ...next[i] }
+                      : {};
+                  nextItem[key] = v;
+                  next[i] = nextItem;
+                  slide.content[field.key] = next;
+                  markDirty?.();
+                  scheduleUiRefresh?.();
+                }
+              )
+            );
+          }
+          group.append(fieldGrid(rowFields, 2));
+          list.append(group);
+        }
+        wrap.append(list);
+
+        wrap.append(
+          h('button', {
+            class: 'btn btn-secondary',
+            text: '+ Item toevoegen',
+            disabled: arr.length >= maxItems,
+            onclick: () => {
+              if (arr.length >= maxItems) return;
+              setArr([
+                ...arr,
+                structuredClone(itemDefaults),
+              ]);
+            },
+          })
+        );
+
+        return wrap;
       }
       return null;
     };
@@ -655,6 +801,24 @@ export function createRerenderEditor({
       }
 
       add('body');
+    } else if (slide.type === 'lijstje-slide') {
+      add('title');
+      add('subtitle');
+
+      const variantField = fieldByKey.get('variant');
+      const bgField = fieldByKey.get('background');
+      if (variantField || bgField) {
+        used.add('variant');
+        used.add('background');
+        const vEl = variantField
+          ? renderField(variantField)
+          : null;
+        const bgEl = bgField ? renderField(bgField) : null;
+        const row = fieldGrid([vEl, bgEl], 2);
+        if (row) form.append(row);
+      }
+
+      add('items');
     } else if (slide.type === 'chart-slide') {
       add('title');
       add('subtitle');
