@@ -7,6 +7,7 @@ import {
   stripFontFacesFromCss,
 } from './embed-fonts.js';
 import { readCssWithImports } from './read-css-with-imports.js';
+import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 
 async function readTextIfExists(p) {
   try {
@@ -139,6 +140,7 @@ export async function buildSlidesPngExportHtml(
   repoRoot,
   pres
 ) {
+  pres = stripLiveOnlySlidesFromPresentation(pres);
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );
@@ -291,8 +293,14 @@ ${stripFontFacesFromCss(slidesCss)}
 
         function slideUrl(idx1) {
           const scale = Number(document.getElementById('scaleSel')?.value || 2) || 2;
-          // This page lives at /.../export/png, and files are at /.../export/png/<n>.png
-          return location.pathname + '/' + String(idx1) + '.png?scale=' + encodeURIComponent(String(scale));
+          // Preserve current query params (notably lang=...) when requesting individual PNG files.
+          let u;
+          try { u = new URL(location.href); } catch { u = null; }
+          const basePath = location.pathname + '/' + String(idx1) + '.png';
+          if (!u) return basePath + '?scale=' + encodeURIComponent(String(scale));
+          u.pathname = basePath;
+          u.searchParams.set('scale', String(scale));
+          return u.pathname + '?' + u.searchParams.toString();
         }
 
         function layoutThumbs() {

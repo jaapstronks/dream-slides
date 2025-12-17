@@ -4,6 +4,11 @@ import { h } from '../lib/dom.js';
 import { fmtDate } from '../lib/format.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
+import { toast } from '../lib/toast.js';
+import {
+  readLangMode,
+  writeLangMode,
+} from '../lib/i18n.js';
 
 export async function renderList(root, { nav, user } = {}) {
   const shell = h('div', { class: 'app-shell' });
@@ -55,19 +60,87 @@ export async function renderList(root, { nav, user } = {}) {
       style: 'justify-content:flex-end; margin-top:10px',
     });
 
+    let langMode = readLangMode();
+    const langHelp = h('div', {
+      class: 'help',
+      text:
+        langMode === 'nl'
+          ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
+          : 'Language mode: English (UK) (AI output will be English).',
+    });
+    const langSeg = h('div', {
+      class: 'sb-segmented',
+      style: 'width: 220px; margin-top: 6px;',
+      title: 'Taalmodus (bewerken + presenteren)',
+    });
+    const btnNl = h('button', {
+      class: 'sb-segmented-btn',
+      type: 'button',
+      text: 'NL',
+      onclick: () => {
+        langMode = 'nl';
+        writeLangMode(langMode);
+        syncLangUi();
+      },
+    });
+    const btnEn = h('button', {
+      class: 'sb-segmented-btn',
+      type: 'button',
+      text: 'EN',
+      onclick: () => {
+        langMode = 'en-GB';
+        writeLangMode(langMode);
+        syncLangUi();
+      },
+    });
+    langSeg.append(btnNl, btnEn);
+    const syncLangUi = () => {
+      btnNl.classList.toggle('is-active', langMode === 'nl');
+      btnEn.classList.toggle('is-active', langMode === 'en-GB');
+      langHelp.textContent =
+        langMode === 'nl'
+          ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
+          : 'Language mode: English (UK) (AI output will be English).';
+    };
+    syncLangUi();
+
     let busy = false;
-    const close = () => backdrop.remove();
+    let onKey = null;
+    const close = () => {
+      try {
+        if (onKey) window.removeEventListener('keydown', onKey);
+      } catch {
+        // ignore
+      }
+      backdrop.remove();
+    };
+    const isDirty = () => !!String(ta.value || '').trim();
+    const requestClose = () => {
+      if (busy) return;
+      if (
+        isDirty() &&
+        !confirm(
+          'Je hebt tekst ingevuld. Wil je de wizard sluiten en je invoer weggooien?'
+        )
+      ) {
+        ta.focus();
+        return;
+      }
+      close();
+    };
     const setBusy = (v) => {
       busy = v;
       btnCreate.disabled = busy;
       btnCancel.disabled = busy;
       ta.disabled = busy;
+      btnNl.disabled = busy;
+      btnEn.disabled = busy;
     };
 
     const btnCancel = h('button', {
       class: 'btn btn-secondary',
       text: 'Annuleren',
-      onclick: close,
+      onclick: requestClose,
     });
     const btnCreate = h('button', {
       class: 'btn btn-primary',
@@ -83,10 +156,12 @@ export async function renderList(root, { nav, user } = {}) {
         try {
           const created = await api('/api/ai/wizard', {
             method: 'POST',
-            body: JSON.stringify({ raw }),
+            body: JSON.stringify({ raw, lang: langMode }),
           });
           close();
-          nav?.(`/app/${created.id}`);
+          nav?.(
+            `/app/${created.id}?lang=${encodeURIComponent(langMode)}`
+          );
         } catch (e) {
           status.textContent = String(e.message || e);
         } finally {
@@ -96,71 +171,197 @@ export async function renderList(root, { nav, user } = {}) {
     });
 
     actions.append(btnCancel, btnCreate);
-    modal.append(title, help, ta, status, actions);
+    modal.append(title, help, langSeg, langHelp, ta, status, actions);
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop && !busy) close();
+      if (e.target === backdrop) requestClose();
     });
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape' && !busy) close();
-      },
-      { once: true }
-    );
+    onKey = (e) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', onKey);
     root.append(backdrop);
     ta.focus();
   };
 
-  shell.append(
-    h('div', { class: 'topbar' }, [
-      h('div', {
-        class: 'pill',
-        text: 'Presentatiebouwer',
-      }),
-      h('div', {
-        class: 'pill',
-        text: user?.email
-          ? `Ingelogd: ${user.email}`
-          : 'Ingelogd',
-      }),
-      h('div', { style: 'flex:1' }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'Uitloggen',
-        onclick: async () => {
-          await logout();
-          nav?.('/login');
-        },
-      }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'AI-wizard',
-        onclick: () => openAiWizard(),
-      }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'JSON importeren',
-        onclick: () => importInput.click(),
-      }),
-      h('button', {
-        class: 'btn btn-primary',
-        text: 'Nieuw maken',
-        onclick: async () => {
+  const openNewPresentationModal = () => {
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', { class: 'modal' });
+    const title = h('h2', { text: 'Nieuwe presentatie' });
+    const help = h('div', {
+      class: 'help',
+      text: 'Kies een titel en taal. Daarna ga je direct naar de editor in die taal.',
+    });
+
+    const input = h('input', {
+      class: 'form-input',
+      placeholder: 'Titel…',
+      value: '',
+      style: 'width:100%; box-sizing:border-box;',
+    });
+
+    let langMode = readLangMode();
+    const langSeg = h('div', {
+      class: 'sb-segmented is-toggle',
+      style: 'width: fit-content; margin-top: 8px;',
+      title: 'Taal',
+    });
+    const btnNl = h('button', {
+      class: 'sb-segmented-btn',
+      type: 'button',
+      text: 'NL',
+      onclick: () => {
+        langMode = 'nl';
+        writeLangMode(langMode);
+        syncLangUi();
+      },
+    });
+    const btnEn = h('button', {
+      class: 'sb-segmented-btn',
+      type: 'button',
+      text: 'EN',
+      onclick: () => {
+        langMode = 'en-GB';
+        writeLangMode(langMode);
+        syncLangUi();
+      },
+    });
+    langSeg.append(btnNl, btnEn);
+    const syncLangUi = () => {
+      btnNl.classList.toggle('is-active', langMode === 'nl');
+      btnEn.classList.toggle('is-active', langMode === 'en-GB');
+    };
+    syncLangUi();
+
+    const status = h('div', {
+      class: 'help',
+      style: 'min-height:18px; margin-top:8px;',
+      text: '',
+    });
+    const actions = h('div', {
+      class: 'row',
+      style: 'justify-content:flex-end; margin-top:10px',
+    });
+
+    let busy = false;
+    let onKey = null;
+    const close = () => {
+      try {
+        if (onKey) window.removeEventListener('keydown', onKey);
+      } catch {
+        // ignore
+      }
+      backdrop.remove();
+    };
+    const setBusy = (v) => {
+      busy = v;
+      btnCancel.disabled = busy;
+      btnCreate.disabled = busy;
+      input.disabled = busy;
+      btnNl.disabled = busy;
+      btnEn.disabled = busy;
+    };
+
+    const btnCancel = h('button', {
+      class: 'btn btn-secondary',
+      text: 'Annuleren',
+      onclick: () => {
+        if (busy) return;
+        close();
+      },
+    });
+    const btnCreate = h('button', {
+      class: 'btn btn-primary',
+      text: 'Maken',
+      onclick: async () => {
+        const t = String(input.value || '').trim();
+        if (!t) {
+          status.textContent = 'Vul een titel in.';
+          input.focus();
+          return;
+        }
+        const lang = langMode === 'en-GB' ? 'en-GB' : 'nl';
+        setBusy(true);
+        status.textContent = 'Aanmaken…';
+        try {
           const created = await api('/api/presentations', {
             method: 'POST',
-            body: JSON.stringify({}),
+            body: JSON.stringify({ title: t, lang }),
           });
-          nav?.(`/app/${created.id}`);
-        },
-      }),
-    ])
+          close();
+          nav?.(`/app/${created.id}?lang=${encodeURIComponent(lang)}`);
+        } catch (e) {
+          status.textContent = String(e?.message || e);
+          setBusy(false);
+        }
+      },
+    });
+    actions.append(btnCancel, btnCreate);
+
+    modal.append(title, help, input, langSeg, status, actions);
+    backdrop.append(modal);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop && !busy) close();
+    });
+    onKey = (e) => {
+      if (e.key === 'Escape' && !busy) close();
+      if (e.key === 'Enter' && !busy) btnCreate.click();
+    };
+    window.addEventListener('keydown', onKey);
+    root.append(backdrop);
+    input.focus();
+  };
+
+  const topbarInner = h('div', {
+    class: 'row spread presentation-grid-frame',
+    style: 'width:100%',
+  });
+  const brand = h('div', { class: 'presentation-brand' });
+  brand.append(
+    h('img', {
+      class: 'presentation-brand-logo',
+      src: '/assets/images/logo.svg',
+      alt: 'CIIIC',
+    }),
+    h('span', { class: 'presentation-brand-title', text: 'Slides' })
   );
+  const topbarActions = h('div', { class: 'row', style: 'flex-wrap:wrap' });
+  topbarActions.append(
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Uitloggen',
+      onclick: async () => {
+        await logout();
+        nav?.('/login');
+      },
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'AI-wizard',
+      onclick: () => openAiWizard(),
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'JSON importeren',
+      onclick: () => importInput.click(),
+    }),
+    h('button', {
+      class: 'btn btn-primary',
+      text: 'Nieuw maken',
+      onclick: () => openNewPresentationModal(),
+    })
+  );
+  topbarInner.append(brand, topbarActions);
+  shell.append(h('div', { class: 'topbar presentation-topbar' }, [topbarInner]));
 
   const panel = h('div', { class: 'panel' });
-  panel.append(h('h2', { text: 'Presentaties' }));
-  const listEl = h('div', { class: 'list' });
-  panel.append(listEl);
+  panel.append(
+    h('div', { class: 'presentation-grid-frame' }, [
+      h('h2', { class: 'presentation-grid-title', text: 'Presentaties' }),
+    ])
+  );
+  const listEl = h('div', { class: 'list presentation-grid' });
+  panel.append(h('div', { class: 'presentation-grid-frame' }, [listEl]));
 
   shell.append(panel);
   root.append(shell);
@@ -179,13 +380,12 @@ export async function renderList(root, { nav, user } = {}) {
 
   for (const p of list) {
     const item = h('div', {
-      class: 'list-item',
+      class: 'list-item presentation-card',
       onclick: () => nav?.(`/app/${p.id}`),
     });
 
     const thumb = h('div', {
       class: 'thumb',
-      style: 'flex:0 0 260px; width:260px;',
     });
     detachThumbs.push(
       attachThumbScale(thumb, { virtualWidth: 1600 })
@@ -239,212 +439,122 @@ export async function renderList(root, { nav, user } = {}) {
         });
     }
 
-    const meta = h('div', {
-      class: 'stack',
-      style: 'flex:1; min-width:0',
-    });
-    meta.append(
-      h('div', { text: p.title }),
-      h('div', {
-        class: 'small',
-        text: `Gewijzigd: ${fmtDate(p.modified)}`,
-      })
-    );
-
-    const supported = [
-      { value: 'nl', label: 'Nederlands' },
-      { value: 'en-GB', label: 'English (UK)' },
-    ];
-    const dominantLang =
-      p?.i18n?.dominant === 'en-GB' || p?.i18n?.dominant === 'nl'
-        ? p.i18n.dominant
-        : 'nl';
     const hasNl = !!p?.i18n?.hasNl;
     const hasEnGb = !!p?.i18n?.hasEnGb;
 
-    const langRow = h('div', {
+    const actionsRow = h('div', {
       class: 'row',
-      style: 'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap',
+      style:
+        'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap',
     });
-    const langLabel = h('div', { class: 'small', text: 'Taal:' });
-    const langSelect = h(
-      'select',
-      {
-        class: 'form-input',
-        style: 'max-width:190px; padding:8px 10px;',
-        onchange: async (e) => {
-          e.stopPropagation();
-          const v = String(langSelect.value || 'nl');
-          if (v !== 'nl' && v !== 'en-GB') return;
-          try {
-            const full = await api(`/api/presentations/${p.id}`);
-            full.i18n = full.i18n && typeof full.i18n === 'object' ? full.i18n : {};
-            full.i18n.versions =
-              full.i18n.versions && typeof full.i18n.versions === 'object'
-                ? full.i18n.versions
-                : {};
-            if (!full.i18n.versions.nl && v === 'nl')
-              full.i18n.versions.nl = { title: full.title, slides: full.slides };
-            if (!full.i18n.versions['en-GB'] && v === 'en-GB')
-              full.i18n.versions['en-GB'] = {
-                title: full.title,
-                slides: full.slides,
-              };
-            full.i18n.dominant = v;
-            // Keep active as-is; overview is just setting dominance.
-            await api(`/api/presentations/${p.id}`, {
-              method: 'PUT',
-              body: JSON.stringify(full),
-            });
-            nav?.('/app');
-          } catch (err) {
-            // eslint-disable-next-line no-alert
-            alert(String(err?.message || err));
-          }
-        },
-        onclick: (e) => e.stopPropagation(),
-      },
-      supported.map((opt) =>
-        h('option', {
-          value: opt.value,
-          text: opt.label,
-          selected: opt.value === dominantLang,
-        })
-      )
-    );
+    const runTranslate = async ({ from, to, btn, hint }) => {
+      const fromLang = from === 'nl' || from === 'en-GB' ? from : null;
+      const toLang = to === 'nl' || to === 'en-GB' ? to : null;
+      if (!fromLang || !toLang || fromLang === toLang) return;
 
-    const btnEditDominant = h('button', {
-      class: 'btn btn-secondary',
-      text:
-        dominantLang === 'nl'
-          ? 'Bewerk NL'
-          : 'Bewerk EN',
-      onclick: (e) => {
-        e.stopPropagation();
-        nav?.(`/app/${p.id}?lang=${encodeURIComponent(dominantLang)}`);
-      },
-    });
+      // UX: show busy state while translation runs
+      const prevText = btn.textContent;
+      btnNl.disabled = true;
+      btnEn.disabled = true;
+      btnDelete.disabled = true;
+      btn.textContent = toLang === 'nl' ? 'Bezig…' : 'Translating…';
+      if (hint) hint.textContent = toLang === 'nl' ? 'Vertalen…' : 'Translating…';
+      toast.info(toLang === 'nl' ? 'Bezig met vertalen…' : 'Translating…', {
+        id: `translate-${p.id}`,
+        durationMs: 5200,
+      });
 
-    const otherLang = dominantLang === 'nl' ? 'en-GB' : 'nl';
-    const hasOther = otherLang === 'nl' ? hasNl : hasEnGb;
-    const btnOther = h('button', {
+      try {
+        await api(`/api/presentations/${p.id}/translate/missing`, {
+          method: 'POST',
+          body: JSON.stringify({ from: fromLang, to: toLang, mode: 'wait' }),
+        });
+        toast.success(toLang === 'nl' ? 'Vertaling klaar.' : 'Translation complete.', {
+          id: `translate-${p.id}`,
+          durationMs: 2400,
+        });
+        nav?.('/app');
+      } catch (err) {
+        toast.error(String(err?.message || err), { id: `translate-${p.id}` });
+        btn.textContent = prevText;
+        if (hint) hint.textContent = '';
+        btnNl.disabled = false;
+        btnEn.disabled = false;
+        btnDelete.disabled = false;
+      }
+    };
+
+    const btnNl = h('button', {
       class: 'btn btn-secondary',
-      text: hasOther
-        ? otherLang === 'nl'
-          ? 'Bewerk NL'
-          : 'Bewerk EN'
-        : otherLang === 'nl'
-        ? 'Vertaal → NL'
-        : 'Translate → EN',
+      text: hasNl ? 'Bewerk NL' : 'Vertaal → NL',
       onclick: async (e) => {
         e.stopPropagation();
-        if (hasOther) {
-          nav?.(`/app/${p.id}?lang=${encodeURIComponent(otherLang)}`);
+        if (hasNl) {
+          nav?.(`/app/${p.id}?lang=nl`);
           return;
         }
-        try {
-          await api(`/api/presentations/${p.id}/translate/missing`, {
-            method: 'POST',
-            body: JSON.stringify({ from: dominantLang, to: otherLang, mode: 'wait' }),
-          });
-          nav?.('/app');
-        } catch (err) {
-          // eslint-disable-next-line no-alert
-          alert(String(err?.message || err));
-        }
+        // NL missing: translate from EN if available
+        if (!hasEnGb) return;
+        await runTranslate({
+          from: 'en-GB',
+          to: 'nl',
+          btn: btnNl,
+          hint: nlHint,
+        });
       },
     });
 
-    langRow.append(langLabel, langSelect, btnEditDominant, btnOther);
-    meta.append(langRow);
-
-    // Translation completeness hint (based on server-side missing count)
-    const otherMissing =
-      typeof p?.i18n?.otherMissingCount === 'number'
-        ? p.i18n.otherMissingCount
-        : null;
-    if (otherMissing != null) {
-      meta.append(
-        h('div', {
-          class: 'small',
-          text:
-            otherMissing > 0
-              ? `Andere taal mist ${otherMissing} veld(en) (nog niet vertaald).`
-              : 'Andere taal is compleet.',
-        })
-      );
-    } else if (p?.i18n?.otherLang) {
-      meta.append(
-        h('div', {
-          class: 'small',
-          text: 'Andere taalversie bestaat nog niet.',
-        })
-      );
-    }
-
-    meta.append(
-      h(
-        'div',
-        {
-          class: 'row',
-          style: 'margin-top:10px; flex-wrap:wrap',
-        },
-        [
-          h('button', {
-            class: 'btn btn-secondary',
-            text: 'Presenteren',
-            onclick: (e) => {
-              e.stopPropagation();
-              window.open(
-                `/present/${p.id}`,
-                '_blank',
-                'noopener,noreferrer'
-              );
-            },
-          }),
-          h('button', {
-            class: 'btn btn-secondary',
-            text: 'HTML exporteren',
-            onclick: (e) => {
-              e.stopPropagation();
-              location.href = `/api/presentations/${p.id}/export/html`;
-            },
-          }),
-          h('button', {
-            class: 'btn btn-secondary',
-            text: 'JSON exporteren',
-            onclick: (e) => {
-              e.stopPropagation();
-              location.href = `/api/presentations/${p.id}/export/json`;
-            },
-          }),
-          h('button', {
-            class: 'btn btn-danger',
-            text: 'Verwijderen',
-            onclick: async (e) => {
-              e.stopPropagation();
-              if (
-                !confirm(
-                  `"${p.title}" verwijderen? Dit kan niet ongedaan worden gemaakt.`
-                )
-              )
-                return;
-              await api(`/api/presentations/${p.id}`, {
-                method: 'DELETE',
-              });
-              nav?.('/app');
-            },
-          }),
-        ]
-      )
-    );
-
-    const topRow = h('div', {
-      class: 'row',
-      style: 'gap:16px; align-items:flex-start',
+    const btnEn = h('button', {
+      class: 'btn btn-secondary',
+      text: hasEnGb ? 'Bewerk EN' : 'Translate → EN',
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (hasEnGb) {
+          nav?.(`/app/${p.id}?lang=en-GB`);
+          return;
+        }
+        // EN missing: translate from NL if available
+        if (!hasNl) return;
+        await runTranslate({
+          from: 'nl',
+          to: 'en-GB',
+          btn: btnEn,
+          hint: enHint,
+        });
+      },
     });
-    topRow.append(thumb, meta);
-    item.prepend(topRow);
+
+    const btnDelete = h('button', {
+      class: 'btn btn-danger',
+      text: 'Verwijder',
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (
+          !confirm(
+            `"${p.title}" verwijderen? Dit kan niet ongedaan worden gemaakt.`
+          )
+        )
+          return;
+        await api(`/api/presentations/${p.id}`, {
+          method: 'DELETE',
+        });
+        nav?.('/app');
+      },
+    });
+
+    actionsRow.append(btnNl, btnEn, btnDelete);
+
+    item.append(
+      thumb,
+      h('div', { class: 'stack', style: 'gap:8px; min-width:0' }, [
+        h('div', { class: 'presentation-title', text: p.title }),
+        h('div', {
+          class: 'small',
+          text: `Gewijzigd: ${fmtDate(p.modified)}`,
+        }),
+        actionsRow,
+      ])
+    );
     listEl.append(item);
   }
 

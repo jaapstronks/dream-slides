@@ -64,21 +64,33 @@ Embed page (iframe): `https://slides.ciiic.nl/embed/fd4e446d-ciiic-versterkt-gov
 
 - `controls=0|1` (default `1`)
 - `start=<index>` (0-based, default `0`)
+- `slideIndex=<index>` (alias for `start`)
 - `loop=0|1` (default `0`)
 - `ui=min|default` (default `default`)
 - `allowFullscreen=0|1` (default `1`)
 - `allowedOrigins=<comma-separated-origins>` (optional)
+- `lang=nl|en-GB` (optional; pick a specific language version if available)
+- `langSwitch=0|1` (optional; show an in-iframe NL/EN toggle when the other language exists)
 
 ### SDK API (optional)
 
 - `window.PresentationSystemEmbed.createDeckEmbed({ el, publishId, options }) -> controller`
 - Controller: `next()`, `prev()`, `goToSlide(i)`, `getState()`, `destroy()`
-- Events: `ready`, `slidechange`, `error`
+- Events: `ready`, `slidechange`, `state`, `error`
 
 ### postMessage (parent ↔ iframe)
 
-- Iframe → parent: `READY { slideIndex, slideId, totalSlides }`, `SLIDE_CHANGE { slideIndex, slideId }`, `ERROR { message }`
-- Parent → iframe: `NEXT`, `PREV`, `GOTO { slideIndex }`, `SET_CONTROLS { controls }`, `FULLSCREEN`
+- Iframe → parent:
+  - `READY { publishId, totalSlides }`
+  - `STATE { publishId, slideIndex, slideId, totalSlides }`
+  - `SLIDE_CHANGE { publishId, slideIndex, slideId, totalSlides }`
+  - `ERROR { message }`
+- Parent → iframe:
+  - `NEXT`
+  - `PREV`
+  - `GOTO { slideIndex }`
+  - `GET_STATE` (iframe responds with `STATE`)
+  - `SET_OPTIONS { controls?, loop?, allowFullscreen?, ui?, allowedOrigins?, langSwitch?, start? }`
 
 ---
 
@@ -93,6 +105,8 @@ Block/field: **Presentation Embed**
 - `startSlide` (default `0`)
 - `loop` (default off)
 - `allowFullscreen` (default on)
+- `lang` (optional: `nl` / `en-GB`)
+- `langSwitch` (optional; default off)
 
 ---
 

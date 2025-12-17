@@ -69,6 +69,15 @@
     if (opt.ui != null)
       url.searchParams.set('ui', String(opt.ui));
 
+    // Language selection (optional): lets host pages embed a specific i18n version.
+    if (opt.lang === 'nl' || opt.lang === 'en-GB')
+      url.searchParams.set('lang', String(opt.lang));
+
+    // Optional UI: show language switch inside the embed iframe (default off).
+    const langSwitch = toBool01(opt.langSwitch);
+    if (langSwitch != null)
+      url.searchParams.set('langSwitch', String(langSwitch));
+
     if (opt.start != null)
       url.searchParams.set(
         'start',

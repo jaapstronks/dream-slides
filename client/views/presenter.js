@@ -1,7 +1,11 @@
 import { api } from '../lib/api.js';
 import { logout } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
-import { renderSlideElement } from '../lib/slide-render.js';
+import {
+  activateVideoEmbeds,
+  pauseVideoEmbeds,
+  renderSlideElement,
+} from '../lib/slide-render.js';
 import { createPresenterAnimator } from './presenter/animations.js';
 import {
   applyCardsVisibility,
@@ -11,6 +15,7 @@ import {
   getStepMode,
 } from './presenter/step.js';
 import { startPresenterSession } from './presenter/session.js';
+import { normalizeLang } from '../lib/i18n.js';
 
 export async function renderPresenter(
   root,
@@ -25,6 +30,11 @@ export async function renderPresenter(
       ? `?lang=${encodeURIComponent(lang)}`
       : '';
   const pres = await api(`/api/presentations/${id}${langQs}`);
+  const modeLang =
+    activeLang ||
+    normalizeLang(pres?.i18n?.active) ||
+    normalizeLang(pres?.i18n?.dominant) ||
+    'nl';
   // Back-compat: notes are optional; normalize to empty string
   for (const s of pres?.slides || []) {
     if (!s || typeof s !== 'object') continue;
@@ -34,6 +44,7 @@ export async function renderPresenter(
   const top = h('div', { class: 'presenter-topbar' });
   const actions = h('div', { class: 'presenter-actions' });
   const LS_STEP_KEY = 'presenter.stepParagraphs';
+  let idx = 0;
   let sessionId = null;
   let sessionPresId = null;
   let controlEnabled = false;
@@ -69,6 +80,46 @@ export async function renderPresenter(
     style: 'display:none',
     text: '',
   });
+
+  const langSeg = h('div', {
+    class: 'sb-segmented',
+    style: 'width: 120px',
+    title: 'Taalmodus (presenteren)',
+  });
+  const btnNl = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'NL',
+    onclick: () => {
+      if (modeLang === 'nl') return;
+      const currentId = pres?.slides?.[idx]?.id || '';
+      const u = new URL(location.href);
+      u.searchParams.set('lang', 'nl');
+      if (currentId) u.searchParams.set('slideId', currentId);
+      else u.searchParams.delete('slideId');
+      location.href = `${u.pathname}?${u.searchParams.toString()}`;
+    },
+  });
+  const btnEn = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'EN',
+    onclick: () => {
+      if (modeLang === 'en-GB') return;
+      const currentId = pres?.slides?.[idx]?.id || '';
+      const u = new URL(location.href);
+      u.searchParams.set('lang', 'en-GB');
+      if (currentId) u.searchParams.set('slideId', currentId);
+      else u.searchParams.delete('slideId');
+      location.href = `${u.pathname}?${u.searchParams.toString()}`;
+    },
+  });
+  langSeg.append(btnNl, btnEn);
+  const syncLangUi = () => {
+    btnNl.classList.toggle('is-active', modeLang === 'nl');
+    btnEn.classList.toggle('is-active', modeLang === 'en-GB');
+  };
+  syncLangUi();
 
   const animator = createPresenterAnimator();
   const syncFullscreenClass = () => {
@@ -162,6 +213,7 @@ export async function renderPresenter(
 
   actions.append(
     // Notes companion + remote control
+    langSeg,
     notesBtn,
     copyJoinBtn,
     translatePill,
@@ -253,7 +305,17 @@ export async function renderPresenter(
   shell.append(top, deck, progress);
   root.append(shell);
 
-  const slides = (pres.slides || []).map((s) => {
+  const presentSlides = (pres.slides || []).filter(
+    (s) =>
+      !(
+        s?.type === 'follow-invite-slide' &&
+        s?.content &&
+        typeof s.content === 'object' &&
+        s.content.enabled === false
+      )
+  );
+
+  const slides = presentSlides.map((s) => {
     const section = h('section', {
       class: 'deck-slide',
       'data-slide-id': s.id,
@@ -268,16 +330,15 @@ export async function renderPresenter(
     startUrl.searchParams.get('s') ||
     '';
   const startIdx = startSlideId
-    ? (pres.slides || []).findIndex(
-        (s) => s.id === startSlideId
-      )
+    ? presentSlides.findIndex((s) => s.id === startSlideId)
     : -1;
 
-  let idx = startIdx >= 0 ? startIdx : 0;
+  idx = startIdx >= 0 ? startIdx : 0;
   let stepIdx = 0;
   const clamp = (n) =>
     Math.max(0, Math.min(slides.length - 1, n));
   const show = (i) => {
+    const prevSection = slides?.[idx] || null;
     idx = clamp(i);
     slides.forEach((s, j) =>
       s.classList.toggle('is-active', j === idx)
@@ -318,8 +379,14 @@ export async function renderPresenter(
 
     animator.runSlideAnimations(section);
 
+    // Video safety: make sure videos can't keep playing when their slide isn't active.
+    // Also enables autoplay only when the slide becomes active.
+    if (prevSection && prevSection !== section)
+      pauseVideoEmbeds(prevSection);
+    activateVideoEmbeds(section);
+
     // Sync slide identity only (no step state)
-    const current = pres.slides?.[idx];
+    const current = presentSlides?.[idx];
     if (
       sessionId &&
       sessionPresId &&
@@ -530,6 +597,10 @@ export async function renderPresenter(
   // Let the SPA router unmount this view cleanly (pushState navigation doesn't fire popstate).
   return () => {
     animator.cancel();
+    try {
+      const section = slides?.[idx];
+      if (section) pauseVideoEmbeds(section);
+    } catch {}
     document.removeEventListener('keydown', onKeyDown);
     document.removeEventListener(
       'fullscreenchange',

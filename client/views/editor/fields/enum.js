@@ -42,9 +42,11 @@ export function createEnumFields({ h, fieldSelect } = {}) {
       return h('span', { text: option });
     }
     if (key === 'autoplay') {
-      if (option === 'on') return iconEl('sb-icon-toggle-on');
-      if (option === 'off') return iconEl('sb-icon-toggle-off');
-      return h('span', { text: option });
+      if (option === 'on')
+        return h('span', { class: 'sb-toggle-text', text: 'On' });
+      if (option === 'off')
+        return h('span', { class: 'sb-toggle-text', text: 'Off' });
+      return h('span', { class: 'sb-toggle-text', text: String(option) });
     }
     if (key === 'lang') {
       return h('span', {
@@ -56,8 +58,13 @@ export function createEnumFields({ h, fieldSelect } = {}) {
   };
 
   const fieldSegmented = (field, value, options, onChange) => {
+    const key = String(field?.key || '');
+    const isToggle = key === 'autoplay' && options.length === 2;
+    const isHalf = key === 'background' && options.length === 2;
     const group = h('div', {
-      class: 'sb-segmented',
+      class: `sb-segmented${isToggle ? ' is-toggle' : ''}${
+        isHalf ? ' is-half' : ''
+      }`,
       role: 'radiogroup',
       'aria-label': field?.label || field?.key || 'Options',
     });
@@ -75,8 +82,22 @@ export function createEnumFields({ h, fieldSelect } = {}) {
       const btn = h('button', {
         type: 'button',
         class: 'sb-segmented-btn',
-        title: String(opt),
-        'aria-label': String(opt),
+        title:
+          key === 'autoplay'
+            ? opt === 'on'
+              ? 'On'
+              : opt === 'off'
+              ? 'Off'
+              : String(opt)
+            : String(opt),
+        'aria-label':
+          key === 'autoplay'
+            ? opt === 'on'
+              ? 'On'
+              : opt === 'off'
+              ? 'Off'
+              : String(opt)
+            : String(opt),
         'aria-pressed': value === opt ? 'true' : 'false',
         onclick: () => {
           setActive(opt);

@@ -8,6 +8,7 @@ import {
 import { markdownToSafeHtml } from './markdown.js';
 import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
 import { readCssWithImports } from './read-css-with-imports.js';
+import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 
 async function readTextIfExists(p) {
   try {
@@ -207,6 +208,7 @@ function renderSlideTextHtml(slide, idx) {
 }
 
 export async function buildPrintHtml(repoRoot, pres) {
+  pres = stripLiveOnlySlidesFromPresentation(pres);
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );

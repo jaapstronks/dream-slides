@@ -7,6 +7,12 @@ import {
   buildEmbedHtml,
   parseEmbedOptionsFromUrl,
 } from '../utils/embed-html.js';
+import {
+  hasLangVersion,
+  otherLang,
+  projectPresentationForLang,
+  resolveLangModeFromPresOrUrl,
+} from '../utils/i18n.js';
 
 export async function handleStatic({
   repoRoot,
@@ -52,8 +58,12 @@ export async function handleStatic({
     }
 
     const opts = parseEmbedOptionsFromUrl(url);
-    const html = buildEmbedHtml(repoRoot, pres, {
+    const modeLang = resolveLangModeFromPresOrUrl(pres, url);
+    const projected = projectPresentationForLang(pres, modeLang);
+    const html = buildEmbedHtml(repoRoot, projected, {
       publishId,
+      lang: modeLang,
+      hasOtherLang: hasLangVersion(pres, otherLang(modeLang)),
       ...opts,
     });
     res.writeHead(200, {
@@ -103,8 +113,12 @@ export async function handleStatic({
       'http';
     const host = req.headers.host || 'localhost';
     const origin = `${proto}://${host}`;
-    const canonicalUrl = new URL(canonicalPath, origin)
-      .href;
+    const modeLang = resolveLangModeFromPresOrUrl(pres, url);
+    const projected = projectPresentationForLang(pres, modeLang);
+    const canonicalUrl = new URL(
+      `${canonicalPath}?lang=${encodeURIComponent(modeLang)}`,
+      origin
+    ).href;
     const ogImageAbs = entry.ogImageUrl
       ? new URL(entry.ogImageUrl, origin).href
       : new URL(
@@ -112,10 +126,10 @@ export async function handleStatic({
           origin
         ).href;
 
-    const title = escapeHtml(pres.title || 'Presentation');
+    const title = escapeHtml(projected.title || 'Presentation');
     const description = escapeHtml(
       `Bekijk de presentatie “${
-        pres.title || 'Presentation'
+        projected.title || 'Presentation'
       }”.`
     );
     const headHtml = `
@@ -140,8 +154,23 @@ export async function handleStatic({
     <meta name="twitter:image" content="${ogImageAbs}" />
     `.trim();
 
-    const html = await buildStandaloneHtml(repoRoot, pres, {
+    const hasOther = hasLangVersion(pres, otherLang(modeLang));
+    const switchHtml = hasOther
+      ? (() => {
+          const nlHref = `${canonicalPath}?lang=nl`;
+          const enHref = `${canonicalPath}?lang=en-GB`;
+          return `
+            <div class="sb-segmented" style="width: 140px;" role="group" aria-label="Language">
+              <a class="sb-segmented-btn ${modeLang === 'nl' ? 'is-active' : ''}" href="${escapeHtml(nlHref)}" rel="nofollow">NL</a>
+              <a class="sb-segmented-btn ${modeLang === 'en-GB' ? 'is-active' : ''}" href="${escapeHtml(enHref)}" rel="nofollow">EN</a>
+            </div>
+          `.trim();
+        })()
+      : '';
+
+    const html = await buildStandaloneHtml(repoRoot, projected, {
       headHtml,
+      topbarRightHtml: switchHtml,
     });
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',

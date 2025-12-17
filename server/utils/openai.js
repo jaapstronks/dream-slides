@@ -195,7 +195,7 @@ function summarizeDeckForPrompt(
 
 export async function generateDeckJsonFromRawContent(
   rawContent,
-  { userName = '' } = {}
+  { userName = '', targetLang = null } = {}
 ) {
   const apiKey = requireEnv('OPENAI_API');
   const model = (
@@ -204,14 +204,29 @@ export async function generateDeckJsonFromRawContent(
   userName = String(userName || '').trim();
 
   const detectedLang = detectDeckLanguage(rawContent);
+  const requestedLang = normalizeLang(targetLang);
+  const requestedLabel =
+    requestedLang === 'nl'
+      ? 'DUTCH'
+      : requestedLang === 'en-GB'
+      ? 'ENGLISH (UK)'
+      : null;
 
   const system = [
     'You are a presentation-deck generator for a self-hosted slide editor.',
     'Return ONLY valid JSON. No markdown fences, no commentary.',
     '',
     `DETECTED INPUT LANGUAGE: ${detectedLang.label}.`,
-    `You MUST write the entire deck in ${detectedLang.label}.`,
-    'Do NOT translate English input into Dutch (or vice versa).',
+    ...(requestedLabel
+      ? [
+          `LANGUAGE MODE (UI): ${requestedLabel}.`,
+          `You MUST write the entire deck in ${requestedLabel}.`,
+          'If the raw content is in a different language, translate it into the language mode.',
+        ]
+      : [
+          `You MUST write the entire deck in ${detectedLang.label}.`,
+          'Do NOT translate English input into Dutch (or vice versa).',
+        ]),
     'Ignore currency symbols like "€" for language detection.',
     '',
     'Output MUST match this portable deck format:',
@@ -238,11 +253,20 @@ export async function generateDeckJsonFromRawContent(
     '- icon-card-grid-slide (iconen kaarten, max 6): content { title (required), subtitle (optional), cardCount ("1".."6"), card1Icon..card6Icon (string), card1Title..card6Title (short), card1Body..card6Body (markdown) }',
     '',
     'Rules:',
-    '- Language: The deck language MUST match the language of the raw content.',
-    '  - If the raw content is predominantly Dutch, write ALL slide titles and bodies in Dutch.',
-    '  - If the raw content is predominantly English, write ALL slide titles and bodies in English.',
-    '  - Do not mix languages within a deck unless the source content itself is clearly bilingual; in that case, choose the predominant language.',
-    '  - Keep proper names (people/companies) unchanged.',
+    ...(requestedLabel
+      ? [
+          `- Language: The deck language MUST be ${requestedLabel} (language mode).`,
+          `  - If the raw content is predominantly in another language, translate it into ${requestedLabel}.`,
+          '  - Do not mix languages within a deck unless the source content itself is clearly bilingual; in that case, choose the predominant language.',
+          '  - Keep proper names (people/companies) unchanged.',
+        ]
+      : [
+          '- Language: The deck language MUST match the language of the raw content.',
+          '  - If the raw content is predominantly Dutch, write ALL slide titles and bodies in Dutch.',
+          '  - If the raw content is predominantly English, write ALL slide titles and bodies in English.',
+          '  - Do not mix languages within a deck unless the source content itself is clearly bilingual; in that case, choose the predominant language.',
+          '  - Keep proper names (people/companies) unchanged.',
+        ]),
     '- The first slide MUST be a title-slide.',
     ...(userName
       ? [
@@ -405,6 +429,7 @@ export async function generateSlidesToAppendFromRawContent(
   {
     existingDeck = null,
     preferredPlaceholderImage = '/assets/images/backgrounds/backgroundpic-1.jpg',
+    targetLang = null,
   } = {}
 ) {
   const apiKey = requireEnv('OPENAI_API');
@@ -413,6 +438,13 @@ export async function generateSlidesToAppendFromRawContent(
   ).trim();
 
   const detectedLang = detectDeckLanguage(rawContent);
+  const requestedLang = normalizeLang(targetLang);
+  const requestedLabel =
+    requestedLang === 'nl'
+      ? 'DUTCH'
+      : requestedLang === 'en-GB'
+      ? 'ENGLISH (UK)'
+      : null;
   const deckSummary = existingDeck
     ? summarizeDeckForPrompt(existingDeck, {
         maxSlides: 60,
@@ -425,7 +457,15 @@ export async function generateSlidesToAppendFromRawContent(
     'Return ONLY valid JSON. No markdown fences, no commentary.',
     '',
     `DETECTED REQUEST LANGUAGE: ${detectedLang.label}.`,
-    `You MUST write all generated slide titles and bodies in ${detectedLang.label}.`,
+    ...(requestedLabel
+      ? [
+          `LANGUAGE MODE (UI): ${requestedLabel}.`,
+          `You MUST write all generated slide titles and bodies in ${requestedLabel}.`,
+          'If the user request is in a different language, translate it into the language mode.',
+        ]
+      : [
+          `You MUST write all generated slide titles and bodies in ${detectedLang.label}.`,
+        ]),
     'Keep consistent wording/style with the existing deck when possible.',
     '',
     'IMPORTANT: You are NOT creating a new deck. You are appending slides to an existing presentation.',

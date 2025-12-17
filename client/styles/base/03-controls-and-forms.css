@@ -49,10 +49,20 @@
 .sb-segmented {
   display: flex;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(0, 0, 0, 0.18);
+}
+
+.sb-segmented.is-toggle {
+  width: fit-content;
+}
+
+.sb-segmented.is-half {
+  width: 50%;
 }
 
 .sb-segmented-btn {
@@ -68,6 +78,23 @@
   justify-content: center;
   gap: 8px;
   min-height: 40px;
+}
+
+.sb-segmented.is-toggle .sb-segmented-btn {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  min-height: 34px;
+}
+
+.sb-segmented.is-compact .sb-segmented-btn {
+  padding: 6px 10px;
+  min-height: 30px;
+  font-size: 13px;
+}
+
+.sb-toggle-text {
+  font-size: 13px;
+  letter-spacing: 0.02em;
 }
 
 .sb-segmented-btn > span {

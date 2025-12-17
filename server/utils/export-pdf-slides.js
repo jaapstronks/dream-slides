@@ -7,6 +7,7 @@ import {
   stripFontFacesFromCss,
 } from './embed-fonts.js';
 import { readCssWithImports } from './read-css-with-imports.js';
+import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 
 async function readTextIfExists(p) {
   try {
@@ -140,6 +141,7 @@ function renderVideoSlidePdfHtml(slide) {
 }
 
 export async function buildSlidesPdfHtml(repoRoot, pres) {
+  pres = stripLiveOnlySlidesFromPresentation(pres);
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );

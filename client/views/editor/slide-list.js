@@ -82,6 +82,12 @@ export function setupSlideList({
       const item = h('div', { class: 'list-item slide-item' });
       item.dataset.slideId = s.id;
       if (s.id === selectedSlideId) item.classList.add('is-active');
+      const isDisabled =
+        s?.type === 'follow-invite-slide' &&
+        s?.content &&
+        typeof s.content === 'object' &&
+        s.content.enabled === false;
+      if (isDisabled) item.classList.add('is-disabled');
 
       const num = h('div', { class: 'slide-num', text: String(idx + 1) });
       const leftCol = h('div', { class: 'slide-left' });
@@ -114,6 +120,13 @@ export function setupSlideList({
             class: 'slide-type-pill',
             text: SLIDE_TYPES[s.type]?.label || s.type,
           }),
+          isDisabled
+            ? h('div', {
+                class: 'slide-type-pill',
+                text: 'Niet gebruikt',
+                title: 'Deze slide wordt overgeslagen tijdens presenteren',
+              })
+            : null,
         ]),
       ]);
 

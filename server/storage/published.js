@@ -114,4 +114,28 @@ export async function removePublishedEntry(
   return true;
 }
 
+export async function updatePublishedSlug(
+  repoRoot,
+  publishId,
+  nextSlug
+) {
+  const id = String(publishId || '').trim();
+  if (!id) throw new Error('publishId is required');
+  const idx = await getPublishedIndex(repoRoot);
+  const existing = idx?.[id];
+  if (!existing || typeof existing !== 'object')
+    throw new Error('Published entry not found');
+
+  const now = new Date().toISOString();
+  const slug = safeSlug(nextSlug);
+  idx[id] = {
+    ...existing,
+    slug,
+    modified: now,
+  };
+  await writeJsonAtomic(indexPath(repoRoot), idx);
+  return idx[id];
+}
+
+
 
