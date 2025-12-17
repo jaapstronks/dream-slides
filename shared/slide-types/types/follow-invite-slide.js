@@ -34,7 +34,15 @@ export default {
     const presId = String(content?.presentationId || '').trim();
     const sourceLang = normalizeLang(content?.sourceLang) || 'nl';
     const targetLang = otherLang(sourceLang);
-    const copy = COPY[targetLang] || COPY.nl;
+    const base = COPY[targetLang] || COPY.nl;
+    const customTitle =
+      typeof content?.customTitle === 'string' ? content.customTitle.trim() : '';
+    const customBody =
+      typeof content?.customBody === 'string' ? content.customBody.trim() : '';
+    const copy = {
+      title: customTitle || base.title,
+      body: customBody || base.body,
+    };
 
     const relPath = presId
       ? `/follow/${encodeURIComponent(presId)}?lang=${encodeURIComponent(
@@ -53,10 +61,10 @@ export default {
                 )}" role="img" aria-label="QR code"></canvas>
               </div>
               <div style="min-width: 260px; max-width: 70ch; flex: 1 1 320px;">
-                <div style="font-family: var(--font-heading); font-weight: 400; letter-spacing: -0.02em; font-size: 48px; line-height: 1.05; margin: 0;">
+                <div style="font-family: var(--font-heading); font-weight: 400; letter-spacing: -0.02em; font-size: 60px; line-height: 1.05; margin: 0;">
                   ${esc(copy.title)}
                 </div>
-                <div style="margin-top: 12px; max-width: 62ch; opacity: 0.92; line-height: 1.35; font-size: 24px;">
+                <div style="margin-top: 14px; max-width: 62ch; opacity: 0.92; line-height: 1.35; font-size: 30px;">
                   ${esc(copy.body)}
                 </div>
               </div>

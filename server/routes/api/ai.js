@@ -29,18 +29,24 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const body = await json(req);
     const raw = typeof body?.raw === 'string' ? body.raw : '';
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+    const lang =
+      body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : null;
 
     const email = String(authedUser?.email || '').toLowerCase();
     const userName = String(
       authedUser?.name || NAME_BY_EMAIL_FALLBACK[email] || ''
     ).trim();
-    const deck = await generateDeckJsonFromRawContent(raw, { userName });
+    const deck = await generateDeckJsonFromRawContent(raw, {
+      userName,
+      targetLang: lang,
+    });
     const parts = deckToPresentationParts(deck);
 
     const created = await createPresentation(repoRoot, {
       title: parts.title,
       theme: parts.theme,
       ownerEmail: authedUser?.email || null,
+      lang: lang || undefined,
     });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
@@ -57,6 +63,8 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const body = await json(req);
     const raw = typeof body?.raw === 'string' ? body.raw : '';
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+    const lang =
+      body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : null;
 
     const existingDeck =
       body?.deck && typeof body.deck === 'object'
@@ -67,6 +75,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
 
     const slidesDeck = await generateSlidesToAppendFromRawContent(raw, {
       existingDeck,
+      targetLang: lang,
     });
 
     // Normalize into internal slide format so validation is stable and ids exist.

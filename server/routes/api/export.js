@@ -4,6 +4,7 @@ import { buildSlidesPdfHtml } from '../../utils/export-pdf-slides.js';
 import { buildSlidesPngExportHtml } from '../../utils/export-png-slides.js';
 import { renderSlideToPngBuffer } from '../../utils/render-png.js';
 import { safeFilename } from '../../utils/filename.js';
+import { stripLiveOnlySlidesFromPresentation } from '../../utils/public-output.js';
 import {
   badRequest,
   notFound,
@@ -11,8 +12,11 @@ import {
 } from '../../utils/http.js';
 import { getPresentation } from '../../storage/presentations.js';
 import { presentationToDeck } from '../../../shared/slide-types.js';
+import { normalizeLang, projectPresentationForLang } from '../../utils/i18n.js';
 
 export async function handleExports({ repoRoot, req, res, url, authedUser }) {
+  const exportLang = normalizeLang(url?.searchParams?.get('lang'));
+
   // Export
   const exportJsonMatch = url.pathname.match(
     /^\/api\/presentations\/([^/]+)\/export\/json$/
@@ -23,11 +27,14 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
-    const deck = presentationToDeck(pres);
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const deck = presentationToDeck(projected);
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="${safeFilename(
-        pres.title || 'presentation'
+        (projected.title || 'presentation') + langSuffix
       )}.json"`,
       'Cache-Control': 'no-store',
     });
@@ -44,11 +51,17 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
-    const html = await buildStandaloneHtml(repoRoot, pres);
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const html = await buildStandaloneHtml(
+      repoRoot,
+      stripLiveOnlySlidesFromPresentation(projected)
+    );
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Disposition': `attachment; filename="${safeFilename(
-        pres.title || 'presentation'
+        (projected.title || 'presentation') + langSuffix
       )}.html"`,
       'Cache-Control': 'no-store',
     });
@@ -65,7 +78,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
-    const html = await buildPrintHtml(repoRoot, pres);
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const html = await buildPrintHtml(
+      repoRoot,
+      stripLiveOnlySlidesFromPresentation(projected)
+    );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -83,7 +100,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
-    const html = await buildSlidesPdfHtml(repoRoot, pres);
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const html = await buildSlidesPdfHtml(
+      repoRoot,
+      stripLiveOnlySlidesFromPresentation(projected)
+    );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -101,7 +122,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
-    const html = await buildSlidesPngExportHtml(repoRoot, pres);
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const html = await buildSlidesPngExportHtml(
+      repoRoot,
+      stripLiveOnlySlidesFromPresentation(projected)
+    );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -121,7 +146,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
 
-    const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const slides = Array.isArray(filteredPres?.slides)
+      ? filteredPres.slides
+      : [];
     if (n < 1 || n > slides.length) return badRequest(res, 'Unknown slide');
 
     const scaleParam = url.searchParams.get('scale');
@@ -134,10 +163,12 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
       return badRequest(res, String(e?.message || e));
     }
 
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
     res.writeHead(200, {
       'Content-Type': 'image/png',
       'Content-Disposition': `attachment; filename="${safeFilename(
-        pres.title || 'presentation'
+        (projected.title || 'presentation') + langSuffix
       )}-slide-${String(n).padStart(2, '0')}.png"`,
       'Cache-Control': 'no-store',
     });

@@ -80,51 +80,42 @@ export default {
     });
 
     let embed = '';
+    let embedNoAutoplay = '';
+    let embedAutoplay = '';
     let provider = '';
     let needsPlayerJs = false;
     if (yt) {
       provider = 'youtube';
-      embed = appendQuery(
-        yt,
-        autoplayOn
-          ? { autoplay: 1, mute: 1 }
-          : isThumb
-          ? { autoplay: 0, mute: 1 }
-          : { autoplay: 0 }
-      );
+      embedNoAutoplay = appendQuery(yt, isThumb ? { autoplay: 0, mute: 1 } : { autoplay: 0 });
+      embedAutoplay = appendQuery(yt, { autoplay: 1, mute: 1 });
     } else if (vm) {
       provider = 'vimeo';
-      embed = appendQuery(
-        vm,
-        autoplayOn
-          ? { autoplay: 1, muted: 1 }
-          : isThumb
-          ? { autoplay: 0, muted: 1 }
-          : { autoplay: 0 }
-      );
+      embedNoAutoplay = appendQuery(vm, isThumb ? { autoplay: 0, muted: 1 } : { autoplay: 0 });
+      embedAutoplay = appendQuery(vm, { autoplay: 1, muted: 1 });
     } else if (bunny) {
       provider = 'bunny';
-      embed = appendQuery(
-        bunny,
-        autoplayOn
-          ? {
-              autoplay: 'true',
-              loop: 'true',
-              muted: 'true',
-              preload: 'true',
-              responsive: 'true',
-              ...BUNNY_PLAYER_COLORS,
-            }
-          : {
-              // Thumbnails must never produce sound (or autoplay).
-              ...(isThumb ? { autoplay: 'false', muted: 'true' } : {}),
-              preload: 'true',
-              responsive: 'true',
-              ...BUNNY_PLAYER_COLORS,
-            }
-      );
+      embedNoAutoplay = appendQuery(bunny, {
+        // Thumbnails must never produce sound (or autoplay).
+        ...(isThumb ? { autoplay: 'false', muted: 'true' } : { autoplay: 'false' }),
+        preload: 'true',
+        responsive: 'true',
+        ...BUNNY_PLAYER_COLORS,
+      });
+      embedAutoplay = appendQuery(bunny, {
+        autoplay: 'true',
+        loop: 'true',
+        muted: 'true',
+        preload: 'true',
+        responsive: 'true',
+        ...BUNNY_PLAYER_COLORS,
+      });
       needsPlayerJs = !isThumb;
     }
+
+    // Critical: in the interactive app, slides are often rendered before they are active.
+    // If we bake autoplay into the iframe src, the video can start playing while hidden.
+    // So we always render a non-autoplay src, and store the desired autoplay src in data-*.
+    embed = isThumb ? embedNoAutoplay : embedNoAutoplay;
 
     const iframeId = `video-${esc(slide?.id || cryptoUuid())}`;
     const allow = isThumb
@@ -148,6 +139,9 @@ export default {
                 allow="${allow}"
                 allowfullscreen
                 data-video-provider="${esc(provider)}"
+                data-video-src-noautoplay="${esc(embedNoAutoplay)}"
+                ${autoplayOn && embedAutoplay ? `data-video-src-autoplay="${esc(embedAutoplay)}"` : ''}
+                ${autoplayOn && embedAutoplay ? 'data-video-autoplay="1"' : 'data-video-autoplay="0"'}
                 ${needsPlayerJs ? 'data-bunny-playerjs="1"' : ''}
               ></iframe>
             </div>

@@ -1,3 +1,5 @@
+import { normalizeLang } from '../../lib/i18n.js';
+
 export function openAiAppendWizard({
   root,
   pres,
@@ -10,9 +12,17 @@ export function openAiAppendWizard({
   api,
   h,
 } = {}) {
+  const langMode = normalizeLang(pres?.i18n?.active) || 'nl';
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal' });
   const title = h('h2', { text: 'AI: slides toevoegen' });
+  const langHint = h('div', {
+    class: 'help',
+    text:
+      langMode === 'nl'
+        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
+        : 'Language mode: English (UK) (AI output will be English).',
+  });
   const help = h('div', {
     class: 'help',
     text: 'Beschrijf wat je wilt toevoegen. Je mag één of meerdere slides in één keer vragen. De AI ziet ook de bestaande presentatie en probeert logisch aan te sluiten. Als je om een foto/afbeelding vraagt, wordt een bestaande achtergrondafbeelding gebruikt als placeholder (die je daarna kunt vervangen).',
@@ -33,7 +43,29 @@ export function openAiAppendWizard({
   });
 
   let busy = false;
-  const close = () => backdrop.remove();
+  let onKey = null;
+  const close = () => {
+    try {
+      if (onKey) window.removeEventListener('keydown', onKey);
+    } catch {
+      // ignore
+    }
+    backdrop.remove();
+  };
+  const isDirty = () => !!String(ta.value || '').trim();
+  const requestClose = () => {
+    if (busy) return;
+    if (
+      isDirty() &&
+      !confirm(
+        'Je hebt tekst ingevuld. Wil je deze wizard sluiten en je invoer weggooien?'
+      )
+    ) {
+      ta.focus();
+      return;
+    }
+    close();
+  };
   const setBusy = (v) => {
     busy = v;
     btnAdd.disabled = busy;
@@ -44,7 +76,7 @@ export function openAiAppendWizard({
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
     text: 'Annuleren',
-    onclick: close,
+    onclick: requestClose,
   });
   const btnAdd = h('button', {
     class: 'btn btn-primary',
@@ -69,7 +101,7 @@ export function openAiAppendWizard({
         };
         const resp = await api('/api/ai/append-slides', {
           method: 'POST',
-          body: JSON.stringify({ raw, deck }),
+          body: JSON.stringify({ raw, deck, lang: langMode }),
         });
         const newSlides = Array.isArray(resp?.slides) ? resp.slides : [];
         if (!newSlides.length) {
@@ -98,18 +130,15 @@ export function openAiAppendWizard({
   });
 
   actions.append(btnCancel, btnAdd);
-  modal.append(title, help, ta, status, actions);
+  modal.append(title, langHint, help, ta, status, actions);
   backdrop.append(modal);
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop && !busy) close();
+    if (e.target === backdrop) requestClose();
   });
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Escape' && !busy) close();
-    },
-    { once: true }
-  );
+  onKey = (e) => {
+    if (e.key === 'Escape') requestClose();
+  };
+  window.addEventListener('keydown', onKey);
   root.append(backdrop);
   ta.focus();
 }

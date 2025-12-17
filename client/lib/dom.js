@@ -22,6 +22,11 @@ export function h(tag, attrs = {}, children = []) {
       el.setAttribute(k, String(v));
     }
   }
-  for (const c of children) el.append(c);
+  for (const c of children) {
+    // Skip empty children (common in conditional render patterns).
+    // IMPORTANT: keep 0 and '' as valid children.
+    if (c == null || c === false) continue;
+    el.append(c);
+  }
   return el;
 }

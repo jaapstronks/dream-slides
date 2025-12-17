@@ -8,6 +8,16 @@
   position: relative;
 }
 
+.list-item.slide-item.is-disabled {
+  opacity: 0.55;
+}
+.list-item.slide-item.is-disabled .thumb.thumb-mini {
+  filter: grayscale(1);
+}
+.list-item.slide-item.is-disabled .slide-title-line {
+  color: rgba(255, 255, 255, 0.7);
+}
+
 .slides-panel .list {
   gap: 6px;
 }

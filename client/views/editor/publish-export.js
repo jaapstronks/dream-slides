@@ -1,4 +1,5 @@
 import { lockDocumentScroll } from './editor-utils.js';
+import { hasLangVersion, normalizeLang, otherLang } from '../../lib/i18n.js';
 
 export function setupPublishExportDropdown({
   h,
@@ -10,6 +11,10 @@ export function setupPublishExportDropdown({
   root,
   openOverlayClosers,
 } = {}) {
+  // Will be assigned after the publish button is created.
+  // Kept as a function reference so the publish modal can update the topbar button.
+  let syncPublishUi = () => {};
+
   const copyToClipboard = async (text) => {
     const t = String(text ?? '');
     try {
@@ -36,10 +41,16 @@ export function setupPublishExportDropdown({
   };
 
   const openPublishModal = ({
+    currentLang,
+    otherLang: otherLangCode,
     url,
+    urlOther,
     embedUrl,
+    embedUrlOther,
     iframeSnippet,
+    iframeSnippetOther,
     sdkSnippet,
+    sdkSnippetOther,
   } = {}) => {
     if (!root) {
       // Back-compat (shouldn't happen in the editor): just open the public URL.
@@ -80,67 +91,175 @@ export function setupPublishExportDropdown({
 
     const topHelp = h('div', {
       class: 'help',
+      style: 'margin-bottom: 10px;',
       text: 'Kopieer hieronder de publieke link of embed-code. Tip: de publieke link staat ook op je clipboard.',
     });
 
-    const makeField = ({
-      label,
-      value,
-      kind = 'input', // 'input' | 'textarea'
-      openHref,
-    }) => {
+    const slugRow = (() => {
+      const currentSlug =
+        typeof pres?.published?.slug === 'string'
+          ? pres.published.slug
+          : '';
+      const publishId =
+        typeof pres?.published?.id === 'string' ? pres.published.id : '';
+      if (!publishId) return h('div', { style: 'display:none' });
+
       const wrap = h('div', { class: 'publish-field' });
       const head = h('div', { class: 'publish-field-head' });
-      const labelEl = h('div', { class: 'publish-field-label', text: label });
-      const actions = h('div', { class: 'publish-field-actions' });
+      head.append(
+        h('div', { class: 'publish-field-label', text: 'Slug' }),
+        h('div', { class: 'publish-field-actions' }, [
+          h('button', {
+            class: 'btn btn-secondary',
+            type: 'button',
+            text: 'Opslaan',
+            onclick: async () => {
+              try {
+                const resp = await api(
+                  `/api/presentations/${id}/publish/slug`,
+                  {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                      slug: input.value,
+                    }),
+                  }
+                );
+                pres.published = pres.published || {};
+                pres.published.slug = resp.slug;
+                status.textContent = 'Opgeslagen.';
+                input.value = resp.slug;
+              } catch (e) {
+                status.textContent = String(e?.message || e);
+              }
+            },
+          }),
+        ])
+      );
+      const input = h('input', {
+        class: 'form-input publish-field-input',
+        value: currentSlug,
+        placeholder: 'bijv. mijn-presentatie',
+      });
       const status = h('div', {
         class: 'help publish-field-status',
         style: 'min-height:18px',
+        text:
+          'Tip: bestaande links blijven werken (ze redirecten naar de nieuwe slug).',
+      });
+      wrap.append(head, input, status);
+      return wrap;
+    })();
+
+    const dangerRow = (() => {
+      const publishId =
+        typeof pres?.published?.id === 'string' ? pres.published.id : '';
+      if (!publishId) return h('div', { style: 'display:none' });
+      return h('div', { class: 'publish-field' }, [
+        h('div', { class: 'publish-field-head' }, [
+          h('div', { class: 'publish-field-label', text: 'Publicatie' }),
+        ]),
+        h('div', { class: 'help', text: 'Je kunt de publicatie ook weer intrekken.' }),
+        h('div', { class: 'row', style: 'justify-content:flex-end; margin-top:10px;' }, [
+          h('button', {
+            class: 'btn btn-danger',
+            type: 'button',
+            text: 'Depubliceren',
+            onclick: async () => {
+              const ok = confirm(
+                'Depubliceren?\n\nDit maakt de publieke link en embed-links ongeldig. Iedereen met een gedeelde /p/ of /embed/ link kan de presentatie dan niet meer openen.\n\nAls je deze link gebruikt in een website, uitnodiging, follow-along, notes/QR of andere tooling, zal dat ook niet meer werken.'
+              );
+              if (!ok) return;
+              try {
+                await api(`/api/presentations/${id}/publish`, {
+                  method: 'DELETE',
+                });
+                delete pres.published;
+                syncPublishUi();
+                close();
+              } catch (e) {
+                // eslint-disable-next-line no-alert
+                alert(String(e?.message || e));
+              }
+            },
+          }),
+        ]),
+      ]);
+    })();
+
+    const langLabel = currentLang === 'nl' ? 'NL' : 'EN';
+    const otherLabel =
+      otherLangCode === 'nl' ? 'NL' : otherLangCode === 'en-GB' ? 'EN' : '';
+
+    const makeRow = ({
+      label,
+      value,
+      openHref,
+      kind = 'input', // input | textarea
+    }) => {
+      const wrap = h('div', { class: 'publish-row' });
+      const labelEl = h('div', {
+        class: 'publish-row-label',
+        text: label,
+      });
+
+      const status = h('div', {
+        class: 'help publish-row-status',
+        style: 'display:none;',
       });
 
       let fieldEl = null;
       if (kind === 'textarea') {
         const ta = h('textarea', {
-          class: 'form-input publish-field-input publish-field-textarea',
+          class:
+            'form-input publish-row-input publish-row-textarea',
           readonly: true,
         });
         ta.value = String(value ?? '');
         fieldEl = ta;
       } else {
         fieldEl = h('input', {
-          class: 'form-input publish-field-input',
+          class: 'form-input publish-row-input',
           readonly: true,
           value: String(value ?? ''),
         });
       }
 
       const showStatus = (msg) => {
-        status.textContent = msg || '';
-        if (msg) {
-          clearTimeout(showStatus._t);
-          showStatus._t = setTimeout(() => {
-            status.textContent = '';
-          }, 1500);
-        }
+        const m = String(msg || '').trim();
+        status.textContent = m;
+        status.style.display = m ? 'block' : 'none';
+        if (!m) return;
+        clearTimeout(showStatus._t);
+        showStatus._t = setTimeout(() => {
+          status.textContent = '';
+          status.style.display = 'none';
+        }, 1500);
       };
 
-      const btnCopy = h('button', {
-        class: 'btn btn-secondary',
-        type: 'button',
-        text: 'Kopieer',
-        onclick: async () => {
-          const ok = await copyToClipboard(value);
-          showStatus(ok ? 'Gekopieerd.' : 'Kopiëren mislukt (selecteer en kopieer handmatig).');
-          try {
-            fieldEl.focus?.();
-            fieldEl.select?.();
-          } catch {
-            // ignore
-          }
-        },
+      const actions = h('div', {
+        class: 'publish-row-actions',
       });
-      actions.append(btnCopy);
-
+      actions.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          type: 'button',
+          text: 'Kopieer',
+          onclick: async () => {
+            const ok = await copyToClipboard(value);
+            showStatus(
+              ok
+                ? 'Gekopieerd.'
+                : 'Kopiëren mislukt (selecteer en kopieer handmatig).'
+            );
+            try {
+              fieldEl.focus?.();
+              fieldEl.select?.();
+            } catch {
+              // ignore
+            }
+          },
+        })
+      );
       if (openHref) {
         actions.append(
           h('a', {
@@ -153,36 +272,115 @@ export function setupPublishExportDropdown({
         );
       }
 
-      head.append(labelEl, actions);
-      wrap.append(head, fieldEl, status);
+      const mainRow = h('div', { class: 'publish-row-main' });
+      mainRow.append(labelEl, fieldEl, actions);
+
+      wrap.append(mainRow, status);
       return wrap;
     };
 
-    const grid = h('div', { class: 'publish-grid' }, [
-      makeField({
-        label: 'Publieke link (open web)',
-        value: url,
-        kind: 'input',
-        openHref: url,
-      }),
-      makeField({
-        label: 'Embed URL',
-        value: embedUrl,
-        kind: 'input',
-      }),
-      makeField({
-        label: 'Embed code (iframe)',
-        value: iframeSnippet,
-        kind: 'textarea',
-      }),
-      makeField({
-        label: 'Embed code (SDK)',
-        value: sdkSnippet,
-        kind: 'textarea',
-      }),
-    ]);
+    const makeLangSection = ({
+      langShort,
+      urlVal,
+      embedUrlVal,
+      iframeVal,
+      sdkVal,
+      showAdvanced = false,
+    }) => {
+      const section = h('div', { class: 'publish-lang' });
+      section.append(
+        h('div', { class: 'publish-lang-title', text: langShort })
+      );
+      section.append(
+        makeRow({
+          label: `Link (${langShort})`,
+          value: urlVal,
+          openHref: urlVal,
+        }),
+        makeRow({
+          label: `Embed URL (${langShort})`,
+          value: embedUrlVal,
+        })
+      );
 
-    modal.append(header, topHelp, grid);
+      if (showAdvanced) {
+        section.append(
+          makeRow({
+            label: `Iframe (${langShort})`,
+            value: iframeVal,
+            kind: 'textarea',
+          }),
+          makeRow({
+            label: `SDK (${langShort})`,
+            value: sdkVal,
+            kind: 'textarea',
+          })
+        );
+      }
+      return section;
+    };
+
+    const main = h('div', { class: 'publish-sections' });
+    main.append(
+      makeLangSection({
+        langShort: langLabel,
+        urlVal: url,
+        embedUrlVal: embedUrl,
+        iframeVal: iframeSnippet,
+        sdkVal: sdkSnippet,
+        showAdvanced: false,
+      })
+    );
+    if (urlOther) {
+      main.append(
+        makeLangSection({
+          langShort: otherLabel || '—',
+          urlVal: urlOther,
+          embedUrlVal: embedUrlOther,
+          iframeVal: iframeSnippetOther,
+          sdkVal: sdkSnippetOther,
+          showAdvanced: false,
+        })
+      );
+    }
+
+    const advanced = h('details', { class: 'publish-advanced' });
+    advanced.append(
+      h('summary', {
+        class: 'publish-advanced-summary',
+        text: 'Geavanceerd (iframe / SDK)',
+      })
+    );
+    const advBody = h('div', { class: 'publish-advanced-body' });
+    advBody.append(
+      makeLangSection({
+        langShort: langLabel,
+        urlVal: url,
+        embedUrlVal: embedUrl,
+        iframeVal: iframeSnippet,
+        sdkVal: sdkSnippet,
+        showAdvanced: true,
+      })
+    );
+    if (urlOther) {
+      advBody.append(
+        makeLangSection({
+          langShort: otherLabel || '—',
+          urlVal: urlOther,
+          embedUrlVal: embedUrlOther,
+          iframeVal: iframeSnippetOther,
+          sdkVal: sdkSnippetOther,
+          showAdvanced: true,
+        })
+      );
+    }
+    advanced.append(advBody);
+
+    const grid = h('div', { class: 'publish-grid' }, [main, advanced]);
+
+    // Put "Publicatie" controls at the top (most important + potentially destructive),
+    // then the slug, then the link guidance + link sections.
+    modal.append(header, dangerRow, slugRow, topHelp, grid);
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) close();
@@ -203,6 +401,16 @@ export function setupPublishExportDropdown({
   const doPublish = async () => {
     // Make sure the latest edits are persisted before publishing.
     await requestSave?.();
+
+    const alreadyPublished = !!(
+      typeof pres?.published?.id === 'string' && pres.published.id
+    );
+    if (!alreadyPublished) {
+      const ok = confirm(
+        'Publiceren?\n\nDit maakt de presentatie publiek toegankelijk voor iedereen met de link.'
+      );
+      if (!ok) return null;
+    }
 
     const first = pres?.slides?.[0];
     if (!first) throw new Error('Geen slides om te publiceren');
@@ -236,9 +444,29 @@ export function setupPublishExportDropdown({
       body: JSON.stringify({}),
     });
 
-    const url = `${location.origin}${pub.path}`;
-    const embedUrl = `${location.origin}/embed/${pub.publishId}-${pub.slug}`;
-    const iframeSnippet = `<iframe src="${embedUrl}?controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`;
+    const currentLang = normalizeLang(pres?.i18n?.active) || 'nl';
+    const other = otherLang(currentLang);
+    const hasOther = hasLangVersion(pres, other);
+
+    const url = `${location.origin}${pub.path}?lang=${encodeURIComponent(
+      currentLang
+    )}`;
+    const urlOther = hasOther
+      ? `${location.origin}${pub.path}?lang=${encodeURIComponent(other)}`
+      : '';
+
+    const embedUrlBase = `${location.origin}/embed/${pub.publishId}-${pub.slug}`;
+    const embedUrl = `${embedUrlBase}?lang=${encodeURIComponent(
+      currentLang
+    )}`;
+    const embedUrlOther = hasOther
+      ? `${embedUrlBase}?lang=${encodeURIComponent(other)}`
+      : '';
+
+    const iframeSnippet = `<iframe src="${embedUrl}&controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`;
+    const iframeSnippetOther = embedUrlOther
+      ? `<iframe src="${embedUrlOther}&controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`
+      : '';
     const sdkSnippet = `<div id="deck-embed"></div>
 <script src="${location.origin}/client/embed-sdk.js"></script>
 <script>
@@ -250,23 +478,100 @@ export function setupPublishExportDropdown({
       controls: true,
       ui: 'default',
       start: 0,
+      lang: '${currentLang}',
       allowedOrigins: [window.location.origin],
     },
   });
 </script>`;
 
-    openPublishModal({ url, embedUrl, iframeSnippet, sdkSnippet });
+    const sdkSnippetOther = hasOther
+      ? `<div id="deck-embed"></div>
+<script src="${location.origin}/client/embed-sdk.js"></script>
+<script>
+  window.PresentationSystemEmbed.createDeckEmbed({
+    el: document.getElementById('deck-embed'),
+    publishId: '${pub.publishId}',
+    options: {
+      baseUrl: '${location.origin}',
+      controls: true,
+      ui: 'default',
+      start: 0,
+      lang: '${other}',
+      allowedOrigins: [window.location.origin],
+    },
+  });
+</script>`
+      : '';
+
+    openPublishModal({
+      currentLang,
+      otherLang: other,
+      url,
+      urlOther,
+      embedUrl,
+      embedUrlOther,
+      iframeSnippet,
+      iframeSnippetOther,
+      sdkSnippet,
+      sdkSnippetOther,
+    });
+    pres.published = pres.published || {};
+    pres.published.id = pub.publishId;
+    pres.published.slug = pub.slug;
+    pres.published.ogImageUrl = pub.ogImageUrl || '';
+    return pub;
   };
 
-  const details = h('details', { class: 'dropdown' });
-  const summary = h(
+  const publishBtn = h('button', {
+    class: 'btn btn-secondary',
+    type: 'button',
+    title: 'Publiceren',
+    onclick: async () => {
+      try {
+        // If already published, just open the modal again (no republish needed).
+        if (pres?.published?.id) {
+          await doPublish();
+          syncPublishUi();
+          return;
+        }
+        const pub = await doPublish();
+        if (!pub) return;
+        syncPublishUi();
+      } catch (e) {
+        onError?.(e);
+      }
+    },
+  });
+
+  syncPublishUi = () => {
+    const isPublished = !!(
+      typeof pres?.published?.id === 'string' && pres.published.id
+    );
+    if (isPublished) {
+      publishBtn.classList.add('btn-published');
+      publishBtn.innerHTML = '';
+      publishBtn.append(
+        h('span', { class: 'live-dot', 'aria-hidden': 'true', text: '●' }),
+        h('span', { text: 'Gepubliceerd' })
+      );
+      publishBtn.title = 'Gepubliceerd (klik voor links en instellingen)';
+    } else {
+      publishBtn.classList.remove('btn-published');
+      publishBtn.textContent = 'Publiceren';
+      publishBtn.title = 'Publiceren (maak publiek via een link)';
+    }
+  };
+  syncPublishUi();
+
+  const exportDetails = h('details', { class: 'dropdown' });
+  const exportSummary = h(
     'summary',
     {
       class: 'btn btn-secondary dropdown-trigger',
-      title: 'Publiceren, exporteren en printen',
+      title: 'Exporteren',
     },
     [
-      h('span', { text: 'Delen & exporteren' }),
+      h('span', { text: 'Exporteren' }),
       h('span', {
         class: 'dropdown-caret',
         text: '▾',
@@ -276,76 +581,166 @@ export function setupPublishExportDropdown({
   );
 
   const menu = h('div', { class: 'dropdown-menu' }, [
-    h('button', {
-      class: 'dropdown-item',
-      type: 'button',
-      text: 'Publiceren',
-      onclick: async () => {
-        details.open = false;
-        try {
-          await doPublish();
-        } catch (e) {
-          onError?.(e);
-        }
-      },
+    h('div', {
+      class: 'help',
+      style: 'padding: 8px 10px; opacity: 0.8;',
+      text: (() => {
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        return `Export (${lang === 'nl' ? 'NL' : 'EN'})`;
+      })(),
     }),
-    h('div', { class: 'dropdown-sep' }),
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'Printen (tekst)',
+      text: 'Tekst printen',
       onclick: () => {
-        details.open = false;
-        window.open(`/api/presentations/${id}/export/pdf`, '_blank', 'noopener,noreferrer');
+        exportDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          `/api/presentations/${id}/export/pdf?lang=${encodeURIComponent(lang)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
       },
     }),
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'PDF exporteren (slides, A4 liggend)',
+      text: 'PDF',
       onclick: () => {
-        details.open = false;
-        window.open(`/api/presentations/${id}/export/pdf-slides`, '_blank', 'noopener,noreferrer');
+        exportDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          `/api/presentations/${id}/export/pdf-slides?lang=${encodeURIComponent(lang)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
       },
     }),
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'PNG exporteren (slides)',
+      text: 'PNG',
       onclick: () => {
-        details.open = false;
-        window.open(`/api/presentations/${id}/export/png`, '_blank', 'noopener,noreferrer');
+        exportDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          `/api/presentations/${id}/export/png?lang=${encodeURIComponent(lang)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
       },
     }),
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'HTML exporteren',
+      text: 'HTML',
       onclick: () => {
-        details.open = false;
-        location.href = `/api/presentations/${id}/export/html`;
+        exportDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        location.href = `/api/presentations/${id}/export/html?lang=${encodeURIComponent(
+          lang
+        )}`;
       },
     }),
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'JSON exporteren',
+      text: 'JSON',
       onclick: () => {
-        details.open = false;
-        location.href = `/api/presentations/${id}/export/json`;
+        exportDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        location.href = `/api/presentations/${id}/export/json?lang=${encodeURIComponent(
+          lang
+        )}`;
       },
     }),
+    (() => {
+      const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+      const other = otherLang(lang);
+      const hasOther = hasLangVersion(pres, other);
+      if (!hasOther) return h('div', { style: 'display:none' });
+      return h('div', {}, [
+        h('div', { class: 'dropdown-sep' }),
+        h('div', {
+          class: 'help',
+          style: 'padding: 8px 10px; opacity: 0.8;',
+          text: `Export (${other === 'nl' ? 'NL' : 'EN'})`,
+        }),
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
+          text: 'Tekst printen',
+          onclick: () => {
+            exportDetails.open = false;
+            window.open(
+              `/api/presentations/${id}/export/pdf?lang=${encodeURIComponent(other)}`,
+              '_blank',
+              'noopener,noreferrer'
+            );
+          },
+        }),
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
+          text: 'PDF',
+          onclick: () => {
+            exportDetails.open = false;
+            window.open(
+              `/api/presentations/${id}/export/pdf-slides?lang=${encodeURIComponent(other)}`,
+              '_blank',
+              'noopener,noreferrer'
+            );
+          },
+        }),
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
+          text: 'PNG',
+          onclick: () => {
+            exportDetails.open = false;
+            window.open(
+              `/api/presentations/${id}/export/png?lang=${encodeURIComponent(other)}`,
+              '_blank',
+              'noopener,noreferrer'
+            );
+          },
+        }),
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
+          text: 'HTML',
+          onclick: () => {
+            exportDetails.open = false;
+            location.href = `/api/presentations/${id}/export/html?lang=${encodeURIComponent(
+              other
+            )}`;
+          },
+        }),
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
+          text: 'JSON',
+          onclick: () => {
+            exportDetails.open = false;
+            location.href = `/api/presentations/${id}/export/json?lang=${encodeURIComponent(
+              other
+            )}`;
+          },
+        }),
+      ]);
+    })(),
   ]);
 
-  details.append(summary, menu);
+  exportDetails.append(exportSummary, menu);
 
   const onDocClick = (e) => {
-    if (!details.open) return;
-    if (details.contains(e.target)) return;
-    details.open = false;
+    if (!exportDetails.open) return;
+    if (exportDetails.contains(e.target)) return;
+    exportDetails.open = false;
   };
   const onDocKey = (e) => {
-    if (e.key === 'Escape' && details.open) details.open = false;
+    if (e.key === 'Escape' && exportDetails.open) exportDetails.open = false;
   };
   document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onDocKey);
@@ -355,7 +750,7 @@ export function setupPublishExportDropdown({
     document.removeEventListener('keydown', onDocKey);
   };
 
-  return { el: details, detach };
+  return { publishEl: publishBtn, exportEl: exportDetails, syncPublishUi, detach };
 }
 
 

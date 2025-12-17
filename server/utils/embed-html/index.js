@@ -8,6 +8,7 @@ import {
   slideA11yLabel,
 } from './helpers.js';
 import { renderEmbedHtmlDocument } from './template.js';
+import { stripLiveOnlySlidesFromPresentation } from '../public-output.js';
 
 export function buildEmbedHtml(
   repoRoot,
@@ -20,8 +21,12 @@ export function buildEmbedHtml(
     ui = 'default',
     allowFullscreen = true,
     allowedOrigins = [],
+    lang = null,
+    hasOtherLang = false,
+    langSwitch = false,
   } = {}
 ) {
+  pres = stripLiveOnlySlidesFromPresentation(pres);
   const slides = Array.isArray(pres?.slides) ? pres.slides : [];
   const title = pres?.title || 'Presentation';
   const docLang = detectLang(pres);
@@ -53,7 +58,10 @@ export function buildEmbedHtml(
       ui: ui === 'min' ? 'min' : 'default',
       allowFullscreen: !!allowFullscreen,
       allowedOrigins: Array.isArray(allowedOrigins) ? allowedOrigins : [],
+      langSwitch: !!langSwitch,
     },
+    lang: lang === 'nl' || lang === 'en-GB' ? lang : null,
+    hasOtherLang: !!hasOtherLang,
   };
 
   return renderEmbedHtmlDocument({
@@ -73,6 +81,7 @@ export function parseEmbedOptionsFromUrl(url) {
   const loop = parseBoolParam(sp?.get('loop'), false);
   const allowFullscreen = parseBoolParam(sp?.get('allowFullscreen'), true);
   const ui = parseUiParam(sp?.get('ui'), 'default');
+  const langSwitch = parseBoolParam(sp?.get('langSwitch'), false);
 
   // start/slideIndex: both supported; prefer explicit start
   const startRaw = sp?.get('start') != null ? sp.get('start') : sp?.get('slideIndex');
@@ -87,6 +96,7 @@ export function parseEmbedOptionsFromUrl(url) {
     ui,
     start,
     allowedOrigins,
+    langSwitch,
   };
 }
 

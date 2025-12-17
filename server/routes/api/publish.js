@@ -1,5 +1,7 @@
 import {
   newPublishId,
+  removePublishedEntry,
+  updatePublishedSlug,
   upsertPublishedEntry,
 } from '../../storage/published.js';
 import { getPresentation, updatePresentation } from '../../storage/presentations.js';
@@ -56,6 +58,76 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
       slug: entry.slug,
       path: `/p/${entry.publishId}-${entry.slug}`,
       ogImageUrl: entry.ogImageUrl || '',
+    });
+    return true;
+  }
+
+  // Depublish (disable public link)
+  if (publishMatch && req.method === 'DELETE') {
+    const id = publishMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+      return unauthorized(res);
+
+    const publishId = String(pres?.published?.id || '').trim();
+    if (publishId) await removePublishedEntry(repoRoot, publishId);
+
+    const nextPres = { ...pres };
+    delete nextPres.published;
+    await updatePresentation(repoRoot, id, nextPres);
+
+    serveJson(res, 200, { ok: true });
+    return true;
+  }
+
+  // Update published slug (cosmetic, but controls canonical URL)
+  const slugMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/publish\/slug$/
+  );
+  if (slugMatch && req.method === 'PATCH') {
+    const id = slugMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+      return unauthorized(res);
+
+    const publishId = String(pres?.published?.id || '').trim();
+    if (!publishId) {
+      serveJson(res, 400, { error: 'Not published' });
+      return true;
+    }
+
+    let body = {};
+    try {
+      const raw = await new Promise((resolve, reject) => {
+        let buf = '';
+        req.on('data', (c) => (buf += c));
+        req.on('end', () => resolve(buf));
+        req.on('error', reject);
+      });
+      body = raw ? JSON.parse(raw) : {};
+    } catch {
+      body = {};
+    }
+    const nextSlug = body?.slug;
+    const entry = await updatePublishedSlug(repoRoot, publishId, nextSlug);
+
+    const nextPres = {
+      ...pres,
+      published: {
+        ...(pres.published && typeof pres.published === 'object' ? pres.published : {}),
+        id: publishId,
+        slug: entry.slug,
+        modified: entry.modified,
+      },
+    };
+    await updatePresentation(repoRoot, id, nextPres);
+
+    serveJson(res, 200, {
+      publishId,
+      slug: entry.slug,
+      path: `/p/${publishId}-${entry.slug}`,
     });
     return true;
   }

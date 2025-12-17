@@ -44,7 +44,7 @@
 }
 .slide-video .slide-inner {
   padding: var(--slide-padding);
-  padding-bottom: calc(var(--slide-padding) + 28px);
+  padding-bottom: var(--slide-padding);
   justify-content: flex-start;
   gap: 22px;
 }
@@ -59,7 +59,7 @@
 .slide-video .video-frame {
   /* Keep the video slightly smaller than full-slide */
   flex: 0 0 auto;
-  width: min(1240px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
   border-radius: 18px;
   overflow: hidden;

@@ -43,6 +43,33 @@ body {
   flex: 1;
 }
 
+.topbar-pres-title {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  flex: 0 1 300px;
+  max-width: min(300px, 26vw);
+  min-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-pres-title:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom-color: rgba(219, 255, 0, 0.4);
+}
+.topbar-pres-title:focus-visible {
+  outline: 2px solid rgba(212, 230, 0, 0.45);
+  outline-offset: 2px;
+}
+
 .dropdown {
   position: relative;
 }
@@ -123,6 +150,13 @@ body {
   border-radius: 999px;
 }
 
+.live-dot {
+  color: rgba(80, 255, 160, 0.95);
+  font-size: 12px;
+  transform: translateY(-0.5px);
+  margin-right: 6px;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 360px 1fr 520px;
@@ -187,6 +221,11 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Editor form: prevent 1–2px overflow from causing a horizontal scrollbar. */
+  .is-editor .editor-panel .panel-scroll {
+    overflow-x: hidden;
+  }
+
   /* Avoid overlay scrollbars visually cutting into slide cards */
   .is-editor .slides-panel .panel-scroll {
     padding-top: 8px;
@@ -236,6 +275,30 @@ body {
   gap: 10px;
 }
 
+.list.presentation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 1500px) {
+  .list.presentation-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .list.presentation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .list.presentation-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .list-item {
   padding: 10px;
   border-radius: 8px;
@@ -243,6 +306,86 @@ body {
   background: rgba(0, 0, 0, 0.12);
   cursor: pointer;
   user-select: none;
+}
+
+.list-item.presentation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.list-item.presentation-card .btn {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.presentation-grid-frame {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+@media (min-width: 1500px) {
+  .presentation-grid-frame {
+    max-width: 1680px;
+  }
+}
+
+.presentation-topbar {
+  /* Keep some breathing room so the brand isn't glued to the edge */
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.presentation-grid-title {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.presentation-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.presentation-brand-logo {
+  height: 42px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex: 0 0 auto;
+  /* The SVG is black; invert to white for dark UI */
+  filter: invert(1);
+  opacity: 0.95;
+}
+
+.presentation-brand-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.95);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.presentation-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .drag-handle {

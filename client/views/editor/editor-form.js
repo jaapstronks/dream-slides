@@ -68,14 +68,19 @@ export function createRerenderEditor({
     editorMount.innerHTML = '';
     const slide = pres.slides.find((s) => s.id === getSelectedSlideId?.());
     if (!slide) return;
+    const isFollowInviteSlide = slide.type === 'follow-invite-slide';
 
     const header = h('div', { class: 'row spread' });
+    const headerActions = h('div', { class: 'row' });
     header.append(
       h('div', {
         class: 'pill',
         text: SLIDE_TYPES[slide.type]?.label || slide.type,
       }),
-      h('div', { class: 'row' }, [
+      headerActions
+    );
+    if (!isFollowInviteSlide) {
+      headerActions.append(
         h('button', {
           class: 'btn btn-secondary',
           text: 'Dupliceren',
@@ -115,9 +120,18 @@ export function createRerenderEditor({
             rerenderEditor();
             rerenderPreview?.();
           },
-        }),
-      ])
-    );
+        })
+      );
+    } else {
+      headerActions.append(
+        h('div', {
+          class: 'pill',
+          text: 'Automatisch',
+          title:
+            'Deze slide wordt automatisch beheerd. Je kunt hem wel aan/uit zetten.',
+        })
+      );
+    }
     editorMount.append(header);
 
     const def = SLIDE_TYPES[slide.type];
@@ -204,7 +218,68 @@ export function createRerenderEditor({
     };
 
     // Special-case ordering / custom UIs per slide type.
-    if (slide.type === 'card-stack-slide') {
+    if (slide.type === 'follow-invite-slide') {
+      if (!slide.content || typeof slide.content !== 'object') slide.content = {};
+
+      const targetLangRaw = String(slide.content?.targetLang || '').trim();
+      const targetLang = targetLangRaw === 'en-GB' ? 'en-GB' : 'nl';
+      const targetLabel = targetLang === 'en-GB' ? 'Engels' : 'Nederlands';
+
+      const expl = h('div', {
+        class: 'help',
+        style:
+          'padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16); line-height: 1.45;',
+        text:
+          'Deze “Follow-along invite” slide is automatisch aangemaakt voor tijdens presenteren aan een publiek met een mix van Nederlands/Engels. De QR-code opent live de andere taalversie (follow-along). Deze slide wordt niet meegenomen in publiceren of exports. Je kunt hem wel uitzetten; hij blijft in de lijst staan (grijs) maar wordt overgeslagen tijdens presenteren.',
+      });
+      form.append(expl);
+
+      const toggleRow = h('label', {
+        class: 'row',
+        style: 'gap:10px; align-items:center; padding-top: 4px;',
+      });
+      const cb = h('input', { type: 'checkbox' });
+      cb.checked = slide.content.enabled !== false;
+      cb.addEventListener('change', () => {
+        slide.content.enabled = !!cb.checked;
+        markDirty?.();
+        rerenderSlideList?.();
+        rerenderPreview?.();
+        scheduleUiRefresh?.();
+      });
+      toggleRow.append(
+        cb,
+        h('div', {
+          class: 'help',
+          text: 'Gebruik deze slide tijdens presenteren',
+        })
+      );
+      form.append(toggleRow);
+
+      form.append(
+        fieldText(
+          `Titel (${targetLabel})`,
+          slide.content.customTitle || '',
+          (v) => {
+            slide.content.customTitle = v;
+            markDirty?.();
+            scheduleUiRefresh?.();
+          }
+        )
+      );
+      form.append(
+        fieldTextarea(
+          `Tekst (${targetLabel})`,
+          slide.content.customBody || '',
+          'Leeg laten = standaardtekst.',
+          (v) => {
+            slide.content.customBody = v;
+            markDirty?.();
+            scheduleUiRefresh?.();
+          }
+        )
+      );
+    } else if (slide.type === 'card-stack-slide') {
       add('title');
       add('subtitle');
 

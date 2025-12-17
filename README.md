@@ -2,14 +2,13 @@
 
 This repo contains a **self-hosted web app** for creating and presenting slide decks.
 
-ip address of vps is 51.158.116.31
-
 ## Run it locally
 
 ### Start
 
 From the repo root:
 
+- `npm install`
 - `npm run start` (or `node server/server.js`)
 - Open `http://localhost:4177`
 
@@ -69,7 +68,7 @@ On a VPS, those directories can live on disk and you get predictable behavior, e
 SSH in:
 
 ```bash
-ssh root@51.158.116.31
+ssh root@<VPS_HOST>
 cd /opt/slidecreator
 ```
 
@@ -194,13 +193,13 @@ From your laptop:
 - One-time bootstrap (installs Docker, clones repo, writes `.env`, starts stack):
 
 ```bash
-bash scripts/scaleway-bootstrap.sh --host 51.158.116.31 --user root --repo <YOUR_GITHUB_REPO_SSH_URL> --domain slides.ciiic.nl --email you@ciiic.nl
+bash scripts/scaleway-bootstrap.sh --host <VPS_HOST> --user root --repo <YOUR_GITHUB_REPO_SSH_URL> --domain slides.ciiic.nl --email you@ciiic.nl
 ```
 
 - Deploy/update (pull + rebuild):
 
 ```bash
-bash scripts/scaleway-deploy.sh --host 51.158.116.31 --user root
+bash scripts/scaleway-deploy.sh --host <VPS_HOST> --user root
 ```
 
 ## Appendix: One‑time VPS bootstrap (only if you ever create a new VPS)
@@ -261,11 +260,22 @@ I can also add a workflow file for you if you tell me:
   - Sessions use unguessable IDs, are persisted under `server/data/present-sessions/`, and expire after **~24 hours of inactivity**. Joining `/notes/...` requires auth (same as the rest of the app).
 - **Embed (public, iframe-friendly)**:
   - Open an embed player at `GET /embed/:publishId` (optional `-:slug`)
-  - Query params: `controls=0|1`, `start=<index>`, `loop=0|1`, `ui=min|default`, `allowFullscreen=0|1`
+  - Query params:
+    - `controls=0|1`, `start=<index>`, `loop=0|1`, `ui=min|default`, `allowFullscreen=0|1`
+    - `lang=nl|en-GB` (serve a specific language version, if available)
+    - `langSwitch=0|1` (optional: show an in-iframe NL/EN toggle; only appears if the other language exists)
   - Optional JS SDK (no bundler): `GET /client/embed-sdk.js` → `window.PresentationSystemEmbed.createDeckEmbed(...)`
+    - `options.lang = "nl" | "en-GB"` to pick which language to embed (useful for bilingual sites)
+    - `options.langSwitch = true` to show the in-iframe toggle (usually keep this off if your site already has separate NL/EN pages)
 - **Export HTML**: downloads a standalone `.html` file that works offline (images embedded)
 - **Export JSON / Import JSON**: portable deck format (readable `slides[]` objects) for building future import pipelines
 - **Print/PDF**: opens a print-friendly page (use browser “Print → Save as PDF”)
+
+### Bilingual mode + exports
+
+- The app uses a **single language mode** (`nl` / `en-GB`) for both **editing and presenting**.
+- Published pages support `?lang=nl|en-GB` and show a small **NL/EN switch** when the other language exists.
+- Export endpoints support `?lang=nl|en-GB` so you can export **each language separately** (keeps native in-browser PDF/PNG preview UX, especially in Safari).
 
 ## Theming (admin)
 
@@ -305,47 +315,6 @@ Because the editor fields, validation, preview/presenter rendering, and exports 
 
 ---
 
-## CIIIC Website Foundation
+## Brand assets + base CSS
 
-This foundation provides the essential design elements and assets for creating new CIIIC websites / applications with consistent branding and styling.
-
-## 📁 Folder Structure
-
-```
-ciiic-website-foundation/
-├── assets/
-│   ├── fonts/           # GT America Extended font files
-│   └── images/          # Logo and brand assets (add as needed)
-├── css/
-│   ├── ciiic-base.css   # Core CIIIC styles and components
-│   └── video-player.css # Video player specific styles
-├── templates/
-│   ├── base.html        # Base
-└── README.md
-```
-
-## 🎨 Brand Colors
-
-The CIIIC brand uses the following color palette:
-
-- **Primary Green**: `#4CAF50`
-- **Background Dark Green**: `#2d5752`
-- **Background Darker Green**: `#18221f`
-- **White**: `#ffffff`
-- **Various white opacity levels**: 10%, 15%, 20%, 30%, 60%, 70%
-
-These are available as CSS custom properties in `ciiic-base.css`:
-
-```css
---ciiic-primary-green: #4caf50;
---ciiic-bg-dark-green: #2d5752;
---ciiic-bg-darker-green: #18221f;
-/* etc... */
-```
-
-## 🔤 Typography
-
-- **Heading Font**: GT America Extended (500 weight)
-- **Body Font**: Arial, sans-serif
-- Font files are included in `assets/fonts/`
-- captions / labels: JetBrainsMono-Medium
+See `docs/brand-foundation.md`.

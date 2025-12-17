@@ -3,6 +3,7 @@ import { initPollSlides } from './poll-slide-runtime.js';
 import { initFollowInviteSlides } from './follow-invite-runtime.js';
 
 let bunnyPlayerJsPromise = null;
+const playerMap = new WeakMap();
 function ensureBunnyPlayerJs() {
   if (globalThis.playerjs?.Player) return Promise.resolve();
   if (bunnyPlayerJsPromise) return bunnyPlayerJsPromise;
@@ -52,7 +53,8 @@ function initVideoEmbeds(rootEl) {
         iframe.dataset.playerjsReady = '1';
         try {
           // eslint-disable-next-line no-new
-          new globalThis.playerjs.Player(iframe);
+          const p = new globalThis.playerjs.Player(iframe);
+          playerMap.set(iframe, p);
         } catch {
           // ignore
         }
@@ -61,6 +63,44 @@ function initVideoEmbeds(rootEl) {
     .catch(() => {
       // ignore
     });
+}
+
+export function pauseVideoEmbeds(rootEl) {
+  if (!rootEl) return;
+  const iframes = rootEl.querySelectorAll('.slide-video iframe');
+  for (const iframe of iframes) {
+    // Best-effort: pause via Player.js when available (Bunny)
+    const p = playerMap.get(iframe);
+    try {
+      p?.pause?.();
+    } catch {
+      // ignore
+    }
+    // Hard stop: reset to non-autoplay src so hidden slides can't keep playing
+    const noAuto = iframe?.dataset?.videoSrcNoautoplay;
+    if (noAuto && iframe.getAttribute('src') !== noAuto) {
+      iframe.setAttribute('src', noAuto);
+    }
+  }
+}
+
+export function activateVideoEmbeds(rootEl) {
+  if (!rootEl) return;
+  // Ensure Bunny Player.js is available for the active slide if needed.
+  initVideoEmbeds(rootEl);
+
+  const iframes = rootEl.querySelectorAll('.slide-video iframe');
+  for (const iframe of iframes) {
+    const wantsAuto = iframe?.dataset?.videoAutoplay === '1';
+    const src =
+      (wantsAuto && iframe?.dataset?.videoSrcAutoplay) ||
+      iframe?.dataset?.videoSrcNoautoplay ||
+      iframe.getAttribute('src') ||
+      '';
+    if (src && iframe.getAttribute('src') !== src) {
+      iframe.setAttribute('src', src);
+    }
+  }
 }
 
 export function renderSlideElement(slide, { mode } = {}) {

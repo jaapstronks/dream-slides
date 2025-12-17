@@ -109,6 +109,7 @@ function ensureFollowInviteSlide(slides, { presentationId, sourceLang } = {}) {
       presentationId: presId,
       sourceLang: src,
       targetLang: target,
+      enabled: true,
     },
     notes: '',
   });
@@ -132,6 +133,7 @@ function ensureFollowInviteSlide(slides, { presentationId, sourceLang } = {}) {
   s.content.presentationId = presId;
   s.content.sourceLang = src;
   s.content.targetLang = target;
+  if (typeof s.content.enabled !== 'boolean') s.content.enabled = true;
   return arr;
 }
 
@@ -388,10 +390,30 @@ export async function createPresentation(repoRoot, body) {
     typeof body?.title === 'string' && body.title.trim()
       ? body.title.trim()
       : 'Naamloze presentatie';
+  const initialLang =
+    body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : 'nl';
   const pres = newPresentation({
     title,
     theme: body?.theme || 'default',
   });
+
+  // New presentation UX: make the first title slide read naturally.
+  // Keep the presentation title itself as the concise name, but use a friendlier
+  // slide title like "Presentatie over <name>" / "Presentation about <name>".
+  try {
+    const s0 = Array.isArray(pres.slides) ? pres.slides[0] : null;
+    if (s0?.type === 'title-slide') {
+      s0.content =
+        s0.content && typeof s0.content === 'object' ? s0.content : {};
+      const prefix = initialLang === 'en-GB' ? 'Presentation about ' : 'Presentatie over ';
+      const wanted = `${prefix}${title}`;
+      // Respect schema max length (120) with a conservative trim.
+      s0.content.title =
+        wanted.length > 120 ? wanted.slice(0, 117).trimEnd() + '…' : wanted;
+    }
+  } catch {
+    // ignore
+  }
   if (
     typeof body?.ownerEmail === 'string' &&
     body.ownerEmail.trim()
@@ -400,10 +422,10 @@ export async function createPresentation(repoRoot, body) {
 
   // Ensure new presentations immediately include i18n scaffolding + follow-invite slide.
   pres.i18n = {
-    dominant: 'nl',
-    active: 'nl',
+    dominant: initialLang,
+    active: initialLang,
     versions: {
-      nl: {
+      [initialLang]: {
         title: pres.title,
         slides: pres.slides,
       },

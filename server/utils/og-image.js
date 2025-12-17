@@ -8,7 +8,8 @@ function firstNonEmptyString(arr) {
 }
 
 export function pickOgImageUrlFromPresentation(pres) {
-  const first = pres?.slides?.[0];
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  const first = slides.find((s) => s?.type !== 'follow-invite-slide') || null;
   if (!first || typeof first !== 'object') return '';
 
   const type = String(first.type || '');
@@ -62,5 +63,6 @@ export function pickOgImageUrlFromPresentation(pres) {
 
   return '';
 }
+
 
 

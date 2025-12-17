@@ -12,18 +12,16 @@ export function renderEmbedHtmlDocument({
   const safeTitle = escapeHtml(title || 'Presentation');
   const lang = docLang === 'nl' ? 'nl' : 'en';
   const mode = ui === 'min' ? 'min' : 'default';
-  const bootJson = JSON.stringify(
-    {
-      publishId: String(publishId || ''),
-      totalSlides: Math.max(0, Number(totalSlides || 0) || 0),
-      options:
-        boot?.options && typeof boot.options === 'object'
-          ? boot.options
-          : {},
-    },
-    null,
-    0
-  );
+  const safeTotalSlides = Math.max(0, Number(totalSlides || 0) || 0);
+  const safeBoot = {
+    publishId: String(boot?.publishId || publishId || ''),
+    totalSlides: safeTotalSlides,
+    options:
+      boot?.options && typeof boot.options === 'object' ? boot.options : {},
+    lang: boot?.lang === 'nl' || boot?.lang === 'en-GB' ? boot.lang : null,
+    hasOtherLang: !!boot?.hasOtherLang,
+  };
+  const bootJson = JSON.stringify(safeBoot, null, 0);
 
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}">
@@ -102,6 +100,10 @@ export function renderEmbedHtmlDocument({
           <div id="progress" class="ps-embed-progress" aria-live="polite"></div>
         </div>
         <div class="row">
+          <div class="sb-segmented" style="width: 120px;" aria-label="Language">
+            <button id="btnLangNl" class="sb-segmented-btn" type="button">NL</button>
+            <button id="btnLangEn" class="sb-segmented-btn" type="button">EN</button>
+          </div>
           <button id="btnFs" class="btn btn-secondary" type="button" aria-label="Fullscreen">⛶</button>
         </div>
       </div>
@@ -126,6 +128,8 @@ export function renderEmbedHtmlDocument({
       const publishId = String(boot.publishId || '');
       const totalSlides = Math.max(0, Number(boot.totalSlides || 0) || 0);
       const options = boot.options && typeof boot.options === 'object' ? boot.options : {};
+      const hasOtherLang = !!boot.hasOtherLang;
+      const lang = boot.lang === 'nl' || boot.lang === 'en-GB' ? boot.lang : null;
       let controls = options.controls !== false;
       let loop = !!options.loop;
       let allowFullscreen = options.allowFullscreen !== false;
@@ -133,6 +137,7 @@ export function renderEmbedHtmlDocument({
       let allowedOrigins = Array.isArray(options.allowedOrigins)
         ? options.allowedOrigins.map((x) => String(x || '').trim()).filter(Boolean)
         : [];
+      let langSwitch = options.langSwitch === true;
 
       // Apply initial UI toggles
       const root = document.querySelector('.ps-embed');
@@ -146,6 +151,8 @@ export function renderEmbedHtmlDocument({
       const btnNext = document.getElementById('btnNext');
       const btnFs = document.getElementById('btnFs');
       const progress = document.getElementById('progress');
+      const btnLangNl = document.getElementById('btnLangNl');
+      const btnLangEn = document.getElementById('btnLangEn');
 
       // Poll slides: connect/disconnect based on `.is-active`
       try { initPollSlides(deckEl); } catch {}
@@ -185,6 +192,28 @@ export function renderEmbedHtmlDocument({
         }).catch(() => {});
       }
 
+      function pauseVideoEmbeds(rootEl) {
+        if (!rootEl) return;
+        const iframes = rootEl.querySelectorAll('.slide-video iframe');
+        for (const iframe of iframes) {
+          const noAuto = iframe && iframe.dataset ? iframe.dataset.videoSrcNoautoplay : '';
+          if (noAuto && iframe.getAttribute('src') !== noAuto) {
+            iframe.setAttribute('src', noAuto);
+          }
+        }
+      }
+
+      function activateVideoEmbeds(rootEl) {
+        if (!rootEl) return;
+        initVideoEmbeds(rootEl);
+        const iframes = rootEl.querySelectorAll('.slide-video iframe');
+        for (const iframe of iframes) {
+          const wantsAuto = iframe && iframe.dataset ? iframe.dataset.videoAutoplay === '1' : false;
+          const src = (wantsAuto && iframe.dataset.videoSrcAutoplay) || iframe.dataset.videoSrcNoautoplay || iframe.getAttribute('src') || '';
+          if (src && iframe.getAttribute('src') !== src) iframe.setAttribute('src', src);
+        }
+      }
+
       let idx = clamp(Number(options.start || 0) || 0, 0, Math.max(0, slides.length - 1));
 
       function setSlideActive(section, on) {
@@ -217,10 +246,12 @@ export function renderEmbedHtmlDocument({
       }
 
       function show(nextIdx, { announce = true } = {}) {
+        const prev = slides[idx];
         idx = clamp(nextIdx, 0, Math.max(0, slides.length - 1));
         for (let i = 0; i < slides.length; i += 1) setSlideActive(slides[i], i === idx);
         updateProgress();
-        initVideoEmbeds(slides[idx]);
+        if (prev && prev !== slides[idx]) pauseVideoEmbeds(prev);
+        activateVideoEmbeds(slides[idx]);
         if (announce) {
           postToParent('SLIDE_CHANGE', {
             publishId,
@@ -274,6 +305,28 @@ export function renderEmbedHtmlDocument({
         btnFs.addEventListener('click', () => toggleFullscreen());
       }
 
+      // Optional language switch: reload iframe with ?lang=... while preserving other embed options.
+      function setEmbedLang(next) {
+        const l = next === 'nl' || next === 'en-GB' ? next : null;
+        if (!l) return;
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set('lang', l);
+          location.href = u.toString();
+        } catch {}
+      }
+      function syncLangUi() {
+        if (!btnLangNl || !btnLangEn) return;
+        const show = langSwitch && hasOtherLang;
+        btnLangNl.style.display = show ? '' : 'none';
+        btnLangEn.style.display = show ? '' : 'none';
+        btnLangNl.classList.toggle('is-active', lang === 'nl');
+        btnLangEn.classList.toggle('is-active', lang === 'en-GB');
+      }
+      if (btnLangNl) btnLangNl.addEventListener('click', () => setEmbedLang('nl'));
+      if (btnLangEn) btnLangEn.addEventListener('click', () => setEmbedLang('en-GB'));
+      syncLangUi();
+
       // Keyboard navigation (works when iframe is focused)
       window.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
@@ -316,10 +369,12 @@ export function renderEmbedHtmlDocument({
             if (payload.ui === 'min' || payload.ui === 'default') ui = payload.ui;
             if (Array.isArray(payload.allowedOrigins))
               allowedOrigins = payload.allowedOrigins.map((x) => String(x || '').trim()).filter(Boolean);
+            if (typeof payload.langSwitch === 'boolean') langSwitch = payload.langSwitch;
 
             if (root) root.classList.toggle('ui-min', ui === 'min');
             if (controlsEl) controlsEl.style.display = controls ? '' : 'none';
             if (btnFs) btnFs.style.display = allowFullscreen ? '' : 'none';
+            syncLangUi();
             if (payload.start != null) show(Number(payload.start || 0) || 0);
             return;
           }

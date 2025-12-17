@@ -6,6 +6,8 @@ import {
   buildEmbeddedFontCss,
   stripFontFacesFromCss,
 } from './embed-fonts.js';
+import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
+import { readCssWithImports } from './read-css-with-imports.js';
 
 async function readTextIfExists(p) {
   try {
@@ -73,17 +75,21 @@ async function embedImgSrcDataUrls(repoRoot, html) {
   return out;
 }
 
-export async function buildStandaloneHtml(repoRoot, pres) {
+export async function buildStandaloneHtml(repoRoot, pres, { headHtml = '', topbarRightHtml = '' } = {}) {
+  pres = stripLiveOnlySlidesFromPresentation(pres);
   const baseCss = await readTextIfExists(
     path.join(repoRoot, 'css', 'ciiic-base.css')
   );
-  const appCss = await readTextIfExists(
+  const appCss = await readCssWithImports(
+    repoRoot,
     path.join(repoRoot, 'client', 'styles', 'base.css')
   );
-  const themeCss = await readTextIfExists(
+  const themeCss = await readCssWithImports(
+    repoRoot,
     path.join(repoRoot, 'client', 'styles', 'theme.css')
   );
-  const slidesCss = await readTextIfExists(
+  const slidesCss = await readCssWithImports(
+    repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot);
@@ -128,6 +134,8 @@ export async function buildStandaloneHtml(repoRoot, pres) {
     slidesHtml
   );
   const title = escapeHtml(pres.title || 'Presentation');
+  const extraHead = String(headHtml || '');
+  const extraTopbar = String(topbarRightHtml || '');
 
   return `<!doctype html>
 <html lang="en">
@@ -135,6 +143,7 @@ export async function buildStandaloneHtml(repoRoot, pres) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title}</title>
+    ${extraHead}
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <style>
 ${fontCss}
@@ -148,7 +157,10 @@ ${slidesCss}
     <div class="presenter-shell">
       <div class="presenter-topbar">
         <div class="presenter-title">${title}</div>
-        <div class="presenter-help">←/→ or Space · F fullscreen · Esc</div>
+        <div class="row" style="gap: 10px; align-items:center;">
+          ${extraTopbar}
+          <div class="presenter-help">←/→ or Space · F fullscreen · Esc</div>
+        </div>
       </div>
       <div id="deck" class="deck" aria-live="polite">
         ${slidesHtml}
@@ -195,13 +207,37 @@ ${slidesCss}
           }).catch(() => {});
         }
 
+        function pauseVideoEmbeds(rootEl) {
+          if (!rootEl) return;
+          const iframes = rootEl.querySelectorAll('.slide-video iframe');
+          for (const iframe of iframes) {
+            const noAuto = iframe && iframe.dataset ? iframe.dataset.videoSrcNoautoplay : '';
+            if (noAuto && iframe.getAttribute('src') !== noAuto) {
+              iframe.setAttribute('src', noAuto);
+            }
+          }
+        }
+
+        function activateVideoEmbeds(rootEl) {
+          if (!rootEl) return;
+          initVideoEmbeds(rootEl);
+          const iframes = rootEl.querySelectorAll('.slide-video iframe');
+          for (const iframe of iframes) {
+            const wantsAuto = iframe && iframe.dataset ? iframe.dataset.videoAutoplay === '1' : false;
+            const src = (wantsAuto && iframe.dataset.videoSrcAutoplay) || iframe.dataset.videoSrcNoautoplay || iframe.getAttribute('src') || '';
+            if (src && iframe.getAttribute('src') !== src) iframe.setAttribute('src', src);
+          }
+        }
+
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
         let idx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
         function show(i) {
+          const prev = slides[idx];
           idx = clamp(i);
           slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
-          initVideoEmbeds(slides[idx]);
+          if (prev && prev !== slides[idx]) pauseVideoEmbeds(prev);
+          activateVideoEmbeds(slides[idx]);
           const txt = document.getElementById('progressText');
           const fill = document.getElementById('progressFill');
           if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
