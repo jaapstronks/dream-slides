@@ -201,6 +201,7 @@ export async function renderFollow(root, presentationId) {
   let qaBusy = false;
   const showOriginalQ = new Set(); // questionId -> bool
   let qaRefreshTid = null;
+  let stateRefreshTid = null;
 
   const renderLangButtons = () => {
     langWrap.innerHTML = '';
@@ -596,6 +597,42 @@ export async function renderFollow(root, presentationId) {
     return true;
   };
 
+  const refreshStateIfLive = async () => {
+    try {
+      const resp = await api(
+        `/api/follow/${encodeURIComponent(
+          presentationId
+        )}/state`
+      );
+      if (resp?.status !== 'live') {
+        pres = null;
+        status.textContent = '';
+        showMessage(
+          resp?.status === 'not_started'
+            ? copy.notStarted
+            : copy.ended
+        );
+        return false;
+      }
+      lastSlideId = String(resp?.slideId || '');
+      lastSlideIndex =
+        Number(resp?.slideIndex ?? lastSlideIndex) || 0;
+      lastStepIdx = Math.max(
+        0,
+        Number(resp?.stepIdx || 0) || 0
+      );
+      lastStepParagraphs = !!resp?.stepParagraphs;
+      if (!pres) {
+        const ok = await refreshPresentationIfLive();
+        if (!ok) return false;
+      }
+      renderSlide();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const refreshQuestionsIfLive = async () => {
     try {
       const resp = await api(
@@ -683,6 +720,15 @@ export async function renderFollow(root, presentationId) {
     es.addEventListener('error', () => {
       // Browser auto-reconnects; keep a friendly status.
       status.textContent = copy.connecting;
+      // Some browsers/mobile contexts can silently wedge EventSource.
+      // Close + retry so slide updates keep flowing.
+      try {
+        es?.close?.();
+      } catch {}
+      es = null;
+      setTimeout(() => {
+        if (!es) connect();
+      }, 1200);
     });
   };
 
@@ -744,6 +790,13 @@ export async function renderFollow(root, presentationId) {
     refreshQuestionsIfLive().catch(() => {});
   }, 8000);
   qaRefreshTid.unref?.();
+
+  // Safety net: periodically refresh presenter state so slide updates still work
+  // even if SSE is blocked/wedged on some devices/browsers.
+  stateRefreshTid = setInterval(() => {
+    refreshStateIfLive().catch(() => {});
+  }, 2500);
+  stateRefreshTid.unref?.();
 
   qaAskBtn.onclick = async () => {
     if (qaBusy) return;
@@ -827,6 +880,12 @@ export async function renderFollow(root, presentationId) {
         clearInterval(qaRefreshTid);
       } catch {}
       qaRefreshTid = null;
+    }
+    if (stateRefreshTid) {
+      try {
+        clearInterval(stateRefreshTid);
+      } catch {}
+      stateRefreshTid = null;
     }
   };
 }
