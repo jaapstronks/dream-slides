@@ -151,6 +151,29 @@ ${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
 ${themeCss}
 ${slidesCss}
+
+      /* Standalone published view: scale fixed design (1600×900) to fit viewport, letterboxed. */
+      .export-body .deck {
+        align-items: stretch;
+        justify-content: stretch;
+      }
+      .ps-standalone-stage-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      .ps-standalone-stage {
+        position: absolute;
+        width: 1600px;
+        height: 900px;
+        left: 0;
+        top: 0;
+        transform-origin: top left;
+        max-width: none;
+        max-height: none;
+      }
     </style>
   </head>
   <body class="export-body">
@@ -163,7 +186,11 @@ ${slidesCss}
         </div>
       </div>
       <div id="deck" class="deck" aria-live="polite">
-        ${slidesHtml}
+        <div id="stageWrap" class="ps-standalone-stage-wrap">
+          <div id="stage" class="ps-standalone-stage">
+            ${slidesHtml}
+          </div>
+        </div>
       </div>
       <div class="presenter-progress">
         <div id="progressText" class="presenter-progress-text"></div>
@@ -172,6 +199,9 @@ ${slidesCss}
     </div>
     <script>
       (function() {
+        const BASE_W = 1600;
+        const BASE_H = 900;
+
         // Bunny Stream Player.js support (for video-slide embeds)
         let bunnyPlayerJsPromise = null;
         function ensureBunnyPlayerJs() {
@@ -227,6 +257,31 @@ ${slidesCss}
             const src = (wantsAuto && iframe.dataset.videoSrcAutoplay) || iframe.dataset.videoSrcNoautoplay || iframe.getAttribute('src') || '';
             if (src && iframe.getAttribute('src') !== src) iframe.setAttribute('src', src);
           }
+        }
+
+        const stageWrapEl = document.getElementById('stageWrap');
+        const stageEl = document.getElementById('stage');
+
+        // Scale the fixed 1600×900 stage to fit the available area (between topbar and progress).
+        function updateStageScale() {
+          if (!stageWrapEl || !stageEl) return;
+          const w = stageWrapEl.clientWidth || 1;
+          const h = stageWrapEl.clientHeight || 1;
+          const scale = Math.max(0.05, Math.min(w / BASE_W, h / BASE_H));
+          const sw = BASE_W * scale;
+          const sh = BASE_H * scale;
+          const left = Math.max(0, (w - sw) / 2);
+          const top = Math.max(0, (h - sh) / 2);
+          stageEl.style.left = left + 'px';
+          stageEl.style.top = top + 'px';
+          stageEl.style.transform = 'scale(' + scale + ')';
+        }
+        updateStageScale();
+        try {
+          const ro = new ResizeObserver(() => updateStageScale());
+          if (stageWrapEl) ro.observe(stageWrapEl);
+        } catch {
+          window.addEventListener('resize', updateStageScale, { passive: true });
         }
 
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
