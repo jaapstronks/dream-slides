@@ -52,7 +52,8 @@
   font-family: var(--font-heading);
   font-size: var(--font-size-heading);
   line-height: 1.1;
-  font-weight: 400;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
   font-synthesis: none;
   margin: 0;
 }
@@ -224,9 +225,8 @@
   font-size: var(--font-size-title);
   line-height: 1.05;
   letter-spacing: -0.02em;
-  /* Quotes are not titles: never force heading capitalization/bold tokens here. */
-  text-transform: none;
-  font-weight: 400;
+  text-transform: var(--heading-transform, none);
+  font-weight: var(--heading-weight, 400);
   max-width: 32ch;
   margin-top: 8px;
 }
@@ -360,7 +360,7 @@
   color: var(--t-icon-card-grid-text-color, #fff);
   position: relative;
   overflow: hidden;
-  background: var(--color-background);
+  background: var(--t-icon-card-grid-slide-bg, var(--color-background));
   /* Middle-ground bottom breathing room */
   padding: 48px 64px 56px;
   --g1x: 14%;

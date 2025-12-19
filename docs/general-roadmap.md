@@ -5,7 +5,6 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 
 ### Exports & compatibility
 
-- **PPTX export (image-based) + PNG export**: **M**
 - **Export “handoff bundle” ZIP (PDF + PPTX + PNGs + HTML + README)**: **M**
 - **MP4 video export (record slide timings / animate to video)**: **L**
 - **Speaker notes export (Markdown/DOCX)**: **S–M**
@@ -13,14 +12,12 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 ### Collaboration / sharing
 
 - **Share presentation with other users (ACL: owner + editors + viewers)**: **M–L**
-- **Per-slide comments (“review mode”)**: **M**
 - **Change history / version restore**: **M–L**
 - **Presence (who’s editing) + soft-lock per slide** (avoid conflicts): **L**
 - **True real-time collaborative editing (CRDT/OT)**: **XL**
 
 ### Presenter & speaking
 
-- **Speaker notes + mobile companion (follow + optional remote)**: **M**
 - **Presenter timer, slide timers, run-of-show checklist**: **S**
 - **“Rehearsal mode” + per-slide duration analytics**: **M**
 - **Confidence monitor view** (slide + next slide + notes): **M**
@@ -33,8 +30,6 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 
 ### Embedding / CMS (Craft + Nuxt)
 
-- **Public embed endpoint (iframe-friendly)**: **S**
-  - e.g. `/embed/:publishId?autoplay=1&controls=0`
 - **Embed SDK (small JS loader + events API)**: **M**
   - let Nuxt listen for `slidechange`, control navigation, etc.
 - **oEmbed support** (auto-embed when pasting URL): **M**

@@ -75,6 +75,7 @@ cd /opt/slidecreator
 then:
 
 ```
+cd /opt/slidecreator
 git pull
 docker compose build --no-cache
 docker compose up -d

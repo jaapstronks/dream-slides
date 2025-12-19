@@ -34,6 +34,7 @@
     "--t-font-heading": "'GT America Extended', Arial, sans-serif",
     "--t-font-body": "Arial, sans-serif",
     "--t-font-mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    "--t-font-caption": "var(--t-font-mono)",
     "--t-heading-transform": "none",
     "--t-heading-weight": "400",
     "--t-card-stack-label-size": "21px",

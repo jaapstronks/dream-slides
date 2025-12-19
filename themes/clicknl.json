@@ -30,11 +30,13 @@
     "--t-radius": "0px",
     "--t-radius-sm": "0px",
     "--t-radius-lg": "0px",
-    "--t-font-heading": "'Neue Helvetica W01', Helvetica, Arial, sans-serif",
-    "--t-font-body": "'Neue Helvetica W01', Helvetica, Arial, sans-serif",
+    "--t-font-heading": "'Helvetica Neue Condensed Bold', \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "--t-font-body": "\"Helvetica Neue\", Helvetica, Arial, sans-serif",
     "--t-font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    "--t-font-caption": "var(--t-font-body)",
     "--t-heading-transform": "uppercase",
     "--t-heading-weight": "700",
+    "--t-icon-card-grid-slide-bg": "var(--t-slide-bg-mist)",
     "--t-icon-card-grid-card-title-transform": "uppercase",
     "--t-icon-card-grid-card-title-weight": "700",
     "--t-icon-card-grid-card-title-letter-spacing": "0.06em",
@@ -50,8 +52,25 @@
     "--t-chart-7": "#2d7dd2",
     "--t-logo-url": "url('/assets/images/clicknl-logo.svg')"
   },
-  "embedFonts": [],
+  "embedFonts": [
+    {
+      "family": "Helvetica Neue Condensed Bold",
+      "path": "assets/fonts/helveticaneue-condensedbold-webfont.woff2",
+      "weight": 400,
+      "style": "normal"
+    },
+    {
+      "family": "Helvetica Neue Condensed Bold",
+      "path": "assets/fonts/helveticaneue-condensedbold-webfont.woff2",
+      "weight": 700,
+      "style": "normal"
+    },
+    {
+      "family": "JetBrains Mono",
+      "path": "assets/fonts/JetBrainsMono-Medium.woff2",
+      "weight": 500,
+      "style": "normal"
+    }
+  ],
   "hiddenSlideTypes": ["stock-team-overview-slide"]
 }
-
-

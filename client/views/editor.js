@@ -928,16 +928,10 @@ export async function renderEditor(
   const iconStyleForType = (type) => {
     if (String(type || '').startsWith('stock-'))
       return 'background: rgba(212, 230, 0, 0.18); border-color: rgba(212, 230, 0, 0.28); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'quote-slide')
-      return 'background: rgba(171, 196, 75, 0.18); border-color: rgba(171, 196, 75, 0.28); color: rgba(255, 255, 255, 0.92);';
     if (type === 'chapter-title-slide')
       return 'background: rgba(56, 92, 92, 0.22); border-color: rgba(56, 92, 92, 0.3); color: rgba(255, 255, 255, 0.92);';
     if (type === 'card-stack-slide')
       return 'background: rgba(142, 168, 162, 0.18); border-color: rgba(142, 168, 162, 0.26); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'icon-card-grid-slide')
-      return 'background: rgba(219, 255, 0, 0.16); border-color: rgba(219, 255, 0, 0.24); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'payoff-slide')
-      return 'background: rgba(219, 255, 0, 0.22); border-color: rgba(219, 255, 0, 0.3); color: rgba(255, 255, 255, 0.92);';
     if (
       type === 'image-slide' ||
       type === 'image-text-slide'

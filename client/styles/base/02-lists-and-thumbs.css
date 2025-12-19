@@ -1,7 +1,7 @@
 
 .list-item.slide-item {
   display: grid;
-  grid-template-columns: 24px 104px 1fr;
+  grid-template-columns: 36px 104px 1fr;
   gap: 10px;
   align-items: center;
   padding: 8px;
@@ -30,14 +30,66 @@
 .slide-left {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.18);
+  position: relative;
+  user-select: none;
+  cursor: grab;
+  cursor: -webkit-grab;
+}
+
+.slide-left:active {
+  cursor: grabbing;
+  cursor: -webkit-grabbing;
+}
+
+.slide-left * {
+  cursor: inherit;
+}
+
+.slide-left[data-drag-tip]::after {
+  content: attr(data-drag-tip);
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(10px, -50%);
+  background: rgba(0, 0, 0, 0.92);
+  color: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: 5;
+}
+
+.slide-left:hover::after {
+  opacity: 1;
+  transform: translate(12px, -50%);
+}
+
+.list-item.slide-item:hover .slide-left {
+  background: rgba(0, 0, 0, 0.26);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .slide-left .slide-drag-hint {
-  opacity: 0.35;
-  width: 12px;
-  height: 12px;
+  opacity: 0.6;
+  width: 14px;
+  height: 14px;
+}
+
+.list-item.slide-item:hover .slide-left .slide-drag-hint {
+  opacity: 0.85;
 }
 
 .list-item.slide-item.is-drop-before::before,

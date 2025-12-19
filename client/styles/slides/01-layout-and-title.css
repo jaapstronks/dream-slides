@@ -233,7 +233,8 @@
 
 .slide-content .heading {
   font-family: var(--font-heading);
-  font-size: var(--font-size-heading);
+  /* Content-slide headings should read a touch more like "titles" */
+  font-size: calc(var(--font-size-heading) + 6px);
   line-height: 1.1;
   margin: 0 0 18px;
   font-weight: var(--heading-weight, 400);
@@ -422,7 +423,7 @@
   padding: 16px 22px;
   background: rgba(0, 0, 0, 0.45);
   border-radius: var(--t-radius-sm, 14px);
-  font-family: var(--font-mono);
+  font-family: var(--font-caption);
   font-size: 20px;
   color: rgba(255, 255, 255, 0.92);
   display: inline-block;
@@ -455,7 +456,7 @@
 .slide-image-centered .caption {
   margin-top: 14px;
   width: 100%;
-  font-family: var(--font-mono);
+  font-family: var(--font-caption);
   font-size: 20px;
   color: var(--color-text-muted);
 }
@@ -508,7 +509,7 @@
   padding: 14px 18px;
   background: rgba(0, 0, 0, 0.45);
   border-radius: var(--t-radius-sm, 14px);
-  font-family: var(--font-mono);
+  font-family: var(--font-caption);
   font-size: 18px;
   line-height: 1.25;
   color: rgba(255, 255, 255, 0.92);
@@ -610,7 +611,8 @@
   font-size: var(--font-size-heading);
   line-height: 1.1;
   margin: 0 0 18px;
-  font-weight: 400;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
   font-synthesis: none;
 }
 
@@ -623,7 +625,8 @@
   font-size: var(--font-size-heading);
   line-height: 1.1;
   margin: 0 0 26px;
-  font-weight: 400;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
   font-synthesis: none;
 }
 .slide-lijstje .subtitle {
