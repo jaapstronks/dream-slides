@@ -22,6 +22,7 @@ import {
   applyFragmentsVisibility,
   getStepMode,
 } from './presenter/step.js';
+import { loadThemeById } from '../lib/theme.js';
 
 const COPY = {
   nl: {
@@ -191,6 +192,7 @@ export async function renderFollow(root, presentationId) {
   });
 
   let pres = null;
+  let theme = null;
   let es = null;
   let lastSlideId = '';
   let lastSlideIndex = 0;
@@ -257,7 +259,7 @@ export async function renderFollow(root, presentationId) {
       slideIndex: lastSlideIndex,
     });
     if (slide) {
-      const el = renderSlideElement(slide);
+      const el = renderSlideElement(slide, { theme });
       stageWrap.append(el);
 
       // Apply presenter step state (if enabled) so follow-along matches "Tekst stap voor stap".
@@ -581,6 +583,7 @@ export async function renderFollow(root, presentationId) {
       return false;
     }
     pres = resp.presentation;
+    theme = await loadThemeById(pres?.theme);
     meta = resp?.meta || meta;
     // Also sync current slide/step state (helps initial render before SSE connects).
     lastSlideId = String(

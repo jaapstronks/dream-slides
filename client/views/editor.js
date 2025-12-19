@@ -21,6 +21,7 @@ import { setupSlideList } from './editor/slide-list.js';
 import { createRerenderEditor } from './editor/editor-form.js';
 import { normalizeLang, otherLang } from '../lib/i18n.js';
 import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
+import { loadThemeById } from '../lib/theme.js';
 
 export async function renderEditor(
   root,
@@ -37,6 +38,7 @@ export async function renderEditor(
   const pres = await api(
     `/api/presentations/${id}${langParam}`
   );
+  const theme = await loadThemeById(pres?.theme);
 
   // New blank deck UX: prompt once to name it (avoid users leaving "Untitled presentation").
   const newTitleKey = `ps:new-title:${id}`;
@@ -674,18 +676,12 @@ export async function renderEditor(
         );
         const slideId =
           idx >= 0 ? pres.slides[idx].id : null;
-        const qs = slideId
-          ? `?slideId=${encodeURIComponent(slideId)}`
-          : '';
-        const langQs =
-          pres?.i18n?.active === 'nl' ||
-          pres?.i18n?.active === 'en-GB'
-            ? `${qs ? '&' : '?'}lang=${encodeURIComponent(
-                pres.i18n.active
-              )}`
-            : '';
+        const u = new URL(`/present/${id}`, location.origin);
+        if (slideId) u.searchParams.set('slideId', slideId);
+        if (pres?.i18n?.active === 'nl' || pres?.i18n?.active === 'en-GB')
+          u.searchParams.set('lang', pres.i18n.active);
         window.open(
-          `/present/${id}${qs}${langQs}`,
+          u.pathname + u.search,
           '_blank',
           'noopener,noreferrer'
         );
@@ -732,11 +728,11 @@ export async function renderEditor(
         'Maak/hergebruik een notes-sessie en toon de QR-code (vooraf, zonder te presenteren)',
       onclick: () => {
         if (notesSessionId) {
-          window.open(
+          const u = new URL(
             `/notes-join/${notesSessionId}`,
-            '_blank',
-            'noopener,noreferrer'
+            location.origin
           );
+          window.open(u.pathname + u.search, '_blank', 'noopener,noreferrer');
           return;
         }
 
@@ -749,7 +745,8 @@ export async function renderEditor(
 
         ensureNotesSession()
           .then((sid) => {
-            const path = `/notes-join/${sid}`;
+            const u = new URL(`/notes-join/${sid}`, location.origin);
+            const path = u.pathname + u.search;
             try {
               if (w && !w.closed) w.location.href = path;
               else
@@ -840,6 +837,9 @@ export async function renderEditor(
   };
 
   const insertSlide = (type, { afterSlideId } = {}) => {
+    // This slide is managed automatically (kept right after title-slide)
+    // and is not meant to be inserted manually.
+    if (type === 'follow-invite-slide') return;
     const s = makeNewSlide(type, SLIDE_TYPES);
     maybeAssignRandomBg(s);
     const slides = pres.slides || [];
@@ -1023,9 +1023,20 @@ export async function renderEditor(
       onPicked?.();
     };
 
+    const hiddenTypes = new Set(
+      Array.isArray(theme?.hiddenSlideTypes)
+        ? theme.hiddenSlideTypes
+        : []
+    );
+    const nonInsertableTypes = new Set([
+      'follow-invite-slide',
+    ]);
+
     renderAddGroup(mount, 'Kern', coreDefs, { onPick });
 
     const stockTypes = Object.keys(SLIDE_TYPES)
+      .filter((t) => !hiddenTypes.has(t))
+      .filter((t) => !nonInsertableTypes.has(t))
       .filter((t) => String(t).startsWith('stock-'))
       .sort((a, b) =>
         String(SLIDE_TYPES[a]?.label || a).localeCompare(
@@ -1046,6 +1057,8 @@ export async function renderEditor(
       ...stockTypes,
     ]);
     const otherTypes = Object.keys(SLIDE_TYPES)
+      .filter((t) => !hiddenTypes.has(t))
+      .filter((t) => !nonInsertableTypes.has(t))
       .filter((t) => !used.has(t))
       .sort((a, b) =>
         String(SLIDE_TYPES[a]?.label || a).localeCompare(
@@ -1053,7 +1066,7 @@ export async function renderEditor(
         )
       );
 
-    const pinnedOtherDefs = [
+    const pinnedTopDefs = [
       {
         type: 'card-stack-slide',
         icon: '▤',
@@ -1064,18 +1077,23 @@ export async function renderEditor(
         icon: '☷',
         label: 'Iconen kaarten',
       },
-      { type: 'payoff-slide', icon: '●', label: 'Payoff' },
+    ].filter((d) => SLIDE_TYPES[d.type]);
+
+    // Requested ordering: Payoff last, Partner split second-to-last.
+    const pinnedTailDefs = [
       {
         type: 'split-partner-title-slide',
         icon: '⎘',
         label: 'Partner split',
       },
+      { type: 'payoff-slide', icon: '●', label: 'Payoff' },
     ].filter((d) => SLIDE_TYPES[d.type]);
     const pinnedSet = new Set(
-      pinnedOtherDefs.map((d) => d.type)
+      [...pinnedTopDefs, ...pinnedTailDefs].map(
+        (d) => d.type
+      )
     );
     const otherDefs = [
-      ...pinnedOtherDefs,
       ...otherTypes
         .filter((t) => !pinnedSet.has(t))
         .map((t) => ({
@@ -1083,6 +1101,8 @@ export async function renderEditor(
           icon: '+',
           label: SLIDE_TYPES[t]?.label || t,
         })),
+      ...pinnedTopDefs,
+      ...pinnedTailDefs,
     ];
     renderAddGroup(mount, 'Overig', otherDefs, { onPick });
   };
@@ -1208,7 +1228,7 @@ export async function renderEditor(
       const s = pres.slides.find((x) => x.id === selectedSlideId);
       bigThumb.innerHTML = '';
       if (!s) return;
-      bigThumb.append(renderSlideElement(s));
+      bigThumb.append(renderSlideElement(s, { theme }));
     };
     rerender();
     rerenderPreviewLightbox = rerender;
@@ -1366,7 +1386,8 @@ export async function renderEditor(
       selectedSlideId = v;
     },
     SLIDE_TYPES,
-    renderSlideElement,
+    renderSlideElement: (s, opts) =>
+      renderSlideElement(s, { ...(opts || {}), theme }),
     markDirty,
     rerenderEditor: () => rerenderEditor(),
     rerenderPreview: () => rerenderPreview(),
@@ -1393,6 +1414,7 @@ export async function renderEditor(
     api,
     user,
     BACKGROUNDS,
+    theme,
     openImageLibraryPicker: openImageLibrary,
     readFileAsDataUrl,
     markDirty,
@@ -1425,7 +1447,7 @@ export async function renderEditor(
     );
     thumb.innerHTML = '';
     if (!slide) return;
-    thumb.append(renderSlideElement(slide));
+    thumb.append(renderSlideElement(slide, { theme }));
     if (typeof rerenderPreviewLightbox === 'function') {
       try {
         rerenderPreviewLightbox();

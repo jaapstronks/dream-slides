@@ -18,6 +18,7 @@ import {
 } from './presenter/step.js';
 import { startPresenterSession } from './presenter/session.js';
 import { normalizeLang } from '../lib/i18n.js';
+import { loadThemeById } from '../lib/theme.js';
 
 export async function renderPresenter(
   root,
@@ -32,6 +33,7 @@ export async function renderPresenter(
       ? `?lang=${encodeURIComponent(lang)}`
       : '';
   let pres = await api(`/api/presentations/${id}${langQs}`);
+  const theme = await loadThemeById(pres?.theme);
   const modeLang =
     activeLang ||
     normalizeLang(pres?.i18n?.active) ||
@@ -59,7 +61,8 @@ export async function renderPresenter(
     disabled: true,
     onclick: () => {
       if (!sessionId) return;
-      window.open(`/notes-join/${sessionId}`, '_blank');
+      const u = new URL(`/notes-join/${sessionId}`, location.origin);
+      window.open(u.pathname + u.search, '_blank');
     },
   });
   const copyJoinBtn = h('button', {
@@ -68,7 +71,8 @@ export async function renderPresenter(
     disabled: true,
     onclick: async () => {
       if (!sessionId) return;
-      const url = `${location.origin}/notes/${sessionId}`;
+      const u = new URL(`/notes/${sessionId}`, location.origin);
+      const url = u.toString();
       try {
         await navigator.clipboard?.writeText?.(url);
       } catch {
@@ -357,7 +361,12 @@ export async function renderPresenter(
     class: 'deck',
     'aria-live': 'polite',
   });
-  const stage = h('div', { class: 'deck-stage' });
+  const stageWrap = h('div', { class: 'deck-stage' });
+  // Slides are designed at a fixed px layout (1600×900). In non-fullscreen mode
+  // the available stage area can be smaller, so we scale the whole stage to fit
+  // (like embeds/exports) instead of cropping slide content.
+  const stage = h('div', { class: 'deck-stage-inner' });
+  stageWrap.append(stage);
   const progress = h('div', {
     class: 'presenter-progress',
   });
@@ -373,9 +382,38 @@ export async function renderPresenter(
   progressBar.append(progressFill);
   progress.append(progressText, progressBar);
 
-  deck.append(stage);
+  deck.append(stageWrap);
   shell.append(top, deck, progress);
   root.append(shell);
+
+  // Fixed-stage scaling: keep the slide layout readable without cropping.
+  const BASE_W = 1600;
+  const BASE_H = 900;
+  const updateStageScale = () => {
+    if (!stageWrap || !stage) return;
+    const w = stageWrap.clientWidth || 1;
+    const h = stageWrap.clientHeight || 1;
+    const scale = Math.max(
+      0.05,
+      Math.min(w / BASE_W, h / BASE_H)
+    );
+    const sw = BASE_W * scale;
+    const sh = BASE_H * scale;
+    const left = Math.max(0, (w - sw) / 2);
+    const top = Math.max(0, (h - sh) / 2);
+    stage.style.left = `${left}px`;
+    stage.style.top = `${top}px`;
+    stage.style.transform = `scale(${scale})`;
+  };
+  updateStageScale();
+  try {
+    const ro = new ResizeObserver(() => updateStageScale());
+    ro.observe(stageWrap);
+  } catch {
+    window.addEventListener('resize', updateStageScale, {
+      passive: true,
+    });
+  }
 
   let presentSlides = (pres.slides || []).filter(
     (s) =>
@@ -395,7 +433,7 @@ export async function renderPresenter(
         class: 'deck-slide',
         'data-slide-id': s.id,
       });
-      section.append(renderSlideElement(s));
+      section.append(renderSlideElement(s, { theme }));
       return section;
     });
     for (const s of slides) stage.append(s);

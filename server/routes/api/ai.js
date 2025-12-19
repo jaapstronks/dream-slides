@@ -31,6 +31,10 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
     const lang =
       body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : null;
+    const themeFromRequest =
+      typeof body?.theme === 'string' && body.theme.trim()
+        ? body.theme.trim()
+        : null;
 
     const email = String(authedUser?.email || '').toLowerCase();
     const userName = String(
@@ -44,14 +48,14 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
 
     const created = await createPresentation(repoRoot, {
       title: parts.title,
-      theme: parts.theme,
+      // Theme is chosen by the user at creation time; do not let the model/environment decide.
+      theme: themeFromRequest || parts.theme,
       ownerEmail: authedUser?.email || null,
       lang: lang || undefined,
     });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
       title: parts.title,
-      theme: parts.theme,
       slides: parts.slides,
     });
     serveJson(res, 201, updated);

@@ -7,6 +7,8 @@ export function renderEmbedHtmlDocument({
   publishId = '',
   ui = 'default',
   slidesHtml = '',
+  themeId = 'ciiic',
+  themeVarsCss = '',
   boot = {},
 } = {}) {
   const safeTitle = escapeHtml(title || 'Presentation');
@@ -31,18 +33,21 @@ export function renderEmbedHtmlDocument({
   };
   const bootJson = JSON.stringify(safeBoot, null, 0);
 
+  const safeThemeId = escapeHtml(String(themeId || 'ciiic'));
+  const themeVars = String(themeVarsCss || '');
   return `<!doctype html>
-<html lang="${escapeHtml(lang)}">
+<html lang="${escapeHtml(lang)}" data-theme="${safeThemeId}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>${safeTitle}</title>
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
-    <link rel="stylesheet" href="/css/ciiic-base.css" />
-    <link rel="stylesheet" href="/client/styles/base.css" />
+    <link rel="stylesheet" href="/client/styles/shared/fonts.css" />
+    <link rel="stylesheet" href="/client/styles/embed.css" />
     <link rel="stylesheet" href="/client/styles/theme.css" />
     <link rel="stylesheet" href="/client/styles/slides.css" />
+    <style id="ps-theme-vars">${themeVars}</style>
     <style>
       /* Embed shell: keep it iframe-friendly (no app chrome assumptions) */
       html, body { height: 100%; }
@@ -142,7 +147,7 @@ export function renderEmbedHtmlDocument({
       <div class="ps-embed-deck-wrap">
         <div id="deck" class="deck" aria-live="polite">
           <div id="stageWrap" class="ps-embed-stage-wrap">
-            <div id="stage" class="ps-embed-stage">
+            <div id="stage" class="ps-embed-stage ps-theme">
               ${slidesHtml || ''}
             </div>
           </div>

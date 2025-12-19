@@ -34,6 +34,8 @@ export const SLIDE_TYPES = {
   'chart-slide': chartSlide,
 };
 
-export const THEMES = ['default'];
+// Back-compat: "default" historically meant the (CIIIC) default look.
+// New themes are resolved at runtime (server/client) from `/themes/*.json`.
+export const THEMES = ['default', 'ciiic', 'clicknl'];
 
 

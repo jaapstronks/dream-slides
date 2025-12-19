@@ -5,6 +5,7 @@ import { fmtDate } from '../lib/format.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
 import { toast } from '../lib/toast.js';
+import { loadThemeById } from '../lib/theme.js';
 import {
   readLangMode,
   writeLangMode,
@@ -59,6 +60,43 @@ export async function renderList(root, { nav, user } = {}) {
       class: 'row',
       style: 'justify-content:flex-end; margin-top:10px',
     });
+
+    // Theme is chosen at creation time (no theme switching later).
+    let themeId = 'ciiic';
+    const themeWrap = h('div', { class: 'stack', style: 'margin-top: 8px; max-width: 320px;' });
+    const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
+    const themeSelect = h('select', { class: 'form-input is-compact' });
+    themeSelect.append(
+      h('option', { value: 'ciiic', text: 'CIIIC' }),
+      h('option', { value: 'clicknl', text: 'ClickNL' })
+    );
+    themeSelect.value = themeId;
+    themeSelect.addEventListener('change', () => {
+      themeId = String(themeSelect.value || 'ciiic') || 'ciiic';
+    });
+    themeWrap.append(themeLabel, themeSelect);
+    // Populate from server so adding themes doesn't require UI changes.
+    api('/api/themes')
+      .then((resp) => {
+        const themes = Array.isArray(resp?.themes) ? resp.themes : [];
+        if (!themes.length) return;
+        themeSelect.innerHTML = '';
+        for (const t of themes) {
+          const id = String(t?.id || '').trim();
+          if (!id) continue;
+          const label = String(t?.label || id).trim() || id;
+          themeSelect.append(h('option', { value: id, text: label }));
+        }
+        const wanted = String(themeId || '').trim();
+        const hasWanted = Array.from(themeSelect.options).some(
+          (o) => o.value === wanted
+        );
+        themeId = hasWanted
+          ? wanted
+          : String(themeSelect.options?.[0]?.value || 'ciiic') || 'ciiic';
+        themeSelect.value = themeId;
+      })
+      .catch(() => {});
 
     let langMode = readLangMode();
     const langHelp = h('div', {
@@ -133,6 +171,7 @@ export async function renderList(root, { nav, user } = {}) {
       btnCreate.disabled = busy;
       btnCancel.disabled = busy;
       ta.disabled = busy;
+      themeSelect.disabled = busy;
       btnNl.disabled = busy;
       btnEn.disabled = busy;
     };
@@ -156,7 +195,7 @@ export async function renderList(root, { nav, user } = {}) {
         try {
           const created = await api('/api/ai/wizard', {
             method: 'POST',
-            body: JSON.stringify({ raw, lang: langMode }),
+            body: JSON.stringify({ raw, lang: langMode, theme: themeId }),
           });
           close();
           nav?.(
@@ -171,7 +210,7 @@ export async function renderList(root, { nav, user } = {}) {
     });
 
     actions.append(btnCancel, btnCreate);
-    modal.append(title, help, langSeg, langHelp, ta, status, actions);
+    modal.append(title, help, themeWrap, langSeg, langHelp, ta, status, actions);
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) requestClose();
@@ -199,6 +238,44 @@ export async function renderList(root, { nav, user } = {}) {
       value: '',
       style: 'width:100%; box-sizing:border-box;',
     });
+
+    // Theme is chosen at creation time (no theme switching later).
+    let themeId = 'ciiic';
+    const themeWrap = h('div', { class: 'stack', style: 'margin-top: 8px; max-width: 320px;' });
+    const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
+    const themeSelect = h('select', { class: 'form-input is-compact' });
+    themeSelect.append(
+      h('option', { value: 'ciiic', text: 'CIIIC' }),
+      h('option', { value: 'clicknl', text: 'ClickNL' })
+    );
+    themeSelect.value = themeId;
+    themeSelect.addEventListener('change', () => {
+      themeId = String(themeSelect.value || 'ciiic') || 'ciiic';
+    });
+    themeWrap.append(themeLabel, themeSelect);
+    // Populate from server so adding themes doesn't require UI changes.
+    api('/api/themes')
+      .then((resp) => {
+        const themes = Array.isArray(resp?.themes) ? resp.themes : [];
+        if (!themes.length) return;
+        themeSelect.innerHTML = '';
+        for (const t of themes) {
+          const id = String(t?.id || '').trim();
+          if (!id) continue;
+          const label = String(t?.label || id).trim() || id;
+          themeSelect.append(h('option', { value: id, text: label }));
+        }
+        // Keep current selection if still available; otherwise pick first.
+        const wanted = String(themeId || '').trim();
+        const hasWanted = Array.from(themeSelect.options).some(
+          (o) => o.value === wanted
+        );
+        themeId = hasWanted
+          ? wanted
+          : String(themeSelect.options?.[0]?.value || 'ciiic') || 'ciiic';
+        themeSelect.value = themeId;
+      })
+      .catch(() => {});
 
     let langMode = readLangMode();
     const langSeg = h('div', {
@@ -258,6 +335,7 @@ export async function renderList(root, { nav, user } = {}) {
       btnCancel.disabled = busy;
       btnCreate.disabled = busy;
       input.disabled = busy;
+      themeSelect.disabled = busy;
       btnNl.disabled = busy;
       btnEn.disabled = busy;
     };
@@ -286,7 +364,7 @@ export async function renderList(root, { nav, user } = {}) {
         try {
           const created = await api('/api/presentations', {
             method: 'POST',
-            body: JSON.stringify({ title: t, lang }),
+            body: JSON.stringify({ title: t, lang, theme: themeId }),
           });
           close();
           nav?.(`/app/${created.id}?lang=${encodeURIComponent(lang)}`);
@@ -298,7 +376,7 @@ export async function renderList(root, { nav, user } = {}) {
     });
     actions.append(btnCancel, btnCreate);
 
-    modal.append(title, help, input, langSeg, status, actions);
+    modal.append(title, help, input, themeWrap, langSeg, status, actions);
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop && !busy) close();
@@ -317,11 +395,14 @@ export async function renderList(root, { nav, user } = {}) {
     style: 'width:100%',
   });
   const brand = h('div', { class: 'presentation-brand' });
+  // Keep CIIIC as the app/overview brand mark for now (separate from slide themes).
+  const brandLogo = '/assets/images/logo.svg';
+  const brandAlt = 'CIIIC';
   brand.append(
     h('img', {
       class: 'presentation-brand-logo',
-      src: '/assets/images/logo.svg',
-      alt: 'CIIIC',
+      src: brandLogo,
+      alt: brandAlt,
     }),
     h('span', { class: 'presentation-brand-title', text: 'Slides' })
   );
@@ -390,7 +471,7 @@ export async function renderList(root, { nav, user } = {}) {
     detachThumbs.push(
       attachThumbScale(thumb, { virtualWidth: 1600 })
     );
-    const showThumbSlide = (slide) => {
+    const showThumbSlide = async (slide, themeId) => {
       thumb.innerHTML = '';
       if (!slide) {
         thumb.append(
@@ -404,8 +485,9 @@ export async function renderList(root, { nav, user } = {}) {
         return;
       }
       try {
+        const theme = await loadThemeById(themeId);
         thumb.append(
-          renderSlideElement(slide, { mode: 'thumb' })
+          renderSlideElement(slide, { mode: 'thumb', theme })
         );
       } catch {
         // ignore thumbnail rendering errors; keep the list usable
@@ -414,9 +496,9 @@ export async function renderList(root, { nav, user } = {}) {
 
     // Prefer server-provided firstSlide for speed, but fall back to fetching
     // the presentation so thumbnails always work (and reflect edits).
-    if (p.firstSlide) showThumbSlide(p.firstSlide);
+    if (p.firstSlide) showThumbSlide(p.firstSlide, p.theme);
     else {
-      showThumbSlide(null);
+      showThumbSlide(null, p.theme);
       thumb.append(
         h('div', {
           class: 'help',
@@ -432,7 +514,7 @@ export async function renderList(root, { nav, user } = {}) {
       })
         .then((full) => {
           const first = full?.slides?.[0] || null;
-          showThumbSlide(first);
+          showThumbSlide(first, full?.theme);
         })
         .catch(() => {
           // ignore
@@ -485,7 +567,7 @@ export async function renderList(root, { nav, user } = {}) {
     };
 
     const btnNl = h('button', {
-      class: 'btn btn-secondary',
+      class: 'btn btn-primary',
       text: hasNl ? 'Bewerk NL' : 'Vertaal → NL',
       onclick: async (e) => {
         e.stopPropagation();
@@ -505,7 +587,7 @@ export async function renderList(root, { nav, user } = {}) {
     });
 
     const btnEn = h('button', {
-      class: 'btn btn-secondary',
+      class: 'btn btn-primary',
       text: hasEnGb ? 'Bewerk EN' : 'Translate → EN',
       onclick: async (e) => {
         e.stopPropagation();

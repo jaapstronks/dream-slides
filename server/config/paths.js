@@ -11,6 +11,7 @@ export const SHARED_PUBLIC_DIRS = [
   { urlPrefix: '/css/', dir: path.join(repoRoot, 'css') },
   { urlPrefix: '/client/', dir: path.join(repoRoot, 'client') },
   { urlPrefix: '/shared/', dir: path.join(repoRoot, 'shared') },
+  { urlPrefix: '/themes/', dir: path.join(repoRoot, 'themes') },
   { urlPrefix: '/uploads/', dir: path.join(repoRoot, 'server', 'uploads') },
 ];
 

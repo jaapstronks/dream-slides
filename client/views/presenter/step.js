@@ -19,6 +19,12 @@ export const collectCardsForSlide = (section) => {
     )
   );
   if (iconCards.length) return iconCards;
+  // Treat the “Lijstje” slide items as step-able cards so they use the same
+  // presenter/follow stepping system as card-stack and icon-card slides.
+  const lijstItems = Array.from(
+    section.querySelectorAll('.slide-lijstje .lijst-item')
+  );
+  if (lijstItems.length) return lijstItems;
   return [];
 };
 

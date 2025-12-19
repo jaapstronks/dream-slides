@@ -10,23 +10,24 @@
 
 /* Color Variables - CIIIC Brand Colors */
 :root {
-  --ciiic-primary-green: #4caf50;
-  --ciiic-bg-dark-green: #2d5752;
-  --ciiic-bg-darker-green: #18221f;
-  --ciiic-white: #ffffff;
-  --ciiic-white-70: rgba(255, 255, 255, 0.7);
-  --ciiic-white-60: rgba(255, 255, 255, 0.6);
-  --ciiic-white-30: rgba(255, 255, 255, 0.3);
-  --ciiic-white-20: rgba(255, 255, 255, 0.2);
-  --ciiic-white-15: rgba(255, 255, 255, 0.15);
-  --ciiic-white-10: rgba(255, 255, 255, 0.1);
-  --ciiic-green-30: rgba(76, 175, 80, 0.3);
-  --ciiic-green-20: rgba(76, 175, 80, 0.2);
+  /* Legacy variable names (kept for back-compat across the app) */
+  --ciiic-primary-green: var(--t-ui-primary, #4caf50);
+  --ciiic-bg-dark-green: var(--t-ui-bg-1, #2d5752);
+  --ciiic-bg-darker-green: var(--t-ui-bg-2, #18221f);
+  --ciiic-white: var(--t-ui-text, #ffffff);
+  --ciiic-white-70: var(--t-ui-text-70, rgba(255, 255, 255, 0.7));
+  --ciiic-white-60: var(--t-ui-text-60, rgba(255, 255, 255, 0.6));
+  --ciiic-white-30: var(--t-ui-text-30, rgba(255, 255, 255, 0.3));
+  --ciiic-white-20: var(--t-ui-text-20, rgba(255, 255, 255, 0.2));
+  --ciiic-white-15: var(--t-ui-text-15, rgba(255, 255, 255, 0.15));
+  --ciiic-white-10: var(--t-ui-text-10, rgba(255, 255, 255, 0.1));
+  --ciiic-green-30: var(--t-ui-green-30, rgba(76, 175, 80, 0.3));
+  --ciiic-green-20: var(--t-ui-green-20, rgba(76, 175, 80, 0.2));
 }
 
 /* Base Body Styles */
 body {
-  font-family: Arial, sans-serif;
+  font-family: var(--t-font-body, Arial, sans-serif);
   margin: 0;
   background: linear-gradient(
     to bottom right,
@@ -46,7 +47,7 @@ body {
 
 /* Typography */
 h1 {
-  font-family: 'GT America Extended', Arial, sans-serif;
+  font-family: var(--t-font-heading, 'GT America Extended', Arial, sans-serif);
   font-size: 32px;
   font-weight: 400;
   font-synthesis: none;
@@ -56,7 +57,7 @@ h1 {
 }
 
 h2 {
-  font-family: 'GT America Extended', Arial, sans-serif;
+  font-family: var(--t-font-heading, 'GT America Extended', Arial, sans-serif);
   font-size: 24px;
   font-weight: 400;
   font-synthesis: none;
@@ -111,7 +112,7 @@ h2 {
 }
 
 .btn-primary:hover {
-  background: rgba(76, 175, 80, 0.5);
+  background: var(--t-ui-btn-primary-hover-bg, rgba(76, 175, 80, 0.5));
   transform: translateY(-1px);
 }
 

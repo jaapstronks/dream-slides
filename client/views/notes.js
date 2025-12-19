@@ -4,6 +4,7 @@ import { attachThumbScale } from '../lib/thumb-scale.js';
 import { renderSlideElement } from '../lib/slide-render.js';
 import { markdownToSafeHtml } from '../../shared/markdown.js';
 import { normalizeLang } from '../lib/i18n.js';
+import { loadThemeById } from '../lib/theme.js';
 
 function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
@@ -181,6 +182,7 @@ export async function renderNotes(
   let pres = normalizePresentation(
     await api(`/api/presentations/${sess.presentationId}`)
   );
+  let theme = await loadThemeById(pres?.theme);
 
   title.textContent = pres.title || 'Speaker notes';
 
@@ -445,6 +447,7 @@ export async function renderNotes(
     pres = normalizePresentation(
       await api(`/api/presentations/${sess.presentationId}`)
     );
+    theme = await loadThemeById(pres?.theme);
     title.textContent = pres.title || 'Speaker notes';
     render();
   };
@@ -483,7 +486,7 @@ export async function renderNotes(
     const slide = slides[idx];
 
     previewWrap.innerHTML = '';
-    if (slide) previewWrap.append(renderSlideElement(slide));
+    if (slide) previewWrap.append(renderSlideElement(slide, { theme }));
 
     const notes = normalizeNotes(slide?.notes || '');
     const html = notes.trim()

@@ -1,0 +1,57 @@
+{
+  "id": "clicknl",
+  "label": "ClickNL",
+  "assets": {
+    "logo": "/assets/images/clicknl-logo.svg",
+    "logoAlt": "ClickNL",
+    "payoffLogo": "/assets/images/clicknl-logo.svg",
+    "payoffAlt": "ClickNL"
+  },
+  "textColorLight": "#ffffff",
+  "textColorDark": "#212121",
+  "brandColors": ["#009bd4", "#e1e2e3", "#434343"],
+  "gradient": {
+    "enabled": false
+  },
+  "slides": {
+    "card-stack-slide": {
+      "colors": ["#009bd4", "#003b5c", "#00b3b0", "#434343"]
+    }
+  },
+  "cssVars": {
+    "--t-slide-bg-lime": "#ffffff",
+    "--t-slide-bg-mist": "#e1e2e3",
+    "--t-color-background": "#ffffff",
+    "--t-color-text": "#434343",
+    "--t-color-text-muted": "rgba(67, 67, 67, 0.75)",
+    "--t-color-accent": "#009bd4",
+    "--t-quote-author-color": "#009bd4",
+    "--t-quote-text-color": "#434343",
+    "--t-radius": "0px",
+    "--t-radius-sm": "0px",
+    "--t-radius-lg": "0px",
+    "--t-font-heading": "'Neue Helvetica W01', Helvetica, Arial, sans-serif",
+    "--t-font-body": "'Neue Helvetica W01', Helvetica, Arial, sans-serif",
+    "--t-font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    "--t-heading-transform": "uppercase",
+    "--t-heading-weight": "700",
+    "--t-icon-card-grid-card-title-transform": "uppercase",
+    "--t-icon-card-grid-card-title-weight": "700",
+    "--t-icon-card-grid-card-title-letter-spacing": "0.06em",
+    "--t-card-stack-label-size": "24px",
+    "--t-card-stack-label-letter-spacing": "0.06em",
+    "--t-chart-0": "#003b5c",
+    "--t-chart-1": "#009bd4",
+    "--t-chart-2": "#005b8f",
+    "--t-chart-3": "#00b3b0",
+    "--t-chart-4": "#f59e0b",
+    "--t-chart-5": "#94a3b8",
+    "--t-chart-6": "#434343",
+    "--t-chart-7": "#2d7dd2",
+    "--t-logo-url": "url('/assets/images/clicknl-logo.svg')"
+  },
+  "embedFonts": [],
+  "hiddenSlideTypes": ["stock-team-overview-slide"]
+}
+
+

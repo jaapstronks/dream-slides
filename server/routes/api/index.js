@@ -7,6 +7,7 @@ import { handleFollowPublic } from './follow.js';
 import { handlePresentSessions } from './present-sessions.js';
 import { handleAssets } from './assets.js';
 import { handleSlideTypes } from './slide-types.js';
+import { handleThemes } from './themes.js';
 import { handleImageLibrary } from './image-library.js';
 import { handlePresentations } from './presentations.js';
 import { handleAi } from './ai.js';
@@ -31,6 +32,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handlePresentSessions(ctx)) return;
   if (await handleAssets(ctx)) return;
   if (await handleSlideTypes(ctx)) return;
+  if (await handleThemes(ctx)) return;
   if (await handleImageLibrary(ctx)) return;
   if (await handlePresentations(ctx)) return;
   if (await handleAi(ctx)) return;

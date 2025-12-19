@@ -452,6 +452,9 @@ export async function updatePresentation(
     created: existing.created,
     modified: now,
     ownerEmail: existing.ownerEmail || null,
+    // Themes are chosen at creation/import time and are not user-switchable.
+    // Keep the existing theme locked to avoid environment-wide or accidental theme switching.
+    theme: existing.theme,
   };
 
   // Normalize slides and i18n versions (if present).

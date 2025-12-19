@@ -11,6 +11,11 @@ export function setupPublishExportDropdown({
   root,
   openOverlayClosers,
 } = {}) {
+  const buildExportUrl = (path, lang) => {
+    const u = new URL(path, location.origin);
+    if (lang) u.searchParams.set('lang', String(lang));
+    return u.pathname + (u.search || '');
+  };
   // Will be assigned after the publish button is created.
   // Kept as a function reference so the publish modal can update the topbar button.
   let syncPublishUi = () => {};
@@ -597,7 +602,7 @@ export function setupPublishExportDropdown({
         exportDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
         window.open(
-          `/api/presentations/${id}/export/pdf?lang=${encodeURIComponent(lang)}`,
+          buildExportUrl(`/api/presentations/${id}/export/pdf`, lang),
           '_blank',
           'noopener,noreferrer'
         );
@@ -611,7 +616,7 @@ export function setupPublishExportDropdown({
         exportDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
         window.open(
-          `/api/presentations/${id}/export/pdf-slides?lang=${encodeURIComponent(lang)}`,
+          buildExportUrl(`/api/presentations/${id}/export/pdf-slides`, lang),
           '_blank',
           'noopener,noreferrer'
         );
@@ -625,7 +630,7 @@ export function setupPublishExportDropdown({
         exportDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
         window.open(
-          `/api/presentations/${id}/export/png?lang=${encodeURIComponent(lang)}`,
+          buildExportUrl(`/api/presentations/${id}/export/png`, lang),
           '_blank',
           'noopener,noreferrer'
         );
@@ -638,9 +643,7 @@ export function setupPublishExportDropdown({
       onclick: () => {
         exportDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
-        location.href = `/api/presentations/${id}/export/html?lang=${encodeURIComponent(
-          lang
-        )}`;
+        location.href = buildExportUrl(`/api/presentations/${id}/export/html`, lang);
       },
     }),
     h('button', {
@@ -650,9 +653,7 @@ export function setupPublishExportDropdown({
       onclick: () => {
         exportDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
-        location.href = `/api/presentations/${id}/export/json?lang=${encodeURIComponent(
-          lang
-        )}`;
+        location.href = buildExportUrl(`/api/presentations/${id}/export/json`, lang);
       },
     }),
     (() => {
@@ -674,7 +675,7 @@ export function setupPublishExportDropdown({
           onclick: () => {
             exportDetails.open = false;
             window.open(
-              `/api/presentations/${id}/export/pdf?lang=${encodeURIComponent(other)}`,
+              buildExportUrl(`/api/presentations/${id}/export/pdf`, other),
               '_blank',
               'noopener,noreferrer'
             );
@@ -687,7 +688,7 @@ export function setupPublishExportDropdown({
           onclick: () => {
             exportDetails.open = false;
             window.open(
-              `/api/presentations/${id}/export/pdf-slides?lang=${encodeURIComponent(other)}`,
+              buildExportUrl(`/api/presentations/${id}/export/pdf-slides`, other),
               '_blank',
               'noopener,noreferrer'
             );
@@ -700,7 +701,7 @@ export function setupPublishExportDropdown({
           onclick: () => {
             exportDetails.open = false;
             window.open(
-              `/api/presentations/${id}/export/png?lang=${encodeURIComponent(other)}`,
+              buildExportUrl(`/api/presentations/${id}/export/png`, other),
               '_blank',
               'noopener,noreferrer'
             );
@@ -712,9 +713,7 @@ export function setupPublishExportDropdown({
           text: 'HTML',
           onclick: () => {
             exportDetails.open = false;
-            location.href = `/api/presentations/${id}/export/html?lang=${encodeURIComponent(
-              other
-            )}`;
+            location.href = buildExportUrl(`/api/presentations/${id}/export/html`, other);
           },
         }),
         h('button', {
@@ -723,9 +722,7 @@ export function setupPublishExportDropdown({
           text: 'JSON',
           onclick: () => {
             exportDetails.open = false;
-            location.href = `/api/presentations/${id}/export/json?lang=${encodeURIComponent(
-              other
-            )}`;
+            location.href = buildExportUrl(`/api/presentations/${id}/export/json`, other);
           },
         }),
       ]);

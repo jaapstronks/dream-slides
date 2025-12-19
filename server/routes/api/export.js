@@ -13,6 +13,7 @@ import {
 import { getPresentation } from '../../storage/presentations.js';
 import { presentationToDeck } from '../../../shared/slide-types.js';
 import { normalizeLang, projectPresentationForLang } from '../../utils/i18n.js';
+import { loadTheme } from '../../utils/themes.js';
 
 export async function handleExports({ repoRoot, req, res, url, authedUser }) {
   const exportLang = normalizeLang(url?.searchParams?.get('lang'));
@@ -52,9 +53,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const theme = await loadTheme(repoRoot, projected?.theme);
     const html = await buildStandaloneHtml(
       repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected)
+      stripLiveOnlySlidesFromPresentation(projected),
+      { theme }
     );
     const langSuffix =
       exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
@@ -79,9 +82,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const theme = await loadTheme(repoRoot, projected?.theme);
     const html = await buildPrintHtml(
       repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected)
+      stripLiveOnlySlidesFromPresentation(projected),
+      { theme }
     );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -101,9 +106,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const theme = await loadTheme(repoRoot, projected?.theme);
     const html = await buildSlidesPdfHtml(
       repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected)
+      stripLiveOnlySlidesFromPresentation(projected),
+      { theme }
     );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -123,9 +130,11 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const theme = await loadTheme(repoRoot, projected?.theme);
     const html = await buildSlidesPngExportHtml(
       repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected)
+      stripLiveOnlySlidesFromPresentation(projected),
+      { theme }
     );
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -148,6 +157,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
 
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const theme = await loadTheme(repoRoot, projected?.theme);
     const slides = Array.isArray(filteredPres?.slides)
       ? filteredPres.slides
       : [];
@@ -158,7 +168,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
 
     let buf;
     try {
-      buf = await renderSlideToPngBuffer(repoRoot, slides[n - 1], { scale });
+      buf = await renderSlideToPngBuffer(repoRoot, slides[n - 1], { scale, theme });
     } catch (e) {
       return badRequest(res, String(e?.message || e));
     }

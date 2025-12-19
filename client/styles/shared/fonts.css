@@ -1,0 +1,20 @@
+/* Shared font faces used by slide themes and a few UI elements (mono).
+   Keep this file theme-independent. */
+
+@font-face {
+  font-family: 'GT America Extended';
+  src: url('/assets/fonts/GT-America-Extended-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/assets/fonts/JetBrainsMono-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+
