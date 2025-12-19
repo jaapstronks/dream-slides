@@ -39,6 +39,10 @@
     sans-serif
   );
   --font-body: var(--t-font-body, Arial, sans-serif);
+  --font-caption: var(
+    --t-font-caption,
+    var(--font-body)
+  );
   --font-mono: var(
     --t-font-mono,
     'JetBrains Mono',

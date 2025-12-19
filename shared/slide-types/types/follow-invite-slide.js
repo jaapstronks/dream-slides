@@ -97,7 +97,7 @@ export default {
                 </div>
               </div>
               <div style="min-width: 260px; max-width: 70ch; flex: 1 1 320px;">
-                <div style="font-family: var(--font-heading); font-weight: 400; letter-spacing: -0.02em; font-size: 60px; line-height: 1.05; margin: 0;">
+                <div style="font-family: var(--font-heading); font-weight: var(--heading-weight, 400); text-transform: var(--heading-transform, none); letter-spacing: -0.02em; font-size: 60px; line-height: 1.05; margin: 0;">
                   ${esc(copy.title)}
                 </div>
                 <div style="margin-top: 14px; max-width: 62ch; opacity: 0.92; line-height: 1.35; font-size: 30px;">

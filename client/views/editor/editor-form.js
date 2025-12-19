@@ -390,7 +390,12 @@ export function createRerenderEditor({
               )
             );
           }
-          group.append(fieldGrid(rowFields, 2));
+          const cols =
+            slide.type === 'lijstje-slide' &&
+            field.key === 'items'
+              ? 1
+              : 2;
+          group.append(fieldGrid(rowFields, cols));
           list.append(group);
         }
         wrap.append(list);

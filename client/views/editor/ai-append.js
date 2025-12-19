@@ -25,6 +25,7 @@ export function openAiAppendWizard({
   });
   const help = h('div', {
     class: 'help',
+    style: 'margin-bottom:10px',
     text: 'Beschrijf wat je wilt toevoegen. Je mag één of meerdere slides in één keer vragen. De AI ziet ook de bestaande presentatie en probeert logisch aan te sluiten. Als je om een foto/afbeelding vraagt, wordt een bestaande achtergrondafbeelding gebruikt als placeholder (die je daarna kunt vervangen).',
   });
   const ta = h('textarea', {

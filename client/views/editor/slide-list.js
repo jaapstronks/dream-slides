@@ -17,6 +17,20 @@ export function setupSlideList({
   let dropTargetId = null;
   let dropTargetPos = null;
 
+  const moveSlide = ({ fromId, toId, pos }) => {
+    if (!fromId || !toId || fromId === toId) return;
+    const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
+    const toIdxRaw = pres.slides.findIndex((x) => x.id === toId);
+    if (fromIdx < 0 || toIdxRaw < 0) return;
+
+    let insertIdx = pos === 'after' ? toIdxRaw + 1 : toIdxRaw;
+    const [moved] = pres.slides.splice(fromIdx, 1);
+    if (fromIdx < insertIdx) insertIdx -= 1;
+    pres.slides.splice(insertIdx, 0, moved);
+    markDirty?.();
+    rerenderSlideList();
+  };
+
   const clearDropIndicators = () => {
     for (const el of slideListEl.querySelectorAll('.list-item.is-drop-before, .list-item.is-drop-after')) {
       el.classList.remove('is-drop-before');
@@ -71,6 +85,96 @@ export function setupSlideList({
         },
       });
       wrap.append(btn);
+
+      // Drag-over UX: allow drop indicators even when hovering the "+" insert button.
+      // Top half => line above the "+" (after the previous slide)
+      // Bottom half => line below the "+" (before the next slide)
+      const getNeighborTargets = () => {
+        const prevItem = wrap.previousElementSibling?.classList?.contains?.('slide-item')
+          ? wrap.previousElementSibling
+          : null;
+        const nextItem = wrap.nextElementSibling?.classList?.contains?.('slide-item')
+          ? wrap.nextElementSibling
+          : null;
+        return { prevItem, nextItem };
+      };
+      const setIndicatorFromPointer = (e) => {
+        if (!draggingSlideId) return;
+        const { prevItem, nextItem } = getNeighborTargets();
+        const r = wrap.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        const y = e?.clientY ?? mid;
+
+        // Start gap: only "before next"
+        if (!prevItem && nextItem) {
+          setDropIndicator(nextItem, 'before');
+          return;
+        }
+        // End gap: only "after prev"
+        if (prevItem && !nextItem) {
+          setDropIndicator(prevItem, 'after');
+          return;
+        }
+        // Middle gap: choose based on pointer position within the insert row
+        if (prevItem && nextItem) {
+          if (y < mid) setDropIndicator(prevItem, 'after');
+          else setDropIndicator(nextItem, 'before');
+        }
+      };
+      const onDragOver = (e) => {
+        e.preventDefault();
+        try {
+          e.dataTransfer.dropEffect = 'move';
+        } catch {
+          // ignore
+        }
+        setIndicatorFromPointer(e);
+      };
+      const onDragLeave = (e) => {
+        if (e.currentTarget?.contains?.(e.relatedTarget)) return;
+        // Don't aggressively clear; leaving the insert row often means entering a neighbor slide.
+      };
+      const onDrop = (e) => {
+        e.preventDefault();
+        const fromId =
+          e.dataTransfer?.getData?.('text/plain') || draggingSlideId;
+        const { prevItem, nextItem } = getNeighborTargets();
+        const r = wrap.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        const y = e?.clientY ?? mid;
+
+        let toId = null;
+        let pos = 'before';
+        if (!prevItem && nextItem) {
+          toId = nextItem.dataset.slideId;
+          pos = 'before';
+        } else if (prevItem && !nextItem) {
+          toId = prevItem.dataset.slideId;
+          pos = 'after';
+        } else if (prevItem && nextItem) {
+          if (y < mid) {
+            toId = prevItem.dataset.slideId;
+            pos = 'after';
+          } else {
+            toId = nextItem.dataset.slideId;
+            pos = 'before';
+          }
+        }
+
+        clearDropIndicators();
+        draggingSlideId = null;
+        if (!fromId || !toId) return;
+        moveSlide({ fromId, toId, pos });
+      };
+
+      // Attach to both the wrapper and the button, since drag events may target the button directly.
+      wrap.addEventListener('dragover', onDragOver);
+      wrap.addEventListener('dragleave', onDragLeave);
+      wrap.addEventListener('drop', onDrop);
+      btn.addEventListener('dragover', onDragOver);
+      btn.addEventListener('dragleave', onDragLeave);
+      btn.addEventListener('drop', onDrop);
+
       return wrap;
     };
 
@@ -90,7 +194,10 @@ export function setupSlideList({
       if (isDisabled) item.classList.add('is-disabled');
 
       const num = h('div', { class: 'slide-num', text: String(idx + 1) });
-      const leftCol = h('div', { class: 'slide-left' });
+      const leftCol = h('div', {
+        class: 'slide-left',
+        'data-drag-tip': 'Sleep om te herschikken',
+      });
       leftCol.append(
         num,
         h('div', {
@@ -182,18 +289,7 @@ export function setupSlideList({
         const pos = dropTargetPos || 'before';
         clearDropIndicators();
         draggingSlideId = null;
-        if (!fromId || fromId === toId) return;
-
-        const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
-        const toIdxRaw = pres.slides.findIndex((x) => x.id === toId);
-        if (fromIdx < 0 || toIdxRaw < 0) return;
-
-        let insertIdx = pos === 'after' ? toIdxRaw + 1 : toIdxRaw;
-        const [moved] = pres.slides.splice(fromIdx, 1);
-        if (fromIdx < insertIdx) insertIdx -= 1;
-        pres.slides.splice(insertIdx, 0, moved);
-        markDirty?.();
-        rerenderSlideList();
+        moveSlide({ fromId, toId, pos });
       });
       item.addEventListener('dragend', () => {
         draggingSlideId = null;

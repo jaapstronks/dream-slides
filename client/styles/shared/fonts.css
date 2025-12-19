@@ -5,6 +5,27 @@
   font-family: 'GT America Extended';
   src: url('/assets/fonts/GT-America-Extended-Medium.woff2') format('woff2');
   font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Helvetica Neue Condensed Bold';
+  src: url('/assets/fonts/helveticaneue-condensedbold-webfont.woff2')
+    format('woff2');
+  /* Some slide components still request heading font at weight 400.
+     Provide a 400 face (using the same file) so exports don't fall back. */
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Helvetica Neue Condensed Bold';
+  src: url('/assets/fonts/helveticaneue-condensedbold-webfont.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-style: normal;
   font-display: swap;
 }
 
@@ -15,6 +36,7 @@
   font-style: normal;
   font-display: swap;
 }
+
 
 
 
