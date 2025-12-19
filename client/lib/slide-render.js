@@ -1,6 +1,7 @@
 import { renderSlideHtml } from '../../shared/slide-types.js';
 import { initPollSlides } from './poll-slide-runtime.js';
 import { initFollowInviteSlides } from './follow-invite-runtime.js';
+import { applyThemeVarsToElement } from './theme.js';
 
 let bunnyPlayerJsPromise = null;
 const playerMap = new WeakMap();
@@ -103,14 +104,20 @@ export function activateVideoEmbeds(rootEl) {
   }
 }
 
-export function renderSlideElement(slide, { mode } = {}) {
+export function renderSlideElement(slide, { mode, theme } = {}) {
   const wrap = document.createElement('div');
-  wrap.innerHTML = renderSlideHtml(slide, { mode }).trim();
+  wrap.innerHTML = renderSlideHtml(slide, {
+    mode,
+    theme,
+  }).trim();
   const el = wrap.firstElementChild;
   if (!el)
     throw new Error(
       'renderSlideHtml returned empty markup'
     );
+  // Apply theme vars per slide so the application UI stays theme-independent.
+  // (Vars are scoped to the slide element so multiple presentations can coexist.)
+  if (theme) applyThemeVarsToElement(el, theme);
   // Thumbnails should never spin up video SDKs (and should never autoplay).
   if (mode !== 'thumb') initVideoEmbeds(el);
   if (mode !== 'thumb') initPollSlides(el);

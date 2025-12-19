@@ -3,11 +3,11 @@ import { esc } from '../helpers.js';
 const COPY = {
   nl: {
     title: 'Volg mee op je telefoon',
-    body: 'Scan een QR-code om live mee te kijken. Je kunt in de pagina ook wisselen van taal en vragen insturen.',
+    body: 'Scan een QR-code om live mee te kijken. Tip: open op mobiel, zoom in/out, wissel van taal, en stel vragen via Q&A.',
   },
   'en-GB': {
     title: 'Follow along on your phone',
-    body: 'Scan a QR code to follow along live. You can also switch language and submit questions on the page.',
+    body: 'Scan a QR code to follow along live. Tip: open on mobile, zoom in/out, switch language, and submit questions via Q&A.',
   },
 };
 
@@ -102,9 +102,6 @@ export default {
                 </div>
                 <div style="margin-top: 14px; max-width: 62ch; opacity: 0.92; line-height: 1.35; font-size: 30px;">
                   ${esc(copy.body)}
-                </div>
-                <div style="margin-top: 16px; font-size: 18px; opacity: 0.9; line-height: 1.35;">
-                  <span style="font-weight: 800;">Tip:</span> open op mobiel, zoom in/out, en stel vragen via Q&amp;A.
                 </div>
               </div>
             </div>

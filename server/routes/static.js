@@ -1,8 +1,10 @@
 import path from 'node:path';
+import fs from 'node:fs/promises';
 import { notFound, serveFile } from '../utils/http.js';
 import { getPresentation } from '../storage/presentations.js';
 import { getPublishedById } from '../storage/published.js';
 import { buildStandaloneHtml } from '../utils/export-html.js';
+import { loadTheme } from '../utils/themes.js';
 import {
   buildEmbedHtml,
   parseEmbedOptionsFromUrl,
@@ -22,6 +24,17 @@ export async function handleStatic({
   clientDir,
   sharedPublicDirs,
 }) {
+  async function serveAppIndex() {
+    const htmlPath = path.join(clientDir, 'index.html');
+    const raw = await fs.readFile(htmlPath, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    // IMPORTANT: App UI must be theme-independent. Do not inject theme vars into the app shell.
+    res.end(raw);
+  }
+
   // Published embed player (iframe-friendly, public, no auth)
   const embedMatch = url.pathname.match(
     /^\/embed\/([a-f0-9]{8})(?:-([^/]+))?$/
@@ -58,11 +71,13 @@ export async function handleStatic({
     }
 
     const opts = parseEmbedOptionsFromUrl(url);
+    const theme = await loadTheme(repoRoot, pres?.theme);
     const modeLang = resolveLangModeFromPresOrUrl(pres, url);
     const projected = projectPresentationForLang(pres, modeLang);
     try {
       const html = buildEmbedHtml(repoRoot, projected, {
         publishId,
+        theme,
         lang: modeLang,
         hasOtherLang: hasLangVersion(pres, otherLang(modeLang)),
         ...opts,
@@ -224,9 +239,11 @@ export async function handleStatic({
         })()
       : '';
 
+    const theme = await loadTheme(repoRoot, pres?.theme);
     const html = await buildStandaloneHtml(repoRoot, projected, {
       headHtml,
       topbarRightHtml: switchHtml,
+      theme,
     });
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -267,16 +284,10 @@ export async function handleStatic({
     url.pathname === '/' ||
     url.pathname === '/index.html'
   ) {
-    return serveFile(
-      res,
-      path.join(clientDir, 'index.html')
-    );
+    return serveAppIndex();
   }
   if (url.pathname === '/login') {
-    return serveFile(
-      res,
-      path.join(clientDir, 'index.html')
-    );
+    return serveAppIndex();
   }
   if (
     url.pathname.startsWith('/app') ||
@@ -286,10 +297,7 @@ export async function handleStatic({
     url.pathname.startsWith('/poll') ||
     url.pathname.startsWith('/follow')
   ) {
-    return serveFile(
-      res,
-      path.join(clientDir, 'index.html')
-    );
+    return serveAppIndex();
   }
 
   return notFound(res);

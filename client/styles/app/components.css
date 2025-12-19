@@ -1,0 +1,187 @@
+/* App UI components (theme-independent) */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.1;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+  color: var(--app-text);
+  background: transparent;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--app-accent-ring);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--app-accent);
+  border-color: rgba(59, 130, 246, 0.85);
+  color: #ffffff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #2563eb;
+  border-color: rgba(37, 99, 235, 0.9);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--app-text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 24, 39, 0.22);
+  background: #ffffff;
+  color: rgba(15, 23, 42, 0.96);
+  font-size: 14px;
+  outline: none;
+}
+.form-input::placeholder {
+  color: rgba(15, 23, 42, 0.45);
+}
+.form-input:focus {
+  border-color: rgba(59, 130, 246, 0.9);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+}
+
+.form-input:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+/* Utility: compact input/select in modals */
+.form-input.is-compact {
+  width: auto;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+/* Background picker (slide field): visual swatches + compact dropdown */
+.bg-picker {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.bg-picker-trigger {
+  appearance: none;
+  border: 1px solid rgba(17, 24, 39, 0.22);
+  background: #ffffff;
+  color: rgba(15, 23, 42, 0.96);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 240px;
+}
+.bg-picker-trigger:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.55);
+  outline-offset: 2px;
+}
+
+.bg-picker-label {
+  font-size: 14px;
+}
+
+.bg-picker-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  background: rgba(15, 23, 42, 0.06);
+  flex: 0 0 auto;
+}
+.bg-picker-swatch.is-transparent {
+  background:
+    linear-gradient(45deg, rgba(15, 23, 42, 0.14) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(15, 23, 42, 0.14) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(15, 23, 42, 0.14) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(15, 23, 42, 0.14) 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+}
+
+.bg-picker-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 12, 12, 0.98);
+  box-shadow: var(--sb-shadow);
+  z-index: 60;
+}
+
+.bg-picker-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  text-align: left;
+}
+.bg-picker-option:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.bg-picker-option.is-active {
+  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(59, 130, 246, 0.16);
+}
+
+/* Icon picker preview (editor UI): keep neutral, never theme-branded. */
+.icon-picker-preview-img {
+  width: 42px;
+  height: 42px;
+  display: block;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.14);
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.icon-picker-preview-fallback {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px dashed rgba(17, 24, 39, 0.22);
+  box-sizing: border-box;
+}
+

@@ -6,6 +6,11 @@
   align-items: center;
   padding: 8px;
   position: relative;
+  border-radius: 12px;
+  /* Stronger card/surface contrast for the slide list */
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
 }
 
 .list-item.slide-item.is-disabled {
@@ -42,9 +47,9 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: var(--ciiic-primary-green);
+  background: var(--app-accent);
   border-radius: 999px;
-  box-shadow: 0 2px 10px rgba(76, 175, 80, 0.25);
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.25);
   pointer-events: none;
 }
 .list-item.slide-item.is-drop-before::before {
@@ -77,7 +82,7 @@
   color: rgba(255, 255, 255, 0.78);
 }
 .drag-ghost .ghost-title {
-  font-family: var(--font-heading);
+  font-family: var(--app-font-heading);
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: -0.01em;
@@ -141,7 +146,12 @@
 
 .slide-type-pill {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 3px 8px;
+  line-height: 1.1;
 }
 
 .slides-panel-header h2 {
@@ -160,12 +170,12 @@
   padding: 0;
   line-height: 20px;
   border-radius: 999px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.14);
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.9);
 }
 .btn.slide-insert-btn:hover {
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .slide-add-drawer {
@@ -173,8 +183,8 @@
   margin-bottom: 12px;
   padding: 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .slide-add-drawer.is-open {
@@ -188,7 +198,7 @@
 }
 
 .slide-add-title {
-  font-family: var(--font-heading);
+  font-family: var(--app-font-heading);
   font-size: 18px;
   font-weight: 400;
   font-synthesis: none;
@@ -215,14 +225,14 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.92);
   text-align: left; /* ensure wrapped labels align left */
 }
 
 .btn.slide-add-btn:hover {
-  background: rgba(0, 0, 0, 0.26);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .slide-add-icon {
@@ -235,7 +245,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.92);
   font-size: 15px;
-  font-family: var(--font-heading);
+  font-family: var(--app-font-heading);
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: -0.02em;
@@ -257,17 +267,17 @@
 }
 
 .list-item:hover {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--app-surface-hover);
 }
 
 .list-item.is-active {
-  border-color: var(--ciiic-primary-green);
-  box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
 }
 
 .list-item .small {
   font-size: 13px;
-  color: var(--ciiic-white-70);
+  color: var(--app-text-muted);
   margin-top: 4px;
 }
 

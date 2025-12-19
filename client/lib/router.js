@@ -9,7 +9,8 @@ export function startRouter() {
 }
 
 export function nav(to) {
-  history.pushState(null, '', to);
+  let dest = String(to || '/');
+  history.pushState(null, '', dest);
   renderFn();
 }
 

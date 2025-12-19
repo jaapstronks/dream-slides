@@ -9,12 +9,14 @@ import {
 } from './helpers.js';
 import { renderEmbedHtmlDocument } from './template.js';
 import { stripLiveOnlySlidesFromPresentation } from '../public-output.js';
+import { themeVarsCssText } from '../themes.js';
 
 export function buildEmbedHtml(
   repoRoot,
   pres,
   {
     publishId = '',
+    theme = null,
     controls = true,
     start = 0,
     loop = false,
@@ -27,6 +29,8 @@ export function buildEmbedHtml(
   } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
+  const themeId = String(theme?.id || 'ciiic');
+  const themeVarsCss = themeVarsCssText(theme);
   const slides = Array.isArray(pres?.slides) ? pres.slides : [];
   const title = pres?.title || 'Presentation';
   const docLang = detectLang(pres);
@@ -41,7 +45,7 @@ export function buildEmbedHtml(
       const ariaHidden = isFirst ? 'false' : 'true';
       let innerHtml = '';
       try {
-        innerHtml = renderSlideHtml(s);
+        innerHtml = renderSlideHtml(s, { theme });
       } catch (e) {
         const msg = escapeHtml(String(e?.message || e));
         innerHtml = `
@@ -84,6 +88,8 @@ export function buildEmbedHtml(
     ui,
     slidesHtml,
     boot,
+    themeId,
+    themeVarsCss,
   });
 }
 

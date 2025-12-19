@@ -106,7 +106,11 @@ export function validateSlide(slide) {
     !isNonEmptyString(slide.type) ||
     !SLIDE_TYPES[slide.type]
   )
-    errors.push('Slide.type must be a known slide type');
+    errors.push(
+      `Slide.type must be a known slide type (got: ${JSON.stringify(
+        slide?.type
+      )}, slideId: ${JSON.stringify(slide?.id)})`
+    );
   if (!slide.content || typeof slide.content !== 'object')
     errors.push('Slide.content must be an object');
   if (

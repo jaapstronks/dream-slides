@@ -39,7 +39,7 @@ export default {
     bgImage: '',
     background: 'lime',
   },
-  renderHtml: (content) => {
+  renderHtml: (content, slide, ctx) => {
     const isTransparent = content?.background === 'transparent';
     const bg = isTransparent ? '' : bgClass(content?.background);
     const hasBgImageKey =
@@ -59,6 +59,15 @@ export default {
     const subtitle = content?.subtitle
       ? `<p class="subtitle">${esc(content.subtitle)}</p>`
       : '';
+    const theme =
+      ctx?.theme && typeof ctx.theme === 'object'
+        ? ctx.theme
+        : null;
+    const logoSrc = String(
+      theme?.assets?.logo || '/assets/images/logo.svg'
+    );
+    const logoAlt = String(theme?.assets?.logoAlt || 'Logo');
+    const aria = logoAlt || 'Logo';
     return `
         <div class="slide slide-title ${bg}${
       isTransparent ? ' is-transparent' : ''
@@ -70,9 +79,9 @@ export default {
                 <h1 class="title">${esc(content?.title)}</h1>
                 ${subtitle}
               </div>
-              <div class="title-logo" aria-label="CIIIC">
+              <div class="title-logo" aria-label="${esc(aria)}">
                 <span class="logo-mark" aria-hidden="true"></span>
-                <img class="logo-img" src="/assets/images/logo.svg" alt="CIIIC" />
+                <img class="logo-img" src="${esc(logoSrc)}" alt="${esc(logoAlt)}" />
               </div>
             </header>
           </div>
@@ -80,6 +89,7 @@ export default {
       `;
   },
 };
+
 
 
 

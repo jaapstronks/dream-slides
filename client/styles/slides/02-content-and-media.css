@@ -61,7 +61,7 @@
   flex: 0 0 auto;
   width: min(1120px, 100%);
   margin: 0 auto;
-  border-radius: 18px;
+  border-radius: var(--t-radius, 18px);
   overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: rgba(0, 0, 0, 0.08);
@@ -75,7 +75,7 @@
 }
 .slide-video .video-empty {
   padding: 18px;
-  border-radius: 14px;
+  border-radius: var(--t-radius-sm, 14px);
   border: 1px dashed rgba(0, 0, 0, 0.25);
   background: rgba(255, 255, 255, 0.35);
 }
@@ -198,42 +198,14 @@
   --g3y: 92%;
   position: relative;
   overflow: hidden;
-  background: #242424; /* fallback */
+  background: var(--color-background);
 }
 .slide-quote::before {
   content: '';
   position: absolute;
   inset: -12%;
-  /* Brand gradient family:
-     3 radial gradients (one per primary brand color) + deep base.
-     Avoid "pistache grey" by keeping saturation, and fading into blue/black. */
-  background: radial-gradient(
-      circle at var(--g1x) var(--g1y),
-      rgba(219, 255, 0, 1) 0%,
-      rgba(219, 255, 0, 0.65) 18%,
-      rgba(219, 255, 0, 0.22) 42%,
-      rgba(219, 255, 0, 0) 72%
-    ),
-    radial-gradient(
-      circle at var(--g2x) var(--g2y),
-      rgba(55, 92, 93, 0.95) 0%,
-      rgba(55, 92, 93, 0.55) 22%,
-      rgba(55, 92, 93, 0.18) 48%,
-      rgba(55, 92, 93, 0) 78%
-    ),
-    radial-gradient(
-      circle at var(--g3x) var(--g3y),
-      rgba(142, 168, 162, 0.75) 0%,
-      rgba(142, 168, 162, 0.38) 26%,
-      rgba(142, 168, 162, 0.14) 52%,
-      rgba(142, 168, 162, 0) 82%
-    ),
-    radial-gradient(
-      circle at 55% 85%,
-      rgba(8, 66, 114, 0.55) 0%,
-      rgba(8, 66, 114, 0) 62%
-    ),
-    #06090b;
+  background: var(--t-slide-gradient-bg, transparent);
+  opacity: var(--t-gradient-enabled, 1);
   /* Make the gradient larger than the slide so background-position animation is visible */
   background-repeat: no-repeat;
   background-size: 300% 300%;
@@ -252,6 +224,9 @@
   font-size: var(--font-size-title);
   line-height: 1.05;
   letter-spacing: -0.02em;
+  /* Quotes are not titles: never force heading capitalization/bold tokens here. */
+  text-transform: none;
+  font-weight: 400;
   max-width: 32ch;
   margin-top: 8px;
 }
@@ -309,7 +284,7 @@
 }
 .slide-card-stack .header .subtitle {
   margin: 10px 0 0;
-  font-size: 20px;
+  font-size: 24px;
   line-height: 1.2;
   color: rgba(11, 11, 11, 0.75);
   max-width: 70ch;
@@ -326,7 +301,7 @@
   align-items: stretch;
   width: 100%;
   /* Only the right side is rounded (left label remains square) */
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 var(--t-radius, 18px) var(--t-radius, 18px) 0;
   overflow: hidden; /* clip the rounded right side */
   border: 1px solid rgba(0, 0, 0, 0.12);
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
@@ -344,12 +319,12 @@
   text-align: center;
   padding: 16px 16px;
   font-family: var(--font-heading);
-  /* Avoid faux-bold (GT America Extended is loaded at 500) */
-  font-weight: 400;
+  /* “Word in the colored square” is a title (theme controls casing + weight). */
+  font-weight: var(--heading-weight, 400);
   font-synthesis: none;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  font-size: 21px;
+  letter-spacing: var(--t-card-stack-label-letter-spacing, -0.01em);
+  text-transform: var(--heading-transform, none);
+  font-size: var(--t-card-stack-label-size, 21px);
 }
 .slide-card-stack .card-stack-body {
   flex: 1 1 auto;
@@ -382,10 +357,10 @@
 
 /* Icon card grid slide (2 columns × 3 rows) */
 .slide-icon-card-grid {
-  color: #fff;
+  color: var(--t-icon-card-grid-text-color, #fff);
   position: relative;
   overflow: hidden;
-  background: #06090b; /* fallback */
+  background: var(--color-background);
   /* Middle-ground bottom breathing room */
   padding: 48px 64px 56px;
   --g1x: 14%;
@@ -402,33 +377,8 @@
   content: '';
   position: absolute;
   inset: -12%;
-  background: radial-gradient(
-      circle at var(--g2x) var(--g2y),
-      rgba(55, 92, 93, 1) 0%,
-      rgba(55, 92, 93, 0.62) 22%,
-      rgba(55, 92, 93, 0.22) 48%,
-      rgba(55, 92, 93, 0) 78%
-    ),
-    radial-gradient(
-      circle at var(--g1x) var(--g1y),
-      rgba(219, 255, 0, 1) 0%,
-      rgba(219, 255, 0, 0.62) 18%,
-      rgba(219, 255, 0, 0.18) 44%,
-      rgba(219, 255, 0, 0) 74%
-    ),
-    radial-gradient(
-      circle at var(--g3x) var(--g3y),
-      rgba(142, 168, 162, 0.7) 0%,
-      rgba(142, 168, 162, 0.34) 28%,
-      rgba(142, 168, 162, 0.12) 56%,
-      rgba(142, 168, 162, 0) 86%
-    ),
-    radial-gradient(
-      circle at 72% 84%,
-      rgba(8, 66, 114, 0.42) 0%,
-      rgba(8, 66, 114, 0) 62%
-    ),
-    #06090b;
+  background: var(--t-slide-gradient-bg, transparent);
+  opacity: var(--t-gradient-enabled, 1);
   background-repeat: no-repeat;
   background-size: 300% 300%;
   background-position: 45% 35%;
@@ -447,6 +397,7 @@
     rgba(0, 0, 0, 0.18) 46%,
     rgba(0, 0, 0, 0) 72%
   );
+  opacity: var(--t-gradient-enabled, 1);
   pointer-events: none;
 }
 .slide-icon-card-grid .slide-inner {
@@ -460,15 +411,19 @@
   font-size: 48px;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  font-weight: 400;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
   font-synthesis: none;
   margin: 0;
 }
 .slide-icon-card-grid .header .subtitle {
   margin: 10px 0 0;
-  font-size: 20px;
+  font-size: 24px;
   line-height: 1.2;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(
+    --t-icon-card-grid-subtitle-color,
+    rgba(255, 255, 255, 0.82)
+  );
   max-width: 75ch;
 }
 .slide-icon-card-grid .icon-card-grid {
@@ -489,7 +444,7 @@
   align-items: stretch;
   min-width: 0;
   height: 100%;
-  border-radius: 18px;
+  border-radius: var(--t-radius, 18px);
   overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.16);
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
@@ -499,8 +454,11 @@
 }
 .slide-icon-card-grid .icon-card-icon {
   flex: 0 0 92px;
-  background: #dbff00;
-  color: #0b0b0b;
+  background: var(--t-icon-card-grid-icon-bg, var(--color-accent));
+  color: var(
+    --t-icon-card-grid-icon-fg,
+    var(--t-color-accent-contrast, #ffffff)
+  );
   display: flex;
   align-items: center;
   justify-content: center;

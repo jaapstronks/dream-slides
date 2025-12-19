@@ -11,29 +11,47 @@ async function readFontAsDataUrl(repoRoot, relPath, mime = 'font/woff2') {
   return `data:${mime};base64,${buf.toString('base64')}`;
 }
 
-export async function buildEmbeddedFontCss(repoRoot) {
-  // Keep this tiny & deterministic: only fonts that the app uses.
+export async function buildEmbeddedFontCss(repoRoot, theme = null) {
   // These will be inlined into export HTML so opening the exported file via
   // `file://` still works (no network, no local-path fetches).
-  const gt = await readFontAsDataUrl(repoRoot, path.join('assets', 'fonts', 'GT-America-Extended-Medium.woff2'));
-  const jet = await readFontAsDataUrl(repoRoot, path.join('assets', 'fonts', 'JetBrainsMono-Medium.woff2'));
+  const fonts = Array.isArray(theme?.embedFonts) ? theme.embedFonts : null;
+  const list =
+    fonts && fonts.length
+      ? fonts
+      : [
+          // Back-compat default (CIIIC)
+          {
+            family: 'GT America Extended',
+            path: path.join('assets', 'fonts', 'GT-America-Extended-Medium.woff2'),
+            weight: 500,
+            style: 'normal',
+          },
+          {
+            family: 'JetBrains Mono',
+            path: path.join('assets', 'fonts', 'JetBrainsMono-Medium.woff2'),
+            weight: 500,
+            style: 'normal',
+          },
+        ];
 
-  return `
+  const blocks = [];
+  for (const f of list) {
+    const family = String(f?.family || '').trim();
+    const relPath = String(f?.path || '').trim();
+    if (!family || !relPath) continue;
+    const weight = Number(f?.weight || 400) || 400;
+    const style = String(f?.style || 'normal');
+    const dataUrl = await readFontAsDataUrl(repoRoot, relPath);
+    blocks.push(`
 @font-face {
-  font-family: 'GT America Extended';
-  src: url('${gt}') format('woff2');
-  font-weight: 500;
-  font-style: normal;
+  font-family: '${family.replace(/'/g, "\\'")}';
+  src: url('${dataUrl}') format('woff2');
+  font-weight: ${weight};
+  font-style: ${style};
   font-display: swap;
-}
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('${jet}') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-`.trim();
+}`.trim());
+  }
+  return blocks.join('\n');
 }
 
 export function stripFontFacesFromCss(cssText) {

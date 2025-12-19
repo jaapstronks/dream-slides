@@ -44,7 +44,8 @@ export async function renderNotesJoin(
   sessionId,
   { nav } = {}
 ) {
-  const url = `${location.origin}/notes/${sessionId}`;
+  const u = new URL(`/notes/${sessionId}`, location.origin);
+  const url = u.toString();
 
   const shell = h('div', { class: 'join-shell' });
   const panel = h('div', { class: 'panel join-panel' });
@@ -82,8 +83,9 @@ export async function renderNotesJoin(
     class: 'btn btn-secondary',
     text: 'Open companion',
     onclick: () => {
-      if (typeof nav === 'function') nav(`/notes/${sessionId}`);
-      else location.href = `/notes/${sessionId}`;
+      const dest = u.pathname + u.search;
+      if (typeof nav === 'function') nav(dest);
+      else location.href = dest;
     },
   });
   const backBtn = h('button', {

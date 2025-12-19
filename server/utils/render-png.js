@@ -7,6 +7,7 @@ import {
   stripFontFacesFromCss,
 } from './embed-fonts.js';
 import { readCssWithImports } from './read-css-with-imports.js';
+import { themeVarsCssText } from './themes.js';
 
 async function readTextIfExists(p) {
   try {
@@ -135,13 +136,10 @@ function renderVideoSlidePngHtml(slide) {
   `;
 }
 
-async function buildSlidePngHtml(repoRoot, slide) {
-  const baseCss = await readTextIfExists(
-    path.join(repoRoot, 'css', 'ciiic-base.css')
-  );
+async function buildSlidePngHtml(repoRoot, slide, { theme = null } = {}) {
   const appCss = await readCssWithImports(
     repoRoot,
-    path.join(repoRoot, 'client', 'styles', 'base.css')
+    path.join(repoRoot, 'client', 'styles', 'app.css')
   );
   const themeCss = await readTextIfExists(
     path.join(repoRoot, 'client', 'styles', 'theme.css')
@@ -150,7 +148,8 @@ async function buildSlidePngHtml(repoRoot, slide) {
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
-  const fontCss = await buildEmbeddedFontCss(repoRoot);
+  const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
+  const themeVarsCss = themeVarsCssText(theme);
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -177,7 +176,7 @@ async function buildSlidePngHtml(repoRoot, slide) {
   let slideHtml =
     cloned?.type === 'video-slide'
       ? renderVideoSlidePngHtml(cloned)
-      : renderSlideHtml(cloned);
+      : renderSlideHtml(cloned, { theme });
   slideHtml = await embedImgSrcDataUrls(repoRoot, slideHtml);
 
   return `<!doctype html>
@@ -187,8 +186,8 @@ async function buildSlidePngHtml(repoRoot, slide) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
 ${fontCss}
-${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
+${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
       html, body { margin: 0; padding: 0; }
@@ -197,7 +196,7 @@ ${stripFontFacesFromCss(slidesCss)}
     </style>
   </head>
   <body>
-    ${slideHtml}
+    <div class="ps-theme">${slideHtml}</div>
   </body>
 </html>`;
 }
@@ -278,7 +277,7 @@ async function getBrowser() {
 export async function renderSlideToPngBuffer(
   repoRoot,
   slide,
-  { scale = 2 } = {}
+  { scale = 2, theme = null } = {}
 ) {
   const s = Math.max(1, Math.min(3, Number(scale) || 2));
   const browser = await getBrowser();
@@ -289,7 +288,7 @@ export async function renderSlideToPngBuffer(
       height: 900,
       deviceScaleFactor: s,
     });
-    const html = await buildSlidePngHtml(repoRoot, slide);
+    const html = await buildSlidePngHtml(repoRoot, slide, { theme });
     await page.setContent(html, { waitUntil: 'load' });
     try {
       await page.evaluate(() => document.fonts?.ready);

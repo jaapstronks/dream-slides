@@ -18,6 +18,7 @@ export function createRerenderEditor({
     fieldTextarea,
     fieldEnum,
     fieldGrid,
+    fieldBackground,
     fieldIconPicker,
     fieldImage,
     fieldTitleBgImage,
@@ -235,7 +236,11 @@ export function createRerenderEditor({
         const val =
           slide.content[field.key] ??
           def.defaults[field.key];
-        return fieldEnum(field, val, (v) => {
+        const renderer =
+          field?.key === 'background' && fieldBackground
+            ? fieldBackground
+            : fieldEnum;
+        return renderer(field, val, (v) => {
           slide.content[field.key] = v;
           markDirty?.();
           scheduleUiRefresh?.();

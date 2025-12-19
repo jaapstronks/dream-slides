@@ -2,11 +2,12 @@
   width: 44px;
   height: 44px;
   display: block;
+  filter: var(--t-icon-card-grid-icon-filter, none);
 }
 .slide-icon-card-grid .icon-card-icon-fallback {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--t-radius-sm, 12px);
   border: 1px dashed rgba(0, 0, 0, 0.35);
   background: rgba(0, 0, 0, 0.08);
 }
@@ -24,9 +25,10 @@
   font-family: var(--font-heading);
   font-size: 20px;
   line-height: 1.2;
-  font-weight: 400;
+  font-weight: var(--t-icon-card-grid-card-title-weight, 400);
+  text-transform: var(--t-icon-card-grid-card-title-transform, none);
   font-synthesis: none;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--t-icon-card-grid-card-title-letter-spacing, -0.01em);
   margin-bottom: 8px;
 }
 .slide-icon-card-grid .icon-card-text {
@@ -87,7 +89,7 @@
 }
 .slide-poll .poll-option {
   padding: 0;
-  border-radius: 18px;
+  border-radius: var(--t-radius, 18px);
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(0, 0, 0, 0.12);
   min-height: 90px;
@@ -106,7 +108,7 @@
 .slide-poll .poll-letter {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--t-radius-sm, 12px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,7 +128,7 @@
 .slide-poll .poll-scan {
   width: 100%;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--t-radius, 18px);
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: rgba(255, 255, 255, 0.55);
 }
@@ -141,7 +143,7 @@
   display: block;
   width: 320px;
   height: auto;
-  border-radius: 16px;
+  border-radius: var(--t-radius, 16px);
   background: #fff;
   padding: 10px;
   margin: 0 auto;
@@ -150,13 +152,13 @@
   width: 100%;
   box-sizing: border-box;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--t-radius, 18px);
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: rgba(255, 255, 255, 0.55);
 }
 .slide-poll .poll-results.poll-results-main {
   padding: 22px 24px;
-  border-radius: 22px;
+  border-radius: var(--t-radius-lg, 22px);
   max-width: 100%;
   overflow: hidden;
 }
@@ -195,7 +197,7 @@
 .slide-poll .poll-bar-fill {
   height: 100%;
   width: 0%;
-  background: var(--ciiic-primary-green);
+  background: var(--color-accent);
   border-radius: 999px;
   transition: width 260ms ease;
 }
@@ -225,6 +227,17 @@
 }
 
 /* --- Chart slide --- */
+.slide-chart {
+  /* Theme-driven chart palette (8 colors, cycles). */
+  --chart-0: var(--t-chart-0, var(--color-accent));
+  --chart-1: var(--t-chart-1, #5d989a);
+  --chart-2: var(--t-chart-2, #848f52);
+  --chart-3: var(--t-chart-3, #aebd63);
+  --chart-4: var(--t-chart-4, #a2afa7);
+  --chart-5: var(--t-chart-5, #e0e6e2);
+  --chart-6: var(--t-chart-6, #2c4a4b);
+  --chart-7: var(--t-chart-7, #cfd887);
+}
 .slide-chart .slide-inner {
   justify-content: flex-start;
 }
@@ -263,6 +276,14 @@
   box-sizing: border-box;
   overflow: hidden;
 }
+.slide-chart[data-chart-type='bar'] .chart-area {
+  /* Bar charts read better slightly lower (more breathing room under title/legend). */
+  padding: 22px 4px 8px;
+}
+.slide-chart[data-chart-type='line'] .chart-area {
+  /* Smaller nudge than bar charts. */
+  padding: 14px 4px 8px;
+}
 .slide-chart .chart-svg {
   width: 100%;
   height: 100%;
@@ -284,6 +305,8 @@
   border-radius: 999px;
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: rgba(255, 255, 255, 0.35);
+  /* Use theme text color for the legend label. */
+  color: var(--color-text);
 }
 .slide-chart .chart-legend-swatch {
   width: 14px;
@@ -292,72 +315,90 @@
   display: inline-block;
   flex: 0 0 auto;
   border: 1px solid rgba(0, 0, 0, 0.12);
+  opacity: 0.92;
 }
 .slide-chart .chart-legend-name {
   font-family: var(--font-mono);
   font-size: 20px;
   line-height: 1.1;
-  color: rgba(0, 0, 0, 0.82);
+  color: inherit;
+  opacity: 0.86;
+}
+
+/* If supported, derive legend borders from the current text color so it works on dark themes too. */
+@supports (color: color-mix(in srgb, white 50%, black)) {
+  .slide-chart .chart-legend-item {
+    border-color: color-mix(in srgb, currentColor 18%, transparent);
+    background: color-mix(in srgb, var(--color-background) 10%, transparent);
+  }
+  .slide-chart .chart-legend-swatch {
+    border-color: color-mix(in srgb, currentColor 18%, transparent);
+  }
 }
 
 /* Line swatches */
 .slide-chart .chart-legend-swatch.chart-swatch-1 {
-  background: #375c5d;
+  background: var(--chart-0);
 }
 .slide-chart .chart-legend-swatch.chart-swatch-2 {
-  background: #5d989a;
+  background: var(--chart-1);
 }
 
 /* Pie swatches (match slice palette) */
 .slide-chart .chart-legend-swatch.chart-slice-0 {
-  background: #375c5d;
+  background: var(--chart-0);
 }
 .slide-chart .chart-legend-swatch.chart-slice-1 {
-  background: #5d989a;
+  background: var(--chart-1);
 }
 .slide-chart .chart-legend-swatch.chart-slice-2 {
-  background: #848f52;
+  background: var(--chart-2);
 }
 .slide-chart .chart-legend-swatch.chart-slice-3 {
-  background: #aebd63;
+  background: var(--chart-3);
 }
 .slide-chart .chart-legend-swatch.chart-slice-4 {
-  background: #a2afa7;
+  background: var(--chart-4);
 }
 .slide-chart .chart-legend-swatch.chart-slice-5 {
-  background: #e0e6e2;
+  background: var(--chart-5);
 }
 .slide-chart .chart-legend-swatch.chart-slice-6 {
-  background: #2c4a4b;
+  background: var(--chart-6);
 }
 .slide-chart .chart-legend-swatch.chart-slice-7 {
-  background: #cfd887;
+  background: var(--chart-7);
 }
 .slide-chart .chart-grid {
-  stroke: rgba(0, 0, 0, 0.14);
+  stroke: currentColor;
+  stroke-opacity: 0.14;
   stroke-width: 2;
 }
 .slide-chart .chart-axis {
-  stroke: rgba(0, 0, 0, 0.55);
+  stroke: currentColor;
+  stroke-opacity: 0.55;
   stroke-width: 4;
 }
 .slide-chart .chart-axis-label {
-  fill: rgba(0, 0, 0, 0.78);
+  fill: currentColor;
+  fill-opacity: 0.78;
   font-family: var(--font-mono);
 }
 .slide-chart .chart-axis-title {
-  fill: rgba(0, 0, 0, 0.78);
+  fill: currentColor;
+  fill-opacity: 0.78;
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
 }
 .slide-chart .chart-value,
 .slide-chart .chart-legend-text,
 .slide-chart .chart-pie-label {
-  fill: rgba(0, 0, 0, 0.86);
+  fill: currentColor;
+  fill-opacity: 0.86;
   font-family: var(--font-mono);
 }
 .slide-chart .chart-pie-label.is-invert {
-  fill: rgba(255, 255, 255, 0.96);
+  fill: var(--t-text-color-light, rgba(255, 255, 255, 0.96));
   paint-order: stroke;
   stroke: rgba(0, 0, 0, 0.28);
   stroke-width: 2px;
@@ -371,53 +412,48 @@
   stroke-linejoin: round;
 }
 .slide-chart .chart-line-1 {
-  stroke: #375c5d;
+  stroke: var(--chart-0);
 }
 .slide-chart .chart-line-2 {
-  stroke: #5d989a;
+  stroke: var(--chart-1);
 }
 .slide-chart .chart-point {
   stroke: rgba(255, 255, 255, 0.65);
   stroke-width: 2;
 }
 .slide-chart .chart-point-1 {
-  fill: #375c5d;
+  fill: var(--chart-0);
 }
 .slide-chart .chart-point-2 {
-  fill: #5d989a;
+  fill: var(--chart-1);
 }
-.slide-chart .chart-legend-swatch.chart-swatch-1 {
-  fill: #375c5d;
-}
-.slide-chart .chart-legend-swatch.chart-swatch-2 {
-  fill: #5d989a;
-}
+/* (Legacy no-op) */
 
 /* Pie palette (8 max, cycles) */
 .slide-chart .chart-slice-0 {
-  fill: #375c5d;
+  fill: var(--chart-0);
 }
 .slide-chart .chart-slice-1 {
-  fill: #5d989a;
+  fill: var(--chart-1);
 }
 .slide-chart .chart-slice-2 {
-  fill: #848f52;
+  fill: var(--chart-2);
 }
 .slide-chart .chart-slice-3 {
-  fill: #aebd63;
+  fill: var(--chart-3);
 }
 .slide-chart .chart-slice-4 {
-  fill: #a2afa7;
+  fill: var(--chart-4);
 }
 .slide-chart .chart-slice-5 {
-  fill: #e0e6e2;
+  fill: var(--chart-5);
 }
 /* Similar extras (for >6 values) */
 .slide-chart .chart-slice-6 {
-  fill: #2c4a4b;
+  fill: var(--chart-6);
 }
 .slide-chart .chart-slice-7 {
-  fill: #cfd887;
+  fill: var(--chart-7);
 }
 
 .slide-chart .chart-error {
@@ -446,7 +482,7 @@
 
 /* Chapter title slide (same gradient family as quote, but deterministic "random-ish" control points per slide) */
 .slide-chapter-title {
-  color: #fff;
+  color: var(--t-chapter-text-color, #fff);
   --g1x: 58%;
   --g1y: 14%;
   --g2x: 90%;
@@ -455,39 +491,14 @@
   --g3y: 90%;
   position: relative;
   overflow: hidden;
-  background: #242424; /* fallback */
+  background: var(--color-background);
 }
 .slide-chapter-title::before {
   content: '';
   position: absolute;
   inset: -12%;
-  background: radial-gradient(
-      circle at var(--g1x) var(--g1y),
-      rgba(219, 255, 0, 1) 0%,
-      rgba(219, 255, 0, 0.58) 20%,
-      rgba(219, 255, 0, 0.18) 44%,
-      rgba(219, 255, 0, 0) 74%
-    ),
-    radial-gradient(
-      circle at var(--g2x) var(--g2y),
-      rgba(55, 92, 93, 0.9) 0%,
-      rgba(55, 92, 93, 0.5) 24%,
-      rgba(55, 92, 93, 0.16) 54%,
-      rgba(55, 92, 93, 0) 82%
-    ),
-    radial-gradient(
-      circle at var(--g3x) var(--g3y),
-      rgba(142, 168, 162, 0.7) 0%,
-      rgba(142, 168, 162, 0.34) 28%,
-      rgba(142, 168, 162, 0.12) 56%,
-      rgba(142, 168, 162, 0) 86%
-    ),
-    radial-gradient(
-      circle at 58% 88%,
-      rgba(8, 66, 114, 0.5) 0%,
-      rgba(8, 66, 114, 0) 64%
-    ),
-    #06090b;
+  background: var(--t-slide-gradient-bg, transparent);
+  opacity: var(--t-gradient-enabled, 1);
   background-repeat: no-repeat;
   background-size: 300% 300%;
   background-position: 45% 35%;
@@ -508,6 +519,8 @@
   letter-spacing: -0.02em;
   max-width: 34ch;
   margin: 0;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
 }
 
 @keyframes sb-gradient-pan {
@@ -541,7 +554,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slide-quote::before,
-  .slide-chapter-title::before {
+  .slide-chapter-title::before,
+  .slide-icon-card-grid::before {
     animation: none;
   }
 }
@@ -737,7 +751,7 @@ html.is-fullscreen .presenter-topbar {
 .presenter-toggle input {
   width: 16px;
   height: 16px;
-  accent-color: var(--color-accent);
+  accent-color: var(--app-accent, #3b82f6);
 }
 .presenter-title {
   font-family: var(--font-heading);
@@ -775,6 +789,18 @@ html.is-fullscreen .presenter-topbar {
     calc(100dvh - var(--presenter-topbar-height) - 56px),
     calc(100vw * 9 / 16)
   );
+}
+
+/* Presenter scaling: fixed design stage (1600×900) scaled to fit `.deck-stage`. */
+.deck-stage .deck-stage-inner {
+  position: absolute;
+  width: 1600px;
+  height: 900px;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+  max-width: none;
+  max-height: none;
 }
 .deck-slide {
   position: absolute;
@@ -856,12 +882,33 @@ html.is-fullscreen .presenter-topbar {
   pointer-events: none;
 }
 .slide-card-stack .card-stack-row,
-.slide-icon-card-grid .icon-card {
+.slide-icon-card-grid .icon-card,
+.slide-lijstje .lijst-item {
   transition: opacity 180ms ease, transform 180ms ease;
+}
+
+/* Lijstje: collapse hidden items so step-by-step doesn't leave big blank gaps. */
+.slide-lijstje .lijst-item {
+  max-height: 220px;
+  overflow: hidden;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    max-height 220ms ease,
+    padding 220ms ease,
+    border-color 220ms ease,
+    border-width 220ms ease;
+}
+.slide-lijstje .lijst-item.sb-step-hidden {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .slide-card-stack .card-stack-row,
-  .slide-icon-card-grid .icon-card {
+  .slide-icon-card-grid .icon-card,
+  .slide-lijstje .lijst-item {
     transition: none;
   }
   .sb-step-hidden {
@@ -888,7 +935,7 @@ html.is-fullscreen .presenter-topbar {
 .presenter-progress-fill {
   height: 100%;
   width: 0%;
-  background: var(--color-accent);
+  background: var(--app-accent, #3b82f6);
 }
 
 /* Standalone/export scaling wrappers (16:9 stage -> design px layout scaled to fit) */

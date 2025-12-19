@@ -8,7 +8,7 @@ function safeScale(n) {
 export async function buildPptxBuffer(
   repoRoot,
   pres,
-  { scale = 2 } = {}
+  { scale = 2, theme = null } = {}
 ) {
   let pptxgen;
   try {
@@ -44,7 +44,7 @@ export async function buildPptxBuffer(
     const pngBuf = await renderSlideToPngBuffer(
       repoRoot,
       slide,
-      { scale: s }
+      { scale: s, theme }
     );
 
     const pptxSlide = pptx.addSlide();
@@ -60,6 +60,7 @@ export async function buildPptxBuffer(
   const out = await pptx.write('nodebuffer');
   return out;
 }
+
 
 
 

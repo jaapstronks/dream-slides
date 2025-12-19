@@ -1,0 +1,68 @@
+{
+  "id": "ciiic",
+  "label": "CIIIC",
+  "assets": {
+    "logo": "/assets/images/logo.svg",
+    "logoAlt": "CIIIC",
+    "payoffLogo": "/assets/images/partnerlogos/ciiic_combilogo_rgb_zwartwit.png",
+    "payoffAlt": "CIIIC"
+  },
+  "textColorLight": "#ffffff",
+  "textColorDark": "#212121",
+  "brandColors": ["#dbff00", "#375c5d", "#06090b", "#084272"],
+  "slides": {
+    "card-stack-slide": {
+      "colors": ["#dbff00", "#375c5d", "#06090b", "#084272"]
+    }
+  },
+  "gradient": {
+    "enabled": true
+  },
+  "cssVars": {
+    "--t-slide-bg-lime": "#e2fe52",
+    "--t-slide-bg-mist": "#e0e6e2",
+    "--t-color-background": "#e2fe52",
+    "--t-color-text": "#0b0b0b",
+    "--t-color-text-muted": "rgba(11, 11, 11, 0.65)",
+    "--t-color-accent": "#385c5c",
+    "--t-quote-author-color": "#dbff00",
+    "--t-quote-text-color": "#ffffff",
+    "--t-radius": "18px",
+    "--t-radius-sm": "12px",
+    "--t-radius-lg": "22px",
+    "--t-slide-gradient-bg": "radial-gradient(circle at var(--g1x) var(--g1y), rgba(219, 255, 0, 1) 0%, rgba(219, 255, 0, 0.65) 18%, rgba(219, 255, 0, 0.22) 42%, rgba(219, 255, 0, 0) 72%), radial-gradient(circle at var(--g2x) var(--g2y), rgba(55, 92, 93, 0.95) 0%, rgba(55, 92, 93, 0.55) 22%, rgba(55, 92, 93, 0.18) 48%, rgba(55, 92, 93, 0) 78%), radial-gradient(circle at var(--g3x) var(--g3y), rgba(142, 168, 162, 0.75) 0%, rgba(142, 168, 162, 0.38) 26%, rgba(142, 168, 162, 0.14) 52%, rgba(142, 168, 162, 0) 82%), radial-gradient(circle at 55% 85%, rgba(8, 66, 114, 0.55) 0%, rgba(8, 66, 114, 0) 62%), #06090b",
+    "--t-font-heading": "'GT America Extended', Arial, sans-serif",
+    "--t-font-body": "Arial, sans-serif",
+    "--t-font-mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    "--t-heading-transform": "none",
+    "--t-heading-weight": "400",
+    "--t-card-stack-label-size": "21px",
+    "--t-card-stack-label-letter-spacing": "-0.01em",
+    "--t-chart-0": "#375c5d",
+    "--t-chart-1": "#5d989a",
+    "--t-chart-2": "#848f52",
+    "--t-chart-3": "#aebd63",
+    "--t-chart-4": "#a2afa7",
+    "--t-chart-5": "#e0e6e2",
+    "--t-chart-6": "#2c4a4b",
+    "--t-chart-7": "#cfd887",
+    "--t-logo-url": "url('/assets/images/logo.svg')"
+  },
+  "embedFonts": [
+    {
+      "family": "GT America Extended",
+      "path": "assets/fonts/GT-America-Extended-Medium.woff2",
+      "weight": 500,
+      "style": "normal"
+    },
+    {
+      "family": "JetBrains Mono",
+      "path": "assets/fonts/JetBrainsMono-Medium.woff2",
+      "weight": 500,
+      "style": "normal"
+    }
+  ],
+  "hiddenSlideTypes": []
+}
+
+

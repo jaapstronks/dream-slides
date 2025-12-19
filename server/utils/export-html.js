@@ -8,6 +8,7 @@ import {
 } from './embed-fonts.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { readCssWithImports } from './read-css-with-imports.js';
+import { themeVarsCssText } from './themes.js';
 
 async function readTextIfExists(p) {
   try {
@@ -75,14 +76,15 @@ async function embedImgSrcDataUrls(repoRoot, html) {
   return out;
 }
 
-export async function buildStandaloneHtml(repoRoot, pres, { headHtml = '', topbarRightHtml = '' } = {}) {
+export async function buildStandaloneHtml(
+  repoRoot,
+  pres,
+  { headHtml = '', topbarRightHtml = '', theme = null } = {}
+) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
-  const baseCss = await readTextIfExists(
-    path.join(repoRoot, 'css', 'ciiic-base.css')
-  );
   const appCss = await readCssWithImports(
     repoRoot,
-    path.join(repoRoot, 'client', 'styles', 'base.css')
+    path.join(repoRoot, 'client', 'styles', 'app.css')
   );
   const themeCss = await readCssWithImports(
     repoRoot,
@@ -92,7 +94,8 @@ export async function buildStandaloneHtml(repoRoot, pres, { headHtml = '', topba
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
-  const fontCss = await buildEmbeddedFontCss(repoRoot);
+  const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
+  const themeVarsCss = themeVarsCssText(theme);
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -126,7 +129,7 @@ export async function buildStandaloneHtml(repoRoot, pres, { headHtml = '', topba
       (s) =>
         `<section class="deck-slide" data-slide-id="${
           s.id
-        }">${renderSlideHtml(s)}</section>`
+        }">${renderSlideHtml(s, { theme })}</section>`
     )
     .join('\n');
   slidesHtml = await embedImgSrcDataUrls(
@@ -147,8 +150,8 @@ export async function buildStandaloneHtml(repoRoot, pres, { headHtml = '', topba
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <style>
 ${fontCss}
-${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
+${themeVarsCss}
 ${themeCss}
 ${slidesCss}
 
@@ -187,7 +190,7 @@ ${slidesCss}
       </div>
       <div id="deck" class="deck" aria-live="polite">
         <div id="stageWrap" class="ps-standalone-stage-wrap">
-          <div id="stage" class="ps-standalone-stage">
+          <div id="stage" class="ps-standalone-stage ps-theme">
             ${slidesHtml}
           </div>
         </div>

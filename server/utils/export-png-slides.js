@@ -8,6 +8,7 @@ import {
 } from './embed-fonts.js';
 import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
+import { themeVarsCssText } from './themes.js';
 
 async function readTextIfExists(p) {
   try {
@@ -138,15 +139,13 @@ function renderVideoSlidePngHtml(slide) {
 
 export async function buildSlidesPngExportHtml(
   repoRoot,
-  pres
+  pres,
+  { theme = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
-  const baseCss = await readTextIfExists(
-    path.join(repoRoot, 'css', 'ciiic-base.css')
-  );
   const appCss = await readCssWithImports(
     repoRoot,
-    path.join(repoRoot, 'client', 'styles', 'base.css')
+    path.join(repoRoot, 'client', 'styles', 'app.css')
   );
   const themeCss = await readTextIfExists(
     path.join(repoRoot, 'client', 'styles', 'theme.css')
@@ -155,7 +154,8 @@ export async function buildSlidesPngExportHtml(
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
-  const fontCss = await buildEmbeddedFontCss(repoRoot);
+  const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
+  const themeVarsCss = themeVarsCssText(theme);
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -192,9 +192,9 @@ export async function buildSlidesPngExportHtml(
       const slideHtml =
         s?.type === 'video-slide'
           ? renderVideoSlidePngHtml(s)
-          : renderSlideHtml(s);
+          : renderSlideHtml(s, { theme });
       return `<div class="png-item" data-idx="${idx}">
-        <div class="png-thumb">${slideHtml}</div>
+        <div class="png-thumb ps-theme">${slideHtml}</div>
         <div class="png-actions">
           <button class="btn btn-secondary png-one">Download slide ${idx + 1}</button>
           <span class="png-status" aria-live="polite"></span>
@@ -214,8 +214,8 @@ export async function buildSlidesPngExportHtml(
     <title>${title} (PNG Export)</title>
     <style id="pngExportCss">
 ${fontCss}
-${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
+${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
     </style>

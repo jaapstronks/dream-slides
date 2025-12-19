@@ -1,0 +1,65 @@
+/* Embed UI entrypoint.
+   Keep this minimal so embed chrome does not accidentally affect slide rendering. */
+
+@import url('./shared/ui-tokens.css');
+
+/* Minimal button styling (used by embed controls). */
+.btn {
+  appearance: none;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: 600 14px/1 var(--app-font-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn:hover {
+  background: var(--app-surface-hover);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--app-accent-ring);
+  outline-offset: 2px;
+}
+
+.btn.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Segmented control (language toggle) */
+.sb-segmented {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sb-segmented-btn {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 8px 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 13px/1 var(--app-font-body);
+  cursor: pointer;
+}
+
+.sb-segmented-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sb-segmented-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sb-segmented-btn:focus-visible {
+  outline: 2px solid var(--app-accent-ring);
+  outline-offset: -2px;
+}
+
+
+

@@ -27,13 +27,12 @@ export function createIconFields({ h } = {}) {
     const v = String(value || '').trim();
 
     const previewImg = h('img', {
+      class: 'icon-picker-preview-img',
       alt: '',
-      style:
-        'width:42px; height:42px; display:block; border-radius:10px; background: rgba(219,255,0,0.9); padding:8px; box-sizing:border-box;',
     });
     const previewFallback = h('div', {
-      style:
-        'width:42px; height:42px; border-radius:10px; background: rgba(255,255,255,0.08); border: 1px dashed rgba(255,255,255,0.18);',
+      class: 'icon-picker-preview-fallback',
+      'aria-hidden': 'true',
     });
 
     const setPreview = (name) => {
@@ -78,6 +77,7 @@ export function createIconFields({ h } = {}) {
 
   return { fieldIconPicker };
 }
+
 
 
 

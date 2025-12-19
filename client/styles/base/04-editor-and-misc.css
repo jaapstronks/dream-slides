@@ -25,8 +25,8 @@
 .modal {
   width: min(720px, 100%);
   border-radius: 12px;
-  border: 1px solid var(--sb-border);
-  background: rgba(20, 28, 26, 0.98);
+  border: 1px solid var(--app-modal-border, var(--sb-border));
+  background: var(--app-modal-bg, rgba(11, 18, 32, 0.98));
   box-shadow: var(--sb-shadow);
   padding: 14px;
 }
@@ -70,22 +70,22 @@
 }
 
 .preview-logout-btn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.92);
   font-size: 13px;
   padding: 7px 10px;
 }
 .preview-logout-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .preview-zoom-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   width: 34px;
   height: 34px;
@@ -96,8 +96,8 @@
   padding: 0;
 }
 .preview-zoom-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 .preview-zoom-btn:active {
   transform: translateY(1px);
@@ -107,14 +107,14 @@
   height: 18px;
   display: block;
   filter: invert(1);
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .thumb.is-clickable-preview {
   cursor: zoom-in;
 }
 .thumb.is-clickable-preview:hover {
-  border-color: rgba(219, 255, 0, 0.35);
+  border-color: rgba(59, 130, 246, 0.45);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
 }
 
@@ -363,8 +363,8 @@
 }
 .notes-hint {
   padding: 8px 14px;
-  background: rgba(219, 255, 0, 0.1);
-  border-bottom: 1px solid rgba(219, 255, 0, 0.2);
+  background: rgba(59, 130, 246, 0.14);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.28);
   color: rgba(255, 255, 255, 0.92);
   font-size: 13px;
 }
@@ -583,7 +583,7 @@
 .poll-bar-fill {
   height: 100%;
   width: 0%;
-  background: var(--ciiic-primary-green);
+  background: var(--app-accent);
   border-radius: 999px;
   transition: width 260ms ease;
 }

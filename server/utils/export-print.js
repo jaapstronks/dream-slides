@@ -9,6 +9,7 @@ import { markdownToSafeHtml } from './markdown.js';
 import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
 import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
+import { themeVarsCssText } from './themes.js';
 
 async function readTextIfExists(p) {
   try {
@@ -207,14 +208,11 @@ function renderSlideTextHtml(slide, idx) {
   </section>`;
 }
 
-export async function buildPrintHtml(repoRoot, pres) {
+export async function buildPrintHtml(repoRoot, pres, { theme = null } = {}) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
-  const baseCss = await readTextIfExists(
-    path.join(repoRoot, 'css', 'ciiic-base.css')
-  );
   const appCss = await readCssWithImports(
     repoRoot,
-    path.join(repoRoot, 'client', 'styles', 'base.css')
+    path.join(repoRoot, 'client', 'styles', 'app.css')
   );
   const themeCss = await readTextIfExists(
     path.join(repoRoot, 'client', 'styles', 'theme.css')
@@ -223,7 +221,8 @@ export async function buildPrintHtml(repoRoot, pres) {
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'slides.css')
   );
-  const fontCss = await buildEmbeddedFontCss(repoRoot);
+  const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
+  const themeVarsCss = themeVarsCssText(theme);
 
   const title = escapeHtml(pres.title || 'Presentation');
   const slides = Array.isArray(pres?.slides)
@@ -248,8 +247,8 @@ export async function buildPrintHtml(repoRoot, pres) {
     <title>${title} (Print)</title>
     <style>
 ${fontCss}
-${stripFontFacesFromCss(baseCss)}
 ${stripFontFacesFromCss(appCss)}
+${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
 
@@ -387,7 +386,7 @@ ${stripFontFacesFromCss(slidesCss)}
       }
     </style>
   </head>
-  <body class="print-wrap">
+  <body class="print-wrap ps-theme">
     <div class="print-toolbar">
       <div style="flex:1">${title}</div>
       <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF (text)</button>

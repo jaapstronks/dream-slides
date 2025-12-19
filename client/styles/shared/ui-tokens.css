@@ -1,0 +1,47 @@
+/* Shared UI design tokens (theme-independent).
+   Safe to load in app shell, embeds, and exports without pulling in app layout styles. */
+
+:root {
+  /* Surfaces */
+  --app-bg-1: #0b1220;
+  --app-bg-2: #050814;
+  --app-surface: rgba(255, 255, 255, 0.06);
+  --app-surface-hover: rgba(255, 255, 255, 0.085);
+  --app-border: rgba(255, 255, 255, 0.14);
+  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+  /* Text */
+  --app-text: rgba(248, 250, 252, 1);
+  --app-text-muted: rgba(248, 250, 252, 0.72);
+  --app-text-dimmer: rgba(248, 250, 252, 0.6);
+
+  /* Accent */
+  --app-accent: #3b82f6;
+  --app-accent-hover: rgba(59, 130, 246, 0.45);
+  --app-accent-weak: rgba(59, 130, 246, 0.24);
+  --app-accent-ring: rgba(59, 130, 246, 0.55);
+
+  /* Typography */
+  --app-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  --app-font-heading: var(--app-font-body);
+  --app-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+  /* Modal */
+  --app-modal-bg: rgba(11, 18, 32, 0.98);
+  --app-modal-border: rgba(255, 255, 255, 0.14);
+
+  /* Logo treatment (overview topbar logo.svg is black by default) */
+  --app-logo-filter: invert(1);
+
+  /* Legacy “sb-*” tokens used in existing app CSS (kept during migration). */
+  --sb-bg: var(--app-surface);
+  --sb-border: var(--app-border);
+  --sb-shadow: var(--app-shadow);
+}
+
+
+
