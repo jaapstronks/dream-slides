@@ -35,6 +35,22 @@ export async function renderEditor(
   id,
   { nav, user } = {}
 ) {
+  // UI preference: allow collapsing the slide list for more editor space.
+  const SLIDES_COLLAPSED_KEY = 'ps:slides-collapsed';
+  const applySlidesCollapsed = (collapsed) => {
+    document.documentElement.classList.toggle(
+      'is-slides-collapsed',
+      Boolean(collapsed)
+    );
+  };
+  try {
+    applySlidesCollapsed(
+      localStorage.getItem(SLIDES_COLLAPSED_KEY) === '1'
+    );
+  } catch {
+    // ignore storage failures
+  }
+
   const startUrl = new URL(location.href);
   const initialLang = startUrl.searchParams.get('lang');
   const newFlag = startUrl.searchParams.get('new') === '1';
@@ -302,6 +318,8 @@ export async function renderEditor(
     topbarPublishEl: topbarPublish,
     topbarExportEl: topbarExport,
     syncPublishUi,
+    openOverlayClosers,
+    markDirty,
   });
   topbarTitle = topbarApi.topbarTitleEl;
   shell.append(topbarApi.topbarEl);
@@ -324,6 +342,28 @@ export async function renderEditor(
     },
     openOverlayClosers,
     openAiAppendWizardModal,
+    // Expose the preference hook so the slides panel can toggle collapse.
+    isSlidesCollapsed: () =>
+      document.documentElement.classList.contains(
+        'is-slides-collapsed'
+      ),
+    setSlidesCollapsed: (collapsed) => {
+      try {
+        localStorage.setItem(
+          SLIDES_COLLAPSED_KEY,
+          collapsed ? '1' : '0'
+        );
+      } catch {
+        // ignore
+      }
+      applySlidesCollapsed(collapsed);
+      // Keep list-derived UI (like tooltips) in sync with the mode.
+      try {
+        rerenderSlideList();
+      } catch {
+        // ignore
+      }
+    },
   });
   const left = slidesPanel.leftEl;
   const slideListEl = slidesPanel.slideListEl;
@@ -543,6 +583,10 @@ export async function renderEditor(
       detachThumbScale();
       detachTopbarDropdown();
       detachSlideListKeys();
+      // Keep the collapsed preference persisted, but don't leak the class outside the editor.
+      document.documentElement.classList.remove(
+        'is-slides-collapsed'
+      );
     } catch {
       // ignore
     }

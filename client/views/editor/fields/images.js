@@ -201,7 +201,7 @@ export function createImageFields({
     controls.append(
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Kies uit beeldbank…',
+        text: 'Kies',
         onclick: () => {
           openImageLibraryPicker?.({
             title: 'Beeldbank: kies achtergrondafbeelding',
@@ -212,7 +212,7 @@ export function createImageFields({
       }),
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Upload eigen afbeelding…',
+        text: 'Upload',
         onclick: () => uploadInput.click(),
       })
     );

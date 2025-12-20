@@ -631,9 +631,15 @@
 }
 .slide-lijstje .subtitle {
   margin: -6px 0 36px;
-  font-family: var(--font-body);
-  font-size: 20px;
-  color: var(--color-text-muted);
+  /* Subtitle should feel like part of the header, not “fine print”. */
+  font-family: var(--font-heading);
+  font-size: var(--font-size-subtitle);
+  line-height: 1.2;
+  /* Match title color (requested) */
+  color: var(--color-text);
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
   max-width: 70ch;
 }
 .slide-lijstje .lijst {

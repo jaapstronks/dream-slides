@@ -116,15 +116,22 @@ function sseWrite(res, { event, data } = {}) {
   res.write('\n');
 }
 
-function computeAudienceCapabilitiesFromState(state) {
+function isQaEnabledForPresentation(pres) {
+  // Back-compat: default to enabled unless explicitly disabled.
+  const v = pres?.settings?.qaEnabled;
+  return v !== false;
+}
+
+function computeAudienceCapabilitiesFromState(state, pres) {
   const live = String(state?.status || '') === 'live';
   const slideType = String(state?.slideType || '');
   const interaction =
     live && slideType === 'poll-slide' ? { type: 'poll' } : null;
   const dominantInteraction = !!interaction;
+  const qaEnabled = isQaEnabledForPresentation(pres);
   return {
     canViewSlide: live,
-    canUseQa: live && !dominantInteraction,
+    canUseQa: live && !dominantInteraction && qaEnabled,
     canUseCaptions: false,
     canUseZoom: false,
     interaction: interaction || undefined,
@@ -136,9 +143,10 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
   if (stateMatch && req.method === 'GET') {
     const presentationId = stateMatch[1];
     const state = await getFollowStateForPresentation(repoRoot, presentationId);
+    const pres = await getPresentation(repoRoot, presentationId);
     serveJson(res, 200, {
       ...state,
-      capabilities: computeAudienceCapabilitiesFromState(state),
+      capabilities: computeAudienceCapabilitiesFromState(state, pres),
     });
     return true;
   }
@@ -150,6 +158,8 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const presentationId = questionsMatch[1];
     if (req.method === 'GET') {
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      const pres = await getPresentation(repoRoot, presentationId);
+      const caps = computeAudienceCapabilitiesFromState(state, pres);
       if (state.status !== 'live' || !state.sessionId) {
         const dev = ensureQaDeviceCookie(req);
         serveJson(
@@ -157,7 +167,23 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
           200,
           {
             ...state,
-            capabilities: computeAudienceCapabilitiesFromState(state),
+            capabilities: caps,
+            questions: [],
+          },
+          dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
+        );
+        return true;
+      }
+      // If Q&A is disabled at the presentation level, don't leak questions and avoid
+      // creating background sessions.
+      if (caps.canUseQa === false) {
+        const dev = ensureQaDeviceCookie(req);
+        serveJson(
+          res,
+          200,
+          {
+            ...state,
+            capabilities: caps,
             questions: [],
           },
           dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
@@ -172,7 +198,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
         200,
         {
           ...state,
-          capabilities: computeAudienceCapabilitiesFromState(state),
+          capabilities: caps,
           questions,
         },
         dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
@@ -183,6 +209,10 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
       if (state.status !== 'live' || !state.sessionId)
         return badRequest(res, 'Presentation is not live');
+      const pres = await getPresentation(repoRoot, presentationId);
+      const caps = computeAudienceCapabilitiesFromState(state, pres);
+      if (caps.canUseQa === false)
+        return badRequest(res, 'Q&A is disabled for this presentation');
       await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
       const body = await json(req);
       const dev = ensureQaDeviceCookie(req);
@@ -250,13 +280,27 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const tick = async () => {
       if (stopped) return;
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      const pres = await getPresentation(repoRoot, presentationId);
+      const caps = computeAudienceCapabilitiesFromState(state, pres);
       sseWrite(res, {
         event: 'status',
         data: {
           ...state,
-          capabilities: computeAudienceCapabilitiesFromState(state),
+          capabilities: caps,
         },
       });
+
+      // If Q&A is disabled at the presentation level, never attach to the questions session.
+      if (caps.canUseQa === false) {
+        if (typeof detach === 'function') {
+          try {
+            detach();
+          } catch {}
+        }
+        detach = null;
+        currentSessionId = '';
+        return;
+      }
 
       if (state.status === 'live' && state.sessionId) {
         if (state.sessionId !== currentSessionId) {
@@ -313,6 +357,10 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const state = await getFollowStateForPresentation(repoRoot, presentationId);
     if (state.status !== 'live' || !state.sessionId)
       return badRequest(res, 'Presentation is not live');
+    const pres = await getPresentation(repoRoot, presentationId);
+    const caps = computeAudienceCapabilitiesFromState(state, pres);
+    if (caps.canUseQa === false)
+      return badRequest(res, 'Q&A is disabled for this presentation');
     await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
     const dev = ensureQaDeviceCookie(req);
     const voterId = dev.id;
@@ -349,6 +397,10 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const state = await getFollowStateForPresentation(repoRoot, presentationId);
     if (state.status !== 'live' || !state.sessionId)
       return badRequest(res, 'Presentation is not live');
+    const pres = await getPresentation(repoRoot, presentationId);
+    const caps = computeAudienceCapabilitiesFromState(state, pres);
+    if (caps.canUseQa === false)
+      return badRequest(res, 'Q&A is disabled for this presentation');
     await ensureQuestionsSession(repoRoot, state.sessionId, { presentationId });
     const dev = ensureQaDeviceCookie(req);
     const authorId = dev.id;
@@ -385,7 +437,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     if (state.status !== 'live') {
       serveJson(res, 200, {
         ...state,
-        capabilities: computeAudienceCapabilitiesFromState(state),
+        capabilities: computeAudienceCapabilitiesFromState(state, null),
         presentation: null,
       });
       return true;
@@ -423,7 +475,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
           capabilities: computeAudienceCapabilitiesFromState({
             ...state,
             status: 'translating',
-          }),
+          }, pres),
           presentation: null,
         });
         return true;
@@ -435,7 +487,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
       ...state,
       lang: lang || null,
       meta,
-      capabilities: computeAudienceCapabilitiesFromState(state),
+      capabilities: computeAudienceCapabilitiesFromState(state, pres),
       presentation: {
         id: picked.id,
         title: picked.title,
@@ -478,11 +530,12 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const tick = async () => {
       if (stopped) return;
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
+      const pres = await getPresentation(repoRoot, presentationId);
       sseWrite(res, {
         event: 'status',
         data: {
           ...state,
-          capabilities: computeAudienceCapabilitiesFromState(state),
+          capabilities: computeAudienceCapabilitiesFromState(state, pres),
         },
       });
 

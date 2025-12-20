@@ -938,6 +938,30 @@ html.is-fullscreen .presenter-topbar {
   background: var(--app-accent, #3b82f6);
 }
 
+/* Presenter edge hint (e.g., "end of deck") */
+.presenter-edge-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  line-height: 1.15;
+  max-width: min(92vw, 70ch);
+  text-align: center;
+}
+.presenter-edge-hint.is-visible {
+  opacity: 1;
+}
+
 /* Standalone/export scaling wrappers (16:9 stage -> design px layout scaled to fit) */
 .sb-scale-center {
   position: absolute;

@@ -451,6 +451,26 @@
   min-height: 0;
   padding: 12px 14px;
 }
+
+/* Follow-along: status screens should still look like a slide (16:9), not a random text block. */
+.follow-message-slide {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+}
+.follow-message-slide .slide-inner {
+  justify-content: center;
+  align-items: center;
+}
+.follow-message-box {
+  max-width: 64ch;
+  text-align: center;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 18px;
+  line-height: 1.35;
+}
 .follow-lang {
   display: flex;
   gap: 8px;

@@ -164,11 +164,23 @@ body {
   align-items: start;
 }
 
+/* Editor: allow collapsing the slide list to a slim rail for more editing space. */
+.is-editor.is-slides-collapsed .layout {
+  grid-template-columns: 76px 1fr 520px;
+}
+
 /* On wide screens, keep the editor form at a comfortable reading width and give
    the extra space to the live slide preview. */
 @media (min-width: 1400px) {
   .layout {
     grid-template-columns: 320px minmax(520px, 650px) minmax(
+        560px,
+        1fr
+      );
+  }
+
+  .is-editor.is-slides-collapsed .layout {
+    grid-template-columns: 76px minmax(520px, 650px) minmax(
         560px,
         1fr
       );
@@ -187,6 +199,42 @@ body {
 .slides-panel {
   padding-left: 10px;
   padding-right: 10px;
+}
+
+.is-editor.is-slides-collapsed .slides-panel {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.is-editor.is-slides-collapsed .slides-panel-header h2 {
+  display: none;
+}
+
+.is-editor.is-slides-collapsed
+  .slides-panel-header
+  .slides-add-btn {
+  display: none;
+}
+
+/* Center the expand/collapse button so it aligns with the rail content. */
+.is-editor.is-slides-collapsed .slides-panel-header {
+  justify-content: center;
+}
+.is-editor.is-slides-collapsed .slides-panel-header > .row {
+  justify-content: center;
+  width: 100%;
+}
+.is-editor.is-slides-collapsed
+  .slides-panel-header
+  .slides-collapse-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
 }
 
 /* Editor slide list: increase contrast between the column surface and individual slide cards. */
@@ -215,6 +263,8 @@ body {
     flex: 1;
     min-height: 0;
     align-items: stretch;
+    /* Smoothen slide-list collapse/expand (best-effort; browsers may vary). */
+    transition: grid-template-columns 180ms ease;
   }
 
   .is-editor .panel {

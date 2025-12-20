@@ -1,3 +1,5 @@
+import { normalizeLang } from '../../lib/i18n.js';
+
 export function createRerenderEditor({
   h,
   editorMount,
@@ -218,6 +220,11 @@ export function createRerenderEditor({
 
     const renderField = (field) => {
       if (!field) return null;
+      // i18n UX: only show the alt-text field for the active language.
+      // (Avoid confusing users by showing both NL and EN fields at once.)
+      const activeLang = normalizeLang(pres?.i18n?.active) || 'nl';
+      if (field.key === 'altNl' && activeLang !== 'nl') return null;
+      if (field.key === 'altEn' && activeLang === 'nl') return null;
       if (field.type === 'string') {
         const affectsLabel = affectsLabelFor(field);
         const labelRightEl = onTranslateField

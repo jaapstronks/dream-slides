@@ -31,7 +31,7 @@ const COPY = {
     notStarted: 'De presentatie is nog niet gestart.',
     ended: 'De presentatie is niet actief (meer).',
     translating:
-      'Bezig met vertalen… (ververs om te controleren of het klaar is)',
+      'Bezig met vertalen… (dit scherm ververst automatisch)',
     connecting: 'Verbinden…',
     qaTitle: 'Q&A',
     qaName: 'Je naam (optioneel)',
@@ -51,7 +51,7 @@ const COPY = {
     title: 'Live follow-along',
     notStarted: 'The presentation hasn’t started yet.',
     ended: 'The presentation is not active (anymore).',
-    translating: 'Translating… (refresh to check if done)',
+    translating: 'Translating… (this page will auto-refresh)',
     connecting: 'Connecting…',
     qaTitle: 'Q&A',
     qaName: 'Your name (optional)',
@@ -205,6 +205,33 @@ export async function renderFollow(root, presentationId) {
   let qaBusy = false;
   let qaRefreshTid = null;
   let stateRefreshTid = null;
+  let translatingPollTid = null;
+  let translatingPollBusy = false;
+
+  const stopTranslatingPoll = () => {
+    if (!translatingPollTid) return;
+    try {
+      clearInterval(translatingPollTid);
+    } catch {}
+    translatingPollTid = null;
+    translatingPollBusy = false;
+  };
+  const ensureTranslatingPoll = () => {
+    if (translatingPollTid) return;
+    translatingPollTid = setInterval(async () => {
+      if (translatingPollBusy) return;
+      translatingPollBusy = true;
+      try {
+        const ok = await refreshPresentationIfLive();
+        if (ok) renderSlide();
+      } catch {
+        // ignore
+      } finally {
+        translatingPollBusy = false;
+      }
+    }, 1500);
+    translatingPollTid.unref?.();
+  };
 
   const renderLangButtons = () => {
     langWrap.innerHTML = '';
@@ -383,13 +410,13 @@ export async function renderFollow(root, presentationId) {
   const showMessage = (msg) => {
     cleanupSlideRuntimes(stageWrap);
     stageWrap.innerHTML = '';
+    // Render a "muted slide" placeholder so the follow stage keeps the familiar 16:9 look.
     stageWrap.append(
-      h('div', {
-        class: 'help',
-        style:
-          'padding:16px; border-radius:14px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18);',
-        text: msg,
-      })
+      h('div', { class: 'slide follow-message-slide' }, [
+        h('div', { class: 'slide-inner' }, [
+          h('div', { class: 'follow-message-box', text: msg }),
+        ]),
+      ])
     );
   };
 
@@ -550,12 +577,15 @@ export async function renderFollow(root, presentationId) {
     if (resp?.status !== 'live') {
       pres = null;
       if (resp?.status === 'not_started') {
+        stopTranslatingPoll();
         status.textContent = '';
         showMessage(copy.notStarted);
       } else if (resp?.status === 'translating') {
         status.textContent = '';
         showMessage(copy.translating);
+        ensureTranslatingPoll();
       } else {
+        stopTranslatingPoll();
         status.textContent = '';
         showMessage(copy.ended);
       }
@@ -565,6 +595,7 @@ export async function renderFollow(root, presentationId) {
     theme = await loadThemeById(pres?.theme);
     meta = resp?.meta || meta;
     applyCapabilities(resp?.capabilities || null);
+    stopTranslatingPoll();
     // Also sync current slide/step state (helps initial render before SSE connects).
     lastSlideId = String(
       resp?.slideId || lastSlideId || ''
@@ -591,11 +622,16 @@ export async function renderFollow(root, presentationId) {
         pres = null;
         applyCapabilities(resp?.capabilities || null);
         status.textContent = '';
-        showMessage(
-          resp?.status === 'not_started'
-            ? copy.notStarted
-            : copy.ended
-        );
+        if (resp?.status === 'not_started') {
+          stopTranslatingPoll();
+          showMessage(copy.notStarted);
+        } else if (resp?.status === 'translating') {
+          showMessage(copy.translating);
+          ensureTranslatingPoll();
+        } else {
+          stopTranslatingPoll();
+          showMessage(copy.ended);
+        }
         return false;
       }
       applyCapabilities(resp?.capabilities || null);
@@ -876,5 +912,6 @@ export async function renderFollow(root, presentationId) {
       } catch {}
       stateRefreshTid = null;
     }
+    stopTranslatingPoll();
   };
 }

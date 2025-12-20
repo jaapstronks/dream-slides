@@ -3,6 +3,7 @@ export function createSlideTypePicker({
   SLIDE_TYPES,
   theme,
   insertSlide,
+  openAiAppendWizard,
 } = {}) {
   const iconStyleForType = (type) => {
     if (String(type || '').startsWith('stock-'))
@@ -59,13 +60,19 @@ export function createSlideTypePicker({
   };
 
   const coreDefs = [
-    { type: 'content-slide', icon: '≡', label: 'Inhoud' },
-    { type: 'lijstje-slide', icon: '•', label: 'Lijstje' },
+    { type: 'title-slide', icon: 'T', label: 'Titel' },
     { type: 'chapter-title-slide', icon: '§', label: 'Sectie' },
+    { type: 'content-slide', icon: '≡', label: 'Inhoud' },
     { type: 'quote-slide', icon: '❝', label: 'Citaat' },
+    // Not mentioned explicitly, but still a common "core" slide.
+    { type: 'lijstje-slide', icon: '•', label: 'Lijstje' },
+  ];
+
+  const mediaDefs = [
     { type: 'image-text-slide', icon: '▥', label: 'Img + tekst' },
     { type: 'image-slide', icon: '▣', label: 'Afbeelding' },
-    { type: 'title-slide', icon: 'T', label: 'Titel' },
+    { type: 'video-slide', icon: '▶', label: 'Videodia' },
+    { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
   ];
 
   const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
@@ -81,7 +88,38 @@ export function createSlideTypePicker({
     );
     const nonInsertableTypes = new Set(['follow-invite-slide']);
 
+    if (typeof openAiAppendWizard === 'function') {
+      mount.append(
+        h(
+          'button',
+          {
+            class: 'btn btn-primary',
+            style:
+              'width:100%; justify-content:center; padding:12px 14px; border-radius:14px; margin-bottom: 12px;',
+            onclick: () => {
+              // Close the picker first (modal/drawer), then open the AI flow.
+              onPicked?.();
+              setTimeout(() => {
+                try {
+                  openAiAppendWizard();
+                } catch {
+                  // ignore
+                }
+              }, 0);
+            },
+          },
+          ['✨ AI toevoegen…']
+        )
+      );
+    }
+
     renderAddGroup(mount, 'Kern', coreDefs, { onPick });
+    renderAddGroup(
+      mount,
+      'Media',
+      mediaDefs.filter((d) => SLIDE_TYPES?.[d.type]),
+      { onPick }
+    );
 
     const stockTypes = Object.keys(SLIDE_TYPES || {})
       .filter((t) => !hiddenTypes.has(t))
@@ -97,9 +135,13 @@ export function createSlideTypePicker({
       icon: '★',
       label: SLIDE_TYPES[t]?.label || t,
     }));
-    renderAddGroup(mount, 'Standaard', stockDefs, { onPick });
+    renderAddGroup(mount, 'Thema-specifiek', stockDefs, { onPick });
 
-    const used = new Set([...coreDefs.map((d) => d.type), ...stockTypes]);
+    const used = new Set([
+      ...coreDefs.map((d) => d.type),
+      ...mediaDefs.map((d) => d.type),
+      ...stockTypes,
+    ]);
     const otherTypes = Object.keys(SLIDE_TYPES || {})
       .filter((t) => !hiddenTypes.has(t))
       .filter((t) => !nonInsertableTypes.has(t))
@@ -115,13 +157,7 @@ export function createSlideTypePicker({
       { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
     ].filter((d) => SLIDE_TYPES[d.type]);
 
-    // Requested ordering: Payoff last, Partner split second-to-last.
     const pinnedTailDefs = [
-      {
-        type: 'split-partner-title-slide',
-        icon: '⎘',
-        label: 'Partner split',
-      },
       { type: 'payoff-slide', icon: '●', label: 'Payoff' },
     ].filter((d) => SLIDE_TYPES[d.type]);
     const pinnedSet = new Set(

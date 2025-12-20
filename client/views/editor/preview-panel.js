@@ -89,7 +89,7 @@ export function createPreviewPanel({
   });
   previewActions.append(
     h('button', {
-      class: 'btn preview-logout-btn',
+      class: 'btn btn-secondary btn-logout preview-logout-btn',
       text: 'Uitloggen',
       title: 'Uitloggen',
       onclick: async () => {

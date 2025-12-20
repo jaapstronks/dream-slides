@@ -18,6 +18,8 @@ export function createSlidesPanel({
   setSelectedSlideId,
   openOverlayClosers,
   openAiAppendWizardModal,
+  isSlidesCollapsed,
+  setSlidesCollapsed,
 } = {}) {
   let slideDrawerOpen = false;
   let slideDrawerAfterId = null;
@@ -105,6 +107,7 @@ export function createSlidesPanel({
     SLIDE_TYPES,
     theme,
     insertSlide,
+    openAiAppendWizard: () => openAiAppendWizard(),
   });
 
   const openSlideDrawer = ({ afterSlideId } = {}) => {
@@ -146,6 +149,30 @@ export function createSlidesPanel({
       user,
     });
 
+  const updateCollapseBtn = (btn) => {
+    const collapsed = isSlidesCollapsed?.() ?? false;
+    btn.textContent = collapsed ? '▶' : '◀';
+    btn.title = collapsed ? 'Slide-lijst uitklappen' : 'Slide-lijst inklappen';
+  };
+  const collapseBtn = h('button', {
+    class: 'btn btn-secondary slides-collapse-btn',
+    text: isSlidesCollapsed?.() ? '▶' : '◀',
+    title: isSlidesCollapsed?.()
+      ? 'Slide-lijst uitklappen'
+      : 'Slide-lijst inklappen',
+    onclick: () => {
+      const next = !(isSlidesCollapsed?.() ?? false);
+      setSlidesCollapsed?.(next);
+      updateCollapseBtn(collapseBtn);
+      // Ensure tooltips / drag tips reflect the current mode.
+      try {
+        rerenderSlideList?.();
+      } catch {
+        // ignore
+      }
+    },
+  });
+
   leftHeader.append(
     h('h2', { text: 'Slides' }),
     h(
@@ -155,15 +182,11 @@ export function createSlidesPanel({
         style: 'gap:10px; align-items:center',
       },
       [
+        collapseBtn,
         h('button', {
-          class: 'btn btn-primary',
+          class: 'btn btn-primary slides-add-btn',
           text: '+ Slide',
           onclick: () => openSlideTypeModal({ afterSlideId: getSelectedSlideId?.() }),
-        }),
-        h('button', {
-          class: 'btn btn-secondary',
-          text: 'AI toevoegen…',
-          onclick: () => openAiAppendWizard(),
         }),
       ]
     )

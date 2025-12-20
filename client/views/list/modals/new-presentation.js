@@ -11,6 +11,7 @@ export function openNewPresentationModal({
   const title = h('h2', { text: 'Nieuwe presentatie' });
   const help = h('div', {
     class: 'help',
+    style: 'margin-bottom:10px;',
     text: 'Kies een titel en taal. Daarna ga je direct naar de editor in die taal.',
   });
 
@@ -18,7 +19,8 @@ export function openNewPresentationModal({
     class: 'form-input',
     placeholder: 'Titel…',
     value: '',
-    style: 'width:100%; box-sizing:border-box;',
+    // Slightly narrower than full modal width for nicer rhythm.
+    style: 'width:min(520px, 100%); box-sizing:border-box;',
   });
 
   // Theme is chosen at creation time (no theme switching later).
@@ -63,10 +65,14 @@ export function openNewPresentationModal({
     .catch(() => {});
 
   let langMode = readLangMode();
+  const langWrap = h('div', {
+    class: 'stack',
+    style: 'margin-top: 10px; width: fit-content;',
+  });
+  const langLabel = h('div', { class: 'field-label', text: 'Taal' });
   const langSeg = h('div', {
     class: 'sb-segmented is-toggle',
-    style: 'width: fit-content; margin-top: 8px;',
-    title: 'Taal',
+    style: 'width: fit-content;',
   });
   const btnNl = h('button', {
     class: 'sb-segmented-btn',
@@ -89,6 +95,7 @@ export function openNewPresentationModal({
     },
   });
   langSeg.append(btnNl, btnEn);
+  langWrap.append(langLabel, langSeg);
   const syncLangUi = () => {
     btnNl.classList.toggle('is-active', langMode === 'nl');
     btnEn.classList.toggle('is-active', langMode === 'en-GB');
@@ -161,11 +168,9 @@ export function openNewPresentationModal({
   });
   actions.append(btnCancel, btnCreate);
 
-  modal.append(title, help, input, themeWrap, langSeg, status, actions);
+  modal.append(title, help, input, themeWrap, langWrap, status, actions);
   backdrop.append(modal);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop && !busy) close();
-  });
+  // Intentionally do NOT close on backdrop click: it's too easy to lose progress by accident.
   onKey = (e) => {
     if (e.key === 'Escape' && !busy) close();
     if (e.key === 'Enter' && !busy) btnCreate.click();

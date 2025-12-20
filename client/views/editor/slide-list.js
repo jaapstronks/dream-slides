@@ -17,6 +17,29 @@ export function setupSlideList({
   let dropTargetId = null;
   let dropTargetPos = null;
 
+  const flashReorder = (slideId) => {
+    const sid = String(slideId || '').trim();
+    if (!sid) return;
+    requestAnimationFrame(() => {
+      const el = slideListEl.querySelector(
+        `.list-item.slide-item[data-slide-id="${sid}"]`
+      );
+      if (!el) return;
+      el.classList.remove('is-reorder-flash');
+      // Force reflow so re-adding the class retriggers the animation.
+      // eslint-disable-next-line no-unused-expressions
+      el.offsetWidth;
+      el.classList.add('is-reorder-flash');
+      setTimeout(() => {
+        try {
+          el.classList.remove('is-reorder-flash');
+        } catch {
+          // ignore
+        }
+      }, 650);
+    });
+  };
+
   const moveSlide = ({ fromId, toId, pos }) => {
     if (!fromId || !toId || fromId === toId) return;
     const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
@@ -29,6 +52,7 @@ export function setupSlideList({
     pres.slides.splice(insertIdx, 0, moved);
     markDirty?.();
     rerenderSlideList();
+    flashReorder(fromId);
   };
 
   const clearDropIndicators = () => {
@@ -83,6 +107,17 @@ export function setupSlideList({
           e?.stopPropagation?.();
           onRequestInsert?.({ afterSlideId });
         },
+      });
+      // Keep Tab order sane (big decks would be painful to tab through);
+      // we will focus this via arrow-key navigation.
+      btn.tabIndex = -1;
+      btn.dataset.afterSlideId =
+        afterSlideId == null ? '' : String(afterSlideId);
+      btn.addEventListener('focus', () => {
+        wrap.classList.add('is-kb-active');
+      });
+      btn.addEventListener('blur', () => {
+        wrap.classList.remove('is-kb-active');
       });
       wrap.append(btn);
 
@@ -186,6 +221,11 @@ export function setupSlideList({
       const item = h('div', { class: 'list-item slide-item' });
       item.dataset.slideId = s.id;
       if (s.id === selectedSlideId) item.classList.add('is-active');
+      // Make items programmatically focusable for arrow-key navigation,
+      // without adding them to the tab order.
+      item.tabIndex = -1;
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-label', `Selecteer slide ${idx + 1}`);
       const isDisabled =
         s?.type === 'follow-invite-slide' &&
         s?.content &&
@@ -193,10 +233,23 @@ export function setupSlideList({
         s.content.enabled === false;
       if (isDisabled) item.classList.add('is-disabled');
 
+      const fullTitle = slideLabel(s, SLIDE_TYPES);
+      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
       const num = h('div', { class: 'slide-num', text: String(idx + 1) });
+      const isCollapsed = document.documentElement.classList.contains(
+        'is-slides-collapsed'
+      );
       const leftCol = h('div', {
         class: 'slide-left',
-        'data-drag-tip': 'Sleep om te herschikken',
+        'data-drag-tip': (() => {
+          if (!isCollapsed) return 'Sleep om te herschikken';
+          const t = String(primary || '').trim();
+          // Keep it short-ish; this is a hover tooltip in collapsed rail mode.
+          const label = t.length > 70 ? `${t.slice(0, 67).trim()}…` : t;
+          return label
+            ? `${idx + 1}. ${label} • Sleep om te herschikken`
+            : `${idx + 1}. Slide • Sleep om te herschikken`;
+        })(),
       });
       leftCol.append(
         num,
@@ -213,9 +266,6 @@ export function setupSlideList({
       } catch {
         // ignore render errors in list
       }
-
-      const fullTitle = slideLabel(s, SLIDE_TYPES);
-      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
       const meta = h('div', { class: 'slide-meta' }, [
         h('div', {
           class: 'slide-title-line',
@@ -243,6 +293,13 @@ export function setupSlideList({
         rerenderSlideList();
         rerenderEditor?.();
         rerenderPreview?.();
+        // Keep keyboard navigation anchored in the list.
+        requestAnimationFrame(() => {
+          const el = slideListEl.querySelector(
+            `.list-item.slide-item[data-slide-id="${s.id}"]`
+          );
+          el?.focus?.();
+        });
       });
 
       item.setAttribute('draggable', 'true');
@@ -335,6 +392,8 @@ export function setupSlideList({
   const shouldIgnoreKeyEvent = (e) => {
     const el = e?.target;
     if (!el || typeof el !== 'object') return false;
+    // Allow arrow navigation on the slide-insert "+" button (special case).
+    if (el?.closest?.('.slide-insert-btn')) return false;
     const tag = String(el.tagName || '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return true;
     if (el.isContentEditable) return true;
@@ -342,14 +401,70 @@ export function setupSlideList({
   };
 
   const keyHandler = (e) => {
-    if (shouldIgnoreKeyEvent(e)) return;
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const activeEl = document.activeElement;
+    const inList = activeEl && slideListEl.contains(activeEl);
+
+    // Default behavior (global): keep the existing "select slides" keyboard UX.
+    if (!inList) {
+      if (shouldIgnoreKeyEvent(e)) return;
+      e.preventDefault();
+      const slides = pres.slides || [];
+      const curIdx = slides.findIndex((s) => s.id === getSelectedSlideId?.());
+      if (curIdx < 0) return;
+      if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
+      if (e.key === 'ArrowDown') selectSlideByIndex(curIdx + 1);
+      return;
+    }
+
+    // When focus is inside the list: include the "+" insert rows in the navigation.
+    const currentNav =
+      activeEl?.closest?.('.slide-item') ||
+      activeEl?.closest?.('.slide-insert-btn');
+    if (!currentNav) return;
+    // Only hijack when navigating list items / insert buttons.
+    if (
+      !currentNav.classList?.contains?.('slide-item') &&
+      !currentNav.classList?.contains?.('slide-insert-btn')
+    )
+      return;
+
     e.preventDefault();
-    const slides = pres.slides || [];
-    const curIdx = slides.findIndex((s) => s.id === getSelectedSlideId?.());
-    if (curIdx < 0) return;
-    if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
-    if (e.key === 'ArrowDown') selectSlideByIndex(curIdx + 1);
+    const nav = Array.from(
+      slideListEl.querySelectorAll('.slide-item, .slide-insert-btn')
+    );
+    const cur = nav.indexOf(currentNav);
+    if (cur < 0) return;
+    const delta = e.key === 'ArrowUp' ? -1 : 1;
+    const nextEl = nav[Math.max(0, Math.min(nav.length - 1, cur + delta))];
+    if (!nextEl || nextEl === currentNav) return;
+
+    // Focus insert button (selection remains on the current slide).
+    if (nextEl.classList.contains('slide-insert-btn')) {
+      nextEl.focus?.();
+      nextEl.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+
+    // Focus slide item and select it.
+    if (nextEl.classList.contains('slide-item')) {
+      const sid = String(nextEl.dataset.slideId || '').trim();
+      if (!sid) return;
+      const slides = pres.slides || [];
+      const idx = slides.findIndex((s) => String(s?.id || '') === sid);
+      if (idx < 0) return;
+      setSelectedSlideId?.(sid);
+      rerenderSlideList();
+      rerenderEditor?.();
+      rerenderPreview?.();
+      requestAnimationFrame(() => {
+        const el = slideListEl.querySelector(
+          `.list-item.slide-item[data-slide-id="${sid}"]`
+        );
+        el?.focus?.();
+        el?.scrollIntoView?.({ block: 'nearest' });
+      });
+    }
   };
   window.addEventListener('keydown', keyHandler);
 

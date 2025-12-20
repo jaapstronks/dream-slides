@@ -193,6 +193,7 @@ export async function renderNotes(
   let qaEs = null;
   let questions = [];
   const expanded = new Set();
+  let qaEnabled = true;
 
   const uiLang =
     normalizeLang(pres?.i18n?.active) ||
@@ -372,12 +373,18 @@ export async function renderNotes(
       const resp = await api(
         `/api/follow/${encodeURIComponent(pres.id)}/questions`
       );
+      qaEnabled = resp?.capabilities ? !!resp.capabilities.canUseQa : true;
+      qaWrap.style.display = qaEnabled ? '' : 'none';
       questions =
-        resp?.status === 'live' && Array.isArray(resp?.questions)
+        qaEnabled &&
+        resp?.status === 'live' &&
+        Array.isArray(resp?.questions)
           ? resp.questions
           : [];
       renderQuestions();
     } catch {
+      qaEnabled = true;
+      qaWrap.style.display = '';
       questions = [];
       renderQuestions();
     }
@@ -387,12 +394,26 @@ export async function renderNotes(
 
   const connectQa = () => {
     if (qaEs) return;
+    if (!qaEnabled) return;
     qaEs = new EventSource(
       `/api/follow/${encodeURIComponent(pres.id)}/questions/events`
     );
     qaEs.addEventListener('questions', (ev) => {
       try {
         const data = JSON.parse(ev.data || '{}');
+        if (data?.capabilities) {
+          qaEnabled = !!data.capabilities.canUseQa;
+          qaWrap.style.display = qaEnabled ? '' : 'none';
+          if (!qaEnabled) {
+            questions = [];
+            renderQuestions();
+            try {
+              qaEs?.close?.();
+            } catch {}
+            qaEs = null;
+            return;
+          }
+        }
         questions = Array.isArray(data?.questions) ? data.questions : [];
         renderQuestions();
       } catch {

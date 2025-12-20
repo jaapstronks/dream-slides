@@ -86,14 +86,6 @@ export async function renderList(root, { nav, user } = {}) {
   topbarActions.append(
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Uitloggen',
-      onclick: async () => {
-        await logout();
-        nav?.('/login');
-      },
-    }),
-    h('button', {
-      class: 'btn btn-secondary',
       text: 'AI-wizard',
       onclick: () => openAiWizardModal(),
     }),
@@ -106,6 +98,15 @@ export async function renderList(root, { nav, user } = {}) {
       class: 'btn btn-primary',
       text: 'Nieuw maken',
       onclick: () => openNewPresentationModalWrapper(),
+    }),
+    h('button', {
+      class: 'btn btn-secondary btn-logout',
+      style: 'margin-left:auto;',
+      text: 'Uitloggen',
+      onclick: async () => {
+        await logout();
+        nav?.('/login');
+      },
     })
   );
   topbarInner.append(brand, topbarActions);

@@ -1,3 +1,5 @@
+import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
+
 export function createEditorTopbar({
   h,
   api,
@@ -22,6 +24,8 @@ export function createEditorTopbar({
   topbarPublishEl,
   topbarExportEl,
   syncPublishUi,
+  openOverlayClosers,
+  markDirty,
 } = {}) {
   let translateBusy = false;
 
@@ -248,6 +252,19 @@ export function createEditorTopbar({
     h('div', { style: 'flex:1' }),
     topbarPublishEl,
     topbarExportEl,
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Instellingen',
+      onclick: () =>
+        openSettingsModalImpl({
+          h,
+          root,
+          pres,
+          openOverlayClosers,
+          markDirty,
+          requestSave,
+        }),
+    }),
     h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',

@@ -385,9 +385,25 @@ export async function renderPresenter(
     class: 'presenter-progress-fill',
   });
   progressBar.append(progressFill);
+  const edgeHint = h('div', {
+    class: 'presenter-edge-hint',
+    text: '',
+  });
+  let edgeHintTid = null;
+  const showEdgeHint = (msg) => {
+    try {
+      if (edgeHintTid) clearTimeout(edgeHintTid);
+    } catch {}
+    edgeHint.textContent = String(msg || '').trim();
+    edgeHint.classList.add('is-visible');
+    edgeHintTid = setTimeout(() => {
+      edgeHint.classList.remove('is-visible');
+      edgeHintTid = null;
+    }, 900);
+  };
   progress.append(progressText, progressBar);
 
-  deck.append(stageWrap);
+  deck.append(stageWrap, edgeHint);
   shell.append(top, deck, progress);
   root.append(shell);
 
@@ -617,6 +633,10 @@ export async function renderPresenter(
           return;
         }
       }
+    }
+    if (idx >= slides.length - 1) {
+      showEdgeHint('Einde van de presentatie.');
+      return;
     }
     show(idx + 1);
   };
