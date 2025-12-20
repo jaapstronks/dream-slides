@@ -24,71 +24,11 @@ import {
   getStepMode,
 } from './presenter/step.js';
 import { loadThemeById } from '../lib/theme.js';
-
-const COPY = {
-  nl: {
-    title: 'Live meekijken',
-    notStarted: 'De presentatie is nog niet gestart.',
-    ended: 'De presentatie is niet actief (meer).',
-    translating:
-      'Bezig met vertalen… (ververs om te controleren of het klaar is)',
-    connecting: 'Verbinden…',
-    qaTitle: 'Q&A',
-    qaName: 'Je naam (optioneel)',
-    qaNameUnset: 'Naam instellen',
-    qaNameSet: 'Naam:',
-    qaPlaceholder: 'Stel je vraag…',
-    qaAsk: 'Vraag',
-    qaEmpty: 'Nog geen vragen. Stel de eerste vraag!',
-    qaPromoted:
-      'Wordt behandeld (toegevoegd aan de presentatie)',
-    qaTranslatedFromEn: 'vertaald uit Engels',
-    qaTranslatedFromNl: 'vertaald uit Nederlands',
-    qaViewOriginal: 'Toon origineel',
-    qaViewTranslation: 'Toon vertaling',
-  },
-  'en-GB': {
-    title: 'Live follow-along',
-    notStarted: 'The presentation hasn’t started yet.',
-    ended: 'The presentation is not active (anymore).',
-    translating: 'Translating… (refresh to check if done)',
-    connecting: 'Connecting…',
-    qaTitle: 'Q&A',
-    qaName: 'Your name (optional)',
-    qaNameUnset: 'Set name',
-    qaNameSet: 'Name:',
-    qaPlaceholder: 'Ask a question…',
-    qaAsk: 'Ask',
-    qaEmpty: 'No questions yet. Ask the first one!',
-    qaPromoted: 'Will be addressed (added to the deck)',
-    qaTranslatedFromEn: 'translated from English',
-    qaTranslatedFromNl: 'translated from Dutch',
-    qaViewOriginal: 'View original',
-    qaViewTranslation: 'View translation',
-  },
-};
-
-function slideByIdOrIndex(
-  pres,
-  { slideId, slideIndex } = {}
-) {
-  const slides = Array.isArray(pres?.slides)
-    ? pres.slides
-    : [];
-  const sid = String(slideId || '').trim();
-  if (sid) {
-    const idx = slides.findIndex((s) => s?.id === sid);
-    if (idx >= 0) return { slide: slides[idx], idx };
-  }
-  const i = Math.max(
-    0,
-    Math.min(
-      slides.length - 1,
-      Number(slideIndex || 0) || 0
-    )
-  );
-  return { slide: slides[i] || null, idx: i };
-}
+import { slideByIdOrIndex } from './follow/slides.js';
+import { createFollowQaController } from './follow/qa.js';
+import { createFollowSse } from './follow/sse.js';
+import { renderFollowLangButtons } from './follow/lang.js';
+import { COPY } from './follow/copy.js';
 
 export async function renderFollow(root, presentationId) {
   const startUrl = new URL(location.href);
@@ -120,7 +60,6 @@ export async function renderFollow(root, presentationId) {
   const qaWrap = h('div', { class: 'follow-qa' });
   const qaHeader = h('div', {
     class: 'row spread',
-    style: 'gap:10px; align-items:center;',
   });
   const qaTitle = h('div', {
     class: 'follow-qa-title',
@@ -128,30 +67,12 @@ export async function renderFollow(root, presentationId) {
   });
   const qaActionsTop = h('div', {
     class: 'row',
-    style: 'gap:10px; align-items:center;',
   });
   const qaHint = h('div', { class: 'help', text: '' });
   const qaNameBtn = h('button', {
-    class: 'btn btn-secondary',
+    class: 'btn btn-secondary follow-qa-name-btn',
     text: '',
-    style:
-      'padding:6px 10px; border-radius:999px; font-size:13px; max-width: 44vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;',
   });
-  const syncQaNameBtn = () => {
-    const n = getQaName();
-    qaNameBtn.textContent = n
-      ? `${copy.qaNameSet} ${n}`
-      : copy.qaNameUnset;
-  };
-  qaNameBtn.onclick = () => {
-    const current = getQaName();
-    const next = prompt(copy.qaName, current);
-    if (next == null) return;
-    setQaName(next);
-    syncQaNameBtn();
-    renderQuestions();
-  };
-  syncQaNameBtn();
   qaActionsTop.append(qaNameBtn, qaHint);
   qaHeader.append(qaTitle, qaActionsTop);
 
@@ -194,62 +115,75 @@ export async function renderFollow(root, presentationId) {
 
   let pres = null;
   let theme = null;
-  let es = null;
+  let sse = null;
   let lastSlideId = '';
   let lastSlideIndex = 0;
   let capabilities = null;
   let lastStepIdx = 0;
   let lastStepParagraphs = false;
-  let qaEs = null;
-  let questions = [];
-  let qaBusy = false;
-  let qaRefreshTid = null;
   let stateRefreshTid = null;
+  let translatingPollTid = null;
+  let translatingPollBusy = false;
+  let qa = null;
+
+  const stopTranslatingPoll = () => {
+    if (!translatingPollTid) return;
+    try {
+      clearInterval(translatingPollTid);
+    } catch {}
+    translatingPollTid = null;
+    translatingPollBusy = false;
+  };
+  const ensureTranslatingPoll = () => {
+    if (translatingPollTid) return;
+    translatingPollTid = setInterval(async () => {
+      if (translatingPollBusy) return;
+      translatingPollBusy = true;
+      try {
+        const ok = await refreshPresentationIfLive();
+        if (ok) renderSlide();
+      } catch {
+        // ignore
+      } finally {
+        translatingPollBusy = false;
+      }
+    }, 1500);
+    translatingPollTid.unref?.();
+  };
 
   const renderLangButtons = () => {
-    langWrap.innerHTML = '';
-    const avail = Array.isArray(meta?.availableLangs)
-      ? meta.availableLangs
-      : [];
-    const langsToShow =
-      avail.length >= 2 ? avail : ['nl', 'en-GB'];
-    const makeBtn = (code, label) =>
-      h('button', {
-        class: `btn btn-secondary ${
-          code === lang ? 'is-active' : ''
-        }`,
-        text: label,
-        onclick: async () => {
-          if (code === lang) return;
-          lang = code;
-          copy = COPY[lang] || COPY.nl;
-          title.textContent = copy.title;
-          qaTitle.textContent = copy.qaTitle;
-          qaAskBtn.textContent = copy.qaAsk;
-          qaInput.placeholder = copy.qaPlaceholder;
-          syncQaNameBtn();
-          try {
-            const u = new URL(location.href);
-            u.searchParams.set('lang', lang);
-            history.replaceState(null, '', u.toString());
-          } catch {
-            // ignore
-          }
-          pres = null;
-          try {
-            const ok = await refreshPresentationIfLive();
-            if (ok) renderSlide();
-          } catch {
-            // ignore
-          }
-          renderLangButtons();
-        },
-      });
-
-    langWrap.append(
-      makeBtn('nl', 'NL'),
-      makeBtn('en-GB', 'EN')
-    );
+    const avail = Array.isArray(meta?.availableLangs) ? meta.availableLangs : [];
+    renderFollowLangButtons({
+      h,
+      langWrap,
+      currentLang: lang,
+      availableLangs: avail,
+      onSelect: async (code) => {
+        lang = code;
+        copy = COPY[lang] || COPY.nl;
+        title.textContent = copy.title;
+        qaTitle.textContent = copy.qaTitle;
+        qaAskBtn.textContent = copy.qaAsk;
+        qaInput.placeholder = copy.qaPlaceholder;
+        qa?.syncQaNameBtn?.();
+        qa?.renderQuestions?.();
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set('lang', lang);
+          history.replaceState(null, '', u.toString());
+        } catch {
+          // ignore
+        }
+        pres = null;
+        try {
+          const ok = await refreshPresentationIfLive();
+          if (ok) renderSlide();
+        } catch {
+          // ignore
+        }
+        renderLangButtons();
+      },
+    });
   };
 
   const renderSlide = () => {
@@ -346,199 +280,23 @@ export async function renderFollow(root, presentationId) {
 
   const applyCapabilities = (next) => {
     capabilities = next && typeof next === 'object' ? next : null;
-    const canUseQa = capabilities ? !!capabilities.canUseQa : true;
-
-    // Hide Q&A completely when a dominant interaction is active.
-    qaWrap.style.display = canUseQa ? '' : 'none';
-
-    // When disabled, stop background activity (SSE + polling) to avoid wasted connections.
-    if (!canUseQa) {
-      if (qaEs) {
-        try {
-          qaEs.close();
-        } catch {}
-        qaEs = null;
-      }
-      if (qaRefreshTid) {
-        try {
-          clearInterval(qaRefreshTid);
-        } catch {}
-        qaRefreshTid = null;
-      }
-      questions = [];
-      renderQuestions();
-      return;
-    }
-
-    // Enabled: ensure SSE + polling are running.
-    if (!qaEs) connectQa();
-    if (!qaRefreshTid) {
-      qaRefreshTid = setInterval(() => {
-        refreshQuestionsIfLive().catch(() => {});
-      }, 8000);
-      qaRefreshTid.unref?.();
-    }
+    qa?.setCapabilities?.(capabilities);
   };
 
   const showMessage = (msg) => {
     cleanupSlideRuntimes(stageWrap);
     stageWrap.innerHTML = '';
+    // Render a "muted slide" placeholder so the follow stage keeps the familiar 16:9 look.
     stageWrap.append(
-      h('div', {
-        class: 'help',
-        style:
-          'padding:16px; border-radius:14px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18);',
-        text: msg,
-      })
+      h('div', { class: 'slide follow-message-slide' }, [
+        h('div', { class: 'slide-inner' }, [
+          h('div', { class: 'follow-message-box', text: msg }),
+        ]),
+      ])
     );
   };
 
-  const renderQuestions = () => {
-    qaList.innerHTML = '';
-    const q = Array.isArray(questions)
-      ? [...questions]
-      : [];
-    // Ensure ranked order client-side too (in case of optimistic inserts).
-    q.sort((a, b) => {
-      const ap = String(a?.status || '') === 'promoted';
-      const bp = String(b?.status || '') === 'promoted';
-      if (ap !== bp) return ap ? -1 : 1;
-      const au = Math.max(0, Number(a?.upvotes || 0) || 0);
-      const bu = Math.max(0, Number(b?.upvotes || 0) || 0);
-      if (bu !== au) return bu - au;
-      const at = Number(a?.createdAt || 0) || 0;
-      const bt = Number(b?.createdAt || 0) || 0;
-      return at - bt;
-    });
-    qaHint.textContent = q.length ? `${q.length}` : '';
-    if (!q.length) {
-      qaList.append(
-        h('div', { class: 'help', text: copy.qaEmpty })
-      );
-      return;
-    }
-    const myIds = new Set(getMyQuestionIds(presentationId));
-    for (const item of q) {
-      const qid = String(item?.id || '');
-      const originalText = String(
-        item?.original?.text || item?.text || ''
-      ).trim();
-      // Questions are not auto-translated (for now). Always show original text.
-      const displayText = originalText;
-      const authorName = String(
-        item?.authorName || ''
-      ).trim();
-      const isPromoted =
-        String(item?.status || '') === 'promoted';
-      const upvotes = Math.max(
-        0,
-        Number(item?.upvotes || 0) || 0
-      );
-      const actions = h('div', {
-        class: 'follow-qa-actions',
-      });
-      const votes = h('div', {
-        class: 'follow-qa-votes',
-        text: String(upvotes),
-      });
-      const upvoteBtn = h('button', {
-        class: 'btn btn-secondary',
-        text: '▲',
-        title: 'Upvote',
-        style: 'padding:6px 10px; border-radius:999px;',
-        onclick: async () => {
-          if (!qid || qaBusy) return;
-          if (isPromoted) return;
-          if (hasUpvoted(presentationId, qid)) return;
-          qaBusy = true;
-          try {
-            await api(
-              `/api/follow/${encodeURIComponent(
-                presentationId
-              )}/questions/${encodeURIComponent(
-                qid
-              )}/upvote`,
-              {
-                method: 'POST',
-                body: JSON.stringify({}),
-              }
-            );
-            markUpvoted(presentationId, qid);
-            renderQuestions();
-          } catch {
-            // ignore
-          } finally {
-            qaBusy = false;
-          }
-        },
-      });
-      if (isPromoted || hasUpvoted(presentationId, qid))
-        upvoteBtn.disabled = true;
-
-      actions.append(votes, upvoteBtn);
-
-      if (myIds.has(qid)) {
-        const cancelBtn = h('button', {
-          class: 'btn btn-secondary',
-          text: '✕',
-          title: 'Cancel my question',
-          style: 'padding:6px 10px; border-radius:999px;',
-          onclick: async () => {
-            if (!qid || qaBusy) return;
-            if (isPromoted) return;
-            qaBusy = true;
-            try {
-              await api(
-                `/api/follow/${encodeURIComponent(
-                  presentationId
-                )}/questions/${encodeURIComponent(
-                  qid
-                )}/cancel`,
-                {
-                  method: 'POST',
-                  body: JSON.stringify({}),
-                }
-              );
-              removeMyQuestionId(presentationId, qid);
-            } catch {
-              // ignore
-            } finally {
-              qaBusy = false;
-            }
-          },
-        });
-        if (isPromoted) cancelBtn.disabled = true;
-        actions.append(cancelBtn);
-      }
-
-      qaList.append(
-        h('div', { class: 'follow-qa-item' }, [
-          h('div', { class: 'follow-qa-item-top' }, [
-            h('div', {
-              class: 'follow-qa-text',
-              text: displayText,
-            }),
-            actions,
-          ]),
-          isPromoted
-            ? h('div', {
-                class: 'help',
-                style:
-                  'margin-top:8px; padding:6px 10px; border-radius:999px; display:inline-block; background: rgba(219,255,0,0.16); border: 1px solid rgba(219,255,0,0.28);',
-                text: copy.qaPromoted,
-              })
-            : null,
-          authorName
-            ? h('div', {
-                class: 'help',
-                style: 'margin-top:8px; opacity:0.85;',
-                text: `— ${authorName}`,
-              })
-            : null,
-        ])
-      );
-    }
-  };
+  const renderQuestions = () => qa?.renderQuestions?.();
 
   const refreshPresentationIfLive = async () => {
     const base = `/api/follow/${encodeURIComponent(
@@ -550,12 +308,15 @@ export async function renderFollow(root, presentationId) {
     if (resp?.status !== 'live') {
       pres = null;
       if (resp?.status === 'not_started') {
+        stopTranslatingPoll();
         status.textContent = '';
         showMessage(copy.notStarted);
       } else if (resp?.status === 'translating') {
         status.textContent = '';
         showMessage(copy.translating);
+        ensureTranslatingPoll();
       } else {
+        stopTranslatingPoll();
         status.textContent = '';
         showMessage(copy.ended);
       }
@@ -565,6 +326,7 @@ export async function renderFollow(root, presentationId) {
     theme = await loadThemeById(pres?.theme);
     meta = resp?.meta || meta;
     applyCapabilities(resp?.capabilities || null);
+    stopTranslatingPoll();
     // Also sync current slide/step state (helps initial render before SSE connects).
     lastSlideId = String(
       resp?.slideId || lastSlideId || ''
@@ -591,11 +353,16 @@ export async function renderFollow(root, presentationId) {
         pres = null;
         applyCapabilities(resp?.capabilities || null);
         status.textContent = '';
-        showMessage(
-          resp?.status === 'not_started'
-            ? copy.notStarted
-            : copy.ended
-        );
+        if (resp?.status === 'not_started') {
+          stopTranslatingPoll();
+          showMessage(copy.notStarted);
+        } else if (resp?.status === 'translating') {
+          showMessage(copy.translating);
+          ensureTranslatingPoll();
+        } else {
+          stopTranslatingPoll();
+          showMessage(copy.ended);
+        }
         return false;
       }
       applyCapabilities(resp?.capabilities || null);
@@ -618,31 +385,8 @@ export async function renderFollow(root, presentationId) {
     }
   };
 
-  const refreshQuestionsIfLive = async () => {
-    try {
-      const resp = await api(
-        `/api/follow/${encodeURIComponent(
-          presentationId
-        )}/questions`
-      );
-      if (resp?.status !== 'live') {
-        applyCapabilities(resp?.capabilities || null);
-        questions = [];
-        renderQuestions();
-        return false;
-      }
-      applyCapabilities(resp?.capabilities || null);
-      questions = Array.isArray(resp?.questions)
-        ? resp.questions
-        : [];
-      renderQuestions();
-      return true;
-    } catch {
-      questions = [];
-      renderQuestions();
-      return false;
-    }
-  };
+  const refreshQuestionsIfLive = async () =>
+    qa?.refreshQuestionsIfLive?.();
 
   // Initial load
   try {
@@ -653,126 +397,62 @@ export async function renderFollow(root, presentationId) {
     showMessage(copy.ended);
   }
 
-  // Initial questions
-  // (Only meaningful when Q&A is enabled for the current slide/capabilities.)
+  qa = createFollowQaController({
+    h,
+    api,
+    presentationId,
+    qaWrap,
+    qaHint,
+    qaNameBtn,
+    qaInput,
+    qaAskBtn,
+    qaList,
+    getLang: () => lang,
+    getCopy: () => copy,
+    onCapabilities: applyCapabilities,
+    questionsApi: {
+      addMyQuestionId,
+      getMyQuestionIds,
+      getQaName,
+      hasUpvoted,
+      markUpvoted,
+      removeMyQuestionId,
+      setQaName,
+    },
+  });
+
+  // Initial questions (only meaningful when Q&A is enabled for the current slide/capabilities.)
   refreshQuestionsIfLive().catch(() => {});
 
-  const connect = () => {
-    if (es) return;
-    es = new EventSource(
-      `/api/follow/${encodeURIComponent(
-        presentationId
-      )}/events`
-    );
-    es.addEventListener('status', (ev) => {
-      try {
-        const data = JSON.parse(ev.data || '{}');
-        if (data?.capabilities) applyCapabilities(data.capabilities);
-        if (data?.status !== 'live') {
-          pres = null;
-          status.textContent = '';
-          showMessage(
-            data?.status === 'not_started'
-              ? copy.notStarted
-              : copy.ended
-          );
-        }
-      } catch {
-        // ignore
-      }
-    });
-    es.addEventListener('state', async (ev) => {
-      try {
-        const data = JSON.parse(ev.data || '{}');
-        lastSlideId = String(data?.slideId || '');
-        lastSlideIndex = Number(data?.slideIndex || 0) || 0;
-        lastStepIdx = Math.max(
-          0,
-          Number(data?.stepIdx || 0) || 0
+  sse = createFollowSse({
+    presentationId,
+    getCopy: () => copy,
+    statusEl: status,
+    onStatusEvent: (data) => {
+      if (data?.capabilities) applyCapabilities(data.capabilities);
+      if (data?.status !== 'live') {
+        pres = null;
+        status.textContent = '';
+        showMessage(
+          data?.status === 'not_started'
+            ? copy.notStarted
+            : copy.ended
         );
-        lastStepParagraphs = !!data?.stepParagraphs;
-        if (!pres) {
-          const ok = await refreshPresentationIfLive();
-          if (!ok) return;
-        }
-        renderSlide();
-      } catch {
-        // ignore
       }
-    });
-    es.addEventListener('close', () => {
-      try {
-        es?.close?.();
-      } catch {}
-      es = null;
-    });
-    es.addEventListener('error', () => {
-      // Browser auto-reconnects; keep a friendly status.
-      status.textContent = copy.connecting;
-      // Some browsers/mobile contexts can silently wedge EventSource.
-      // Close + retry so slide updates keep flowing.
-      try {
-        es?.close?.();
-      } catch {}
-      es = null;
-      setTimeout(() => {
-        if (!es) connect();
-      }, 1200);
-    });
-  };
-
-  connect();
-
-  const connectQa = () => {
-    if (qaEs) return;
-    // If Q&A is currently disabled, don't connect (applyCapabilities will reconnect when enabled).
-    if (capabilities && capabilities.canUseQa === false) return;
-    qaEs = new EventSource(
-      `/api/follow/${encodeURIComponent(
-        presentationId
-      )}/questions/events`
-    );
-    qaEs.addEventListener('questions', (ev) => {
-      try {
-        const data = JSON.parse(ev.data || '{}');
-        questions = Array.isArray(data?.questions)
-          ? data.questions
-          : [];
-        renderQuestions();
-      } catch {
-        // ignore
+    },
+    onStateEvent: async (data) => {
+      lastSlideId = String(data?.slideId || '');
+      lastSlideIndex = Number(data?.slideIndex || 0) || 0;
+      lastStepIdx = Math.max(0, Number(data?.stepIdx || 0) || 0);
+      lastStepParagraphs = !!data?.stepParagraphs;
+      if (!pres) {
+        const ok = await refreshPresentationIfLive();
+        if (!ok) return;
       }
-    });
-    qaEs.addEventListener('status', (ev) => {
-      try {
-        const data = JSON.parse(ev.data || '{}');
-        if (data?.capabilities) applyCapabilities(data.capabilities);
-        if (data?.status !== 'live') {
-          questions = [];
-          renderQuestions();
-        }
-      } catch {
-        // ignore
-      }
-    });
-    qaEs.addEventListener('close', () => {
-      try {
-        qaEs?.close?.();
-      } catch {}
-      qaEs = null;
-    });
-    qaEs.addEventListener('error', () => {
-      // Some browsers/mobile contexts can silently drop SSE when backgrounded.
-      // Close + retry to ensure we eventually reflect removals/promotions.
-      try {
-        qaEs?.close?.();
-      } catch {}
-      qaEs = null;
-      setTimeout(() => {
-        if (!qaEs) connectQa();
-      }, 1200);
-    });
-  };
+      renderSlide();
+    },
+  });
+  sse.connect();
 
   // Start/stop Q&A subsystem based on capabilities.
   // (This also creates the polling safety-net only when Q&A is visible.)
@@ -785,66 +465,6 @@ export async function renderFollow(root, presentationId) {
   }, 2500);
   stateRefreshTid.unref?.();
 
-  qaAskBtn.onclick = async () => {
-    if (qaBusy) return;
-    if (capabilities && capabilities.canUseQa === false) return;
-    const text = String(qaInput.value || '').trim();
-    if (!text) return;
-    qaBusy = true;
-    qaAskBtn.disabled = true;
-    try {
-      const authorName = getQaName();
-      const resp = await api(
-        `/api/follow/${encodeURIComponent(
-          presentationId
-        )}/questions`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            authorName,
-            lang,
-            text,
-          }),
-        }
-      );
-      const qid = String(resp?.question?.id || '').trim();
-      if (qid) addMyQuestionId(presentationId, qid);
-      // Optimistic insert so it appears immediately above the input.
-      const created =
-        resp?.question && typeof resp.question === 'object'
-          ? resp.question
-          : null;
-      if (created && String(created.id || '').trim()) {
-        const exists = (
-          Array.isArray(questions) ? questions : []
-        ).some(
-          (x) =>
-            String(x?.id || '') === String(created.id || '')
-        );
-        if (!exists) {
-          questions = Array.isArray(questions)
-            ? questions
-            : [];
-          questions.push(created);
-          renderQuestions();
-          try {
-            qaList.scrollTop = 0;
-          } catch {}
-        }
-      }
-      qaInput.value = '';
-      try {
-        qaInput.focus();
-      } catch {}
-      refreshQuestionsIfLive().catch(() => {});
-    } catch {
-      // ignore
-    } finally {
-      qaAskBtn.disabled = false;
-      qaBusy = false;
-    }
-  };
-
   return () => {
     document.documentElement.classList.remove('is-follow');
     cleanupSlideRuntimes(stageWrap);
@@ -852,29 +472,16 @@ export async function renderFollow(root, presentationId) {
       detachThumb();
     } catch {}
     detachThumb = () => {};
-    if (es) {
-      try {
-        es.close();
-      } catch {}
-      es = null;
-    }
-    if (qaEs) {
-      try {
-        qaEs.close();
-      } catch {}
-      qaEs = null;
-    }
-    if (qaRefreshTid) {
-      try {
-        clearInterval(qaRefreshTid);
-      } catch {}
-      qaRefreshTid = null;
-    }
+    sse?.destroy?.();
+    sse = null;
+    qa?.destroy?.();
+    qa = null;
     if (stateRefreshTid) {
       try {
         clearInterval(stateRefreshTid);
       } catch {}
       stateRefreshTid = null;
     }
+    stopTranslatingPoll();
   };
 }

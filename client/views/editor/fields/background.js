@@ -43,7 +43,7 @@ export function createBackgroundFields({ h, theme } = {}) {
       class: 'bg-picker-trigger',
       'aria-label': field?.label || field?.key || 'Achtergrond',
     });
-    const menu = h('div', { class: 'bg-picker-menu', style: 'display:none' });
+    const menu = h('div', { class: 'bg-picker-menu', hidden: true });
 
     // Safari can fire focus changes on trackpad "click-down" in a way that makes
     // focusout-driven dropdowns close before option clicks run.
@@ -85,13 +85,13 @@ export function createBackgroundFields({ h, theme } = {}) {
 
     const close = () => {
       open = false;
-      menu.style.display = 'none';
+      menu.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       detachOutsideClose();
     };
     const openMenu = () => {
       open = true;
-      menu.style.display = 'block';
+      menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       attachOutsideClose();
     };

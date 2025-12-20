@@ -1,0 +1,85 @@
+/* Preview panel */
+.preview-lightbox-modal {
+  width: min(1400px, 98vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-lightbox-body {
+  padding-top: 10px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.thumb.preview-lightbox-thumb {
+  width: 100%;
+  max-width: 1320px;
+}
+
+.preview-panel-header h2 {
+  margin: 6px 0 12px;
+}
+
+.preview-panel-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-actions {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.preview-logout-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.preview-logout-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.preview-zoom-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.preview-zoom-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.preview-zoom-btn:active {
+  transform: translateY(1px);
+}
+.preview-zoom-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  filter: invert(1);
+  opacity: 1;
+}
+
+.thumb.is-clickable-preview {
+  cursor: zoom-in;
+}
+.thumb.is-clickable-preview:hover {
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+

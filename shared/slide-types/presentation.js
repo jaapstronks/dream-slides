@@ -19,6 +19,9 @@ export function newPresentation({
     created: now,
     modified: now,
     theme,
+    settings: {
+      qaEnabled: true,
+    },
     slides: [newSlide({ type: 'title-slide' })],
   };
 }

@@ -1,4 +1,5 @@
 // Small, shared helpers for the editor view.
+import { newId } from '../../lib/id.js';
 
 // Scroll locking for overlay modals (ref-counted; safe for nested modals).
 let sbScrollLockCount = 0;
@@ -146,9 +147,7 @@ export function deepClone(v) {
 export function makeNewSlide(type, slideTypes, { lang } = {}) {
   const def = slideTypes?.[type];
   if (!def) throw new Error(`Unknown slide type: ${type}`);
-  const id = globalThis.crypto?.randomUUID
-    ? globalThis.crypto.randomUUID()
-    : String(Math.random()).slice(2);
+  const id = newId();
   const l = lang === 'nl' || lang === 'en-GB' ? lang : null;
   const langDefaults =
     l &&
@@ -170,9 +169,7 @@ export function makeNewSlide(type, slideTypes, { lang } = {}) {
         ? slide.content.pollId.trim()
         : '';
     if (!pollId) {
-      slide.content.pollId = globalThis.crypto?.randomUUID
-        ? globalThis.crypto.randomUUID()
-        : String(Math.random()).slice(2);
+      slide.content.pollId = newId();
     }
   }
   return slide;

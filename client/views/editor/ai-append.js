@@ -24,23 +24,19 @@ export function openAiAppendWizard({
         : 'Language mode: English (UK) (AI output will be English).',
   });
   const help = h('div', {
-    class: 'help',
-    style: 'margin-bottom:10px',
+    class: 'help modal-hint-lg',
     text: 'Beschrijf wat je wilt toevoegen. Je mag één of meerdere slides in één keer vragen. De AI ziet ook de bestaande presentatie en probeert logisch aan te sluiten. Als je om een foto/afbeelding vraagt, wordt een bestaande achtergrondafbeelding gebruikt als placeholder (die je daarna kunt vervangen).',
   });
   const ta = h('textarea', {
-    class: 'form-input',
-    style: 'min-height:220px; resize:vertical',
+    class: 'form-input form-textarea-lg',
     placeholder:
       'Bijv.\n- Voeg 2 slides toe over de aanpak en planning\n- Voeg een slide toe met een foto (placeholder) en 4 bullets met de kernpunten\n- Voeg een "lijstje" slide toe met 6 tips (bullets)\n- Voeg een chart slide toe met een bar chart op basis van deze cijfers: ...\n',
   });
   const status = h('div', {
-    class: 'help',
-    style: 'min-height:18px',
+    class: 'help ui-status-line',
   });
   const actions = h('div', {
-    class: 'row',
-    style: 'justify-content:flex-end; margin-top:10px',
+    class: 'row is-end modal-actions',
   });
 
   let busy = false;

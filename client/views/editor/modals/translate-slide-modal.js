@@ -81,8 +81,7 @@ export async function openTranslateSlideModal({
 
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', {
-    class: 'modal',
-    style: 'max-width: 880px;',
+    class: 'modal translate-slide-modal',
   });
   const unlockScroll = lockDocumentScroll?.();
 
@@ -102,7 +101,6 @@ export async function openTranslateSlideModal({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   header.append(
     h('h2', {
@@ -119,8 +117,7 @@ export async function openTranslateSlideModal({
   );
 
   const hint = h('div', {
-    class: 'help',
-    style: 'margin-bottom: 10px;',
+    class: 'help modal-hint-lg',
     text:
       targetLang === 'nl'
         ? 'Preview van de vertaling. Klik “Toepassen” om deze (NL) slide te vullen vanuit de andere taal.'
@@ -136,8 +133,7 @@ export async function openTranslateSlideModal({
   };
 
   const list = h('div', {
-    class: 'stack',
-    style: 'gap:12px; margin-top: 10px;',
+    class: 'stack is-gap-lg translate-preview-list',
   });
   for (const k of keys) {
     if (!(k in fields)) continue;
@@ -148,9 +144,7 @@ export async function openTranslateSlideModal({
       h(
         'div',
         {
-          class: 'stack',
-          style:
-            'padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16);',
+          class: 'stack editor-card',
         },
         [
           h('div', {
@@ -162,16 +156,15 @@ export async function openTranslateSlideModal({
             text: sourceLang === 'nl' ? 'NL (bron)' : 'EN (source)',
           }),
           h('div', {
-            style: 'white-space: pre-wrap;',
+            class: 'is-pre-wrap',
             text: fromText,
           }),
           h('div', {
-            class: 'help',
-            style: 'margin-top: 8px;',
+            class: 'help is-mt-8',
             text: targetLang === 'nl' ? 'NL (doel)' : 'EN (target)',
           }),
           h('div', {
-            style: 'white-space: pre-wrap;',
+            class: 'is-pre-wrap',
             text: toText || '—',
           }),
         ]
@@ -180,9 +173,7 @@ export async function openTranslateSlideModal({
   }
 
   const btnRow = h('div', {
-    class: 'row',
-    style:
-      'gap:10px; justify-content:flex-end; margin-top: 14px;',
+    class: 'row is-end modal-actions-lg',
   });
   const btnApply = h('button', {
     class: 'btn btn-primary',

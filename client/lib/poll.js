@@ -1,17 +1,12 @@
 import { h } from './dom.js';
 import qrcode from '../vendor/qrcode-generator.js';
-
-function uuid() {
-  return globalThis.crypto?.randomUUID
-    ? globalThis.crypto.randomUUID()
-    : String(Math.random()).slice(2);
-}
+import { newId } from './id.js';
 
 export function getOrCreateVoterId() {
   const KEY = 'poll.voterId';
   const existing = String(localStorage.getItem(KEY) || '').trim();
   if (existing) return existing;
-  const v = uuid();
+  const v = newId();
   try {
     localStorage.setItem(KEY, v);
   } catch {

@@ -67,7 +67,6 @@ export function createIconFields({ h } = {}) {
         'div',
         {
           class: 'row',
-          style: 'gap:10px; align-items:center',
         },
         [previewImg, previewFallback, input]
       ),

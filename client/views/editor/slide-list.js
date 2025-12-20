@@ -1,4 +1,7 @@
 import { oneLine, slideLabel, slidePrimaryLabel } from './editor-utils.js';
+import { attachSlideListKeyNavigation } from './slide-list/keyboard-nav.js';
+import { makeDragGhost } from './slide-list/drag-ghost.js';
+import { createInsertRow } from './slide-list/insert-row.js';
 
 export function setupSlideList({
   h,
@@ -17,6 +20,29 @@ export function setupSlideList({
   let dropTargetId = null;
   let dropTargetPos = null;
 
+  const flashReorder = (slideId) => {
+    const sid = String(slideId || '').trim();
+    if (!sid) return;
+    requestAnimationFrame(() => {
+      const el = slideListEl.querySelector(
+        `.list-item.slide-item[data-slide-id="${sid}"]`
+      );
+      if (!el) return;
+      el.classList.remove('is-reorder-flash');
+      // Force reflow so re-adding the class retriggers the animation.
+      // eslint-disable-next-line no-unused-expressions
+      el.offsetWidth;
+      el.classList.add('is-reorder-flash');
+      setTimeout(() => {
+        try {
+          el.classList.remove('is-reorder-flash');
+        } catch {
+          // ignore
+        }
+      }, 650);
+    });
+  };
+
   const moveSlide = ({ fromId, toId, pos }) => {
     if (!fromId || !toId || fromId === toId) return;
     const fromIdx = pres.slides.findIndex((x) => x.id === fromId);
@@ -29,6 +55,7 @@ export function setupSlideList({
     pres.slides.splice(insertIdx, 0, moved);
     markDirty?.();
     rerenderSlideList();
+    flashReorder(fromId);
   };
 
   const clearDropIndicators = () => {
@@ -50,133 +77,24 @@ export function setupSlideList({
     itemEl.classList.toggle('is-drop-after', pos === 'after');
   };
 
-  const makeDragGhost = ({ num, title, typeLabel }) => {
-    const ghost = document.createElement('div');
-    ghost.className = 'drag-ghost';
-    ghost.innerHTML = `
-      <div class="row" style="align-items:center;">
-        <div class="ghost-num">${String(num)}</div>
-        <div class="ghost-title">${String(title)}</div>
-      </div>
-      <div class="ghost-type">${String(typeLabel)}</div>
-    `;
-    document.body.appendChild(ghost);
-    return ghost;
-  };
-
   const rerenderSlideList = () => {
     slideListEl.innerHTML = '';
     const slides = pres.slides || [];
     const selectedSlideId = getSelectedSlideId?.();
 
-    const insertRow = (afterSlideId) => {
-      const wrap = h('div', { class: 'slide-insert' });
-      const btn = h('button', {
-        class: 'btn btn-secondary slide-insert-btn',
-        text: '+',
-        title:
-          afterSlideId == null
-            ? 'Slide invoegen aan het begin'
-            : 'Slide invoegen tussen slides',
-        onclick: (e) => {
-          e?.preventDefault?.();
-          e?.stopPropagation?.();
-          onRequestInsert?.({ afterSlideId });
+    const insertRow = (afterSlideId) =>
+      createInsertRow({
+        h,
+        afterSlideId,
+        onRequestInsert,
+        getDraggingSlideId: () => draggingSlideId,
+        setDraggingSlideId: (id) => {
+          draggingSlideId = id;
         },
+        setDropIndicator,
+        clearDropIndicators,
+        moveSlide,
       });
-      wrap.append(btn);
-
-      // Drag-over UX: allow drop indicators even when hovering the "+" insert button.
-      // Top half => line above the "+" (after the previous slide)
-      // Bottom half => line below the "+" (before the next slide)
-      const getNeighborTargets = () => {
-        const prevItem = wrap.previousElementSibling?.classList?.contains?.('slide-item')
-          ? wrap.previousElementSibling
-          : null;
-        const nextItem = wrap.nextElementSibling?.classList?.contains?.('slide-item')
-          ? wrap.nextElementSibling
-          : null;
-        return { prevItem, nextItem };
-      };
-      const setIndicatorFromPointer = (e) => {
-        if (!draggingSlideId) return;
-        const { prevItem, nextItem } = getNeighborTargets();
-        const r = wrap.getBoundingClientRect();
-        const mid = r.top + r.height / 2;
-        const y = e?.clientY ?? mid;
-
-        // Start gap: only "before next"
-        if (!prevItem && nextItem) {
-          setDropIndicator(nextItem, 'before');
-          return;
-        }
-        // End gap: only "after prev"
-        if (prevItem && !nextItem) {
-          setDropIndicator(prevItem, 'after');
-          return;
-        }
-        // Middle gap: choose based on pointer position within the insert row
-        if (prevItem && nextItem) {
-          if (y < mid) setDropIndicator(prevItem, 'after');
-          else setDropIndicator(nextItem, 'before');
-        }
-      };
-      const onDragOver = (e) => {
-        e.preventDefault();
-        try {
-          e.dataTransfer.dropEffect = 'move';
-        } catch {
-          // ignore
-        }
-        setIndicatorFromPointer(e);
-      };
-      const onDragLeave = (e) => {
-        if (e.currentTarget?.contains?.(e.relatedTarget)) return;
-        // Don't aggressively clear; leaving the insert row often means entering a neighbor slide.
-      };
-      const onDrop = (e) => {
-        e.preventDefault();
-        const fromId =
-          e.dataTransfer?.getData?.('text/plain') || draggingSlideId;
-        const { prevItem, nextItem } = getNeighborTargets();
-        const r = wrap.getBoundingClientRect();
-        const mid = r.top + r.height / 2;
-        const y = e?.clientY ?? mid;
-
-        let toId = null;
-        let pos = 'before';
-        if (!prevItem && nextItem) {
-          toId = nextItem.dataset.slideId;
-          pos = 'before';
-        } else if (prevItem && !nextItem) {
-          toId = prevItem.dataset.slideId;
-          pos = 'after';
-        } else if (prevItem && nextItem) {
-          if (y < mid) {
-            toId = prevItem.dataset.slideId;
-            pos = 'after';
-          } else {
-            toId = nextItem.dataset.slideId;
-            pos = 'before';
-          }
-        }
-
-        clearDropIndicators();
-        draggingSlideId = null;
-        if (!fromId || !toId) return;
-        moveSlide({ fromId, toId, pos });
-      };
-
-      // Attach to both the wrapper and the button, since drag events may target the button directly.
-      wrap.addEventListener('dragover', onDragOver);
-      wrap.addEventListener('dragleave', onDragLeave);
-      wrap.addEventListener('drop', onDrop);
-      btn.addEventListener('dragover', onDragOver);
-      btn.addEventListener('dragleave', onDragLeave);
-      btn.addEventListener('drop', onDrop);
-
-      return wrap;
-    };
 
     // Insert at the very start (before slide 1)
     slideListEl.append(insertRow(null));
@@ -186,6 +104,11 @@ export function setupSlideList({
       const item = h('div', { class: 'list-item slide-item' });
       item.dataset.slideId = s.id;
       if (s.id === selectedSlideId) item.classList.add('is-active');
+      // Make items programmatically focusable for arrow-key navigation,
+      // without adding them to the tab order.
+      item.tabIndex = -1;
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-label', `Selecteer slide ${idx + 1}`);
       const isDisabled =
         s?.type === 'follow-invite-slide' &&
         s?.content &&
@@ -193,10 +116,23 @@ export function setupSlideList({
         s.content.enabled === false;
       if (isDisabled) item.classList.add('is-disabled');
 
+      const fullTitle = slideLabel(s, SLIDE_TYPES);
+      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
       const num = h('div', { class: 'slide-num', text: String(idx + 1) });
+      const isCollapsed = document.documentElement.classList.contains(
+        'is-slides-collapsed'
+      );
       const leftCol = h('div', {
         class: 'slide-left',
-        'data-drag-tip': 'Sleep om te herschikken',
+        'data-drag-tip': (() => {
+          if (!isCollapsed) return 'Sleep om te herschikken';
+          const t = String(primary || '').trim();
+          // Keep it short-ish; this is a hover tooltip in collapsed rail mode.
+          const label = t.length > 70 ? `${t.slice(0, 67).trim()}…` : t;
+          return label
+            ? `${idx + 1}. ${label} • Sleep om te herschikken`
+            : `${idx + 1}. Slide • Sleep om te herschikken`;
+        })(),
       });
       leftCol.append(
         num,
@@ -213,9 +149,6 @@ export function setupSlideList({
       } catch {
         // ignore render errors in list
       }
-
-      const fullTitle = slideLabel(s, SLIDE_TYPES);
-      const primary = slidePrimaryLabel(s, SLIDE_TYPES);
       const meta = h('div', { class: 'slide-meta' }, [
         h('div', {
           class: 'slide-title-line',
@@ -243,6 +176,13 @@ export function setupSlideList({
         rerenderSlideList();
         rerenderEditor?.();
         rerenderPreview?.();
+        // Keep keyboard navigation anchored in the list.
+        requestAnimationFrame(() => {
+          const el = slideListEl.querySelector(
+            `.list-item.slide-item[data-slide-id="${s.id}"]`
+          );
+          el?.focus?.();
+        });
       });
 
       item.setAttribute('draggable', 'true');
@@ -316,44 +256,15 @@ export function setupSlideList({
     }
   };
 
-  const selectSlideByIndex = (idx, { scroll = true } = {}) => {
-    const slides = pres.slides || [];
-    if (!slides.length) return;
-    const nextIdx = Math.max(0, Math.min(slides.length - 1, idx));
-    const next = slides[nextIdx];
-    if (!next) return;
-    setSelectedSlideId?.(next.id);
-    rerenderSlideList();
-    rerenderEditor?.();
-    rerenderPreview?.();
-    if (scroll) {
-      const active = slideListEl.querySelector('.list-item.is-active');
-      active?.scrollIntoView?.({ block: 'nearest' });
-    }
-  };
-
-  const shouldIgnoreKeyEvent = (e) => {
-    const el = e?.target;
-    if (!el || typeof el !== 'object') return false;
-    const tag = String(el.tagName || '').toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return true;
-    if (el.isContentEditable) return true;
-    return false;
-  };
-
-  const keyHandler = (e) => {
-    if (shouldIgnoreKeyEvent(e)) return;
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    const slides = pres.slides || [];
-    const curIdx = slides.findIndex((s) => s.id === getSelectedSlideId?.());
-    if (curIdx < 0) return;
-    if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
-    if (e.key === 'ArrowDown') selectSlideByIndex(curIdx + 1);
-  };
-  window.addEventListener('keydown', keyHandler);
-
-  const detach = () => window.removeEventListener('keydown', keyHandler);
+  const { selectSlideByIndex, detach } = attachSlideListKeyNavigation({
+    slideListEl,
+    pres,
+    getSelectedSlideId,
+    setSelectedSlideId,
+    rerenderSlideList,
+    rerenderEditor,
+    rerenderPreview,
+  });
 
   return {
     rerenderSlideList,

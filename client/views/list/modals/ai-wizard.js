@@ -10,27 +10,23 @@ export function openAiWizard({
   const modal = h('div', { class: 'modal' });
   const title = h('h2', { text: 'AI-presentatiewizard' });
   const help = h('div', {
-    class: 'help',
+    class: 'help modal-hint',
     text: 'Plak ruwe notities of een brief. De wizard maakt een nieuwe presentatie op basis van onze diatypen (begint met een titeldia, daarna inhoud-/citaatdia’s). Tip: als je 4 of 6 dingen van hetzelfde type hebt (bijv. fases, pijlers, doelen), kan de wizard ook “4 kaarten” of “Iconen kaarten” gebruiken.',
   });
   const ta = h('textarea', {
-    class: 'form-input',
-    style: 'min-height:240px; resize:vertical',
+    class: 'form-input form-textarea-lg',
   });
   const status = h('div', {
-    class: 'help',
-    style: 'min-height:18px',
+    class: 'help modal-status',
   });
   const actions = h('div', {
-    class: 'row',
-    style: 'justify-content:flex-end; margin-top:10px',
+    class: 'row is-end modal-actions',
   });
 
   // Theme is chosen at creation time (no theme switching later).
   let themeId = 'ciiic';
   const themeWrap = h('div', {
-    class: 'stack',
-    style: 'margin-top: 8px; max-width: 320px;',
+    class: 'stack modal-field-narrow',
   });
   const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
   const themeSelect = h('select', { class: 'form-input is-compact' });
@@ -75,8 +71,7 @@ export function openAiWizard({
         : 'Language mode: English (UK) (AI output will be English).',
   });
   const langSeg = h('div', {
-    class: 'sb-segmented',
-    style: 'width: 220px; margin-top: 6px;',
+    class: 'sb-segmented modal-lang-fixed',
     title: 'Taalmodus (bewerken + presenteren)',
   });
   const btnNl = h('button', {

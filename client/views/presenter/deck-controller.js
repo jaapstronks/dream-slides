@@ -1,0 +1,270 @@
+export function filterPresentSlides(presentation) {
+  return (presentation?.slides || []).filter(
+    (s) =>
+      !(
+        s?.type === 'follow-invite-slide' &&
+        s?.content &&
+        typeof s.content === 'object' &&
+        s.content.enabled === false
+      )
+  );
+}
+
+export function normalizeNotesStrings(presentation) {
+  // Back-compat: notes are optional; normalize to empty string
+  for (const s of presentation?.slides || []) {
+    if (!s || typeof s !== 'object') continue;
+    if (typeof s.notes !== 'string') s.notes = '';
+  }
+}
+
+export function createPresenterDeckController({
+  h,
+  api,
+  presentationId,
+  langQs = '',
+  stage,
+  theme,
+  renderSlideElement,
+  cleanupSlideRuntimes,
+  animator,
+  pauseVideoEmbeds,
+  activateVideoEmbeds,
+  step,
+  progressText,
+  progressFill,
+  onEdgeHint,
+  onPostState,
+  getSessionReady,
+  getStepParagraphs,
+  setStepParagraphs,
+} = {}) {
+  let pres = null;
+  let presentSlides = [];
+  let slides = [];
+  let idx = 0;
+  let stepIdx = 0;
+
+  const clamp = (n) => Math.max(0, Math.min(slides.length - 1, n));
+
+  const mountSlides = () => {
+    cleanupSlideRuntimes(stage);
+    stage.innerHTML = '';
+    slides = presentSlides.map((s) => {
+      const section = h('section', {
+        class: 'deck-slide',
+        'data-slide-id': s.id,
+      });
+      section.append(renderSlideElement(s, { theme }));
+      return section;
+    });
+    for (const s of slides) stage.append(s);
+  };
+
+  const applyStepToSection = (section) => {
+    const stepParagraphsVal = !!getStepParagraphs?.();
+    const mode = step.getStepMode(section);
+    if (!stepParagraphsVal || !mode) {
+      stepIdx = Number.POSITIVE_INFINITY;
+      step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      return;
+    }
+    if (mode === 'body') {
+      step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyFragmentsVisibility(section, stepIdx);
+    } else if (mode === 'cards') {
+      step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyCardsVisibility(section, stepIdx);
+    } else if (mode === 'chart') {
+      step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyChartVisibility(section, stepIdx);
+    }
+  };
+
+  const syncProgressUi = () => {
+    if (progressText)
+      progressText.textContent = `${idx + 1} / ${slides.length}`;
+    if (progressFill) {
+      progressFill.style.width = slides.length
+        ? `${((idx + 1) / slides.length) * 100}%`
+        : '0%';
+    }
+  };
+
+  const post = () => {
+    const current = presentSlides?.[idx];
+    if (!current) return;
+    if (!getSessionReady?.()) return;
+    onPostState?.({
+      slideId: current.id,
+      slideIndex: idx,
+      stepIdx,
+      stepParagraphs: !!getStepParagraphs?.(),
+    });
+  };
+
+  const show = (i) => {
+    const prevSection = slides?.[idx] || null;
+    idx = clamp(i);
+    slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
+    syncProgressUi();
+
+    // Reset stepping when a new slide is shown.
+    stepIdx = 0;
+    const section = slides[idx];
+    applyStepToSection(section);
+
+    animator.runSlideAnimations(section);
+
+    // Video safety: make sure videos can't keep playing when their slide isn't active.
+    // Also enables autoplay only when the slide becomes active.
+    if (prevSection && prevSection !== section) pauseVideoEmbeds(prevSection);
+    activateVideoEmbeds(section);
+
+    post();
+  };
+
+  const showEdgeHint = (msg) => onEdgeHint?.(msg);
+
+  const next = () => {
+    const section = slides[idx];
+    const stepParagraphsVal = !!getStepParagraphs?.();
+    if (stepParagraphsVal) {
+      const mode = step.getStepMode(section);
+      if (mode === 'body') {
+        const frags = step.collectFragmentsForSlide(section);
+        if (stepIdx < frags.length) {
+          stepIdx += 1;
+          step.applyFragmentsVisibility(section, stepIdx);
+          post();
+          return;
+        }
+      }
+      if (mode === 'cards') {
+        const cards = step.collectCardsForSlide(section);
+        if (stepIdx < cards.length) {
+          stepIdx += 1;
+          step.applyCardsVisibility(section, stepIdx);
+          post();
+          return;
+        }
+      }
+      if (mode === 'chart') {
+        const frags = step.collectChartFragmentsForSlide(section);
+        if (stepIdx < frags.length) {
+          stepIdx += 1;
+          step.applyChartVisibility(section, stepIdx);
+          post();
+          return;
+        }
+      }
+    }
+    if (idx >= slides.length - 1) {
+      showEdgeHint('Einde van de presentatie.');
+      return;
+    }
+    show(idx + 1);
+  };
+
+  const prev = () => {
+    const section = slides[idx];
+    const stepParagraphsVal = !!getStepParagraphs?.();
+    if (stepParagraphsVal) {
+      const mode = step.getStepMode(section);
+      if (mode === 'body' && stepIdx > 0) {
+        stepIdx -= 1;
+        step.applyFragmentsVisibility(section, stepIdx);
+        post();
+        return;
+      }
+      if (mode === 'cards' && stepIdx > 0) {
+        stepIdx -= 1;
+        step.applyCardsVisibility(section, stepIdx);
+        post();
+        return;
+      }
+      if (mode === 'chart' && stepIdx > 0) {
+        stepIdx -= 1;
+        step.applyChartVisibility(section, stepIdx);
+        post();
+        return;
+      }
+    }
+    show(idx - 1);
+  };
+
+  const setPresentation = (nextPres, { keepCurrentSlideId = '' } = {}) => {
+    pres = nextPres;
+    normalizeNotesStrings(pres);
+    presentSlides = filterPresentSlides(pres);
+    mountSlides();
+    const nextIdx = keepCurrentSlideId
+      ? presentSlides.findIndex((s) => s?.id === keepCurrentSlideId)
+      : -1;
+    idx = nextIdx >= 0 ? nextIdx : clamp(idx);
+    show(idx);
+  };
+
+  const refreshDeck = async () => {
+    const currentId = presentSlides?.[idx]?.id || '';
+    try {
+      const nextPres = await api(
+        `/api/presentations/${presentationId}${langQs}`
+      );
+      normalizeNotesStrings(nextPres);
+      pres = nextPres;
+      presentSlides = filterPresentSlides(pres);
+      mountSlides();
+      const nextIdx = currentId
+        ? presentSlides.findIndex((s) => s?.id === currentId)
+        : -1;
+      idx = nextIdx >= 0 ? nextIdx : clamp(idx);
+      show(idx);
+    } catch {
+      // ignore
+    }
+  };
+
+  const setStepModeEnabled = (enabled) => {
+    const next = !!enabled;
+    setStepParagraphs?.(next);
+    // Re-apply to current slide: enabling starts at 0; disabling shows all.
+    const section = slides?.[idx];
+    if (!section) return;
+    const mode = step.getStepMode(section);
+    if (!next || !mode) {
+      stepIdx = 0;
+      applyStepToSection(section);
+      post();
+      return;
+    }
+    stepIdx = 0;
+    applyStepToSection(section);
+    post();
+  };
+
+  const getState = () => ({
+    idx,
+    stepIdx,
+    slidesCount: slides.length,
+    current: presentSlides?.[idx] || null,
+    presentation: pres,
+  });
+
+  return {
+    setPresentation,
+    refreshDeck,
+    show,
+    next,
+    prev,
+    setStepModeEnabled,
+    getState,
+  };
+}
+
+

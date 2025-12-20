@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { parseCookies } from '../utils/cookies.js';
 
 const COOKIE_NAME = 'sb_session';
 
@@ -12,31 +13,26 @@ function base64url(buf) {
 
 function base64urlToBuf(s) {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
-  const b64 = (s + pad).replaceAll('-', '+').replaceAll('_', '/');
+  const b64 = (s + pad)
+    .replaceAll('-', '+')
+    .replaceAll('_', '/');
   return Buffer.from(b64, 'base64');
 }
 
-function parseCookies(header) {
-  const out = {};
-  if (!header) return out;
-  for (const part of String(header).split(';')) {
-    const idx = part.indexOf('=');
-    if (idx <= 0) continue;
-    const k = part.slice(0, idx).trim();
-    const v = part.slice(idx + 1).trim();
-    if (!k) continue;
-    out[k] = decodeURIComponent(v);
-  }
-  return out;
-}
-
 function getAdminEmail() {
-  return String(process.env.AUTH_ADMIN_EMAIL || 'jaap@ciiic.nl').trim().toLowerCase();
+  return String(
+    process.env.AUTH_ADMIN_EMAIL || 'jaap@ciiic.nl'
+  )
+    .trim()
+    .toLowerCase();
 }
 
 function getSecret() {
   const s = String(process.env.AUTH_SECRET || '').trim();
-  if (!s) throw new Error('AUTH_SECRET is required when auth is enabled');
+  if (!s)
+    throw new Error(
+      'AUTH_SECRET is required when auth is enabled'
+    );
   return s;
 }
 
@@ -50,36 +46,58 @@ function deriveSalt(secret, email) {
 
 function derivePwKey(secret, email, password) {
   const salt = deriveSalt(secret, email);
-  return crypto.scryptSync(String(password || ''), salt, 32);
+  return crypto.scryptSync(
+    String(password || ''),
+    salt,
+    32
+  );
 }
 
 let cachedUsers = null;
 let warnedAuthMisconfig = false;
 
 export function authEnabled() {
-  const hasUsers = !!String(process.env.AUTH_USERS_JSON || '').trim() || !!String(process.env.AUTH_USERS_B64 || '').trim();
-  const hasSecret = !!String(process.env.AUTH_SECRET || '').trim();
+  const hasUsers =
+    !!String(process.env.AUTH_USERS_JSON || '').trim() ||
+    !!String(process.env.AUTH_USERS_B64 || '').trim();
+  const hasSecret = !!String(
+    process.env.AUTH_SECRET || ''
+  ).trim();
   if (hasUsers && !hasSecret && !warnedAuthMisconfig) {
     warnedAuthMisconfig = true;
     // eslint-disable-next-line no-console
-    console.warn('[auth] AUTH_USERS_* is set but AUTH_SECRET is missing; auth disabled until configured.');
+    console.warn(
+      '[auth] AUTH_USERS_* is set but AUTH_SECRET is missing; auth disabled until configured.'
+    );
   }
   return hasUsers && hasSecret;
 }
 
 export function devAuthBypassEnabled() {
-  const v = String(process.env.AUTH_DEV_BYPASS || '').trim().toLowerCase();
+  const v = String(process.env.AUTH_DEV_BYPASS || '')
+    .trim()
+    .toLowerCase();
   return v === '1' || v === 'true' || v === 'yes';
 }
 
 export function devBypassUser() {
-  return { email: 'dev@local', role: 'admin', name: 'Dev', isAdmin: true, v: 'dev' };
+  return {
+    email: 'dev@local',
+    role: 'admin',
+    name: 'Dev',
+    isAdmin: true,
+    v: 'dev',
+  };
 }
 
 export function getUsers() {
   if (cachedUsers) return cachedUsers;
-  let raw = String(process.env.AUTH_USERS_JSON || '').trim();
-  const rawB64 = String(process.env.AUTH_USERS_B64 || '').trim();
+  let raw = String(
+    process.env.AUTH_USERS_JSON || ''
+  ).trim();
+  const rawB64 = String(
+    process.env.AUTH_USERS_B64 || ''
+  ).trim();
   if (!raw && rawB64) {
     try {
       raw = Buffer.from(rawB64, 'base64').toString('utf8');
@@ -95,12 +113,25 @@ export function getUsers() {
   const out = new Map();
 
   for (const [emailRaw, cfg] of Object.entries(obj || {})) {
-    const email = String(emailRaw || '').trim().toLowerCase();
+    const email = String(emailRaw || '')
+      .trim()
+      .toLowerCase();
     if (!email) continue;
-    const password = typeof cfg === 'string' ? cfg : String(cfg?.password || '');
+    const password =
+      typeof cfg === 'string'
+        ? cfg
+        : String(cfg?.password || '');
     if (!password) continue;
-    const name = typeof cfg === 'object' && cfg?.name ? String(cfg.name).trim() : '';
-    const roleRaw = typeof cfg === 'object' && cfg?.role ? String(cfg.role) : email === adminEmail ? 'admin' : 'user';
+    const name =
+      typeof cfg === 'object' && cfg?.name
+        ? String(cfg.name).trim()
+        : '';
+    const roleRaw =
+      typeof cfg === 'object' && cfg?.role
+        ? String(cfg.role)
+        : email === adminEmail
+        ? 'admin'
+        : 'user';
     const role = roleRaw === 'admin' ? 'admin' : 'user';
     const key = derivePwKey(secret, email, password);
     const v = base64url(key).slice(0, 12);
@@ -111,11 +142,21 @@ export function getUsers() {
 }
 
 function sign(secret, payloadB64) {
-  return base64url(crypto.createHmac('sha256', secret).update(payloadB64).digest());
+  return base64url(
+    crypto
+      .createHmac('sha256', secret)
+      .update(payloadB64)
+      .digest()
+  );
 }
 
 export function getUserFromRequest(req) {
-  if (!authEnabled()) return { email: 'anonymous', role: 'admin', isAdmin: true };
+  if (!authEnabled())
+    return {
+      email: 'anonymous',
+      role: 'admin',
+      isAdmin: true,
+    };
   if (devAuthBypassEnabled()) return devBypassUser();
   const secret = getSecret();
   const cookies = parseCookies(req.headers?.cookie);
@@ -126,20 +167,29 @@ export function getUserFromRequest(req) {
   if (!payloadB64 || !sig) return null;
   const expected = sign(secret, payloadB64);
   try {
-    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+    if (
+      !crypto.timingSafeEqual(
+        Buffer.from(sig),
+        Buffer.from(expected)
+      )
+    )
+      return null;
   } catch {
     return null;
   }
 
   let payload = null;
   try {
-    payload = JSON.parse(base64urlToBuf(payloadB64).toString('utf8'));
+    payload = JSON.parse(
+      base64urlToBuf(payloadB64).toString('utf8')
+    );
   } catch {
     return null;
   }
 
   const now = Date.now();
-  if (!payload?.exp || Number(payload.exp) < now) return null;
+  if (!payload?.exp || Number(payload.exp) < now)
+    return null;
   const email = String(payload?.email || '').toLowerCase();
   if (!email) return null;
 
@@ -149,22 +199,46 @@ export function getUserFromRequest(req) {
   if (String(payload?.v || '') !== String(u.v)) return null;
 
   const adminEmail = getAdminEmail();
-  const role = u.role === 'admin' || email === adminEmail ? 'admin' : 'user';
-  return { email, role, name: u.name || '', isAdmin: role === 'admin' };
+  const role =
+    u.role === 'admin' || email === adminEmail
+      ? 'admin'
+      : 'user';
+  return {
+    email,
+    role,
+    name: u.name || '',
+    isAdmin: role === 'admin',
+  };
 }
 
 function isHttpsRequest(req) {
-  const xf = String(req.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  const xf = String(
+    req.headers?.['x-forwarded-proto'] || ''
+  ).toLowerCase();
   if (xf === 'https') return true;
-  const force = String(process.env.SECURE_COOKIES || '').trim();
-  if (force === '1' || force.toLowerCase() === 'true') return true;
+  const force = String(
+    process.env.SECURE_COOKIES || ''
+  ).trim();
+  if (force === '1' || force.toLowerCase() === 'true')
+    return true;
   return false;
 }
 
-export function setSessionCookie(req, res, user, { days = 30 } = {}) {
+export function setSessionCookie(
+  req,
+  res,
+  user,
+  { days = 30 } = {}
+) {
   const secret = getSecret();
   const exp = Date.now() + days * 24 * 60 * 60 * 1000;
-  const payload = { email: user.email, role: user.role, name: user.name || '', exp, v: user.v };
+  const payload = {
+    email: user.email,
+    role: user.role,
+    name: user.name || '',
+    exp,
+    v: user.v,
+  };
   const payloadB64 = base64url(JSON.stringify(payload));
   const sig = sign(secret, payloadB64);
   const token = `${payloadB64}.${sig}`;
@@ -181,15 +255,29 @@ export function setSessionCookie(req, res, user, { days = 30 } = {}) {
 }
 
 export function clearSessionCookie(req, res) {
-  const parts = [`${COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  const parts = [
+    `${COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
   if (isHttpsRequest(req)) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
 export function verifyLogin(emailRaw, passwordRaw) {
-  if (!authEnabled()) return { email: 'anonymous', role: 'admin', isAdmin: true, v: 'anon' };
+  if (!authEnabled())
+    return {
+      email: 'anonymous',
+      role: 'admin',
+      isAdmin: true,
+      v: 'anon',
+    };
   if (devAuthBypassEnabled()) return devBypassUser();
-  const email = String(emailRaw || '').trim().toLowerCase();
+  const email = String(emailRaw || '')
+    .trim()
+    .toLowerCase();
   const password = String(passwordRaw || '');
   const users = getUsers();
   const u = users.get(email);
@@ -197,13 +285,21 @@ export function verifyLogin(emailRaw, passwordRaw) {
   const secret = getSecret();
   const candidate = derivePwKey(secret, email, password);
   try {
-    if (!crypto.timingSafeEqual(candidate, u.key)) return null;
+    if (!crypto.timingSafeEqual(candidate, u.key))
+      return null;
   } catch {
     return null;
   }
   const adminEmail = getAdminEmail();
-  const role = u.role === 'admin' || email === adminEmail ? 'admin' : 'user';
-  return { email, role, name: u.name || '', isAdmin: role === 'admin', v: u.v };
+  const role =
+    u.role === 'admin' || email === adminEmail
+      ? 'admin'
+      : 'user';
+  return {
+    email,
+    role,
+    name: u.name || '',
+    isAdmin: role === 'admin',
+    v: u.v,
+  };
 }
-
-

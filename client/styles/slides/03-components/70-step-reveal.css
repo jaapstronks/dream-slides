@@ -1,0 +1,42 @@
+/* Presenter: step-by-step reveal (used by presenter.js) */
+.sb-step-hidden {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+.slide-card-stack .card-stack-row,
+.slide-icon-card-grid .icon-card,
+.slide-lijstje .lijst-item {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+/* Lijstje: collapse hidden items so step-by-step doesn't leave big blank gaps. */
+.slide-lijstje .lijst-item {
+  max-height: 220px;
+  overflow: hidden;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    max-height 220ms ease,
+    padding 220ms ease,
+    border-color 220ms ease,
+    border-width 220ms ease;
+}
+.slide-lijstje .lijst-item.sb-step-hidden {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-card-stack .card-stack-row,
+  .slide-icon-card-grid .icon-card,
+  .slide-lijstje .lijst-item {
+    transition: none;
+  }
+  .sb-step-hidden {
+    transform: none;
+  }
+}
+
+

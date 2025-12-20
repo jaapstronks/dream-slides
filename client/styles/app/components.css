@@ -52,6 +52,31 @@
   border-color: rgba(255, 255, 255, 0.28);
 }
 
+.btn.is-compact {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.btn.is-compact-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+.btn.is-pill {
+  border-radius: 999px;
+}
+
+/* Logout: present but intentionally de-emphasized (rarely used). */
+.btn-logout {
+  opacity: 0.72;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.btn-logout:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
 .form-input {
   width: 100%;
   box-sizing: border-box;
@@ -69,6 +94,20 @@
 .form-input:focus {
   border-color: rgba(59, 130, 246, 0.9);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+}
+
+.form-textarea-md {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.form-textarea-lg {
+  min-height: 220px;
+  resize: vertical;
+}
+
+.ui-status-line {
+  min-height: 18px;
 }
 
 .form-input:disabled {
@@ -93,15 +132,28 @@
 .bg-picker-trigger {
   appearance: none;
   border: 1px solid rgba(17, 24, 39, 0.22);
-  background: #ffffff;
+  /* Less "white input", more "dropdown control" */
+  background: rgba(255, 255, 255, 0.88);
   color: rgba(15, 23, 42, 0.96);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 10px 38px 10px 12px; /* room for chevron */
   display: inline-flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
   min-width: 240px;
+  position: relative;
+}
+.bg-picker-trigger::after {
+  content: '▾';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.75;
+  pointer-events: none;
 }
 .bg-picker-trigger:focus-visible {
   outline: 2px solid rgba(59, 130, 246, 0.55);

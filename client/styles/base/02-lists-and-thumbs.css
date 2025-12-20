@@ -13,6 +13,87 @@
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
 }
 
+/* Collapsed slide list: show a compact "rail" (numbers only) */
+.is-editor.is-slides-collapsed .list-item.slide-item {
+  grid-template-columns: 1fr;
+  gap: 0;
+  /* Remove the outer "card" so we don't get nested rounded rectangles. */
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: grab;
+  cursor: -webkit-grab;
+}
+.is-editor.is-slides-collapsed .list-item.slide-item .thumb,
+.is-editor.is-slides-collapsed .list-item.slide-item .slide-meta {
+  display: none;
+}
+.is-editor.is-slides-collapsed .slide-left {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 6px;
+  justify-content: center;
+  border-radius: 12px;
+}
+.is-editor.is-slides-collapsed .slide-left .slide-drag-hint {
+  /* Show a subtle drag affordance even in compact mode. */
+  display: block;
+  opacity: 0.38;
+  transform: translateY(-1px);
+}
+.is-editor.is-slides-collapsed .list-item.slide-item:hover .slide-left .slide-drag-hint,
+.is-editor.is-slides-collapsed .list-item.slide-item:focus-visible .slide-left .slide-drag-hint {
+  opacity: 0.62;
+}
+.is-editor.is-slides-collapsed .slide-num {
+  text-align: center;
+  padding-right: 0;
+}
+
+.is-editor.is-slides-collapsed .slide-insert {
+  padding: 4px 0;
+}
+
+/* Collapsed rail: allow title tooltips to wrap instead of becoming a huge pill */
+.is-editor.is-slides-collapsed .slide-left[data-drag-tip]::after {
+  max-width: 280px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.is-editor.is-slides-collapsed .list-item.slide-item:hover {
+  background: transparent; /* override generic list-item hover */
+}
+
+/* Selected + focused styles in collapsed mode are applied to the pill itself. */
+.is-editor.is-slides-collapsed .list-item.slide-item.is-active .slide-left {
+  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(59, 130, 246, 0.14);
+}
+.is-editor.is-slides-collapsed .list-item.slide-item:focus-visible .slide-left {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+@keyframes slideReorderFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    background: rgba(59, 130, 246, 0.16);
+  }
+  45% {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
+    background: rgba(59, 130, 246, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    background: rgba(59, 130, 246, 0.14);
+  }
+}
+.list-item.slide-item.is-reorder-flash .slide-left {
+  animation: slideReorderFlash 520ms ease-out;
+}
+
 .list-item.slide-item.is-disabled {
   opacity: 0.55;
 }
@@ -218,16 +299,31 @@
 
 .btn.slide-insert-btn {
   width: 26px;
-  height: 22px;
+  height: 26px;
   padding: 0;
-  line-height: 20px;
+  line-height: 24px;
   border-radius: 999px;
   border: 1px dashed rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .btn.slide-insert-btn:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+.btn.slide-insert-btn:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.6);
+  outline-offset: 2px;
+}
+.slide-insert.is-kb-active .btn.slide-insert-btn {
+  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(59, 130, 246, 0.18);
+  /* Make keyboard selection obvious immediately (even if :focus-visible is flaky). */
+  outline: 2px solid rgba(59, 130, 246, 0.6);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
 }
 
 .slide-add-drawer {
@@ -257,6 +353,10 @@
   letter-spacing: -0.01em;
   color: rgba(255, 255, 255, 0.92);
   margin-bottom: 10px;
+}
+
+.slide-insert-pos {
+  margin-top: 10px;
 }
 
 .slide-add-group-title {
@@ -327,6 +427,15 @@
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
 }
 
+/* In the slide list, keep the selected slide indicated but only show the strong
+   blue focus ring when the item itself is focused (so moving focus to "+" removes it). */
+.slides-panel .list-item.slide-item.is-active {
+  box-shadow: none;
+}
+.slides-panel .list-item.slide-item:focus-visible {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
 .list-item .small {
   font-size: 13px;
   color: var(--app-text-muted);
@@ -339,6 +448,30 @@
   align-items: center;
 }
 
+.row.is-gap-sm {
+  gap: 8px;
+}
+
+.row.is-gap-lg {
+  gap: 12px;
+}
+
+.row.is-start {
+  align-items: flex-start;
+}
+
+.row.is-end-items {
+  align-items: flex-end;
+}
+
+.row.is-wrap {
+  flex-wrap: wrap;
+}
+
+.row.is-end {
+  justify-content: flex-end;
+}
+
 .row.spread {
   justify-content: space-between;
 }
@@ -347,4 +480,16 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.stack.is-gap-sm {
+  gap: 8px;
+}
+
+.stack.is-gap-lg {
+  gap: 12px;
+}
+
+.stack.is-gap-xs {
+  gap: 4px;
 }

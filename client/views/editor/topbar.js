@@ -1,3 +1,5 @@
+import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
+
 export function createEditorTopbar({
   h,
   api,
@@ -22,6 +24,8 @@ export function createEditorTopbar({
   topbarPublishEl,
   topbarExportEl,
   syncPublishUi,
+  openOverlayClosers,
+  markDirty,
 } = {}) {
   let translateBusy = false;
 
@@ -164,8 +168,7 @@ export function createEditorTopbar({
       modal.append(
         h('h2', { text: 'Vertalen…' }),
         h('div', {
-          class: 'help',
-          style: 'margin-top: 8px;',
+          class: 'help is-mt-8',
           text: 'Even geduld. Je kunt de editor gebruiken zodra de vertaling klaar is.',
         })
       );
@@ -245,9 +248,22 @@ export function createEditorTopbar({
     topbarTitleEl,
     langSeg,
     btnTranslateOther,
-    h('div', { style: 'flex:1' }),
+    h('div', { class: 'title-input' }),
     topbarPublishEl,
     topbarExportEl,
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Instellingen',
+      onclick: () =>
+        openSettingsModalImpl({
+          h,
+          root,
+          pres,
+          openOverlayClosers,
+          markDirty,
+          requestSave,
+        }),
+    }),
     h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',

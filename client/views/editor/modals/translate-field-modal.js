@@ -84,8 +84,7 @@ export async function openTranslateFieldModal({
 
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', {
-    class: 'modal',
-    style: 'max-width: 820px;',
+    class: 'modal translate-field-modal',
   });
   const unlockScroll = lockDocumentScroll?.();
 
@@ -105,7 +104,6 @@ export async function openTranslateFieldModal({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   header.append(
     h('h2', {
@@ -122,8 +120,7 @@ export async function openTranslateFieldModal({
   );
 
   const hint = h('div', {
-    class: 'help',
-    style: 'margin-bottom: 10px;',
+    class: 'help modal-hint-lg',
     text:
       targetLang === 'nl'
         ? `Vul alleen “${fieldLabel}” (NL) met een vertaling vanuit de andere taal.`
@@ -133,9 +130,7 @@ export async function openTranslateFieldModal({
   const card = h(
     'div',
     {
-      class: 'stack',
-      style:
-        'padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16);',
+      class: 'stack editor-card',
     },
     [
       h('div', {
@@ -147,25 +142,22 @@ export async function openTranslateFieldModal({
         text: sourceLang === 'nl' ? 'NL (bron)' : 'EN (source)',
       }),
       h('div', {
-        style: 'white-space: pre-wrap;',
+        class: 'is-pre-wrap',
         text: srcText,
       }),
       h('div', {
-        class: 'help',
-        style: 'margin-top: 8px;',
+        class: 'help is-mt-8',
         text: targetLang === 'nl' ? 'NL (doel)' : 'EN (target)',
       }),
       h('div', {
-        style: 'white-space: pre-wrap;',
+        class: 'is-pre-wrap',
         text: translated || '—',
       }),
     ]
   );
 
   const btnRow = h('div', {
-    class: 'row',
-    style:
-      'gap:10px; justify-content:flex-end; margin-top: 14px;',
+    class: 'row is-end modal-actions-lg',
   });
   const btnApply = h('button', {
     class: 'btn btn-primary',

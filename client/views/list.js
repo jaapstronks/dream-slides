@@ -20,7 +20,7 @@ export async function renderList(root, { nav, user } = {}) {
   const importInput = h('input', {
     type: 'file',
     accept: 'application/json,.json',
-    style: 'display:none',
+    class: 'is-hidden',
   });
   importInput.addEventListener('change', async () => {
     const file = importInput.files?.[0];
@@ -62,7 +62,6 @@ export async function renderList(root, { nav, user } = {}) {
 
   const topbarInner = h('div', {
     class: 'row spread presentation-grid-frame',
-    style: 'width:100%',
   });
   const brand = h('div', { class: 'presentation-brand' });
   // Keep CIIIC as the app/overview brand mark for now (separate from slide themes).
@@ -80,18 +79,9 @@ export async function renderList(root, { nav, user } = {}) {
     })
   );
   const topbarActions = h('div', {
-    class: 'row',
-    style: 'flex-wrap:wrap',
+    class: 'row is-wrap',
   });
   topbarActions.append(
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'Uitloggen',
-      onclick: async () => {
-        await logout();
-        nav?.('/login');
-      },
-    }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'AI-wizard',
@@ -106,6 +96,14 @@ export async function renderList(root, { nav, user } = {}) {
       class: 'btn btn-primary',
       text: 'Nieuw maken',
       onclick: () => openNewPresentationModalWrapper(),
+    }),
+    h('button', {
+      class: 'btn btn-secondary btn-logout is-ml-auto',
+      text: 'Uitloggen',
+      onclick: async () => {
+        await logout();
+        nav?.('/login');
+      },
     })
   );
   topbarInner.append(brand, topbarActions);
@@ -163,9 +161,7 @@ export async function renderList(root, { nav, user } = {}) {
       if (!slide) {
         thumb.append(
           h('div', {
-            class: 'help',
-            style:
-              'padding:12px; color: rgba(255,255,255,0.65);',
+            class: 'help thumb-overlay is-muted',
             text: 'Nog geen dia’s',
           })
         );
@@ -191,9 +187,7 @@ export async function renderList(root, { nav, user } = {}) {
       showThumbSlide(null, p.theme);
       thumb.append(
         h('div', {
-          class: 'help',
-          style:
-            'position:absolute; inset:auto 10px 10px 10px; color: rgba(255,255,255,0.7);',
+          class: 'help thumb-overlay is-bottom',
           text: 'Voorbeeld laden…',
         })
       );
@@ -215,9 +209,7 @@ export async function renderList(root, { nav, user } = {}) {
     const hasEnGb = !!p?.i18n?.hasEnGb;
 
     const actionsRow = h('div', {
-      class: 'row',
-      style:
-        'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap',
+      class: 'row is-wrap presentation-card-actions',
     });
     const runTranslate = async ({
       from,
@@ -349,7 +341,7 @@ export async function renderList(root, { nav, user } = {}) {
       thumb,
       h(
         'div',
-        { class: 'stack', style: 'gap:8px; min-width:0' },
+        { class: 'stack is-gap-sm presentation-card-meta' },
         [
           h('div', {
             class: 'presentation-title',

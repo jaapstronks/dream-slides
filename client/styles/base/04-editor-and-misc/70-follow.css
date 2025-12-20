@@ -1,0 +1,164 @@
+/* --- Live follow-along (public) --- */
+.is-follow,
+.is-follow body {
+  overflow-x: hidden;
+}
+.follow-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.follow-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(16, 18, 22, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+}
+.follow-title {
+  font-weight: 700;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.follow-status {
+  font-size: 13px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.follow-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+}
+
+/* Follow-along: status screens should still look like a slide (16:9), not a random text block. */
+.follow-message-slide {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+}
+.follow-message-slide .slide-inner {
+  justify-content: center;
+  align-items: center;
+}
+.follow-message-box {
+  max-width: 64ch;
+  text-align: center;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.follow-lang {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.follow-lang .btn {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+.follow-lang .btn.is-active {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.12);
+}
+.follow-qa {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(16, 18, 22, 0.78);
+  backdrop-filter: blur(10px);
+  padding: 12px 14px;
+}
+.follow-qa-title {
+  font-weight: 700;
+}
+
+.follow-qa-name-btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  max-width: 44vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.follow-qa-form {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+.follow-qa-input {
+  width: 100%;
+  min-height: 44px;
+  max-height: 110px;
+  resize: vertical;
+}
+.follow-qa-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(46vh, 520px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.follow-qa-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.18);
+}
+.follow-qa-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: start;
+}
+.follow-qa-text {
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+.follow-qa-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.follow-qa-actions .btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.follow-qa-promoted {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  display: inline-block;
+  background: rgba(219, 255, 0, 0.16);
+  border: 1px solid rgba(219, 255, 0, 0.28);
+}
+.follow-qa-author {
+  margin-top: 8px;
+  opacity: 0.85;
+}
+.follow-qa-votes {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12px;
+  opacity: 0.85;
+  min-width: 34px;
+  text-align: right;
+}
+
+

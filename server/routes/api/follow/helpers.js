@@ -1,0 +1,100 @@
+import crypto from 'node:crypto';
+import { parseCookies } from '../../../utils/cookies.js';
+import { normalizeLang } from '../../../utils/translation-status.js';
+
+export function pickPresentationForLang(pres, lang) {
+  const l = normalizeLang(lang);
+  if (
+    l &&
+    pres?.i18n?.versions &&
+    typeof pres.i18n.versions === 'object' &&
+    pres.i18n.versions?.[l]
+  ) {
+    const v = pres.i18n.versions[l];
+    return {
+      ...pres,
+      title: typeof v?.title === 'string' ? v.title : pres.title,
+      slides: Array.isArray(v?.slides) ? v.slides : pres.slides,
+    };
+  }
+  return pres;
+}
+
+export function isHttpsRequest(req) {
+  const xf = String(req.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  if (xf === 'https') return true;
+  return false;
+}
+
+export function ensureQaDeviceCookie(req) {
+  const NAME = 'sb_qa';
+  const cookies = parseCookies(req.headers?.cookie);
+  const existing = String(cookies[NAME] || '').trim();
+  if (existing) return { id: existing, setCookie: null };
+  const id =
+    typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : crypto.randomBytes(16).toString('hex');
+  // Keep it lightweight (not ironclad): stable per-device id via cookie.
+  const maxAge = 60 * 60 * 24 * 90; // 90 days
+  const parts = [
+    `${NAME}=${encodeURIComponent(id)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttpsRequest(req)) parts.push('Secure');
+  return { id, setCookie: parts.join('; ') };
+}
+
+export function followMetaFromPresentation(pres) {
+  const dominant =
+    typeof pres?.i18n?.dominant === 'string' ? pres.i18n.dominant : null;
+  const versions =
+    pres?.i18n?.versions && typeof pres.i18n.versions === 'object'
+      ? pres.i18n.versions
+      : {};
+  const availableLangs = [];
+  if (versions?.nl) availableLangs.push('nl');
+  if (versions?.['en-GB']) availableLangs.push('en-GB');
+  return {
+    dominantLang: normalizeLang(dominant),
+    availableLangs,
+  };
+}
+
+export function isQaEnabledForPresentation(pres) {
+  // Back-compat: default to enabled unless explicitly disabled.
+  const v = pres?.settings?.qaEnabled;
+  return v !== false;
+}
+
+export function computeAudienceCapabilitiesFromState(state, pres) {
+  const live = String(state?.status || '') === 'live';
+  const slideType = String(state?.slideType || '');
+  const interaction =
+    live && slideType === 'poll-slide' ? { type: 'poll' } : null;
+  const dominantInteraction = !!interaction;
+  const qaEnabled = isQaEnabledForPresentation(pres);
+  return {
+    canViewSlide: live,
+    canUseQa: live && !dominantInteraction && qaEnabled,
+    canUseCaptions: false,
+    canUseZoom: false,
+    interaction: interaction || undefined,
+  };
+}
+
+export function writeSseHeaders(res, extraHeaders = {}) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-store',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+    ...extraHeaders,
+  });
+  res.write('\n');
+}
+
+

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { sseComment, sseWrite } from '../utils/sse.js';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
@@ -294,22 +295,6 @@ export async function touchPresentSession(repoRoot, sessionId) {
   s.lastActivityAt = Date.now();
   schedulePersist(s);
   return s;
-}
-
-function sseWrite(res, { event, data } = {}) {
-  if (!res?.writable || res.writableEnded) return;
-  if (event) res.write(`event: ${event}\n`);
-  if (data != null) {
-    const payload =
-      typeof data === 'string' ? data : JSON.stringify(data);
-    res.write(`data: ${payload}\n`);
-  }
-  res.write('\n');
-}
-
-function sseComment(res, comment) {
-  if (!res?.writable || res.writableEnded) return;
-  res.write(`: ${String(comment || '').replace(/\n/g, ' ')}\n\n`);
 }
 
 export async function attachSessionSseClient(repoRoot, sessionId, res) {

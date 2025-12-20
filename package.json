@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "audit": "node scripts/audit-codebase.js",
     "start": "node server/server.js",
     "postinstall": "node scripts/vendor-phosphor.js"
   },

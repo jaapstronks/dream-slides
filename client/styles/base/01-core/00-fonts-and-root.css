@@ -1,0 +1,21 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/assets/fonts/JetBrainsMono-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sb-bg: rgba(255, 255, 255, 0.06);
+  --sb-border: rgba(255, 255, 255, 0.15);
+  --sb-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+body {
+  padding: 0; /* override foundation's padding for app layout */
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+
