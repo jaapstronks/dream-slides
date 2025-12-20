@@ -8,86 +8,10 @@ import {
 import { markdownToSafeHtml } from '../../shared/markdown.js';
 import { normalizeLang } from '../lib/i18n.js';
 import { loadThemeById } from '../lib/theme.js';
-
-function clamp(n, lo, hi) {
-  return Math.max(lo, Math.min(hi, n));
-}
-
-function normalizeNotes(s) {
-  if (s == null) return '';
-  if (typeof s === 'string') return s;
-  return String(s);
-}
-
-function normalizePresentation(pres) {
-  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
-  for (const s of slides) {
-    if (!s || typeof s !== 'object') continue;
-    if (typeof s.notes !== 'string') s.notes = '';
-  }
-  return pres;
-}
-
-function withBackoff(connectFn, { onStatus } = {}) {
-  let stopped = false;
-  let attempt = 0;
-  let currentCleanup = null;
-
-  const stop = () => {
-    stopped = true;
-    attempt = 0;
-    if (typeof currentCleanup === 'function') {
-      try {
-        currentCleanup();
-      } catch {}
-    }
-    currentCleanup = null;
-  };
-
-  const start = () => {
-    const run = () => {
-      if (stopped) return;
-      const delay = Math.min(
-        30_000,
-        600 * 2 ** attempt
-      );
-      if (attempt > 0)
-        setTimeout(() => {
-          if (!stopped) runNow();
-        }, delay);
-      else runNow();
-    };
-    const runNow = () => {
-      if (stopped) return;
-      attempt += 1;
-      onStatus?.({ kind: 'connecting', attempt });
-      try {
-        currentCleanup = connectFn({
-          onOpen: () => {
-            attempt = 0;
-            onStatus?.({ kind: 'open' });
-          },
-          onError: () => {
-            onStatus?.({ kind: 'error' });
-            if (typeof currentCleanup === 'function') {
-              try {
-                currentCleanup();
-              } catch {}
-            }
-            currentCleanup = null;
-            if (!stopped) run();
-          },
-        });
-      } catch {
-        onStatus?.({ kind: 'error' });
-        if (!stopped) run();
-      }
-    };
-    run();
-  };
-
-  return { start, stop };
-}
+import { clamp, normalizeNotes, normalizePresentation } from './notes/utils.js';
+import { createNotesQaController } from './notes/qa.js';
+import { createNotesSessionSse } from './notes/session-sse.js';
+import { attachSwipeNavigation } from './notes/touch-nav.js';
 
 export async function renderNotes(
   root,
@@ -190,245 +114,23 @@ export async function renderNotes(
   title.textContent = pres.title || 'Speaker notes';
 
   // --- Q&A (optional) ---
-  let qaEs = null;
-  let questions = [];
-  const expanded = new Set();
-  let qaEnabled = true;
-
   const uiLang =
     normalizeLang(pres?.i18n?.active) ||
     normalizeLang(pres?.i18n?.dominant) ||
     'nl';
-
-  const renderQuestions = () => {
-    qaBody.innerHTML = '';
-    const q = Array.isArray(questions) ? questions : [];
-    if (!q.length) {
-      qaBody.append(h('div', { class: 'help', text: 'Geen vragen (nog).' }));
-      return;
-    }
-    for (const item of q) {
-      const qid = String(item?.id || '').trim();
-      const originalText = String(item?.original?.text || item?.text || '').trim();
-      const isPromoted = String(item?.status || '') === 'promoted';
-
-      // Questions are not auto-translated (for now). Always show original text.
-      const displayText = originalText;
-      const authorName = String(item?.authorName || '').trim();
-      const upvotes = Math.max(0, Number(item?.upvotes || 0) || 0);
-      const row = h('div', {
-        style:
-          'padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18);',
-      });
-      const isLong = displayText.length > 140 || displayText.includes('\n');
-      const isExpanded = qid && expanded.has(qid);
-      const header = h('div', {
-        class: 'row spread',
-        style: 'gap:10px; align-items:center;',
-      });
-      const metaLeft = h('div', {
-        class: 'row',
-        style:
-          'gap:10px; align-items:center; min-width:0; flex: 1 1 auto;',
-      });
-      const who = h('div', {
-        class: 'help',
-        style:
-          'min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;',
-        text: authorName ? authorName : uiLang === 'nl' ? 'Anoniem' : 'Anonymous',
-      });
-      const votes = h('div', {
-        class: 'help',
-        style: 'white-space:nowrap;',
-        text: `▲ ${upvotes}`,
-      });
-      metaLeft.append(who, votes);
-      const actions = h('div', {
-        class: 'row',
-        style:
-          'gap:10px; align-items:center; flex: 0 0 auto; flex-wrap:wrap; justify-content:flex-end;',
-      });
-
-      const body = h('div', {
-        style: isExpanded
-          ? 'margin-top:8px; line-height:1.35; white-space:pre-wrap;'
-          : 'margin-top:8px; line-height:1.35; white-space:pre-wrap; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;',
-        text: displayText,
-      });
-      const footer = h('div', {
-        class: 'row',
-        style: 'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;',
-      });
-
-      if (qid && isLong) {
-        const expandBtn = h('button', {
-          class: 'btn btn-secondary',
-          text: isExpanded ? (uiLang === 'nl' ? 'Inklappen' : 'Collapse') : uiLang === 'nl' ? 'Uitklappen' : 'Expand',
-          onclick: () => {
-            if (!qid) return;
-            if (expanded.has(qid)) expanded.delete(qid);
-            else expanded.add(qid);
-            renderQuestions();
-          },
-        });
-        footer.append(expandBtn);
-      }
-
-      if (user?.isAdmin) {
-        if (isPromoted) {
-          footer.append(
-            h('div', {
-              class: 'help',
-              style:
-                'padding:6px 10px; border-radius:999px; background: rgba(219,255,0,0.16); border: 1px solid rgba(219,255,0,0.28);',
-              text: uiLang === 'nl' ? 'Toegevoegd aan deck' : 'Added to deck',
-            })
-          );
-        } else {
-          const addNextBtn = h('button', {
-            class: 'btn btn-secondary',
-            text: uiLang === 'nl' ? 'Zet als volgende slide' : 'Add next slide',
-            onclick: async () => {
-              if (!qid) return;
-              addNextBtn.disabled = true;
-              try {
-                await api(
-                  `/api/moderate/${encodeURIComponent(
-                    pres.id
-                  )}/questions/${encodeURIComponent(qid)}/promote`,
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({
-                      position: 'next',
-                      afterSlideIndex: presenterSlideIndex,
-                    }),
-                  }
-                );
-                flashHint(uiLang === 'nl' ? 'Toegevoegd aan deck.' : 'Added to deck.');
-                refreshQuestions().catch(() => {});
-              } catch {
-                addNextBtn.disabled = false;
-                flashHint(uiLang === 'nl' ? 'Toevoegen mislukt.' : 'Failed to add.');
-              }
-            },
-          });
-          const addEndBtn = h('button', {
-            class: 'btn btn-secondary',
-            text: uiLang === 'nl' ? 'Zet achteraan' : 'Add to end',
-            onclick: async () => {
-              if (!qid) return;
-              addEndBtn.disabled = true;
-              try {
-                await api(
-                  `/api/moderate/${encodeURIComponent(
-                    pres.id
-                  )}/questions/${encodeURIComponent(qid)}/promote`,
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({ position: 'end' }),
-                  }
-                );
-                flashHint(uiLang === 'nl' ? 'Toegevoegd aan deck.' : 'Added to deck.');
-                refreshQuestions().catch(() => {});
-              } catch {
-                addEndBtn.disabled = false;
-                flashHint(uiLang === 'nl' ? 'Toevoegen mislukt.' : 'Failed to add.');
-              }
-            },
-          });
-          actions.append(addNextBtn, addEndBtn);
-        }
-      }
-
-      if (user?.isAdmin) {
-        const removeBtn = h('button', {
-          class: 'btn btn-secondary',
-          text: 'Remove',
-          onclick: async () => {
-            if (!qid) return;
-            removeBtn.disabled = true;
-            try {
-              await api(
-                `/api/moderate/${encodeURIComponent(
-                  pres.id
-                )}/questions/${encodeURIComponent(qid)}/remove`,
-                { method: 'POST', body: JSON.stringify({}) }
-              );
-            } catch {
-              removeBtn.disabled = false;
-            }
-          },
-        });
-        if (!isPromoted) actions.append(removeBtn);
-      }
-
-      header.append(metaLeft, actions);
-      row.append(header, body, footer);
-      qaBody.append(row);
-    }
-  };
-
-  const refreshQuestions = async () => {
-    try {
-      const resp = await api(
-        `/api/follow/${encodeURIComponent(pres.id)}/questions`
-      );
-      qaEnabled = resp?.capabilities ? !!resp.capabilities.canUseQa : true;
-      qaWrap.style.display = qaEnabled ? '' : 'none';
-      questions =
-        qaEnabled &&
-        resp?.status === 'live' &&
-        Array.isArray(resp?.questions)
-          ? resp.questions
-          : [];
-      renderQuestions();
-    } catch {
-      qaEnabled = true;
-      qaWrap.style.display = '';
-      questions = [];
-      renderQuestions();
-    }
-  };
-
-  refreshQuestions().catch(() => {});
-
-  const connectQa = () => {
-    if (qaEs) return;
-    if (!qaEnabled) return;
-    qaEs = new EventSource(
-      `/api/follow/${encodeURIComponent(pres.id)}/questions/events`
-    );
-    qaEs.addEventListener('questions', (ev) => {
-      try {
-        const data = JSON.parse(ev.data || '{}');
-        if (data?.capabilities) {
-          qaEnabled = !!data.capabilities.canUseQa;
-          qaWrap.style.display = qaEnabled ? '' : 'none';
-          if (!qaEnabled) {
-            questions = [];
-            renderQuestions();
-            try {
-              qaEs?.close?.();
-            } catch {}
-            qaEs = null;
-            return;
-          }
-        }
-        questions = Array.isArray(data?.questions) ? data.questions : [];
-        renderQuestions();
-      } catch {
-        // ignore
-      }
-    });
-    qaEs.addEventListener('close', () => {
-      try {
-        qaEs?.close?.();
-      } catch {}
-      qaEs = null;
-    });
-  };
-
-  connectQa();
+  const qaCtl = createNotesQaController({
+    api,
+    h,
+    qaWrap,
+    qaBody,
+    getPresentationId: () => pres?.id || '',
+    getPresenterSlideIndex: () => presenterSlideIndex,
+    getUiLang: () => uiLang,
+    user,
+    flashHint,
+  });
+  qaCtl.refresh().catch(() => {});
+  qaCtl.connect();
 
   const refreshPresentation = async () => {
     pres = normalizePresentation(
@@ -571,114 +273,54 @@ export async function renderNotes(
   notesWrap.prepend(controls);
 
   // Swipe navigation (local browse only; does not control desktop)
-  let touchStartX = 0;
-  let touchStartY = 0;
-  const onTouchStart = (e) => {
-    const t = e.touches?.[0];
-    if (!t) return;
-    touchStartX = t.clientX;
-    touchStartY = t.clientY;
-  };
-  const onTouchEnd = (e) => {
-    const t = e.changedTouches?.[0];
-    if (!t) return;
-    const dx = t.clientX - touchStartX;
-    const dy = t.clientY - touchStartY;
-    if (Math.abs(dx) < 60) return;
-    if (Math.abs(dy) > 80) return;
-    if (dx < 0) localGo(viewSlideIndex + 1, { detach: true });
-    else localGo(viewSlideIndex - 1, { detach: true });
-  };
-  shell.addEventListener('touchstart', onTouchStart, {
-    passive: true,
-  });
-  shell.addEventListener('touchend', onTouchEnd, {
-    passive: true,
+  const detachSwipe = attachSwipeNavigation(shell, {
+    onPrev: () => localGo(viewSlideIndex - 1, { detach: true }),
+    onNext: () => localGo(viewSlideIndex + 1, { detach: true }),
   });
 
   // SSE: follow presenter state + reflect controlEnabled
-  let es = null;
-  const connector = withBackoff(
-    ({ onOpen, onError }) => {
-      es = new EventSource(
-        `/api/present-sessions/${sessionId}/events`
-      );
-      es.addEventListener('open', () => onOpen?.());
-      es.addEventListener('error', () => onError?.());
-      es.addEventListener('state', (ev) => {
-        try {
-          const data = JSON.parse(ev.data || '{}');
-          presenterSlideIndex =
-            Number(data?.slideIndex || 0) || 0;
-          if (follow) {
-            viewSlideIndex = presenterSlideIndex;
-            render();
-          } else {
-            presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
-            presenterHint.style.display = '';
-          }
-        } catch {
-          // ignore
-        }
-      });
-      es.addEventListener('controlEnabled', (ev) => {
-        try {
-          const data = JSON.parse(ev.data || '{}');
-          controlEnabled = !!data?.controlEnabled;
-          controls.style.display = controlEnabled ? '' : 'none';
-        } catch {
-          // ignore
-        }
-      });
-      es.addEventListener('deckUpdated', () => {
-        refreshPresentation().catch(() => {});
-      });
-      es.addEventListener('close', () => onError?.());
-      return () => {
-        try {
-          es?.close?.();
-        } catch {}
-        es = null;
-      };
+  const sse = createNotesSessionSse({
+    sessionId,
+    onState: (data) => {
+      presenterSlideIndex = Number(data?.slideIndex || 0) || 0;
+      if (follow) {
+        viewSlideIndex = presenterSlideIndex;
+        render();
+      } else {
+        presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
+        presenterHint.style.display = '';
+      }
     },
-    {
-      onStatus: ({ kind }) => {
-        if (kind === 'connecting') {
-          // no-op (we'll show the presenter hint only when detached)
-        }
-        if (kind === 'open') {
-          // no-op
-        }
-        if (kind === 'error') {
-          if (!follow) {
-            presenterHint.textContent =
-              'Verbinding verbroken (herstellen…)';
-            presenterHint.style.display = '';
-          }
-        }
-      },
-    }
-  );
-  connector.start();
+    onControlEnabled: (data) => {
+      controlEnabled = !!data?.controlEnabled;
+      controls.style.display = controlEnabled ? '' : 'none';
+    },
+    onDeckUpdated: () => {
+      refreshPresentation().catch(() => {});
+    },
+    onStatus: ({ kind }) => {
+      if (kind === 'error' && !follow) {
+        presenterHint.textContent = 'Verbinding verbroken (herstellen…)';
+        presenterHint.style.display = '';
+      }
+    },
+  });
+  sse.start();
 
   setFollow(true);
   render();
 
   return () => {
-    connector.stop();
+    sse.stop();
     cleanupSlideRuntimes(previewWrap);
     try {
       detachThumb();
     } catch {}
     document.documentElement.classList.remove('is-notes');
-    shell.removeEventListener('touchstart', onTouchStart);
-    shell.removeEventListener('touchend', onTouchEnd);
-    if (qaEs) {
-      try {
-        qaEs.close();
-      } catch {}
-      qaEs = null;
-    }
+    try {
+      detachSwipe?.();
+    } catch {}
+    qaCtl.destroy();
   };
 }
 

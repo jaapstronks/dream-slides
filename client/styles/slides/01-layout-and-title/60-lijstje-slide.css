@@ -1,0 +1,97 @@
+/* Lijstje slide */
+.slide-lijstje .slide-inner {
+  justify-content: flex-start;
+}
+.slide-lijstje .heading {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  line-height: 1.1;
+  margin: 0 0 26px;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+}
+.slide-lijstje .subtitle {
+  margin: -6px 0 36px;
+  /* Subtitle should feel like part of the header, not “fine print”. */
+  font-family: var(--font-heading);
+  font-size: var(--font-size-subtitle);
+  line-height: 1.2;
+  /* Match title color (requested) */
+  color: var(--color-text);
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+  max-width: 70ch;
+}
+.slide-lijstje .lijst {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* Match the readable one-column content slide width */
+  max-width: 65%;
+  /* Match the “one-column content” big-type feel */
+  font-size: calc(var(--font-size-body) + 2px);
+  line-height: var(--line-height-body);
+}
+.slide-lijstje .lijst-item {
+  display: flex;
+  gap: 28px; /* more horizontal room between marker and text */
+  align-items: flex-start;
+  padding: 26px 0; /* more breathing room between items */
+}
+.slide-lijstje .lijst-item:first-child {
+  padding-top: 12px; /* more room above the first item */
+}
+.slide-lijstje .lijst-item + .lijst-item {
+  border-top: 2px solid rgba(0, 0, 0, 0.18);
+}
+.slide-lijstje .marker {
+  flex: 0 0 auto;
+}
+.slide-lijstje.is-numbers .marker {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--t-color-accent-contrast, #ffffff);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1;
+  margin-top: 2px;
+}
+.slide-lijstje.is-bullets .marker {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  margin-top: 16px; /* align with first line of text */
+}
+.slide-lijstje .lijst-item-body {
+  min-width: 0;
+  flex: 1;
+}
+.slide-lijstje .item-title {
+  font-family: var(--font-heading);
+  font-size: 0.95em; /* slightly smaller than body */
+  line-height: 1.12;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+  letter-spacing: var(--t-list-item-title-letter-spacing, -0.01em);
+  margin: 0 0 6px;
+}
+.slide-lijstje .item-text {
+  font-family: var(--font-body);
+  font-size: 0.95em;
+  line-height: 1.22;
+  white-space: nowrap; /* forced single line */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+

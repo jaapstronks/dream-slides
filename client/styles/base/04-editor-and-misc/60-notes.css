@@ -1,0 +1,94 @@
+/* --- Mobile speaker notes companion --- */
+.is-notes,
+.is-notes body {
+  overflow-x: hidden;
+}
+.notes-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.notes-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(16, 18, 22, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  overflow-x: hidden;
+}
+.notes-title {
+  font-weight: 700;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-preview-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 14px 0;
+  margin-bottom: 6px;
+}
+.notes-preview-controls .help {
+  margin-left: auto;
+  min-width: 0;
+}
+.notes-hint {
+  padding: 8px 14px;
+  background: rgba(59, 130, 246, 0.14);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.28);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+}
+.notes-preview {
+  padding: 12px 14px;
+}
+.notes-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px 20px;
+  overflow: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.notes-panel-title {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.notes-controls {
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.18);
+}
+.notes-controls > .help {
+  margin-bottom: 8px;
+}
+.notes-body {
+  line-height: 1.45;
+}
+.notes-body .md-table-wrap {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.notes-body .md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.notes-body .md-table th,
+.notes-body .md-table td {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 8px 10px;
+}
+
+

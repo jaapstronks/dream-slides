@@ -1,0 +1,136 @@
+/* Presenter layout (also used in standalone export) */
+.presenter-shell {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: var(--presenter-topbar-height) 1fr 56px;
+}
+
+/* Fullscreen presenter: hide the top bar. */
+html:fullscreen,
+html.is-fullscreen {
+  --presenter-topbar-height: 0px;
+}
+html:fullscreen .presenter-topbar,
+html.is-fullscreen .presenter-topbar {
+  visibility: hidden; /* avoid reflow that can shift grid auto-placement */
+  pointer-events: none;
+}
+.presenter-shell:fullscreen {
+  --presenter-topbar-height: 0px;
+  height: 100%;
+}
+.presenter-shell:fullscreen .presenter-topbar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Lock grid placement so hiding the topbar can't collapse/move the deck. */
+.presenter-topbar {
+  grid-row: 1;
+  grid-column: 1;
+}
+.deck {
+  grid-row: 2;
+  grid-column: 1;
+}
+.presenter-progress {
+  grid-row: 3;
+  grid-column: 1;
+}
+
+.presenter-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.presenter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.presenter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+  user-select: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+}
+.presenter-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--app-accent, #3b82f6);
+}
+.presenter-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.92);
+}
+.presenter-help {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0;
+}
+.deck {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Presenter slide stage: keep a fixed 16:9 slide area and letterbox on ultrawide. */
+.deck-stage {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  /* Fit the available presenter viewport area (shell is 100vh, progress is 56px). */
+  width: min(
+    100vw,
+    calc((100dvh - var(--presenter-topbar-height) - 56px) * 16 / 9)
+  );
+  height: min(
+    calc(100dvh - var(--presenter-topbar-height) - 56px),
+    calc(100vw * 9 / 16)
+  );
+}
+
+/* Presenter scaling: fixed design stage (1600×900) scaled to fit `.deck-stage`. */
+.deck-stage .deck-stage-inner {
+  position: absolute;
+  width: 1600px;
+  height: 900px;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+  max-width: none;
+  max-height: none;
+}
+.deck-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.deck-slide.is-active {
+  opacity: 1;
+  transform: translateX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-slide {
+    transition: none;
+    transform: none;
+  }
+}
+
+

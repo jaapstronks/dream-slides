@@ -301,6 +301,14 @@ This project intentionally uses **plain Node.js + vanilla ESM** (no bundler, no 
   - `server/storage/`: file-based persistence + uploads
   - `server/utils/`: helpers (export builders, http helpers, filename helpers)
 
+### Quick refactor snapshot
+
+To list the largest hand-written files and see where refactoring will pay off fastest:
+
+```bash
+npm run audit
+```
+
 ## Adding a new slide type
 
 1. **Register the type** in `shared/slide-types.js`:

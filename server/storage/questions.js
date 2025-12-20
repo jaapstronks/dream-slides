@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { normalizeLang, otherLang } from '../utils/i18n.js';
+import { sseComment, sseWrite } from '../utils/sse.js';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
@@ -160,14 +162,6 @@ function normalizeName(v) {
   return s.slice(0, 60);
 }
 
-function normalizeLang(v) {
-  return v === 'nl' || v === 'en-GB' ? v : null;
-}
-
-function otherLang(lang) {
-  return lang === 'en-GB' ? 'nl' : 'en-GB';
-}
-
 function isActiveQuestion(q) {
   if (!q || typeof q !== 'object') return false;
   const st = String(q.status || 'active');
@@ -224,21 +218,6 @@ function rankQuestions(list) {
     return at - bt;
   });
   return arr;
-}
-
-function sseWrite(res, { event, data } = {}) {
-  if (!res?.writable || res.writableEnded) return;
-  if (event) res.write(`event: ${event}\n`);
-  if (data != null) {
-    const payload = typeof data === 'string' ? data : JSON.stringify(data);
-    res.write(`data: ${payload}\n`);
-  }
-  res.write('\n');
-}
-
-function sseComment(res, comment) {
-  if (!res?.writable || res.writableEnded) return;
-  res.write(`: ${String(comment || '').replace(/\n/g, ' ')}\n\n`);
 }
 
 async function broadcast(repoRoot, sessionId, event, data) {

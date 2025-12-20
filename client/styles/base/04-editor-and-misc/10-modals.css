@@ -1,0 +1,26 @@
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal {
+  width: min(720px, 100%);
+  border-radius: 12px;
+  border: 1px solid var(--app-modal-border, var(--sb-border));
+  background: var(--app-modal-bg, rgba(11, 18, 32, 0.98));
+  box-shadow: var(--sb-shadow);
+  padding: 14px;
+}
+
+.modal h2 {
+  margin: 8px 0 10px;
+}
+
+

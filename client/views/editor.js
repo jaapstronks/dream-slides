@@ -29,6 +29,15 @@ import { openTranslateFieldModal as openTranslateFieldModalImpl } from './editor
 import { normalizeLang, otherLang } from '../lib/i18n.js';
 import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
 import { loadThemeById } from '../lib/theme.js';
+import {
+  createNotesSessionEnsurer,
+  createSlidesCollapsedPreference,
+  initNewDeckTitlePromptFlag,
+  initPresentationI18n,
+  loadEditorAssets,
+  loadSlideTypes,
+  normalizeSlideNotes,
+} from './editor/bootstrap.js';
 
 export async function renderEditor(
   root,
@@ -36,24 +45,14 @@ export async function renderEditor(
   { nav, user } = {}
 ) {
   // UI preference: allow collapsing the slide list for more editor space.
-  const SLIDES_COLLAPSED_KEY = 'ps:slides-collapsed';
-  const applySlidesCollapsed = (collapsed) => {
-    document.documentElement.classList.toggle(
-      'is-slides-collapsed',
-      Boolean(collapsed)
-    );
-  };
-  try {
-    applySlidesCollapsed(
-      localStorage.getItem(SLIDES_COLLAPSED_KEY) === '1'
-    );
-  } catch {
-    // ignore storage failures
-  }
+  const slidesCollapsedPref =
+    createSlidesCollapsedPreference({
+      storageKey: 'ps:slides-collapsed',
+    });
+  slidesCollapsedPref.loadInitial();
 
   const startUrl = new URL(location.href);
   const initialLang = startUrl.searchParams.get('lang');
-  const newFlag = startUrl.searchParams.get('new') === '1';
   const langParam =
     initialLang === 'nl' || initialLang === 'en-GB'
       ? `?lang=${encodeURIComponent(initialLang)}`
@@ -64,105 +63,20 @@ export async function renderEditor(
   const theme = await loadThemeById(pres?.theme);
 
   // New blank deck UX: prompt once to name it (avoid users leaving "Untitled presentation").
-  const newTitleKey = `ps:new-title:${id}`;
-  if (newFlag) {
-    try {
-      sessionStorage.setItem(newTitleKey, '1');
-      startUrl.searchParams.delete('new');
-      history.replaceState(null, '', startUrl.toString());
-    } catch {
-      // ignore
-    }
-  }
-  pres.i18n =
-    pres.i18n && typeof pres.i18n === 'object'
-      ? pres.i18n
-      : {};
-  pres.i18n.versions =
-    pres.i18n.versions &&
-    typeof pres.i18n.versions === 'object'
-      ? pres.i18n.versions
-      : {};
-  if (
-    pres.i18n.active !== 'nl' &&
-    pres.i18n.active !== 'en-GB'
-  ) {
-    pres.i18n.active =
-      initialLang === 'nl' || initialLang === 'en-GB'
-        ? initialLang
-        : pres.i18n.dominant === 'nl' ||
-          pres.i18n.dominant === 'en-GB'
-        ? pres.i18n.dominant
-        : 'nl';
-  }
-  if (
-    pres.i18n.dominant !== 'nl' &&
-    pres.i18n.dominant !== 'en-GB'
-  ) {
-    pres.i18n.dominant = pres.i18n.active;
-  }
-  // Single source of truth: one "language mode" for both edit & present.
-  pres.i18n.dominant = pres.i18n.active;
-  // Ensure the active version exists and references the current editable buffers.
-  if (!pres.i18n.versions[pres.i18n.active]) {
-    pres.i18n.versions[pres.i18n.active] = {
-      title: pres.title,
-      slides: pres.slides,
-    };
-  } else {
-    pres.i18n.versions[pres.i18n.active].title = pres.title;
-    pres.i18n.versions[pres.i18n.active].slides =
-      pres.slides;
-  }
-  if (!pres.i18n.versions[pres.i18n.dominant]) {
-    pres.i18n.versions[pres.i18n.dominant] = {
-      title: pres.title,
-      slides: pres.slides,
-    };
-  }
-  // Back-compat: notes are optional; normalize to empty string
-  for (const s of pres?.slides || []) {
-    if (!s || typeof s !== 'object') continue;
-    if (typeof s.notes !== 'string') s.notes = '';
-  }
+  const { newTitleKey } = initNewDeckTitlePromptFlag({
+    startUrl,
+    id,
+  });
+  initPresentationI18n({ pres, initialLang });
+  normalizeSlideNotes(pres);
 
   // Load slide type meta from server so the editor UI can't get out of sync with validation.
-  let SLIDE_TYPES = null;
-  try {
-    SLIDE_TYPES = await api('/api/slide-types');
-  } catch {
-    // Back-compat fallback (older server).
-    SLIDE_TYPES = Object.fromEntries(
-      Object.entries(LOCAL_SLIDE_TYPES).map(([k, v]) => [
-        k,
-        {
-          label: v.label,
-          fields: v.fields,
-          defaults: v.defaults,
-        },
-      ])
-    );
-  }
-
-  let PARTNER_LOGOS = [];
-  try {
-    const resp = await api('/api/assets/partnerlogos');
-    PARTNER_LOGOS = Array.isArray(resp?.logos)
-      ? resp.logos
-      : [];
-  } catch {
-    PARTNER_LOGOS = [];
-  }
-
-  let BACKGROUNDS = [];
-  try {
-    const resp = await api('/api/assets/backgrounds');
-    BACKGROUNDS = Array.isArray(resp?.backgrounds)
-      ? resp.backgrounds
-      : [];
-  } catch {
-    BACKGROUNDS = [];
-  }
+  const SLIDE_TYPES = await loadSlideTypes({
+    api,
+    LOCAL_SLIDE_TYPES,
+  });
+  const { PARTNER_LOGOS, BACKGROUNDS } =
+    await loadEditorAssets({ api });
 
   let selectedSlideId = pres.slides?.[0]?.id || null;
   let uiRefreshTimer = null;
@@ -192,28 +106,10 @@ export async function renderEditor(
   let updateSelectedSlideListItem = () => {};
   let detachSlideListKeys = () => {};
   let lastNotesSlideId = null;
-  let notesSessionId = null;
-  let notesSessionInFlight = null;
-
-  const ensureNotesSession = async () => {
-    if (notesSessionId) return notesSessionId;
-    if (notesSessionInFlight) return notesSessionInFlight;
-    notesSessionInFlight = (async () => {
-      const created = await api('/api/present-sessions', {
-        method: 'POST',
-        body: JSON.stringify({ presentationId: id }),
-      });
-      const sid = created?.sessionId;
-      if (!sid) throw new Error('No sessionId');
-      notesSessionId = sid;
-      return sid;
-    })();
-    try {
-      return await notesSessionInFlight;
-    } finally {
-      notesSessionInFlight = null;
-    }
-  };
+  const notesSession = createNotesSessionEnsurer({
+    api,
+    presentationId: id,
+  });
 
   const shell = h('div', {
     class: 'app-shell editor-shell',
@@ -310,8 +206,8 @@ export async function renderEditor(
     rerenderEditor: () => rerenderEditor(),
     rerenderPreview: () => rerenderPreview(),
     openTitleModal,
-    ensureNotesSession,
-    getNotesSessionId: () => notesSessionId,
+    ensureNotesSession: notesSession.ensureNotesSession,
+    getNotesSessionId: notesSession.getNotesSessionId,
     onError: (e) => saveManager.setLastError(e),
     normalizeLang,
     otherLang,
@@ -348,15 +244,7 @@ export async function renderEditor(
         'is-slides-collapsed'
       ),
     setSlidesCollapsed: (collapsed) => {
-      try {
-        localStorage.setItem(
-          SLIDES_COLLAPSED_KEY,
-          collapsed ? '1' : '0'
-        );
-      } catch {
-        // ignore
-      }
-      applySlidesCollapsed(collapsed);
+      slidesCollapsedPref.set(collapsed);
       // Keep list-derived UI (like tooltips) in sync with the mode.
       try {
         rerenderSlideList();
@@ -584,9 +472,7 @@ export async function renderEditor(
       detachTopbarDropdown();
       detachSlideListKeys();
       // Keep the collapsed preference persisted, but don't leak the class outside the editor.
-      document.documentElement.classList.remove(
-        'is-slides-collapsed'
-      );
+      slidesCollapsedPref.clearClass();
     } catch {
       // ignore
     }

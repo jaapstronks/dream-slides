@@ -1,0 +1,131 @@
+/* Content slide + shared markdown tables */
+.slide-content .heading {
+  font-family: var(--font-heading);
+  /* Content-slide headings should read a touch more like "titles" */
+  font-size: calc(var(--font-size-heading) + 6px);
+  line-height: 1.1;
+  margin: 0 0 18px;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+}
+
+/* Markdown tables (used in content-slide and image-text-slide) */
+.md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto; /* if a table is wider than the slide, scroll instead of breaking layout */
+  margin-top: 16px;
+}
+
+.md-table {
+  display: inline-table; /* shrink-to-fit when only a few columns */
+  width: auto;
+  max-width: 100%;
+  border-collapse: separate; /* allows us to control inner borders only */
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.md-table th,
+.md-table td {
+  padding: 16px 22px;
+  vertical-align: top;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text);
+  min-width: 140px; /* makes small-column tables feel roomier; wide tables will scroll */
+}
+
+.md-table th {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Inner gridlines only: no outer border */
+.md-table tr > *:not(:last-child) {
+  border-right: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Header/body separator: thead's only row is typically :last-child within thead, so handle explicitly */
+.md-table thead tr > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Body row separators (no bottom outer line on the final row) */
+.md-table tbody tr:not(:last-child) > * {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.md-table a {
+  color: var(--color-accent);
+}
+
+.slide-content .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-content .body {
+  font-family: var(--font-body);
+  font-size: calc(var(--font-size-body) + 2px);
+  line-height: var(--line-height-body);
+  columns: 2;
+  column-gap: 64px;
+  column-fill: auto; /* fill left column first, then flow to right */
+  flex: 1;
+  min-height: 0;
+}
+
+.slide-content.is-one-col .body {
+  columns: 1;
+  column-gap: 0;
+  /* One-column content is typically used for “big type” slides. */
+  font-size: calc(var(--font-size-body) + 6px);
+}
+
+/* In single-column mode, keep text line-length comfortable (tables are excluded). */
+.slide-content.is-one-col .body > p,
+.slide-content.is-one-col .body > ul,
+.slide-content.is-one-col .body > ol {
+  max-width: 65%;
+}
+
+/* Tables should not be constrained in single-column mode. */
+.slide-content.is-one-col .body > .md-table-wrap {
+  max-width: 100%;
+}
+
+.slide-content .body p {
+  margin: 0 0 14px;
+}
+.slide-content .body p.md-h2,
+.slide-content .body p.md-h3 {
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 18px 0 10px;
+}
+.slide-content .body p.md-h3 {
+  margin: 14px 0 8px;
+}
+.slide-content .body ul,
+.slide-content .body ol {
+  margin: 0 0 14px 1.2em;
+  padding: 0;
+}
+.slide-content .body li {
+  margin: 10px 0;
+}
+.slide-content .body ul li::marker {
+  color: var(--color-accent);
+}
+.slide-content .body a {
+  color: var(--color-accent);
+}
+
+.slide-content .body p,
+.slide-content .body ul,
+.slide-content .body ol,
+.slide-content .body li {
+  break-inside: avoid;
+}
+
+

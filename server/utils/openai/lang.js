@@ -1,0 +1,79 @@
+export function normalizeLang(v) {
+  return v === 'nl' || v === 'en-GB' ? v : null;
+}
+
+export function labelForLang(v) {
+  if (v === 'nl') return 'DUTCH';
+  if (v === 'en-GB') return 'BRITISH ENGLISH';
+  return 'UNKNOWN';
+}
+
+export function detectDeckLanguage(rawContent) {
+  const s = String(rawContent || '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
+
+  // Very small heuristic: count common stopwords.
+  // Purpose: prevent accidental Dutch output for English input (e.g. due to UI language or € signs).
+  const en = [
+    'the',
+    'and',
+    'of',
+    'to',
+    'in',
+    'for',
+    'with',
+    'by',
+    'on',
+    'as',
+    'that',
+    'this',
+    'it',
+    'from',
+    'are',
+    'is',
+    'become',
+    'known',
+    'known for',
+  ];
+  const nl = [
+    'de',
+    'het',
+    'een',
+    'van',
+    'voor',
+    'met',
+    'door',
+    'op',
+    'naar',
+    'zijn',
+    'worden',
+    'bekend',
+    'bekend om',
+    'als',
+    'dat',
+    'dit',
+  ];
+
+  const countHits = (phrases) => {
+    let c = 0;
+    for (const p of phrases) {
+      const re = new RegExp(
+        `\\b${p.replace(/\s+/g, '\\s+')}\\b`,
+        'g'
+      );
+      const m = s.match(re);
+      if (m) c += m.length;
+    }
+    return c;
+  };
+
+  const enScore = countHits(en);
+  const nlScore = countHits(nl);
+
+  if (nlScore > enScore) return { code: 'nl', label: 'DUTCH' };
+  return { code: 'en', label: 'ENGLISH' };
+}
+
+

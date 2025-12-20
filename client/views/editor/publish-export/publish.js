@@ -1,0 +1,133 @@
+import { hasLangVersion, normalizeLang, otherLang } from '../../../lib/i18n.js';
+
+export async function doPublish({
+  api,
+  pres,
+  id,
+  requestSave,
+  openPublishModal,
+  activeLang = null,
+} = {}) {
+  // Make sure the latest edits are persisted before publishing.
+  await requestSave?.();
+
+  const alreadyPublished = !!(
+    typeof pres?.published?.id === 'string' && pres.published.id
+  );
+  if (!alreadyPublished) {
+    const ok = confirm(
+      'Publiceren?\n\nDit maakt de presentatie publiek toegankelijk voor iedereen met de link.'
+    );
+    if (!ok) return null;
+  }
+
+  const first = pres?.slides?.[0];
+  if (!first) throw new Error('Geen slides om te publiceren');
+
+  // Hint about missing alt text on image-based slides (non-blocking, but recommended).
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  const missingAlt = [];
+  for (let i = 0; i < slides.length; i += 1) {
+    const s = slides[i];
+    if (!s || typeof s !== 'object') continue;
+    if (s.type !== 'image-slide' && s.type !== 'image-text-slide') continue;
+    const c = s.content && typeof s.content === 'object' ? s.content : {};
+    const img = typeof c.image === 'string' ? c.image.trim() : '';
+    if (!img) continue;
+    const altNl = typeof c.altNl === 'string' ? c.altNl.trim() : '';
+    const altEn = typeof c.altEn === 'string' ? c.altEn.trim() : '';
+    if (!altNl && !altEn) missingAlt.push(i + 1);
+  }
+  if (missingAlt.length) {
+    const msg = `Let op: deze slides hebben een afbeelding zonder alt-tekst (NL/EN): ${missingAlt.join(
+      ', '
+    )}\n\nWil je toch publiceren?`;
+    // eslint-disable-next-line no-alert
+    const ok = confirm(msg);
+    if (!ok) return null;
+  }
+
+  const pub = await api(`/api/presentations/${id}/publish`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+
+  const currentLang =
+    activeLang || normalizeLang(pres?.i18n?.active) || 'nl';
+  const other = otherLang(currentLang);
+  const hasOther = hasLangVersion(pres, other);
+
+  const url = `${location.origin}${pub.path}?lang=${encodeURIComponent(
+    currentLang
+  )}`;
+  const urlOther = hasOther
+    ? `${location.origin}${pub.path}?lang=${encodeURIComponent(other)}`
+    : '';
+
+  const embedUrlBase = `${location.origin}/embed/${pub.publishId}-${pub.slug}`;
+  const embedUrl = `${embedUrlBase}?lang=${encodeURIComponent(currentLang)}`;
+  const embedUrlOther = hasOther
+    ? `${embedUrlBase}?lang=${encodeURIComponent(other)}`
+    : '';
+
+  const iframeSnippet = `<iframe src="${embedUrl}&controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`;
+  const iframeSnippetOther = embedUrlOther
+    ? `<iframe src="${embedUrlOther}&controls=1&ui=default&start=0" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`
+    : '';
+  const sdkSnippet = `<div id="deck-embed"></div>
+<script src="${location.origin}/client/embed-sdk.js"></script>
+<script>
+  window.PresentationSystemEmbed.createDeckEmbed({
+    el: document.getElementById('deck-embed'),
+    publishId: '${pub.publishId}',
+    options: {
+      baseUrl: '${location.origin}',
+      controls: true,
+      ui: 'default',
+      start: 0,
+      lang: '${currentLang}',
+      allowedOrigins: [window.location.origin],
+    },
+  });
+</script>`;
+
+  const sdkSnippetOther = hasOther
+    ? `<div id="deck-embed"></div>
+<script src="${location.origin}/client/embed-sdk.js"></script>
+<script>
+  window.PresentationSystemEmbed.createDeckEmbed({
+    el: document.getElementById('deck-embed'),
+    publishId: '${pub.publishId}',
+    options: {
+      baseUrl: '${location.origin}',
+      controls: true,
+      ui: 'default',
+      start: 0,
+      lang: '${other}',
+      allowedOrigins: [window.location.origin],
+    },
+  });
+</script>`
+    : '';
+
+  openPublishModal?.({
+    currentLang,
+    otherLang: other,
+    url,
+    urlOther,
+    embedUrl,
+    embedUrlOther,
+    iframeSnippet,
+    iframeSnippetOther,
+    sdkSnippet,
+    sdkSnippetOther,
+  });
+
+  pres.published = pres.published || {};
+  pres.published.id = pub.publishId;
+  pres.published.slug = pub.slug;
+  pres.published.ogImageUrl = pub.ogImageUrl || '';
+  return pub;
+}
+
+
