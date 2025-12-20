@@ -1,9 +1,5 @@
-import { createQrDataUrl, mountPollBars, renderQrToCanvas, withBackoff } from './poll.js';
-
-function letterLabelsForCount(n) {
-  const all = ['A', 'B', 'C', 'D'];
-  return all.slice(0, Math.max(0, Math.min(4, Number(n || 0) || 0)));
-}
+import { createQrDataUrl, renderQrToCanvas, withBackoff } from './poll.js';
+import { mountLikertHill } from './likert.js';
 
 function pollLinkForId(pollId) {
   const id = String(pollId || '').trim();
@@ -15,17 +11,18 @@ function pollLinkForId(pollId) {
   }
 }
 
-export function initPollSlides(rootEl) {
+export function initLikertSlides(rootEl) {
   if (!rootEl?.querySelectorAll) return () => {};
   const cleanups = [];
   const slides = [];
   try {
-    if (rootEl.matches?.('.slide-poll[data-poll-id]')) slides.push(rootEl);
+    if (rootEl.matches?.('.slide-likert[data-poll-id]')) slides.push(rootEl);
   } catch {}
-  slides.push(...Array.from(rootEl.querySelectorAll('.slide-poll[data-poll-id]')));
+  slides.push(...Array.from(rootEl.querySelectorAll('.slide-likert[data-poll-id]')));
+
   for (const slideEl of slides) {
-    if (slideEl.dataset.pollInit === '1') continue;
-    slideEl.dataset.pollInit = '1';
+    if (slideEl.dataset.likertInit === '1') continue;
+    slideEl.dataset.likertInit = '1';
 
     const pollId = String(slideEl.dataset.pollId || '').trim();
     if (!pollId) continue;
@@ -41,7 +38,6 @@ export function initPollSlides(rootEl) {
         const ok = renderQrToCanvas(qrCanvas, link, { maxPx: 380 });
         if (ok) return;
 
-        // Fallback: canvas can fail in some browser contexts; use a data URL image.
         const img = document.createElement('img');
         img.className = qrCanvas.className || 'poll-qr';
         img.alt = 'QR code';
@@ -54,14 +50,11 @@ export function initPollSlides(rootEl) {
     };
     rerenderQr();
 
-    const barsEl = slideEl.querySelector('[data-poll-bars]');
-    const optionCount = slideEl.querySelectorAll('[data-poll-option]').length;
-    const bars = barsEl
-      ? mountPollBars(barsEl, { options: letterLabelsForCount(optionCount) })
-      : null;
+    const hillEl = slideEl.querySelector('[data-likert-hill]');
+    const optionCount = slideEl.querySelectorAll('.likert-option').length;
+    const hill = hillEl ? mountLikertHill(hillEl, { optionCount }) : null;
     const totalEl = slideEl.querySelector('[data-poll-total]');
 
-    // Connect only when the slide is active in the presenter (prevents N open SSE streams).
     const section = slideEl.closest('section.deck-slide');
     let active = false;
     let connector = null;
@@ -76,7 +69,7 @@ export function initPollSlides(rootEl) {
           es.addEventListener('results', (ev) => {
             try {
               const data = JSON.parse(ev.data || '{}');
-              bars?.update?.(data);
+              hill?.update?.(data);
               if (totalEl && data?.total != null)
                 totalEl.textContent = `Totaal: ${Number(data.total) || 0}`;
             } catch {
@@ -113,7 +106,6 @@ export function initPollSlides(rootEl) {
     };
 
     if (!section) {
-      // Editor preview or any standalone usage: just connect.
       setActive(true);
       cleanups.push(() => stopStream());
       continue;

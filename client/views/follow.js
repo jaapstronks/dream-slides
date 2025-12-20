@@ -3,7 +3,8 @@ import { h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import {
   activateVideoEmbeds,
-  renderSlideElement,
+  cleanupSlideRuntimes,
+  mountSlideInto,
 } from '../lib/slide-render.js';
 import { normalizeLang } from '../lib/i18n.js';
 import {
@@ -196,12 +197,12 @@ export async function renderFollow(root, presentationId) {
   let es = null;
   let lastSlideId = '';
   let lastSlideIndex = 0;
+  let capabilities = null;
   let lastStepIdx = 0;
   let lastStepParagraphs = false;
   let qaEs = null;
   let questions = [];
   let qaBusy = false;
-  const showOriginalQ = new Set(); // questionId -> bool
   let qaRefreshTid = null;
   let stateRefreshTid = null;
 
@@ -252,15 +253,13 @@ export async function renderFollow(root, presentationId) {
   };
 
   const renderSlide = () => {
-    stageWrap.innerHTML = '';
     if (!pres) return;
     const { slide, idx } = slideByIdOrIndex(pres, {
       slideId: lastSlideId,
       slideIndex: lastSlideIndex,
     });
     if (slide) {
-      const el = renderSlideElement(slide, { theme });
-      stageWrap.append(el);
+      const el = mountSlideInto(stageWrap, slide, { theme });
 
       // Apply presenter step state (if enabled) so follow-along matches "Tekst stap voor stap".
       try {
@@ -345,7 +344,44 @@ export async function renderFollow(root, presentationId) {
     }`;
   };
 
+  const applyCapabilities = (next) => {
+    capabilities = next && typeof next === 'object' ? next : null;
+    const canUseQa = capabilities ? !!capabilities.canUseQa : true;
+
+    // Hide Q&A completely when a dominant interaction is active.
+    qaWrap.style.display = canUseQa ? '' : 'none';
+
+    // When disabled, stop background activity (SSE + polling) to avoid wasted connections.
+    if (!canUseQa) {
+      if (qaEs) {
+        try {
+          qaEs.close();
+        } catch {}
+        qaEs = null;
+      }
+      if (qaRefreshTid) {
+        try {
+          clearInterval(qaRefreshTid);
+        } catch {}
+        qaRefreshTid = null;
+      }
+      questions = [];
+      renderQuestions();
+      return;
+    }
+
+    // Enabled: ensure SSE + polling are running.
+    if (!qaEs) connectQa();
+    if (!qaRefreshTid) {
+      qaRefreshTid = setInterval(() => {
+        refreshQuestionsIfLive().catch(() => {});
+      }, 8000);
+      qaRefreshTid.unref?.();
+    }
+  };
+
   const showMessage = (msg) => {
+    cleanupSlideRuntimes(stageWrap);
     stageWrap.innerHTML = '';
     stageWrap.append(
       h('div', {
@@ -387,28 +423,8 @@ export async function renderFollow(root, presentationId) {
       const originalText = String(
         item?.original?.text || item?.text || ''
       ).trim();
-      const originalLang =
-        item?.original?.lang === 'nl' ||
-        item?.original?.lang === 'en-GB'
-          ? item.original.lang
-          : null;
-      const texts =
-        item?.texts && typeof item.texts === 'object'
-          ? item.texts
-          : {};
-      const translatedText =
-        typeof texts?.[lang] === 'string' &&
-        String(texts[lang]).trim()
-          ? String(texts[lang]).trim()
-          : originalText;
-      const isTranslated =
-        !!originalLang &&
-        originalLang !== lang &&
-        translatedText !== originalText;
-      const showOrig = qid && showOriginalQ.has(qid);
-      const displayText = showOrig
-        ? originalText
-        : translatedText;
+      // Questions are not auto-translated (for now). Always show original text.
+      const displayText = originalText;
       const authorName = String(
         item?.authorName || ''
       ).trim();
@@ -504,43 +520,6 @@ export async function renderFollow(root, presentationId) {
             }),
             actions,
           ]),
-          isTranslated
-            ? h(
-                'div',
-                {
-                  class: 'row',
-                  style:
-                    'gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;',
-                },
-                [
-                  h('div', {
-                    class: 'help',
-                    style: 'opacity:0.85;',
-                    text:
-                      originalLang === 'nl'
-                        ? copy.qaTranslatedFromNl
-                        : originalLang === 'en-GB'
-                        ? copy.qaTranslatedFromEn
-                        : '',
-                  }),
-                  h('button', {
-                    class: 'btn btn-secondary',
-                    text: showOrig
-                      ? copy.qaViewTranslation
-                      : copy.qaViewOriginal,
-                    style:
-                      'padding:6px 10px; border-radius:999px;',
-                    onclick: () => {
-                      if (!qid) return;
-                      if (showOriginalQ.has(qid))
-                        showOriginalQ.delete(qid);
-                      else showOriginalQ.add(qid);
-                      renderQuestions();
-                    },
-                  }),
-                ]
-              )
-            : null,
           isPromoted
             ? h('div', {
                 class: 'help',
@@ -585,6 +564,7 @@ export async function renderFollow(root, presentationId) {
     pres = resp.presentation;
     theme = await loadThemeById(pres?.theme);
     meta = resp?.meta || meta;
+    applyCapabilities(resp?.capabilities || null);
     // Also sync current slide/step state (helps initial render before SSE connects).
     lastSlideId = String(
       resp?.slideId || lastSlideId || ''
@@ -609,6 +589,7 @@ export async function renderFollow(root, presentationId) {
       );
       if (resp?.status !== 'live') {
         pres = null;
+        applyCapabilities(resp?.capabilities || null);
         status.textContent = '';
         showMessage(
           resp?.status === 'not_started'
@@ -617,6 +598,7 @@ export async function renderFollow(root, presentationId) {
         );
         return false;
       }
+      applyCapabilities(resp?.capabilities || null);
       lastSlideId = String(resp?.slideId || '');
       lastSlideIndex =
         Number(resp?.slideIndex ?? lastSlideIndex) || 0;
@@ -644,10 +626,12 @@ export async function renderFollow(root, presentationId) {
         )}/questions`
       );
       if (resp?.status !== 'live') {
+        applyCapabilities(resp?.capabilities || null);
         questions = [];
         renderQuestions();
         return false;
       }
+      applyCapabilities(resp?.capabilities || null);
       questions = Array.isArray(resp?.questions)
         ? resp.questions
         : [];
@@ -670,6 +654,7 @@ export async function renderFollow(root, presentationId) {
   }
 
   // Initial questions
+  // (Only meaningful when Q&A is enabled for the current slide/capabilities.)
   refreshQuestionsIfLive().catch(() => {});
 
   const connect = () => {
@@ -682,6 +667,7 @@ export async function renderFollow(root, presentationId) {
     es.addEventListener('status', (ev) => {
       try {
         const data = JSON.parse(ev.data || '{}');
+        if (data?.capabilities) applyCapabilities(data.capabilities);
         if (data?.status !== 'live') {
           pres = null;
           status.textContent = '';
@@ -739,6 +725,8 @@ export async function renderFollow(root, presentationId) {
 
   const connectQa = () => {
     if (qaEs) return;
+    // If Q&A is currently disabled, don't connect (applyCapabilities will reconnect when enabled).
+    if (capabilities && capabilities.canUseQa === false) return;
     qaEs = new EventSource(
       `/api/follow/${encodeURIComponent(
         presentationId
@@ -758,6 +746,7 @@ export async function renderFollow(root, presentationId) {
     qaEs.addEventListener('status', (ev) => {
       try {
         const data = JSON.parse(ev.data || '{}');
+        if (data?.capabilities) applyCapabilities(data.capabilities);
         if (data?.status !== 'live') {
           questions = [];
           renderQuestions();
@@ -785,14 +774,9 @@ export async function renderFollow(root, presentationId) {
     });
   };
 
-  connectQa();
-
-  // Safety net: periodically refresh questions so removals never "stick" client-side
-  // if SSE dropped (common on mobile).
-  qaRefreshTid = setInterval(() => {
-    refreshQuestionsIfLive().catch(() => {});
-  }, 8000);
-  qaRefreshTid.unref?.();
+  // Start/stop Q&A subsystem based on capabilities.
+  // (This also creates the polling safety-net only when Q&A is visible.)
+  applyCapabilities(capabilities);
 
   // Safety net: periodically refresh presenter state so slide updates still work
   // even if SSE is blocked/wedged on some devices/browsers.
@@ -803,6 +787,7 @@ export async function renderFollow(root, presentationId) {
 
   qaAskBtn.onclick = async () => {
     if (qaBusy) return;
+    if (capabilities && capabilities.canUseQa === false) return;
     const text = String(qaInput.value || '').trim();
     if (!text) return;
     qaBusy = true;
@@ -862,6 +847,7 @@ export async function renderFollow(root, presentationId) {
 
   return () => {
     document.documentElement.classList.remove('is-follow');
+    cleanupSlideRuntimes(stageWrap);
     try {
       detachThumb();
     } catch {}

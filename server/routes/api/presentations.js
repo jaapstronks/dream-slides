@@ -15,6 +15,7 @@ import {
 } from '../../utils/http.js';
 import { deckToPresentationParts } from '../../../shared/slide-types.js';
 import { translatePresentationStrings } from '../../utils/openai.js';
+import { translateFieldMap } from '../../utils/openai.js';
 import {
   buildBlankTargetFromSource,
   computeMissingTranslation,
@@ -46,6 +47,45 @@ export async function handlePresentations({
         )
       );
     serveJson(res, 200, list);
+    return true;
+  }
+
+  // Translate a set of arbitrary fields (key -> string). Used for slide-level preview/apply in editor.
+  const translateFieldsMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/translate\/fields$/
+  );
+  if (translateFieldsMatch) {
+    const id = translateFieldsMatch[1];
+    if (req.method !== 'POST')
+      return methodNotAllowed(res, ['POST']);
+
+    const body = await json(req);
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+      return unauthorized(res);
+
+    const from =
+      normalizeLang(body?.from) ||
+      normalizeLang(pres?.i18n?.active) ||
+      normalizeLang(pres?.i18n?.dominant) ||
+      'nl';
+    const to = normalizeLang(body?.to) || otherLang(from);
+    const fields =
+      body?.fields && typeof body.fields === 'object'
+        ? body.fields
+        : {};
+
+    const translations = await translateFieldMap(fields, {
+      from,
+      to,
+    });
+    serveJson(res, 200, {
+      ok: true,
+      from,
+      to,
+      translations,
+    });
     return true;
   }
 

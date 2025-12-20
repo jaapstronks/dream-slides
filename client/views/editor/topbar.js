@@ -1,0 +1,324 @@
+export function createEditorTopbar({
+  h,
+  api,
+  toast,
+  root,
+  nav,
+  pres,
+  id,
+  requestSave,
+  isDirty,
+  getSelectedSlideId,
+  setSelectedSlideId,
+  rerenderSlideList,
+  rerenderEditor,
+  rerenderPreview,
+  openTitleModal,
+  ensureNotesSession,
+  getNotesSessionId,
+  onError,
+  normalizeLang,
+  otherLang,
+  topbarPublishEl,
+  topbarExportEl,
+  syncPublishUi,
+} = {}) {
+  let translateBusy = false;
+
+  const ensureVersionBuffers = (lang) => {
+    pres.i18n.versions =
+      pres.i18n.versions && typeof pres.i18n.versions === 'object'
+        ? pres.i18n.versions
+        : {};
+    return !!pres.i18n.versions[lang];
+  };
+
+  const setUrlLangParam = (lang) => {
+    const next = normalizeLang(lang);
+    if (!next) return;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('lang', next);
+      history.replaceState(null, '', u.toString());
+    } catch {
+      // ignore
+    }
+  };
+
+  const toastStatus = (msg) => {
+    const m = String(msg || '').trim();
+    if (!m) return;
+    const lower = m.toLowerCase();
+    if (lower.includes('klaar')) {
+      toast.success(m, { id: 'editor-translate', durationMs: 2200 });
+      return;
+    }
+    if (
+      lower.includes('kon niet') ||
+      lower.includes('afgebroken') ||
+      lower.includes('error') ||
+      lower.includes('failed')
+    ) {
+      toast.error(m, { id: 'editor-translate' });
+      return;
+    }
+    toast.info(m, { id: 'editor-translate', durationMs: 5200 });
+  };
+
+  const syncLangUi = () => {
+    const a = normalizeLang(pres?.i18n?.active) || 'nl';
+    btnNl.classList.toggle('is-active', a === 'nl');
+    btnEn.classList.toggle('is-active', a === 'en-GB');
+  };
+
+  const switchLanguageMode = async (nextLang, { onStatus } = {}) => {
+    const next = normalizeLang(nextLang);
+    if (!next) return;
+    if (next === pres.i18n.active) return;
+    if (translateBusy) {
+      onStatus?.('Bezig met vertalen…');
+      return;
+    }
+    const prevSelectedSlideId = String(getSelectedSlideId?.() || '');
+    if (isDirty?.()) {
+      onStatus?.('Eerst opslaan…');
+      await requestSave?.();
+      if (isDirty?.()) {
+        onStatus?.('Kon niet opslaan; taal wisselen afgebroken.');
+        return;
+      }
+    }
+
+    // No implicit creation: user must explicitly translate to create/fill a language.
+    if (!ensureVersionBuffers(next)) {
+      onStatus?.(
+        next === 'nl'
+          ? 'Nederlandse versie bestaat nog niet. Gebruik “Vertalen” om die te maken.'
+          : 'English version does not exist yet. Use “Vertalen” to create it.'
+      );
+      return;
+    }
+
+    // Always fetch the authoritative language projection from the server when switching.
+    // This avoids stale local buffers (especially when background translation updated the other lang).
+    try {
+      const refreshed = await api?.(
+        `/api/presentations/${id}?lang=${encodeURIComponent(next)}`
+      );
+      pres.i18n = refreshed.i18n;
+      pres.title = refreshed.title;
+      pres.slides = refreshed.slides;
+      pres.theme = refreshed.theme;
+    } catch (e) {
+      onStatus?.(String(e?.message || e));
+      return;
+    }
+
+    pres.i18n.active = next;
+    pres.i18n.dominant = next;
+    pres.i18n.versions[next].title = pres.title;
+    pres.i18n.versions[next].slides = pres.slides;
+    if (topbarTitleEl) {
+      topbarTitleEl.textContent = pres.title;
+      topbarTitleEl.title = pres.title;
+    }
+
+    // Keep the same slide selected across language switches when possible.
+    const sameSlideExists = prevSelectedSlideId
+      ? (pres.slides || []).some((s) => s?.id === prevSelectedSlideId)
+      : false;
+    setSelectedSlideId?.(
+      sameSlideExists ? prevSelectedSlideId : pres.slides?.[0]?.id || null
+    );
+    setUrlLangParam(next);
+    rerenderSlideList?.();
+    rerenderEditor?.();
+    rerenderPreview?.();
+    syncLangUi();
+    onStatus?.('');
+  };
+
+  const translateOtherLanguage = async ({ onStatus } = {}) => {
+    const from = normalizeLang(pres.i18n.active) || 'nl';
+    const to = otherLang(from);
+    const overwrite = !!pres.i18n.versions?.[to];
+    if (overwrite) {
+      const ok = confirm(
+        `De ${to === 'nl' ? 'Nederlandse' : 'Engelse (UK)'} versie bestaat al. Overschrijven?`
+      );
+      if (!ok) return;
+    }
+    if (isDirty?.()) {
+      onStatus?.('Eerst opslaan…');
+      await requestSave?.();
+      if (isDirty?.()) {
+        onStatus?.('Kon niet opslaan; vertalen afgebroken.');
+        return;
+      }
+    }
+    onStatus?.('Bezig met vertalen…');
+    try {
+      translateBusy = true;
+      const backdrop = h('div', { class: 'modal-backdrop' });
+      const modal = h('div', { class: 'modal' });
+      modal.append(
+        h('h2', { text: 'Vertalen…' }),
+        h('div', {
+          class: 'help',
+          style: 'margin-top: 8px;',
+          text: 'Even geduld. Je kunt de editor gebruiken zodra de vertaling klaar is.',
+        })
+      );
+      backdrop.append(modal);
+      root.append(backdrop);
+
+      const resp = await api?.(`/api/presentations/${id}/translate`, {
+        method: 'POST',
+        body: JSON.stringify({
+          from,
+          to,
+          overwrite,
+          fillMissing: !overwrite,
+        }),
+      });
+      const updated = resp?.presentation;
+      if (updated?.i18n) pres.i18n = updated.i18n;
+      onStatus?.('Vertaling klaar.');
+      try {
+        backdrop.remove();
+      } catch {}
+    } catch (e) {
+      onStatus?.(String(e?.message || e));
+    } finally {
+      translateBusy = false;
+    }
+  };
+
+  const langSeg = h('div', {
+    class: 'sb-segmented is-toggle is-compact',
+    title: 'Taalmodus (bewerken + presenteren)',
+  });
+  const btnNl = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'NL',
+    onclick: () =>
+      switchLanguageMode('nl', { onStatus: toastStatus }).catch((e) =>
+        onError?.(e)
+      ),
+  });
+  const btnEn = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'EN',
+    onclick: () =>
+      switchLanguageMode('en-GB', { onStatus: toastStatus }).catch((e) =>
+        onError?.(e)
+      ),
+  });
+  langSeg.append(btnNl, btnEn);
+
+  const btnTranslateOther = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Vertalen',
+    title:
+      'Maak (of ververs) de andere taalversie zodat follow-along en wisselen klaar staan.',
+    onclick: () =>
+      translateOtherLanguage({ onStatus: toastStatus }).catch((e) => onError?.(e)),
+  });
+
+  // Title in topbar: truncated, clickable, opens modal.
+  const topbarTitleEl = h('button', {
+    class: 'topbar-pres-title',
+    type: 'button',
+    text: pres.title,
+    title: pres.title,
+    onclick: () => openTitleModal?.({ mode: 'edit' }),
+  });
+
+  const topbarEl = h('div', { class: 'topbar' }, [
+    h('button', {
+      class: 'btn btn-secondary',
+      text: '← Terug',
+      onclick: () => nav?.('/app'),
+    }),
+    topbarTitleEl,
+    langSeg,
+    btnTranslateOther,
+    h('div', { style: 'flex:1' }),
+    topbarPublishEl,
+    topbarExportEl,
+    h('button', {
+      class: 'btn btn-primary',
+      text: 'Presenteren',
+      onclick: () => {
+        const sid = getSelectedSlideId?.();
+        const idx = (pres.slides || []).findIndex((s) => s.id === sid);
+        const slideId = idx >= 0 ? pres.slides[idx].id : null;
+        const u = new URL(`/present/${id}`, location.origin);
+        if (slideId) u.searchParams.set('slideId', slideId);
+        if (pres?.i18n?.active === 'nl' || pres?.i18n?.active === 'en-GB')
+          u.searchParams.set('lang', pres.i18n.active);
+        window.open(u.pathname + u.search, '_blank', 'noopener,noreferrer');
+
+        // If publish state changed elsewhere, keep UI consistent.
+        try {
+          syncPublishUi?.();
+        } catch {
+          // ignore
+        }
+      },
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: 'Notes (QR)',
+      title:
+        'Maak/hergebruik een notes-sessie en toon de QR-code (vooraf, zonder te presenteren)',
+      onclick: () => {
+        const existing = getNotesSessionId?.();
+        if (existing) {
+          const u = new URL(`/notes-join/${existing}`, location.origin);
+          window.open(u.pathname + u.search, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        // Safari blocks popups if window.open happens after an await. Open a blank
+        // tab synchronously, then navigate it once the session is ready.
+        const w = window.open('about:blank', '_blank');
+        try {
+          if (w) w.opener = null;
+        } catch {}
+
+        ensureNotesSession?.()
+          .then((sid) => {
+            const u = new URL(`/notes-join/${sid}`, location.origin);
+            const path = u.pathname + u.search;
+            try {
+              if (w && !w.closed) w.location.href = path;
+              else window.open(path, '_blank', 'noopener,noreferrer');
+            } catch {
+              // Last-resort: hard navigate the current tab.
+              location.href = path;
+            }
+          })
+          .catch((e) => {
+            try {
+              if (w && !w.closed) w.close();
+            } catch {}
+            // eslint-disable-next-line no-alert
+            alert(String(e?.message || e));
+          });
+      },
+    }),
+  ]);
+
+  // Warm the notes session in the background so the first click is instant.
+  // Errors are non-fatal; the click handler can still retry.
+  ensureNotesSession?.().catch(() => {});
+
+  syncLangUi();
+
+  return { topbarEl, topbarTitleEl, syncLangUi };
+}
+
+

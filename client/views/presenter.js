@@ -3,6 +3,7 @@ import { logout } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
 import {
   activateVideoEmbeds,
+  cleanupSlideRuntimes,
   pauseVideoEmbeds,
   renderSlideElement,
 } from '../lib/slide-render.js';
@@ -262,6 +263,10 @@ export async function renderPresenter(
         Number.isFinite(Number(partial?.slideIndex))
           ? Number(partial.slideIndex)
           : idx,
+      slideType:
+        typeof partial?.slideType === 'string'
+          ? partial.slideType
+          : String(current?.type || ''),
       stepIdx: Math.max(0, Number(partial?.stepIdx || 0) || 0),
       stepParagraphs: typeof partial?.stepParagraphs === 'boolean' ? partial.stepParagraphs : stepParagraphs,
       updatedAt: Date.now(),
@@ -427,6 +432,7 @@ export async function renderPresenter(
 
   let slides = [];
   const mountSlides = () => {
+    cleanupSlideRuntimes(stage);
     stage.innerHTML = '';
     slides = presentSlides.map((s) => {
       const section = h('section', {
@@ -837,6 +843,10 @@ export async function renderPresenter(
     try {
       const section = slides?.[idx];
       if (section) pauseVideoEmbeds(section);
+    } catch {}
+    cleanupSlideRuntimes(stage);
+    try {
+      stage.innerHTML = '';
     } catch {}
     document.removeEventListener('keydown', onKeyDown);
     document.removeEventListener(

@@ -159,7 +159,6 @@ export function renderEmbedHtmlDocument({
       bootJson
     )}</script>
     <script type="module">
-      import { initPollSlides } from '/client/lib/poll-slide-runtime.js';
 
       const EMBED_SOURCE = 'presentation-system-embed';
       const BASE_W = 1600;
@@ -224,8 +223,7 @@ export function renderEmbedHtmlDocument({
         window.addEventListener('resize', updateStageScale, { passive: true });
       }
 
-      // Poll slides: connect/disconnect based on .is-active
-      try { initPollSlides(deckEl); } catch {}
+      // Poll slides were removed as a standalone feature (no poll runtime here).
 
       // Bunny video embeds: best-effort init on active slide
       let bunnyPlayerJsPromise = null;

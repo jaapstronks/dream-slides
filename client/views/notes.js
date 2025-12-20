@@ -1,7 +1,10 @@
 import { api } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
-import { renderSlideElement } from '../lib/slide-render.js';
+import {
+  cleanupSlideRuntimes,
+  mountSlideInto,
+} from '../lib/slide-render.js';
 import { markdownToSafeHtml } from '../../shared/markdown.js';
 import { normalizeLang } from '../lib/i18n.js';
 import { loadThemeById } from '../lib/theme.js';
@@ -190,18 +193,11 @@ export async function renderNotes(
   let qaEs = null;
   let questions = [];
   const expanded = new Set();
-  const showOriginal = new Set();
 
   const uiLang =
     normalizeLang(pres?.i18n?.active) ||
     normalizeLang(pres?.i18n?.dominant) ||
     'nl';
-
-  const labelTranslatedFrom = (fromLang) => {
-    if (!fromLang) return '';
-    if (uiLang === 'nl') return fromLang === 'en-GB' ? 'vertaald uit Engels' : '';
-    return fromLang === 'nl' ? 'translated from Dutch' : '';
-  };
 
   const renderQuestions = () => {
     qaBody.innerHTML = '';
@@ -213,21 +209,10 @@ export async function renderNotes(
     for (const item of q) {
       const qid = String(item?.id || '').trim();
       const originalText = String(item?.original?.text || item?.text || '').trim();
-      const originalLang =
-        item?.original?.lang === 'nl' || item?.original?.lang === 'en-GB'
-          ? item.original.lang
-          : null;
-      const texts = item?.texts && typeof item.texts === 'object' ? item.texts : {};
-      const translatedText =
-        typeof texts?.[uiLang] === 'string' && String(texts[uiLang]).trim()
-          ? String(texts[uiLang]).trim()
-          : originalText;
-      const isTranslated =
-        !!originalLang && originalLang !== uiLang && translatedText !== originalText;
       const isPromoted = String(item?.status || '') === 'promoted';
 
-      const showOrig = qid && showOriginal.has(qid);
-      const displayText = showOrig ? originalText : translatedText;
+      // Questions are not auto-translated (for now). Always show original text.
+      const displayText = originalText;
       const authorName = String(item?.authorName || '').trim();
       const upvotes = Math.max(0, Number(item?.upvotes || 0) || 0);
       const row = h('div', {
@@ -286,25 +271,6 @@ export async function renderNotes(
           },
         });
         footer.append(expandBtn);
-      }
-
-      if (qid && isTranslated) {
-        const meta = h('div', {
-          class: 'help',
-          style: 'opacity:0.85;',
-          text: showOrig ? (uiLang === 'nl' ? 'origineel' : 'original') : labelTranslatedFrom(originalLang),
-        });
-        const toggle = h('button', {
-          class: 'btn btn-secondary',
-          text: showOrig ? (uiLang === 'nl' ? 'Toon vertaling' : 'View translation') : (uiLang === 'nl' ? 'Toon origineel' : 'View original'),
-          onclick: () => {
-            if (!qid) return;
-            if (showOriginal.has(qid)) showOriginal.delete(qid);
-            else showOriginal.add(qid);
-            renderQuestions();
-          },
-        });
-        footer.append(meta, toggle);
       }
 
       if (user?.isAdmin) {
@@ -485,8 +451,7 @@ export async function renderNotes(
     viewSlideIndex = idx;
     const slide = slides[idx];
 
-    previewWrap.innerHTML = '';
-    if (slide) previewWrap.append(renderSlideElement(slide, { theme }));
+    mountSlideInto(previewWrap, slide, { theme });
 
     const notes = normalizeNotes(slide?.notes || '');
     const html = notes.trim()
@@ -680,6 +645,7 @@ export async function renderNotes(
 
   return () => {
     connector.stop();
+    cleanupSlideRuntimes(previewWrap);
     try {
       detachThumb();
     } catch {}

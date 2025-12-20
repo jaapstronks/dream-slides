@@ -69,13 +69,34 @@ export default {
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      image: '',
+      caption: '',
+      imageSide: 'left',
+      imageFit: 'cover',
+      title: 'Nieuwe slide (split)',
+      body: '- Punt één\n- Punt twee',
+      background: 'lime',
+    },
+    'en-GB': {
+      image: '',
+      caption: '',
+      imageSide: 'left',
+      imageFit: 'cover',
+      title: 'New split slide',
+      body: '- Point one\n- Point two',
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
     image: '',
     caption: '',
     imageSide: 'left',
     imageFit: 'cover',
-    title: 'New split slide',
-    body: '- Point one\n- Point two',
+    title: 'Nieuwe slide (split)',
+    body: '- Punt één\n- Punt twee',
     background: 'lime',
   },
   renderHtml: (content) => {

@@ -2,7 +2,6 @@ import { notFound, unauthorized } from '../../utils/http.js';
 import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
 
 import { handleAuth } from './auth.js';
-import { handlePollsPublic } from './polls.js';
 import { handleFollowPublic } from './follow.js';
 import { handlePresentSessions } from './present-sessions.js';
 import { handleAssets } from './assets.js';
@@ -21,7 +20,6 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handleAuth({ repoRoot, req, res, url })) return;
 
   // Public endpoints (must be accessible without auth; used by audience devices).
-  if (await handlePollsPublic({ repoRoot, req, res, url })) return;
   if (await handleFollowPublic({ repoRoot, req, res, url })) return;
 
   const authedUser = getUserFromRequest(req);

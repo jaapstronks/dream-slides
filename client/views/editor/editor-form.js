@@ -12,6 +12,8 @@ export function createRerenderEditor({
   updateSelectedSlideListItem,
   PARTNER_LOGOS,
   fieldRenderers,
+  onTranslateSlide,
+  onTranslateField,
 } = {}) {
   const {
     fieldText,
@@ -110,6 +112,19 @@ export function createRerenderEditor({
       headerActions.append(
         h('button', {
           class: 'btn btn-secondary',
+          text: 'Vul slide…',
+          title:
+            'Vul deze slide met een vertaling vanuit de andere taal (met preview)',
+          onclick: async () => {
+            try {
+              await onTranslateSlide?.({ slideId: slide.id });
+            } catch {
+              // ignore; editor handles toast
+            }
+          },
+        }),
+        h('button', {
+          class: 'btn btn-secondary',
           text: 'Dupliceren',
           onclick: () => {
             const clone = structuredClone(slide);
@@ -205,6 +220,29 @@ export function createRerenderEditor({
       if (!field) return null;
       if (field.type === 'string') {
         const affectsLabel = affectsLabelFor(field);
+        const labelRightEl = onTranslateField
+          ? h('div', { class: 'row', style: 'gap:8px; align-items:center;' }, [
+              h('button', {
+                class: 'btn btn-secondary',
+                type: 'button',
+                text: 'Vertaal',
+                title:
+                  'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
+                style:
+                  'padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 1.1;',
+                onclick: async () => {
+                  try {
+                    await onTranslateField?.({
+                      slideId: slide.id,
+                      key: field.key,
+                    });
+                  } catch {
+                    // ignore; editor handles toast
+                  }
+                },
+              }),
+            ])
+          : null;
         return fieldText(
           field.label,
           slide.content[field.key] || '',
@@ -214,11 +252,39 @@ export function createRerenderEditor({
             if (affectsLabel)
               updateSelectedSlideListItem?.();
             scheduleUiRefresh?.();
+          },
+          {
+            maxLength: field.maxLength,
+            required: !!field.required,
+            labelRightEl,
           }
         );
       }
       if (field.type === 'markdown') {
         const isTable = false;
+        const labelRightEl = onTranslateField
+          ? h('div', { class: 'row', style: 'gap:8px; align-items:center;' }, [
+              h('button', {
+                class: 'btn btn-secondary',
+                type: 'button',
+                text: 'Vertaal',
+                title:
+                  'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
+                style:
+                  'padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 1.1;',
+                onclick: async () => {
+                  try {
+                    await onTranslateField?.({
+                      slideId: slide.id,
+                      key: field.key,
+                    });
+                  } catch {
+                    // ignore; editor handles toast
+                  }
+                },
+              }),
+            ])
+          : null;
         return fieldTextarea(
           field.label,
           slide.content[field.key] || '',
@@ -229,6 +295,11 @@ export function createRerenderEditor({
             slide.content[field.key] = v;
             markDirty?.();
             scheduleUiRefresh?.();
+          },
+          {
+            maxLength: field.maxLength,
+            required: !!field.required,
+            labelRightEl,
           }
         );
       }

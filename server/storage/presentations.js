@@ -13,7 +13,10 @@ function translateKeysForSlideType(type) {
   const def = SLIDE_TYPES?.[type];
   if (!def || !Array.isArray(def.fields)) return [];
   return def.fields
-    .filter((f) => f && (f.type === 'string' || f.type === 'markdown'))
+    .filter(
+      (f) =>
+        f && (f.type === 'string' || f.type === 'markdown')
+    )
     .map((f) => f.key)
     .filter((k) => typeof k === 'string' && k.trim());
 }
@@ -37,7 +40,8 @@ function pickVersion(pres, lang) {
     };
   }
   return {
-    title: typeof pres?.title === 'string' ? pres.title : '',
+    title:
+      typeof pres?.title === 'string' ? pres.title : '',
     slides: Array.isArray(pres?.slides) ? pres.slides : [],
   };
 }
@@ -47,7 +51,12 @@ function buildSlideIndex(slides) {
   const byId = new Map();
   for (let i = 0; i < arr.length; i += 1) {
     const s = arr[i];
-    if (s && typeof s === 'object' && typeof s.id === 'string' && s.id)
+    if (
+      s &&
+      typeof s === 'object' &&
+      typeof s.id === 'string' &&
+      s.id
+    )
       byId.set(s.id, s);
   }
   return { arr, byId };
@@ -55,7 +64,10 @@ function buildSlideIndex(slides) {
 
 function computeMissingCount({ source, target } = {}) {
   let count = 0;
-  if (isNonEmptyString(source?.title) && !isNonEmptyString(target?.title))
+  if (
+    isNonEmptyString(source?.title) &&
+    !isNonEmptyString(target?.title)
+  )
     count += 1;
 
   const srcIdx = buildSlideIndex(source?.slides);
@@ -68,18 +80,25 @@ function computeMissingCount({ source, target } = {}) {
     if (!keys.length) continue;
 
     const srcContent =
-      s.content && typeof s.content === 'object' ? s.content : {};
+      s.content && typeof s.content === 'object'
+        ? s.content
+        : {};
     const t =
-      (typeof s.id === 'string' && s.id && tgtIdx.byId.get(s.id)) ||
+      (typeof s.id === 'string' &&
+        s.id &&
+        tgtIdx.byId.get(s.id)) ||
       tgtIdx.arr[i] ||
       null;
     const tgtContent =
-      t?.content && typeof t.content === 'object' ? t.content : {};
+      t?.content && typeof t.content === 'object'
+        ? t.content
+        : {};
 
     for (const k of keys) {
       const sv = srcContent[k];
       const tv = tgtContent[k];
-      if (isNonEmptyString(sv) && !isNonEmptyString(tv)) count += 1;
+      if (isNonEmptyString(sv) && !isNonEmptyString(tv))
+        count += 1;
     }
   }
   return count;
@@ -93,7 +112,10 @@ function normalizeLang(v) {
   return v === 'nl' || v === 'en-GB' ? v : null;
 }
 
-function ensureFollowInviteSlide(slides, { presentationId, sourceLang } = {}) {
+function ensureFollowInviteSlide(
+  slides,
+  { presentationId, sourceLang } = {}
+) {
   const arr = Array.isArray(slides) ? slides : [];
   const presId = String(presentationId || '').trim();
   const src = normalizeLang(sourceLang) || 'nl';
@@ -114,7 +136,9 @@ function ensureFollowInviteSlide(slides, { presentationId, sourceLang } = {}) {
     notes: '',
   });
 
-  const existingIdx = arr.findIndex((s) => s?.type === 'follow-invite-slide');
+  const existingIdx = arr.findIndex(
+    (s) => s?.type === 'follow-invite-slide'
+  );
   if (existingIdx < 0) {
     // Insert after first slide (typically title-slide).
     arr.splice(desiredIdx, 0, makeSlide());
@@ -129,11 +153,15 @@ function ensureFollowInviteSlide(slides, { presentationId, sourceLang } = {}) {
 
   // Ensure content stays correct.
   const s = arr[desiredIdx];
-  s.content = s.content && typeof s.content === 'object' ? s.content : {};
+  s.content =
+    s.content && typeof s.content === 'object'
+      ? s.content
+      : {};
   s.content.presentationId = presId;
   s.content.sourceLang = src;
   s.content.targetLang = target;
-  if (typeof s.content.enabled !== 'boolean') s.content.enabled = true;
+  if (typeof s.content.enabled !== 'boolean')
+    s.content.enabled = true;
   return arr;
 }
 
@@ -148,9 +176,12 @@ function normalizeSlides(slides) {
     content:
       s?.type === 'poll-slide'
         ? {
-            ...(s?.content && typeof s.content === 'object' ? s.content : {}),
+            ...(s?.content && typeof s.content === 'object'
+              ? s.content
+              : {}),
             pollId:
-              typeof s?.content?.pollId === 'string' && s.content.pollId.trim()
+              typeof s?.content?.pollId === 'string' &&
+              s.content.pollId.trim()
                 ? s.content.pollId.trim()
                 : crypto.randomUUID(),
           }
@@ -159,16 +190,27 @@ function normalizeSlides(slides) {
 }
 
 function missingTranslationCount(fromVer, toVer) {
-  const srcTitle = typeof fromVer?.title === 'string' ? fromVer.title : '';
-  const tgtTitle = typeof toVer?.title === 'string' ? toVer.title : '';
+  const srcTitle =
+    typeof fromVer?.title === 'string' ? fromVer.title : '';
+  const tgtTitle =
+    typeof toVer?.title === 'string' ? toVer.title : '';
   let missing = 0;
   if (srcTitle.trim() && !tgtTitle.trim()) missing += 1;
 
-  const srcSlides = Array.isArray(fromVer?.slides) ? fromVer.slides : [];
-  const tgtSlides = Array.isArray(toVer?.slides) ? toVer.slides : [];
+  const srcSlides = Array.isArray(fromVer?.slides)
+    ? fromVer.slides
+    : [];
+  const tgtSlides = Array.isArray(toVer?.slides)
+    ? toVer.slides
+    : [];
   const tgtById = new Map(
     tgtSlides
-      .filter((s) => s && typeof s === 'object' && typeof s.id === 'string')
+      .filter(
+        (s) =>
+          s &&
+          typeof s === 'object' &&
+          typeof s.id === 'string'
+      )
       .map((s) => [s.id, s])
   );
 
@@ -177,15 +219,20 @@ function missingTranslationCount(fromVer, toVer) {
     const srcId = typeof src.id === 'string' ? src.id : '';
     const tgt = srcId ? tgtById.get(srcId) : null;
     const srcContent =
-      src?.content && typeof src.content === 'object' ? src.content : {};
+      src?.content && typeof src.content === 'object'
+        ? src.content
+        : {};
     const tgtContent =
-      tgt?.content && typeof tgt.content === 'object' ? tgt.content : {};
+      tgt?.content && typeof tgt.content === 'object'
+        ? tgt.content
+        : {};
     const keys = translateKeysForSlideType(src?.type);
     for (const k of keys) {
       const a = srcContent?.[k];
       const b = tgtContent?.[k];
       if (typeof a === 'string' && a.trim()) {
-        if (!(typeof b === 'string' && b.trim())) missing += 1;
+        if (!(typeof b === 'string' && b.trim()))
+          missing += 1;
       }
     }
   }
@@ -209,7 +256,11 @@ function normalizeI18n(pres) {
     v === 'nl' || v === 'en-GB' ? v : null;
   const dominant =
     cleanLang(i18n.dominant) ||
-    (versionsIn.nl ? 'nl' : versionsIn['en-GB'] ? 'en-GB' : 'nl');
+    (versionsIn.nl
+      ? 'nl'
+      : versionsIn['en-GB']
+      ? 'en-GB'
+      : 'nl');
   const active = cleanLang(i18n.active) || null;
 
   i18n.dominant = dominant;
@@ -274,8 +325,11 @@ function normalizeI18n(pres) {
   // Always keep top-level title/slides aligned to the dominant language version.
   const dv = i18n.versions[dominant];
   if (dv && typeof dv === 'object') {
-    pres.title = typeof dv.title === 'string' ? dv.title : pres.title;
-    pres.slides = Array.isArray(dv.slides) ? dv.slides : pres.slides;
+    pres.title =
+      typeof dv.title === 'string' ? dv.title : pres.title;
+    pres.slides = Array.isArray(dv.slides)
+      ? dv.slides
+      : pres.slides;
   }
 }
 
@@ -354,13 +408,21 @@ export async function listPresentations(repoRoot) {
                   ? 'nl'
                   : null,
               otherMissingCount: (() => {
-                if (dominant !== 'nl' && dominant !== 'en-GB') return null;
+                if (
+                  dominant !== 'nl' &&
+                  dominant !== 'en-GB'
+                )
+                  return null;
                 const other = otherLang(dominant);
-                const hasOther = !!pres.i18n?.versions?.[other];
+                const hasOther =
+                  !!pres.i18n?.versions?.[other];
                 if (!hasOther) return null;
                 const src = pickVersion(pres, dominant);
                 const tgt = pickVersion(pres, other);
-                return computeMissingCount({ source: src, target: tgt });
+                return computeMissingCount({
+                  source: src,
+                  target: tgt,
+                });
               })(),
             }
           : null,
@@ -391,7 +453,9 @@ export async function createPresentation(repoRoot, body) {
       ? body.title.trim()
       : 'Naamloze presentatie';
   const initialLang =
-    body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : 'nl';
+    body?.lang === 'nl' || body?.lang === 'en-GB'
+      ? body.lang
+      : 'nl';
   const pres = newPresentation({
     title,
     theme: body?.theme || 'default',
@@ -401,15 +465,24 @@ export async function createPresentation(repoRoot, body) {
   // Keep the presentation title itself as the concise name, but use a friendlier
   // slide title like "Presentatie over <name>" / "Presentation about <name>".
   try {
-    const s0 = Array.isArray(pres.slides) ? pres.slides[0] : null;
+    const s0 = Array.isArray(pres.slides)
+      ? pres.slides[0]
+      : null;
     if (s0?.type === 'title-slide') {
       s0.content =
-        s0.content && typeof s0.content === 'object' ? s0.content : {};
-      const prefix = initialLang === 'en-GB' ? 'Presentation about ' : 'Presentatie over ';
+        s0.content && typeof s0.content === 'object'
+          ? s0.content
+          : {};
+      const prefix =
+        initialLang === 'en-GB'
+          ? 'Presentation about '
+          : 'Presentatie over ';
       const wanted = `${prefix}${title}`;
       // Respect schema max length (120) with a conservative trim.
       s0.content.title =
-        wanted.length > 120 ? wanted.slice(0, 117).trimEnd() + '…' : wanted;
+        wanted.length > 120
+          ? wanted.slice(0, 117).trimEnd() + '…'
+          : wanted;
     }
   } catch {
     // ignore

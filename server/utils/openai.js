@@ -913,6 +913,98 @@ export async function translateShortText(
   return String(out || '').trim();
 }
 
+export async function translateFieldMap(
+  fields,
+  { from, to } = {}
+) {
+  const fromLang = normalizeLang(from);
+  const toLang = normalizeLang(to);
+  if (!fromLang || !toLang || fromLang === toLang) {
+    const err = new Error('Invalid translation language pair.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const input =
+    fields && typeof fields === 'object' ? fields : {};
+  const keys = Object.keys(input).filter((k) => {
+    const v = input[k];
+    return typeof k === 'string' && typeof v === 'string' && v.trim();
+  });
+  if (!keys.length) return {};
+
+  const apiKey = requireEnv('OPENAI_API');
+  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+
+  const system = [
+    'You are a careful, professional translation engine.',
+    'Return ONLY valid JSON. No markdown fences, no commentary.',
+    '',
+    `SOURCE LANGUAGE: ${labelForLang(fromLang)}.`,
+    `TARGET LANGUAGE: ${labelForLang(toLang)}.`,
+    '',
+    'Rules:',
+    '- Translate each value string.',
+    '- Preserve meaning and tone.',
+    '- Preserve markdown formatting if present (lists, links).',
+    ...(toLang === 'en-GB'
+      ? ['- Use British English spelling (en-GB).']
+      : []),
+    ...(toLang === 'nl'
+      ? [
+          '- Use natural Dutch.',
+          '- IMPORTANT: For headings/titles, use Dutch sentence case where reasonable.',
+        ]
+      : []),
+    '',
+    'Output format MUST be exactly:',
+    '{ "translations": { "<key>": "<translated text>", ... } }',
+  ].join('\n');
+
+  const user = JSON.stringify(
+    { fields: Object.fromEntries(keys.map((k) => [k, input[k]])) },
+    null,
+    2
+  );
+
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  });
+
+  const bodyText = await resp.text();
+  if (!resp.ok) {
+    const err = new Error(`OpenAI request failed (${resp.status}).`);
+    err.statusCode = 502;
+    err.details = bodyText.slice(0, 5000);
+    throw err;
+  }
+
+  const parsed = safeJsonParse(bodyText);
+  const content = parsed?.choices?.[0]?.message?.content;
+  const obj = extractJsonObject(content);
+  const out = obj?.translations;
+  if (!out || typeof out !== 'object') return {};
+  const mapped = {};
+  for (const k of keys) {
+    const v = out[k];
+    if (typeof v === 'string') mapped[k] = String(v).trim();
+  }
+  return mapped;
+}
+
 export async function translatePresentationStringsFillMissing(
   {
     sourcePresentation,
