@@ -3,6 +3,7 @@ import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
 
 import { handleAuth } from './auth.js';
 import { handleFollowPublic } from './follow.js';
+import { handleFollowCodes } from './follow-codes.js';
 import { handlePresentSessions } from './present-sessions.js';
 import { handleAssets } from './assets.js';
 import { handleSlideTypes } from './slide-types.js';
@@ -21,6 +22,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
 
   // Public endpoints (must be accessible without auth; used by audience devices).
   if (await handleFollowPublic({ repoRoot, req, res, url })) return;
+  if (await handleFollowCodes({ repoRoot, req, res, url })) return;
 
   const authedUser = getUserFromRequest(req);
   if (authEnabled() && !authedUser) return unauthorized(res);

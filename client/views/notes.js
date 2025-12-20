@@ -112,6 +112,29 @@ export async function renderNotes(
 
   title.textContent = pres.title || 'Speaker notes';
 
+  let follow = true;
+  let presenterSlideIndex =
+    Number(sess.slideIndex || 0) || 0;
+  let viewSlideIndex = presenterSlideIndex;
+  let controlEnabled = !!sess.controlEnabled;
+
+  const flashHint = (msg) => {
+    if (!msg) return;
+    presenterHint.textContent = String(msg);
+    presenterHint.hidden = false;
+    setTimeout(() => {
+      if (!follow)
+        presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
+      else presenterHint.hidden = true;
+    }, 2400);
+  };
+
+  const setFollow = (v) => {
+    follow = !!v;
+    presenterHint.hidden = follow;
+    refollowBtn.hidden = follow;
+  };
+
   // --- Q&A (optional) ---
   const uiLang =
     normalizeLang(pres?.i18n?.active) ||
@@ -138,29 +161,6 @@ export async function renderNotes(
     theme = await loadThemeById(pres?.theme);
     title.textContent = pres.title || 'Speaker notes';
     render();
-  };
-
-  let follow = true;
-  let presenterSlideIndex =
-    Number(sess.slideIndex || 0) || 0;
-  let viewSlideIndex = presenterSlideIndex;
-  let controlEnabled = !!sess.controlEnabled;
-
-  const flashHint = (msg) => {
-    if (!msg) return;
-    presenterHint.textContent = String(msg);
-    presenterHint.hidden = false;
-    setTimeout(() => {
-      if (!follow)
-        presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
-      else presenterHint.hidden = true;
-    }, 2400);
-  };
-
-  const setFollow = (v) => {
-    follow = !!v;
-    presenterHint.hidden = follow;
-    refollowBtn.hidden = follow;
   };
 
   const render = () => {

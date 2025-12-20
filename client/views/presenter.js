@@ -56,6 +56,7 @@ export async function renderPresenter(
   const LS_STEP_KEY = 'presenter.stepParagraphs';
   let sessionId = null;
   let sessionPresId = null;
+  let sessionFollowCodes = null;
   let controlEnabled = false;
   let eventsEs = null;
   let postSessionState = () => {};
@@ -85,6 +86,39 @@ export async function renderPresenter(
       }
     },
   });
+
+  // Developer convenience: show /go + 4-letter code in the top bar (outside the slide).
+  const followCodesPill = h('div', {
+    class: 'presenter-followcodes',
+    hidden: true,
+    title: 'Follow-along: /go + code',
+  });
+  const followCodesText = h('div', {
+    class: 'presenter-followcodes-text',
+    text: '',
+  });
+  const followCodesCopyBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Copy /go + code',
+    disabled: true,
+    onclick: async () => {
+      if (!sessionFollowCodes) return;
+      const code =
+        modeLang === 'nl'
+          ? sessionFollowCodes?.nl
+          : sessionFollowCodes?.en;
+      if (!code) return;
+      const goUrl = new URL('/go', location.origin).toString();
+      const payload = `${goUrl}  ${code}`;
+      try {
+        await navigator.clipboard?.writeText?.(payload);
+      } catch {
+        // Fallback
+        prompt('Copy:', payload);
+      }
+    },
+  });
+  followCodesPill.append(followCodesText, followCodesCopyBtn);
 
   const translatePill = h('div', {
     class: 'pill',
@@ -197,6 +231,7 @@ export async function renderPresenter(
     langSeg,
     notesBtn,
     copyJoinBtn,
+    followCodesPill,
     translatePill,
     (() => {
       const label = h('label', {
@@ -327,6 +362,7 @@ export async function renderPresenter(
     onEdgeHint: (msg) => edgeHintCtl.show(msg),
     onPostState: (payload) => postSessionState(payload),
     getSessionReady: () => !!(sessionId && sessionPresId),
+    getFollowCodes: () => sessionFollowCodes,
     getStepParagraphs: () => stepParagraphs,
     setStepParagraphs: (v) => {
       stepParagraphs = !!v;
@@ -399,7 +435,35 @@ export async function renderPresenter(
     });
     sessionId = sess?.sessionId || null;
     sessionPresId = id;
+    sessionFollowCodes = sess?.followCodes || null;
     closeSessionEvents = sess?.close || null;
+    
+    if (sessionFollowCodes) {
+      console.log('[Presenter] Received follow codes:', sessionFollowCodes);
+      try {
+        const goUrl = new URL('/go', location.origin).toString();
+        const code =
+          modeLang === 'nl'
+            ? sessionFollowCodes?.nl
+            : sessionFollowCodes?.en;
+        followCodesText.textContent = code
+          ? `Go: ${goUrl} · Code: ${code}`
+          : `Go: ${goUrl}`;
+        followCodesPill.hidden = false;
+        followCodesCopyBtn.disabled = !code;
+      } catch {
+        // ignore
+      }
+      // Re-render slides now that follow codes are available.
+      // The deck is initially rendered before the presenter session is created,
+      // so follow-invite slides would otherwise miss the "Alternative" codes block.
+      try {
+        const curId = deckCtl?.getState?.()?.current?.id || '';
+        deckCtl?.setPresentation?.(pres, { keepCurrentSlideId: curId });
+      } catch {
+        // ignore
+      }
+    }
     if (sessionId) {
       notesBtn.disabled = false;
       copyJoinBtn.disabled = false;
