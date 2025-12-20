@@ -1,4 +1,7 @@
 import { oneLine, slideLabel, slidePrimaryLabel } from './editor-utils.js';
+import { attachSlideListKeyNavigation } from './slide-list/keyboard-nav.js';
+import { makeDragGhost } from './slide-list/drag-ghost.js';
+import { createInsertRow } from './slide-list/insert-row.js';
 
 export function setupSlideList({
   h,
@@ -74,144 +77,24 @@ export function setupSlideList({
     itemEl.classList.toggle('is-drop-after', pos === 'after');
   };
 
-  const makeDragGhost = ({ num, title, typeLabel }) => {
-    const ghost = document.createElement('div');
-    ghost.className = 'drag-ghost';
-    ghost.innerHTML = `
-      <div class="row" style="align-items:center;">
-        <div class="ghost-num">${String(num)}</div>
-        <div class="ghost-title">${String(title)}</div>
-      </div>
-      <div class="ghost-type">${String(typeLabel)}</div>
-    `;
-    document.body.appendChild(ghost);
-    return ghost;
-  };
-
   const rerenderSlideList = () => {
     slideListEl.innerHTML = '';
     const slides = pres.slides || [];
     const selectedSlideId = getSelectedSlideId?.();
 
-    const insertRow = (afterSlideId) => {
-      const wrap = h('div', { class: 'slide-insert' });
-      const btn = h('button', {
-        class: 'btn btn-secondary slide-insert-btn',
-        text: '+',
-        title:
-          afterSlideId == null
-            ? 'Slide invoegen aan het begin'
-            : 'Slide invoegen tussen slides',
-        onclick: (e) => {
-          e?.preventDefault?.();
-          e?.stopPropagation?.();
-          onRequestInsert?.({ afterSlideId });
+    const insertRow = (afterSlideId) =>
+      createInsertRow({
+        h,
+        afterSlideId,
+        onRequestInsert,
+        getDraggingSlideId: () => draggingSlideId,
+        setDraggingSlideId: (id) => {
+          draggingSlideId = id;
         },
+        setDropIndicator,
+        clearDropIndicators,
+        moveSlide,
       });
-      // Keep Tab order sane (big decks would be painful to tab through);
-      // we will focus this via arrow-key navigation.
-      btn.tabIndex = -1;
-      btn.dataset.afterSlideId =
-        afterSlideId == null ? '' : String(afterSlideId);
-      btn.addEventListener('focus', () => {
-        wrap.classList.add('is-kb-active');
-      });
-      btn.addEventListener('blur', () => {
-        wrap.classList.remove('is-kb-active');
-      });
-      wrap.append(btn);
-
-      // Drag-over UX: allow drop indicators even when hovering the "+" insert button.
-      // Top half => line above the "+" (after the previous slide)
-      // Bottom half => line below the "+" (before the next slide)
-      const getNeighborTargets = () => {
-        const prevItem = wrap.previousElementSibling?.classList?.contains?.('slide-item')
-          ? wrap.previousElementSibling
-          : null;
-        const nextItem = wrap.nextElementSibling?.classList?.contains?.('slide-item')
-          ? wrap.nextElementSibling
-          : null;
-        return { prevItem, nextItem };
-      };
-      const setIndicatorFromPointer = (e) => {
-        if (!draggingSlideId) return;
-        const { prevItem, nextItem } = getNeighborTargets();
-        const r = wrap.getBoundingClientRect();
-        const mid = r.top + r.height / 2;
-        const y = e?.clientY ?? mid;
-
-        // Start gap: only "before next"
-        if (!prevItem && nextItem) {
-          setDropIndicator(nextItem, 'before');
-          return;
-        }
-        // End gap: only "after prev"
-        if (prevItem && !nextItem) {
-          setDropIndicator(prevItem, 'after');
-          return;
-        }
-        // Middle gap: choose based on pointer position within the insert row
-        if (prevItem && nextItem) {
-          if (y < mid) setDropIndicator(prevItem, 'after');
-          else setDropIndicator(nextItem, 'before');
-        }
-      };
-      const onDragOver = (e) => {
-        e.preventDefault();
-        try {
-          e.dataTransfer.dropEffect = 'move';
-        } catch {
-          // ignore
-        }
-        setIndicatorFromPointer(e);
-      };
-      const onDragLeave = (e) => {
-        if (e.currentTarget?.contains?.(e.relatedTarget)) return;
-        // Don't aggressively clear; leaving the insert row often means entering a neighbor slide.
-      };
-      const onDrop = (e) => {
-        e.preventDefault();
-        const fromId =
-          e.dataTransfer?.getData?.('text/plain') || draggingSlideId;
-        const { prevItem, nextItem } = getNeighborTargets();
-        const r = wrap.getBoundingClientRect();
-        const mid = r.top + r.height / 2;
-        const y = e?.clientY ?? mid;
-
-        let toId = null;
-        let pos = 'before';
-        if (!prevItem && nextItem) {
-          toId = nextItem.dataset.slideId;
-          pos = 'before';
-        } else if (prevItem && !nextItem) {
-          toId = prevItem.dataset.slideId;
-          pos = 'after';
-        } else if (prevItem && nextItem) {
-          if (y < mid) {
-            toId = prevItem.dataset.slideId;
-            pos = 'after';
-          } else {
-            toId = nextItem.dataset.slideId;
-            pos = 'before';
-          }
-        }
-
-        clearDropIndicators();
-        draggingSlideId = null;
-        if (!fromId || !toId) return;
-        moveSlide({ fromId, toId, pos });
-      };
-
-      // Attach to both the wrapper and the button, since drag events may target the button directly.
-      wrap.addEventListener('dragover', onDragOver);
-      wrap.addEventListener('dragleave', onDragLeave);
-      wrap.addEventListener('drop', onDrop);
-      btn.addEventListener('dragover', onDragOver);
-      btn.addEventListener('dragleave', onDragLeave);
-      btn.addEventListener('drop', onDrop);
-
-      return wrap;
-    };
 
     // Insert at the very start (before slide 1)
     slideListEl.append(insertRow(null));
@@ -373,102 +256,15 @@ export function setupSlideList({
     }
   };
 
-  const selectSlideByIndex = (idx, { scroll = true } = {}) => {
-    const slides = pres.slides || [];
-    if (!slides.length) return;
-    const nextIdx = Math.max(0, Math.min(slides.length - 1, idx));
-    const next = slides[nextIdx];
-    if (!next) return;
-    setSelectedSlideId?.(next.id);
-    rerenderSlideList();
-    rerenderEditor?.();
-    rerenderPreview?.();
-    if (scroll) {
-      const active = slideListEl.querySelector('.list-item.is-active');
-      active?.scrollIntoView?.({ block: 'nearest' });
-    }
-  };
-
-  const shouldIgnoreKeyEvent = (e) => {
-    const el = e?.target;
-    if (!el || typeof el !== 'object') return false;
-    // Allow arrow navigation on the slide-insert "+" button (special case).
-    if (el?.closest?.('.slide-insert-btn')) return false;
-    const tag = String(el.tagName || '').toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return true;
-    if (el.isContentEditable) return true;
-    return false;
-  };
-
-  const keyHandler = (e) => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    const activeEl = document.activeElement;
-    const inList = activeEl && slideListEl.contains(activeEl);
-
-    // Default behavior (global): keep the existing "select slides" keyboard UX.
-    if (!inList) {
-      if (shouldIgnoreKeyEvent(e)) return;
-      e.preventDefault();
-      const slides = pres.slides || [];
-      const curIdx = slides.findIndex((s) => s.id === getSelectedSlideId?.());
-      if (curIdx < 0) return;
-      if (e.key === 'ArrowUp') selectSlideByIndex(curIdx - 1);
-      if (e.key === 'ArrowDown') selectSlideByIndex(curIdx + 1);
-      return;
-    }
-
-    // When focus is inside the list: include the "+" insert rows in the navigation.
-    const currentNav =
-      activeEl?.closest?.('.slide-item') ||
-      activeEl?.closest?.('.slide-insert-btn');
-    if (!currentNav) return;
-    // Only hijack when navigating list items / insert buttons.
-    if (
-      !currentNav.classList?.contains?.('slide-item') &&
-      !currentNav.classList?.contains?.('slide-insert-btn')
-    )
-      return;
-
-    e.preventDefault();
-    const nav = Array.from(
-      slideListEl.querySelectorAll('.slide-item, .slide-insert-btn')
-    );
-    const cur = nav.indexOf(currentNav);
-    if (cur < 0) return;
-    const delta = e.key === 'ArrowUp' ? -1 : 1;
-    const nextEl = nav[Math.max(0, Math.min(nav.length - 1, cur + delta))];
-    if (!nextEl || nextEl === currentNav) return;
-
-    // Focus insert button (selection remains on the current slide).
-    if (nextEl.classList.contains('slide-insert-btn')) {
-      nextEl.focus?.();
-      nextEl.scrollIntoView?.({ block: 'nearest' });
-      return;
-    }
-
-    // Focus slide item and select it.
-    if (nextEl.classList.contains('slide-item')) {
-      const sid = String(nextEl.dataset.slideId || '').trim();
-      if (!sid) return;
-      const slides = pres.slides || [];
-      const idx = slides.findIndex((s) => String(s?.id || '') === sid);
-      if (idx < 0) return;
-      setSelectedSlideId?.(sid);
-      rerenderSlideList();
-      rerenderEditor?.();
-      rerenderPreview?.();
-      requestAnimationFrame(() => {
-        const el = slideListEl.querySelector(
-          `.list-item.slide-item[data-slide-id="${sid}"]`
-        );
-        el?.focus?.();
-        el?.scrollIntoView?.({ block: 'nearest' });
-      });
-    }
-  };
-  window.addEventListener('keydown', keyHandler);
-
-  const detach = () => window.removeEventListener('keydown', keyHandler);
+  const { selectSlideByIndex, detach } = attachSlideListKeyNavigation({
+    slideListEl,
+    pres,
+    getSelectedSlideId,
+    setSelectedSlideId,
+    rerenderSlideList,
+    rerenderEditor,
+    rerenderPreview,
+  });
 
   return {
     rerenderSlideList,
