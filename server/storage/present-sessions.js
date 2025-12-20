@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { sseComment, sseWrite } from '../utils/sse.js';
+import { createFollowCode } from './follow-codes.js';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
@@ -57,6 +58,7 @@ function serializeSession(s) {
     presentationId: s.presentationId,
     state: s.state,
     controlEnabled: !!s.controlEnabled,
+    followCodes: s.followCodes || {},
     createdAt: Number(s.createdAt || 0) || Date.now(),
     lastActivityAt: Number(s.lastActivityAt || 0) || Date.now(),
   };
@@ -113,6 +115,7 @@ async function loadSessionsFromDisk(repoRoot) {
           updatedAt: Date.now(),
         },
         controlEnabled: !!data.controlEnabled,
+        followCodes: data.followCodes || {},
         createdAt: Number(data.createdAt || 0) || Date.now(),
         lastActivityAt:
           Number(data.lastActivityAt || 0) || Date.now(),
@@ -178,10 +181,30 @@ export async function createPresentSession(repoRoot, { presentationId }) {
     return {
       sessionId: s.sessionId,
       joinPath: `/notes/${s.sessionId}`,
+      followCodes: s.followCodes || {},
     };
   }
 
   const sessionId = newSessionId();
+  
+  // Generate follow codes for both languages
+  const followCodes = {};
+  try {
+    const nlFollowUrl = `/follow/${encodeURIComponent(presId)}?lang=nl`;
+    const enFollowUrl = `/follow/${encodeURIComponent(presId)}?lang=en-GB`;
+    
+    followCodes.nl = await createFollowCode(repoRoot, nlFollowUrl);
+    followCodes.en = await createFollowCode(repoRoot, enFollowUrl);
+    
+    console.log(`[Follow Codes] Generated for presentation ${presId}:`, {
+      nl: followCodes.nl,
+      en: followCodes.en
+    });
+  } catch (error) {
+    // If code generation fails, continue without codes
+    console.error('Failed to generate follow codes:', error);
+  }
+  
   const s = {
     sessionId,
     presentationId: presId,
@@ -191,6 +214,7 @@ export async function createPresentSession(repoRoot, { presentationId }) {
       ...nowState(),
     },
     controlEnabled: false,
+    followCodes,
     createdAt: Date.now(),
     lastActivityAt: Date.now(),
     repoRoot,
@@ -203,6 +227,7 @@ export async function createPresentSession(repoRoot, { presentationId }) {
   return {
     sessionId,
     joinPath: `/notes/${sessionId}`,
+    followCodes,
   };
 }
 

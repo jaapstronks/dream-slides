@@ -1,5 +1,7 @@
 import { createQrDataUrl, renderQrToCanvas } from './poll.js';
 
+const followCodeCache = new Map();
+
 function absUrlFor(relOrAbs) {
   const s = String(relOrAbs || '').trim();
   if (!s) return '';
@@ -10,12 +12,54 @@ function absUrlFor(relOrAbs) {
   }
 }
 
+async function getOrCreateFollowCode(followUrl) {
+  const key = String(followUrl || '').trim();
+  if (!key) return '';
+  if (followCodeCache.has(key)) return await followCodeCache.get(key);
+  const p = (async () => {
+    const res = await fetch('/api/follow-codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ followUrl: key }),
+    });
+    if (!res.ok) return '';
+    const data = await res.json().catch(() => ({}));
+    const code = String(data?.code || '').trim().toUpperCase();
+    return code;
+  })();
+  followCodeCache.set(key, p);
+  return await p;
+}
+
 export function initFollowInviteSlides(
   rootEl,
   { enableResize = true, interactive = true } = {}
 ) {
   if (!rootEl?.querySelectorAll) return () => {};
   const cleanups = [];
+
+  // Fill any "/go" link UI to absolute URL.
+  try {
+    const goEls = [];
+    if (rootEl.matches?.('[data-follow-go-url="1"]')) goEls.push(rootEl);
+    goEls.push(...Array.from(rootEl.querySelectorAll('[data-follow-go-url="1"]')));
+    const goAbs = absUrlFor('/go');
+    for (const el of goEls) {
+      try {
+        if (el.tagName === 'A') {
+          el.setAttribute('href', goAbs);
+          if (!String(el.textContent || '').trim()) el.textContent = goAbs;
+          else if (String(el.textContent || '').trim() === '/go') el.textContent = goAbs;
+        } else {
+          el.textContent = goAbs;
+        }
+      } catch {
+        // ignore
+      }
+    }
+  } catch {
+    // ignore
+  }
 
   const canvases = [];
   try {
@@ -33,44 +77,18 @@ export function initFollowInviteSlides(
     const url = absUrlFor(rel);
     if (!url) continue;
 
-    const cardEl = canvas.closest?.('div') || canvas.parentElement || rootEl;
-
-    // Fill any link UI inside the same card (open/copy).
-    try {
-      const link = cardEl?.querySelector?.('[data-follow-url-link="1"]');
-      if (link) {
-        link.textContent = url;
-        link.setAttribute('href', url);
-      }
-      const copyBtn = cardEl?.querySelector?.('[data-follow-copy-btn="1"]');
-      if (interactive && copyBtn && copyBtn.dataset.followCopyInit !== '1') {
-        copyBtn.dataset.followCopyInit = '1';
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(url);
-            copyBtn.textContent = 'Copied';
-            setTimeout(() => {
-              copyBtn.textContent = 'Copy';
-            }, 1100);
-          } catch {
-            // Fallback for restricted clipboard contexts.
-            try {
-              window.prompt('Copy link:', url);
-            } catch {
-              // ignore
-            }
-          }
-        });
-      }
-    } catch {
-      // ignore
-    }
-
     const rerender = () => {
       try {
+        const isFollowInviteQr =
+          !!canvas?.classList?.contains?.('sfi-qr');
+
         // Ensure the canvas never visually exceeds its card width.
         try {
-          canvas.style.width = '100%';
+          // For the follow-invite slide we size the QR via CSS (big-screen layout).
+          // Don't override with inline styles (they win over CSS and can cause clipping).
+          if (!isFollowInviteQr) canvas.style.width = '100%';
+          else canvas.style.width = '';
+          canvas.style.maxWidth = '100%';
           canvas.style.height = 'auto';
           canvas.style.display = 'block';
         } catch {}
@@ -91,7 +109,8 @@ export function initFollowInviteSlides(
         const img = document.createElement('img');
         img.alt = 'QR code';
         img.src = createQrDataUrl(url, { size: Math.min(420, Math.max(220, maxPx)) });
-        img.style.width = '100%';
+        if (isFollowInviteQr) img.className = 'sfi-qr';
+        img.style.maxWidth = '100%';
         img.style.height = 'auto';
         img.style.display = 'block';
         canvas.replaceWith(img);
@@ -115,6 +134,40 @@ export function initFollowInviteSlides(
       window.addEventListener('resize', rerender);
       cleanups.push(() => window.removeEventListener('resize', rerender));
     }
+  }
+
+  // Fill 4-letter code for the follow-invite slide when not provided via render context.
+  // (Some views render slides without a presenter session context.)
+  try {
+    const codeEls = Array.from(rootEl.querySelectorAll('.sfi-code'));
+    const placeholders = codeEls.filter((el) =>
+      String(el?.textContent || '').trim().replace(/-/g, '') === ''
+    );
+    if (placeholders.length) {
+      const anyCanvas =
+        rootEl.querySelector('canvas[data-follow-qr="1"]') ||
+        rootEl.querySelector('img.sfi-qr') ||
+        null;
+      const followUrl =
+        String(anyCanvas?.dataset?.followUrl || '').trim() ||
+        String(rootEl.querySelector('canvas[data-follow-qr="1"]')?.dataset?.followUrl || '').trim();
+      if (followUrl) {
+        getOrCreateFollowCode(followUrl)
+          .then((code) => {
+            if (!code) return;
+            for (const el of placeholders) {
+              try {
+                el.textContent = code;
+              } catch {
+                // ignore
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  } catch {
+    // ignore
   }
 
   return () => {

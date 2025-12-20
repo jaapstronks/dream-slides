@@ -286,6 +286,213 @@ export async function handleStatic({
     }
   }
 
+  // Follow code entry page
+  if (url.pathname === '/go' && req.method === 'GET') {
+    const host = req.headers.host || 'localhost';
+    const proto = (req.headers['x-forwarded-proto'] && 
+                   String(req.headers['x-forwarded-proto']).split(',')[0].trim()) || 'http';
+    const baseUrl = process.env.NODE_ENV === 'production' ? 'https://slides.ciiic.nl' : `${proto}://${host}`;
+    
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enter Code - CIIIC Slides</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+        .code-input {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            width: 100%;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5rem;
+            font-family: 'Courier New', monospace;
+        }
+        .code-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .submit-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        .submit-btn:hover {
+            background: #5a6fd8;
+        }
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .error {
+            color: #e74c3c;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+        .help {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e1e5e9;
+            color: #666;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">CIIIC Slides</div>
+        <div class="subtitle">Follow Along</div>
+        
+        <h1>Enter Code</h1>
+        
+        <form id="codeForm">
+            <input 
+                type="text" 
+                id="codeInput" 
+                class="code-input" 
+                placeholder="ABCD"
+                maxlength="4"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+            />
+            <button type="submit" class="submit-btn" id="submitBtn">
+                Go to Presentation
+            </button>
+        </form>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <div class="help">
+            Enter the 4-letter code shown on the presentation screen to follow along on your device.
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('codeForm');
+        const input = document.getElementById('codeInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorDiv = document.getElementById('error');
+
+        input.addEventListener('input', function() {
+            // Only allow letters, convert to uppercase
+            this.value = this.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
+            errorDiv.style.display = 'none';
+        });
+
+        input.addEventListener('keydown', function(e) {
+            // Submit on Enter when 4 characters are entered
+            if (e.key === 'Enter' && this.value.length === 4) {
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const code = input.value.trim().toUpperCase();
+            
+            if (code.length !== 4) {
+                showError('Please enter a 4-letter code');
+                return;
+            }
+            
+            if (!/^[A-Z]{4}$/.test(code)) {
+                showError('Code must contain only letters');
+                return;
+            }
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Loading...';
+            
+            try {
+                const response = await fetch(\`/api/follow-codes/\${code}\`);
+                const data = await response.json();
+                
+                if (response.ok && data.followUrl) {
+                    // Redirect to the follow URL
+                    window.location.href = data.followUrl;
+                } else {
+                    showError(data.error || 'Code not found or expired');
+                }
+            } catch (error) {
+                showError('Network error. Please try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Go to Presentation';
+            }
+        });
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        // Focus input on load
+        input.focus();
+    </script>
+</body>
+</html>`;
+    
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(html);
+    return;
+  }
+
   // App routes
   if (
     url.pathname === '/' ||

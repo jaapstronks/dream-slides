@@ -55,7 +55,7 @@ export async function startPresenterSession({
     es = null;
   };
 
-  return { sessionId, close };
+  return { sessionId, followCodes: created?.followCodes, close };
 }
 
 

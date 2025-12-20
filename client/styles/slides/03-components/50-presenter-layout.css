@@ -53,6 +53,21 @@ html.is-fullscreen .presenter-topbar {
   gap: 10px;
 }
 
+.presenter-followcodes {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+}
+.presenter-followcodes-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+}
+
 .presenter-lang-seg {
   width: 120px;
 }

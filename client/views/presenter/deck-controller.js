@@ -36,6 +36,7 @@ export function createPresenterDeckController({
   onEdgeHint,
   onPostState,
   getSessionReady,
+  getFollowCodes,
   getStepParagraphs,
   setStepParagraphs,
 } = {}) {
@@ -55,7 +56,17 @@ export function createPresenterDeckController({
         class: 'deck-slide',
         'data-slide-id': s.id,
       });
-      section.append(renderSlideElement(s, { theme }));
+      
+      // Pass follow codes for follow-invite slides during presentations
+      const renderOptions = { theme };
+      if (s?.type === 'follow-invite-slide') {
+        const followCodes = getFollowCodes?.();
+        if (followCodes) {
+          renderOptions.followCodes = followCodes;
+        }
+      }
+      
+      section.append(renderSlideElement(s, renderOptions));
       return section;
     });
     for (const s of slides) stage.append(s);
