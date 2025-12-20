@@ -1,14 +1,10 @@
-function uuid() {
-  return globalThis.crypto?.randomUUID
-    ? globalThis.crypto.randomUUID()
-    : String(Math.random()).slice(2);
-}
+import { newId } from './id.js';
 
 export function getOrCreateQaUserId() {
   const KEY = 'qa.userId';
   const existing = String(localStorage.getItem(KEY) || '').trim();
   if (existing) return existing;
-  const v = uuid();
+  const v = newId();
   try {
     localStorage.setItem(KEY, v);
   } catch {

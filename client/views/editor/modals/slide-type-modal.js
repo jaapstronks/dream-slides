@@ -35,7 +35,6 @@ export function openSlideTypeModal({
   const modal = h('div', { class: 'modal' });
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   const title = h('div', {
     class: 'slide-add-title',
@@ -56,9 +55,7 @@ export function openSlideTypeModal({
 
   // Allow overriding insert position by slide number.
   const posWrap = h('div', {
-    class: 'row',
-    style:
-      'gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:10px;',
+    class: 'row is-wrap is-end-items slide-insert-pos',
   });
   const posField = h('div', { class: 'stack' });
   const posLabel = h('div', { class: 'field-label', text: 'Invoegen na slide' });

@@ -30,20 +30,20 @@ export async function renderNotes(
   const refollowBtn = h('button', {
     class: 'btn btn-secondary',
     text: 'Re-follow',
-    style: 'display:none',
+    hidden: true,
   });
   topbar.append(
-    h('div', { class: 'row', style: 'gap:10px' }, [
+    h('div', { class: 'row' }, [
       title,
     ]),
-    h('div', { class: 'row', style: 'gap:10px' }, [
+    h('div', { class: 'row' }, [
       refollowBtn,
     ])
   );
 
   const presenterHint = h('div', {
     class: 'notes-hint',
-    style: 'display:none',
+    hidden: true,
   });
 
   const previewControls = h('div', {
@@ -61,7 +61,6 @@ export async function renderNotes(
   });
   const previewMeta = h('div', {
     class: 'help',
-    style: 'min-width:0',
     text: '',
   });
   previewControls.append(
@@ -83,9 +82,9 @@ export async function renderNotes(
   });
   notesWrap.append(notesTitle, notesBody);
 
-  const qaWrap = h('div', { class: 'notes-panel', style: 'margin-top: 12px;' });
+  const qaWrap = h('div', { class: 'notes-panel notes-qa-panel' });
   const qaTitle = h('div', { class: 'notes-panel-title', text: 'Q&A' });
-  const qaBody = h('div', { class: 'stack', style: 'gap:10px;' });
+  const qaBody = h('div', { class: 'stack' });
   qaWrap.append(qaTitle, qaBody);
 
   shell.append(
@@ -150,18 +149,18 @@ export async function renderNotes(
   const flashHint = (msg) => {
     if (!msg) return;
     presenterHint.textContent = String(msg);
-    presenterHint.style.display = '';
+    presenterHint.hidden = false;
     setTimeout(() => {
       if (!follow)
         presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
-      else presenterHint.style.display = 'none';
+      else presenterHint.hidden = true;
     }, 2400);
   };
 
   const setFollow = (v) => {
     follow = !!v;
-    presenterHint.style.display = follow ? 'none' : '';
-    refollowBtn.style.display = follow ? 'none' : '';
+    presenterHint.hidden = follow;
+    refollowBtn.hidden = follow;
   };
 
   const render = () => {
@@ -187,7 +186,7 @@ export async function renderNotes(
 
     if (!follow) {
       presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
-      presenterHint.style.display = '';
+      presenterHint.hidden = false;
     }
   };
 
@@ -210,7 +209,7 @@ export async function renderNotes(
 
   const controls = h('div', {
     class: 'notes-controls',
-    style: controlEnabled ? '' : 'display:none',
+    hidden: !controlEnabled,
   });
   const prevBtn = h('button', {
     class: 'btn btn-secondary',
@@ -221,8 +220,7 @@ export async function renderNotes(
     text: 'Next',
   });
   const gotoInput = h('input', {
-    class: 'form-input',
-    style: 'width:110px',
+    class: 'form-input notes-goto-input',
     placeholder: 'Slide #',
     inputmode: 'numeric',
   });
@@ -263,7 +261,7 @@ export async function renderNotes(
   };
   controls.append(
     h('div', { class: 'help', text: 'Afstandsbediening' }),
-    h('div', { class: 'row', style: 'gap:10px' }, [
+    h('div', { class: 'row' }, [
       prevBtn,
       nextBtn,
       gotoInput,
@@ -288,12 +286,12 @@ export async function renderNotes(
         render();
       } else {
         presenterHint.textContent = `Presenter is op slide ${presenterSlideIndex + 1}.`;
-        presenterHint.style.display = '';
+        presenterHint.hidden = false;
       }
     },
     onControlEnabled: (data) => {
       controlEnabled = !!data?.controlEnabled;
-      controls.style.display = controlEnabled ? '' : 'none';
+      controls.hidden = !controlEnabled;
     },
     onDeckUpdated: () => {
       refreshPresentation().catch(() => {});
@@ -301,7 +299,7 @@ export async function renderNotes(
     onStatus: ({ kind }) => {
       if (kind === 'error' && !follow) {
         presenterHint.textContent = 'Verbinding verbroken (herstellen…)';
-        presenterHint.style.display = '';
+        presenterHint.hidden = false;
       }
     },
   });

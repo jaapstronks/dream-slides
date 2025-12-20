@@ -15,6 +15,7 @@ import {
   projectPresentationForLang,
   resolveLangModeFromPresOrUrl,
 } from '../utils/i18n.js';
+import { isClientDebugLogEnabled } from '../utils/debug-log.js';
 
 export async function handleStatic({
   repoRoot,
@@ -27,12 +28,18 @@ export async function handleStatic({
   async function serveAppIndex() {
     const htmlPath = path.join(clientDir, 'index.html');
     const raw = await fs.readFile(htmlPath, 'utf8');
+    const html = isClientDebugLogEnabled()
+      ? raw.replace(
+          '</head>',
+          `  <script>window.__DEBUG_LOG__=true;</script>\n</head>`
+        )
+      : raw;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
     });
     // IMPORTANT: App UI must be theme-independent. Do not inject theme vars into the app shell.
-    res.end(raw);
+    res.end(html);
   }
 
   // Published embed player (iframe-friendly, public, no auth)

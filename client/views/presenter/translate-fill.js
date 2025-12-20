@@ -6,6 +6,7 @@ export function ensureOtherLanguageFollowAlong({
   translatePill,
 } = {}) {
   try {
+    if (!translatePill) return;
     const srcLang =
       activeLang ||
       (pres?.i18n?.active === 'nl' || pres?.i18n?.active === 'en-GB'
@@ -34,7 +35,7 @@ export function ensureOtherLanguageFollowAlong({
     const needs =
       !!other && (!hasOther || (typeof missing === 'number' && missing > 0));
     if (needs && srcLang) {
-      translatePill.style.display = '';
+      translatePill.hidden = false;
       translatePill.textContent =
         other === 'nl' ? 'Vertalen (NL)…' : 'Translating (EN)…';
       api(`/api/presentations/${presentationId}/translate`, {
@@ -51,11 +52,11 @@ export function ensureOtherLanguageFollowAlong({
           if (updated?.i18n) pres.i18n = updated.i18n;
           translatePill.textContent = other === 'nl' ? 'NL klaar' : 'EN ready';
           setTimeout(() => {
-            translatePill.style.display = 'none';
+            translatePill.hidden = true;
           }, 1400);
         })
         .catch(() => {
-          translatePill.style.display = 'none';
+          translatePill.hidden = true;
         });
     }
   } catch {

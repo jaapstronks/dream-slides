@@ -1,23 +1,23 @@
 import { normalizeLang } from '../../../lib/i18n.js';
+import { debugLog } from '../../../lib/debug.js';
 
 function translateLabelRightEl({ h, onTranslateField, slideId, key }) {
   if (!onTranslateField) return null;
   return h(
     'div',
-    { class: 'row', style: 'gap:8px; align-items:center;' },
+    { class: 'row is-gap-sm' },
     [
       h('button', {
-        class: 'btn btn-secondary',
+        class: 'btn btn-secondary is-compact-sm is-pill',
         type: 'button',
         text: 'Vertaal',
         title:
           'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
-        style:
-          'padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 1.1;',
         onclick: async () => {
           try {
             await onTranslateField?.({ slideId, key });
-          } catch {
+          } catch (e) {
+            debugLog('[editor] translate field failed', { slideId, key, e });
             // ignore; editor handles toast
           }
         },
@@ -200,13 +200,12 @@ export function createRenderField({
         ]);
       };
 
-      const list = h('div', { class: 'stack', style: 'gap:12px' });
+      const list = h('div', { class: 'stack is-gap-lg' });
       for (let i = 0; i < arr.length; i += 1) {
         const item = arr[i] && typeof arr[i] === 'object' ? arr[i] : {};
         const group = h('div', { class: 'stack card-group' });
         const header = h('div', {
           class: 'row spread card-group-header',
-          style: 'align-items:center',
         });
         header.append(
           h('div', { class: 'card-group-title', text: `Item ${i + 1}` })

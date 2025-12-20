@@ -32,7 +32,6 @@ export function createPreviewPanel({
 
   const previewHeader = h('div', {
     class: 'row spread preview-panel-header',
-    style: 'align-items:center; gap:10px;',
   });
   previewHeader.append(h('h2', { text: 'Voorbeeld' }));
   const zoomIcon = h('img', {
@@ -84,8 +83,7 @@ export function createPreviewPanel({
   previewNotes.append(previewNotesHeader, previewNotesHelp, previewNotesTa);
 
   const previewActions = h('div', {
-    class: 'row preview-actions',
-    style: 'justify-content:flex-end; gap:10px;',
+    class: 'row is-end preview-actions',
   });
   previewActions.append(
     h('button', {

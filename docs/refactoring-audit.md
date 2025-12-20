@@ -47,8 +47,8 @@ These were duplicated and likely to drift:
 
 ### Still worth addressing
 
-- **ID generation fallbacks** (`crypto.randomUUID` vs `Math.random()` variants) are repeated in a few client files.
-- **Inline style strings** are fairly common in `client/views/*`, making UI tweaks harder and more error-prone than CSS classes.
+- ✅ **ID generation fallbacks**: consolidated behind `client/lib/id.js` (`newId()`).
+- ✅ **Inline style strings**: migrated to CSS classes/`hidden` attributes across app views (list/login/moderate/notes/follow/presenter) and editor UI, except for intentional dynamic inline styles (e.g. color swatches).
 - **“Big switchboard” modules**: multiple files combine business rules + rendering + event wiring in one place, which increases change risk.
 
 ## Where corners were likely cut (and why it matters)
@@ -62,9 +62,11 @@ These were duplicated and likely to drift:
 
 ### High impact / low risk
 
-- [ ] **Create `client/lib/id.js`** with a single `newId()` helper and use it everywhere IDs are created.
-- [ ] **Move inline styles to CSS classes** for common button/layout patterns (start with `client/views/editor/editor-form.js` and Q&A UIs).
-- [ ] **Tame silent catches**: introduce a tiny `debugLog()` (gated by env flag) and replace “swallow everything” blocks where it hides real faults.
+- [x] **Create `client/lib/id.js`** with a single `newId()` helper and use it everywhere IDs are created.
+- [x] **Move inline styles to CSS classes** for common button/layout patterns (keep dynamic visual swatches inline).
+- [x] **Tame silent catches**: introduced `debugLog()` / `debugError()`:
+  - Client: `client/lib/debug.js` (enable via `DEBUG_LOG_CLIENT=1`, or `?debugLog=1`, or `localStorage.DEBUG_LOG=1`)
+  - Server: `server/utils/debug-log.js` + app-shell injection in `server/routes/static.js`
 
 ### Medium refactors (worth it, but should be sliced)
 

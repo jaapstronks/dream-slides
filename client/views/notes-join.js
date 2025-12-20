@@ -62,9 +62,7 @@ export async function renderNotesJoin(
   });
 
   const link = h('div', {
-    class: 'help',
-    style:
-      'word-break:break-all; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18);',
+    class: 'help join-link',
     text: url,
   });
 
@@ -102,7 +100,7 @@ export async function renderNotesJoin(
 
   panel.append(title, help, canvas, link);
   panel.append(
-    h('div', { class: 'row', style: 'gap:10px; flex-wrap:wrap' }, [
+    h('div', { class: 'row is-wrap' }, [
       copyBtn,
       openBtn,
       backBtn,

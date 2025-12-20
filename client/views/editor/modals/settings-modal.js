@@ -11,7 +11,6 @@ export function openSettingsModal({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   const title = h('h2', { text: 'Instellingen' });
   const closeBtn = h('button', {
@@ -28,13 +27,11 @@ export function openSettingsModal({
       : {};
 
   const qaRow = h('label', {
-    class: 'row',
-    style:
-      'gap:10px; align-items:flex-start; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16);',
+    class: 'row is-start editor-callout',
   });
   const qaCb = h('input', { type: 'checkbox' });
   qaCb.checked = pres.settings.qaEnabled !== false;
-  const qaText = h('div', { class: 'stack', style: 'gap:4px;' }, [
+  const qaText = h('div', { class: 'stack is-gap-xs' }, [
     h('div', { class: 'field-label', text: 'Q&A inschakelen' }),
     h('div', {
       class: 'help',

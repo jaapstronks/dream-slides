@@ -1,4 +1,5 @@
 const NS = 'http://www.w3.org/2000/svg';
+import { newId } from './id.js';
 
 function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
@@ -55,7 +56,7 @@ export function mountLikertHill(container, { optionCount = 5 } = {}) {
 
   const defs = svgEl('defs');
   const grad = svgEl('linearGradient', {
-    id: `likert-grad-${Math.random().toString(16).slice(2)}`,
+    id: `likert-grad-${newId()}`,
     x1: '0',
     y1: '0',
     x2: '0',

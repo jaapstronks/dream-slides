@@ -23,4 +23,52 @@
   margin: 8px 0 10px;
 }
 
+.modal-hint {
+  margin-bottom: 8px;
+}
+
+.modal-status {
+  min-height: 18px;
+  opacity: 0.85;
+  margin-top: 8px;
+}
+
+.modal-hint-lg {
+  margin-bottom: 10px;
+}
+
+.modal-actions {
+  margin-top: 10px;
+}
+
+.modal-actions-lg {
+  margin-top: 14px;
+}
+
+/* Modal content helpers (used outside the editor too; keep conservative) */
+.modal-input-narrow {
+  max-width: 520px;
+}
+
+.modal-field-narrow {
+  max-width: 320px;
+}
+
+.modal-lang-fixed {
+  width: 220px;
+  margin-top: 6px;
+}
+
+.translate-slide-modal {
+  max-width: 880px;
+}
+
+.translate-field-modal {
+  max-width: 820px;
+}
+
+.translate-preview-list {
+  margin-top: 10px;
+}
+
 

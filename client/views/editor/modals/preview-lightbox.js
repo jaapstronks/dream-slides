@@ -35,7 +35,6 @@ export function createPreviewLightbox({
 
     const header = h('div', {
       class: 'row spread',
-      style: 'align-items:center; gap:10px;',
     });
     const title = h('div', {
       class: 'slide-add-title',

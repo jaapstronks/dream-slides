@@ -1,3 +1,5 @@
+import { debugLog } from '../../lib/debug.js';
+
 export function createFollowQaController({
   h,
   api,
@@ -81,7 +83,6 @@ export function createFollowQaController({
         class: 'btn btn-secondary',
         text: '▲',
         title: 'Upvote',
-        style: 'padding:6px 10px; border-radius:999px;',
         onclick: async () => {
           if (!qid || qaBusy) return;
           if (isPromoted) return;
@@ -99,8 +100,8 @@ export function createFollowQaController({
             );
             markUpvoted?.(presentationId, qid);
             renderQuestions();
-          } catch {
-            // ignore
+          } catch (e) {
+            debugLog('[follow][qa] upvote failed', { qid, e });
           } finally {
             qaBusy = false;
           }
@@ -116,7 +117,6 @@ export function createFollowQaController({
           class: 'btn btn-secondary',
           text: '✕',
           title: 'Cancel my question',
-          style: 'padding:6px 10px; border-radius:999px;',
           onclick: async () => {
             if (!qid || qaBusy) return;
             if (isPromoted) return;
@@ -132,8 +132,8 @@ export function createFollowQaController({
                 }
               );
               removeMyQuestionId?.(presentationId, qid);
-            } catch {
-              // ignore
+            } catch (e) {
+              debugLog('[follow][qa] cancel failed', { qid, e });
             } finally {
               qaBusy = false;
             }
@@ -151,16 +151,13 @@ export function createFollowQaController({
           ]),
           isPromoted
             ? h('div', {
-                class: 'help',
-                style:
-                  'margin-top:8px; padding:6px 10px; border-radius:999px; display:inline-block; background: rgba(219,255,0,0.16); border: 1px solid rgba(219,255,0,0.28);',
+                class: 'help follow-qa-promoted',
                 text: copy.qaPromoted,
               })
             : null,
           authorName
             ? h('div', {
-                class: 'help',
-                style: 'margin-top:8px; opacity:0.85;',
+                class: 'help follow-qa-author',
                 text: `— ${authorName}`,
               })
             : null,
@@ -184,7 +181,8 @@ export function createFollowQaController({
       questions = Array.isArray(resp?.questions) ? resp.questions : [];
       renderQuestions();
       return true;
-    } catch {
+    } catch (e) {
+      debugLog('[follow][qa] refresh failed', e);
       questions = [];
       renderQuestions();
       return false;
@@ -203,8 +201,8 @@ export function createFollowQaController({
         const data = JSON.parse(ev.data || '{}');
         questions = Array.isArray(data?.questions) ? data.questions : [];
         renderQuestions();
-      } catch {
-        // ignore
+      } catch (e) {
+        debugLog('[follow][qa] bad questions event', { data: ev?.data, e });
       }
     });
     qaEs.addEventListener('status', (ev) => {
@@ -216,8 +214,8 @@ export function createFollowQaController({
           questions = [];
           renderQuestions();
         }
-      } catch {
-        // ignore
+      } catch (e) {
+        debugLog('[follow][qa] bad status event', { data: ev?.data, e });
       }
     });
     qaEs.addEventListener('close', () => {

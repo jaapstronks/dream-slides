@@ -168,8 +168,7 @@ export function createEditorTopbar({
       modal.append(
         h('h2', { text: 'Vertalen…' }),
         h('div', {
-          class: 'help',
-          style: 'margin-top: 8px;',
+          class: 'help is-mt-8',
           text: 'Even geduld. Je kunt de editor gebruiken zodra de vertaling klaar is.',
         })
       );
@@ -249,7 +248,7 @@ export function createEditorTopbar({
     topbarTitleEl,
     langSeg,
     btnTranslateOther,
-    h('div', { style: 'flex:1' }),
+    h('div', { class: 'title-input' }),
     topbarPublishEl,
     topbarExportEl,
     h('button', {

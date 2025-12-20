@@ -88,13 +88,12 @@ export async function renderPresenter(
 
   const translatePill = h('div', {
     class: 'pill',
-    style: 'display:none',
+    hidden: true,
     text: '',
   });
 
   const langSeg = h('div', {
-    class: 'sb-segmented',
-    style: 'width: 120px',
+    class: 'sb-segmented presenter-lang-seg',
     title: 'Taalmodus (presenteren)',
   });
   const btnNl = h('button', {

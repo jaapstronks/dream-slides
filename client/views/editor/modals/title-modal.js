@@ -12,7 +12,6 @@ export function openTitleModal({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   const title = h('h2', {
     text:
@@ -28,8 +27,7 @@ export function openTitleModal({
   header.append(title, closeBtn);
 
   const hint = h('div', {
-    class: 'help',
-    style: 'margin-bottom: 8px;',
+    class: 'help modal-hint',
     text:
       mode === 'new'
         ? 'Dit helpt je om later presentaties terug te vinden.'
@@ -45,8 +43,7 @@ export function openTitleModal({
   });
 
   const status = h('div', {
-    class: 'small',
-    style: 'min-height:18px; opacity:0.85; margin-top:8px;',
+    class: 'small modal-status',
     text: '',
   });
 

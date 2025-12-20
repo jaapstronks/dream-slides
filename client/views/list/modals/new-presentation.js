@@ -10,24 +10,20 @@ export function openNewPresentationModal({
   const modal = h('div', { class: 'modal' });
   const title = h('h2', { text: 'Nieuwe presentatie' });
   const help = h('div', {
-    class: 'help',
-    style: 'margin-bottom:10px;',
+    class: 'help modal-hint-lg',
     text: 'Kies een titel en taal. Daarna ga je direct naar de editor in die taal.',
   });
 
   const input = h('input', {
-    class: 'form-input',
+    class: 'form-input modal-input-narrow',
     placeholder: 'Titel…',
     value: '',
-    // Slightly narrower than full modal width for nicer rhythm.
-    style: 'width:min(520px, 100%); box-sizing:border-box;',
   });
 
   // Theme is chosen at creation time (no theme switching later).
   let themeId = 'ciiic';
   const themeWrap = h('div', {
-    class: 'stack',
-    style: 'margin-top: 8px; max-width: 320px;',
+    class: 'stack modal-field-narrow',
   });
   const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
   const themeSelect = h('select', { class: 'form-input is-compact' });
@@ -67,12 +63,10 @@ export function openNewPresentationModal({
   let langMode = readLangMode();
   const langWrap = h('div', {
     class: 'stack',
-    style: 'margin-top: 10px; width: fit-content;',
   });
   const langLabel = h('div', { class: 'field-label', text: 'Taal' });
   const langSeg = h('div', {
     class: 'sb-segmented is-toggle',
-    style: 'width: fit-content;',
   });
   const btnNl = h('button', {
     class: 'sb-segmented-btn',
@@ -103,13 +97,11 @@ export function openNewPresentationModal({
   syncLangUi();
 
   const status = h('div', {
-    class: 'help',
-    style: 'min-height:18px; margin-top:8px;',
+    class: 'help modal-status',
     text: '',
   });
   const actions = h('div', {
-    class: 'row',
-    style: 'justify-content:flex-end; margin-top:10px',
+    class: 'row is-end modal-actions',
   });
 
   let busy = false;

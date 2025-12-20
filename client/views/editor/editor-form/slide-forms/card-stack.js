@@ -23,8 +23,7 @@ export function renderCardStackForm({
   const cardControls = h('div', { class: 'stack' });
   cardControls.append(h('div', { class: 'field-label', text: 'Kaarten' }));
   const controlsRow = h('div', {
-    class: 'row',
-    style: 'flex-wrap:wrap; align-items:center',
+    class: 'row is-wrap',
   });
 
   const count = Math.max(
@@ -60,7 +59,6 @@ export function renderCardStackForm({
     const cardWrap = h('div', { class: 'stack card-group' });
     const cardHeader = h('div', {
       class: 'row spread card-group-header',
-      style: 'align-items:center',
     });
     cardHeader.append(
       h('div', { class: 'card-group-title', text: `Kaart ${i}` })
@@ -97,8 +95,7 @@ export function renderCardStackForm({
     );
 
     const ta = h('textarea', {
-      class: 'form-input',
-      style: 'min-height:110px; resize:vertical',
+      class: 'form-input form-textarea-md',
     });
     ta.value = slide.content?.[bodyKey] || '';
     ta.addEventListener('input', () => {

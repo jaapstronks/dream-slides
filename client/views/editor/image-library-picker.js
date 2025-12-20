@@ -20,8 +20,7 @@ export function openImageLibraryPicker({
 } = {}) {
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', {
-    class: 'modal',
-    style: 'width: min(980px, 100%); max-height: calc(100vh - 32px); overflow:auto;',
+    class: 'modal image-library-modal',
   });
 
   const unlockScroll = lockDocumentScroll();
@@ -38,7 +37,6 @@ export function openImageLibraryPicker({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center; gap:10px;',
   });
   header.append(
     h('h2', { text: title }),
@@ -50,8 +48,7 @@ export function openImageLibraryPicker({
   );
 
   const status = h('div', {
-    class: 'help',
-    style: 'min-height:18px',
+    class: 'help ui-status-line',
   });
 
   const qInput = h('input', {
@@ -61,7 +58,6 @@ export function openImageLibraryPicker({
 
   const creditRow = h('label', {
     class: 'row',
-    style: 'gap:10px; align-items:center',
   });
   const creditCb = h('input', { type: 'checkbox' });
   creditCb.checked = true;
@@ -74,8 +70,7 @@ export function openImageLibraryPicker({
   );
 
   const grid = h('div', {
-    class: 'row',
-    style: 'flex-wrap:wrap; gap:12px; align-items:flex-start',
+    class: 'row is-wrap is-start is-gap-lg image-library-grid',
   });
 
   let items = [];
@@ -110,9 +105,7 @@ export function openImageLibraryPicker({
     }
     for (const it of filtered) {
       const btn = h('button', {
-        class: 'btn btn-secondary',
-        style:
-          'padding:10px; width:220px; border-radius:12px; text-align:left; overflow:hidden;',
+        class: 'btn btn-secondary image-lib-item-btn',
         onclick: () => {
           try {
             onPick?.(it, {
@@ -127,13 +120,12 @@ export function openImageLibraryPicker({
         h('img', {
           src: it.url,
           alt: '',
-          style:
-            'display:block; width:100%; height:120px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.2);',
+          class: 'image-lib-thumb',
           loading: 'lazy',
         }),
-        h('div', { style: 'margin-top:8px' }, [
+        h('div', { class: 'image-lib-meta' }, [
           h('div', {
-            style: 'font-weight:650; font-size:14px; line-height:1.2',
+            class: 'image-lib-title',
             text: it.title || '(Zonder titel)',
             title: it.title || '',
           }),
@@ -166,9 +158,7 @@ export function openImageLibraryPicker({
 
   // Optional: add new image (admin only)
   const addWrap = h('div', {
-    class: 'stack',
-    style:
-      'margin-top:14px; padding-top:14px; border-top: 1px solid rgba(255,255,255,0.10);',
+    class: 'stack image-lib-admin-add',
   });
   if (user?.isAdmin) {
     addWrap.append(

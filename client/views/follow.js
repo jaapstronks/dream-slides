@@ -60,7 +60,6 @@ export async function renderFollow(root, presentationId) {
   const qaWrap = h('div', { class: 'follow-qa' });
   const qaHeader = h('div', {
     class: 'row spread',
-    style: 'gap:10px; align-items:center;',
   });
   const qaTitle = h('div', {
     class: 'follow-qa-title',
@@ -68,14 +67,11 @@ export async function renderFollow(root, presentationId) {
   });
   const qaActionsTop = h('div', {
     class: 'row',
-    style: 'gap:10px; align-items:center;',
   });
   const qaHint = h('div', { class: 'help', text: '' });
   const qaNameBtn = h('button', {
-    class: 'btn btn-secondary',
+    class: 'btn btn-secondary follow-qa-name-btn',
     text: '',
-    style:
-      'padding:6px 10px; border-radius:999px; font-size:13px; max-width: 44vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;',
   });
   qaActionsTop.append(qaNameBtn, qaHint);
   qaHeader.append(qaTitle, qaActionsTop);

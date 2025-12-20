@@ -1,0 +1,14 @@
+/* Small utilities (keep minimal; prefer component classes where possible) */
+.is-pre-wrap {
+  white-space: pre-wrap;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.is-ml-auto {
+  margin-left: auto !important;
+}
+
+

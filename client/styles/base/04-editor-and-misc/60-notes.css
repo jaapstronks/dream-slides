@@ -63,6 +63,14 @@
   font-weight: 700;
   margin-bottom: 10px;
 }
+
+.notes-qa-panel {
+  margin-top: 12px;
+}
+
+.notes-goto-input {
+  width: 110px;
+}
 .notes-controls {
   margin-bottom: 12px;
   padding: 10px;
@@ -89,6 +97,62 @@
 .notes-body .md-table td {
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 8px 10px;
+}
+
+/* Notes: Q&A list (moderation) */
+.notes-qa-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.notes-qa-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.notes-qa-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-qa-votes {
+  white-space: nowrap;
+}
+
+.notes-qa-actions {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.notes-qa-body {
+  margin-top: 8px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+.notes-qa-body.is-clamped {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notes-qa-footer {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.notes-qa-pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(219, 255, 0, 0.16);
+  border: 1px solid rgba(219, 255, 0, 0.28);
+  display: inline-block;
 }
 
 

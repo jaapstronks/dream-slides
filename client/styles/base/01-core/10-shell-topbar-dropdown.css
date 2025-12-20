@@ -1,0 +1,144 @@
+.app-shell {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow);
+}
+
+.topbar .title-input {
+  flex: 1;
+}
+
+.topbar-pres-title {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  flex: 0 1 300px;
+  max-width: min(300px, 26vw);
+  min-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-pres-title:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom-color: rgba(59, 130, 246, 0.45);
+}
+.topbar-pres-title:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.55);
+  outline-offset: 2px;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  list-style: none; /* Firefox summary marker */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hide default marker */
+.dropdown-trigger::-webkit-details-marker {
+  display: none;
+}
+.dropdown summary {
+  cursor: pointer;
+}
+
+.dropdown-caret {
+  opacity: 0.85;
+  font-size: 12px;
+  transform: translateY(1px);
+}
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--sb-border);
+  background: rgba(10, 12, 12, 0.98);
+  box-shadow: var(--sb-shadow);
+  z-index: 50;
+  display: none;
+}
+
+.dropdown-help {
+  padding: 8px 10px;
+  opacity: 0.8;
+}
+
+.dropdown[open] .dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-item:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-sep {
+  height: 1px;
+  margin: 8px 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pill {
+  font-size: 13px;
+  color: var(--app-text-muted);
+  border: 1px solid var(--sb-border);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.live-dot {
+  color: rgba(80, 255, 160, 0.95);
+  font-size: 12px;
+  transform: translateY(-0.5px);
+  margin-right: 6px;
+}
+
+

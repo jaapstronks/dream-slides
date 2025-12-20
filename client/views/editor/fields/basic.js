@@ -19,7 +19,6 @@ export function createBasicFields({ h } = {}) {
             'div',
             {
               class: 'field-label row spread',
-              style: 'align-items:center; gap:10px;',
             },
             [h('div', { text: label }), labelRightEl]
           )
@@ -31,8 +30,7 @@ export function createBasicFields({ h } = {}) {
 
   const fieldTextarea = (label, value, helpText, onChange, opts = {}) => {
     const ta = h('textarea', {
-      class: 'form-input',
-      style: 'min-height:220px; resize:vertical',
+      class: 'form-input form-textarea-lg',
     });
     ta.value = value;
     const maxLength = Number(opts?.maxLength || 0) || 0;
@@ -48,7 +46,6 @@ export function createBasicFields({ h } = {}) {
             'div',
             {
               class: 'field-label row spread',
-              style: 'align-items:center; gap:10px;',
             },
             [h('div', { text: label }), labelRightEl]
           )

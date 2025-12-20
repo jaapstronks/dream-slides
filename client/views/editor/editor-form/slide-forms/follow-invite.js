@@ -16,16 +16,13 @@ export function renderFollowInviteForm({
   const targetLabel = targetLang === 'en-GB' ? 'Engels' : 'Nederlands';
 
   const expl = h('div', {
-    class: 'help',
-    style:
-      'padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16); line-height: 1.45;',
+    class: 'help editor-callout',
     text: 'Deze “Follow-along invite” slide is automatisch aangemaakt voor tijdens presenteren aan een publiek met een mix van Nederlands/Engels. De QR-code opent live de andere taalversie (follow-along). Deze slide wordt niet meegenomen in publiceren of exports. Je kunt hem wel uitzetten; hij blijft in de lijst staan (grijs) maar wordt overgeslagen tijdens presenteren.',
   });
   form.append(expl);
 
   const toggleRow = h('label', {
-    class: 'row',
-    style: 'gap:10px; align-items:center; padding-top: 4px;',
+    class: 'row editor-toggle-row',
   });
   const cb = h('input', { type: 'checkbox' });
   cb.checked = slide.content.enabled !== false;

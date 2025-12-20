@@ -82,6 +82,16 @@
 .follow-qa-title {
   font-weight: 700;
 }
+
+.follow-qa-name-btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  max-width: 44vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .follow-qa-form {
   margin-top: 10px;
   display: grid;
@@ -125,6 +135,22 @@
   gap: 8px;
   align-items: center;
   flex: 0 0 auto;
+}
+.follow-qa-actions .btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.follow-qa-promoted {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  display: inline-block;
+  background: rgba(219, 255, 0, 0.16);
+  border: 1px solid rgba(219, 255, 0, 0.28);
+}
+.follow-qa-author {
+  margin-top: 8px;
+  opacity: 0.85;
 }
 .follow-qa-votes {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,

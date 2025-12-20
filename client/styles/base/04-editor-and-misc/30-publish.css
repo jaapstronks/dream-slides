@@ -1,4 +1,18 @@
 /* Publish modal */
+.publish-modal {
+  width: min(920px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.publish-top-help {
+  margin-bottom: 10px;
+}
+
+.publish-field-status {
+  min-height: 18px;
+}
+
 .publish-grid {
   display: flex;
   flex-direction: column;

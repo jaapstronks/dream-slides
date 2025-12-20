@@ -4,6 +4,8 @@ import { renderFollowInviteForm } from './editor-form/slide-forms/follow-invite.
 import { renderCardStackForm } from './editor-form/slide-forms/card-stack.js';
 import { renderIconCardGridForm } from './editor-form/slide-forms/icon-card-grid.js';
 import { renderChartSlideForm } from './editor-form/slide-forms/chart.js';
+import { newId } from '../../lib/id.js';
+import { debugLog } from '../../lib/debug.js';
 
 export function createRerenderEditor({
   h,
@@ -62,7 +64,8 @@ export function createRerenderEditor({
           onclick: async () => {
             try {
               await onTranslateSlide?.({ slideId: slide.id });
-            } catch {
+            } catch (e) {
+              debugLog('[editor] translate slide failed', e);
               // ignore; editor handles toast
             }
           },
@@ -72,14 +75,9 @@ export function createRerenderEditor({
           text: 'Dupliceren',
           onclick: () => {
             const clone = structuredClone(slide);
-            clone.id = globalThis.crypto?.randomUUID
-              ? globalThis.crypto.randomUUID()
-              : String(Math.random()).slice(2);
+            clone.id = newId();
             if (clone.type === 'poll-slide') {
-              const nextPollId = globalThis.crypto
-                ?.randomUUID
-                ? globalThis.crypto.randomUUID()
-                : String(Math.random()).slice(2);
+              const nextPollId = newId();
               if (
                 !clone.content ||
                 typeof clone.content !== 'object'
@@ -134,7 +132,6 @@ export function createRerenderEditor({
     const def = SLIDE_TYPES[slide.type];
     const form = h('div', {
       class: 'stack editor-form',
-      style: 'margin-top:12px',
     });
 
     const fieldByKey = new Map(
@@ -223,7 +220,7 @@ export function createRerenderEditor({
         used.add('background');
         const bgEl = renderField(bgField);
         if (bgEl) {
-          bgEl.style.maxWidth = '50%';
+          bgEl.classList.add('editor-field-half');
           form.append(bgEl);
         }
       }

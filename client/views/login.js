@@ -71,7 +71,7 @@ export async function renderLogin(root, { nav } = {}) {
   const btnDev = h('button', {
     class: 'btn btn-secondary',
     text: 'Doorgaan zonder inloggen (local dev)',
-    style: 'display:none',
+    hidden: true,
     onclick: async () => {
       if (busy) return;
       status.textContent = 'Dev login…';
@@ -120,7 +120,7 @@ export async function renderLogin(root, { nav } = {}) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ probe: true }),
     });
-    if (resp.ok) btnDev.style.display = '';
+    if (resp.ok) btnDev.hidden = false;
   } catch {
     // ignore
   }

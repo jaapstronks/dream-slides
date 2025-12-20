@@ -52,6 +52,10 @@ html.is-fullscreen .presenter-topbar {
   align-items: center;
   gap: 10px;
 }
+
+.presenter-lang-seg {
+  width: 120px;
+}
 .presenter-toggle {
   display: inline-flex;
   align-items: center;

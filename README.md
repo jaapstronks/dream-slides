@@ -54,6 +54,30 @@ AUTH_DEV_BYPASS=1
 
 Then open `/login` and click **“Doorgaan zonder inloggen (local dev)”**.
 
+## Debugging (general)
+
+This project intentionally keeps debugging simple: **no bundler**, so you can rely on server logs + browser devtools.
+
+### Enable debug logs (server + client)
+
+- **Server debug logs**: set `DEBUG_LOG=1`
+- **Client debug logs (browser console)**: set `DEBUG_LOG_CLIENT=1` (or `DEBUG_LOG=1`)
+
+Example (local):
+
+```bash
+DEBUG_LOG=1 DEBUG_LOG_CLIENT=1 npm run start
+```
+
+### Enable client debug logs without server changes
+
+If you can’t (or don’t want to) touch server env vars, you can enable extra client logs per session:
+
+- Add `?debugLog=1` to the URL, **or**
+- In devtools console: `localStorage.DEBUG_LOG = "1"` (refresh afterwards)
+
+When enabled, some intentionally-silent `catch {}` blocks will still stay silent for users, but will emit helpful `console.log(...)` entries for maintainers.
+
 ## Deploy on Scaleway (recommended)
 
 This app is simplest to run on a small VPS because it uses:

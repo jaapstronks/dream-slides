@@ -28,8 +28,6 @@ export function openPublishModal({
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', {
     class: 'modal publish-modal',
-    style:
-      'width: min(920px, 100%); max-height: calc(100vh - 32px); overflow:auto;',
   });
 
   const unlockScroll = lockDocumentScroll();
@@ -45,7 +43,6 @@ export function openPublishModal({
 
   const header = h('div', {
     class: 'row spread',
-    style: 'align-items:center; gap:10px;',
   });
   header.append(
     h('h2', { text: 'Gepubliceerd' }),
@@ -57,8 +54,7 @@ export function openPublishModal({
   );
 
   const topHelp = h('div', {
-    class: 'help',
-    style: 'margin-bottom: 10px;',
+    class: 'help publish-top-help',
     text: 'Kopieer hieronder de publieke link of embed-code. Tip: de publieke link staat ook op je clipboard.',
   });
 
@@ -67,7 +63,7 @@ export function openPublishModal({
       typeof pres?.published?.slug === 'string' ? pres.published.slug : '';
     const publishId =
       typeof pres?.published?.id === 'string' ? pres.published.id : '';
-    if (!publishId) return h('div', { style: 'display:none' });
+    if (!publishId) return h('div', { hidden: true });
 
     const wrap = h('div', { class: 'publish-field' });
     const head = h('div', { class: 'publish-field-head' });
@@ -105,7 +101,6 @@ export function openPublishModal({
     });
     const status = h('div', {
       class: 'help publish-field-status',
-      style: 'min-height:18px',
       text:
         'Tip: bestaande links blijven werken (ze redirecten naar de nieuwe slug).',
     });
@@ -116,7 +111,7 @@ export function openPublishModal({
   const dangerRow = (() => {
     const publishId =
       typeof pres?.published?.id === 'string' ? pres.published.id : '';
-    if (!publishId) return h('div', { style: 'display:none' });
+    if (!publishId) return h('div', { hidden: true });
     return h('div', { class: 'publish-field' }, [
       h('div', { class: 'publish-field-head' }, [
         h('div', { class: 'publish-field-label', text: 'Publicatie' }),
@@ -125,8 +120,7 @@ export function openPublishModal({
       h(
         'div',
         {
-          class: 'row',
-          style: 'justify-content:flex-end; margin-top:10px;',
+          class: 'row is-end',
         },
         [
           h('button', {
@@ -166,8 +160,8 @@ export function openPublishModal({
 
     const status = h('div', {
       class: 'help publish-row-status',
-      style: 'display:none;',
     });
+    status.hidden = true;
 
     let fieldEl = null;
     if (kind === 'textarea') {
@@ -188,12 +182,12 @@ export function openPublishModal({
     const showStatus = (msg) => {
       const m = String(msg || '').trim();
       status.textContent = m;
-      status.style.display = m ? 'block' : 'none';
+      status.hidden = !m;
       if (!m) return;
       clearTimeout(showStatus._t);
       showStatus._t = setTimeout(() => {
         status.textContent = '';
-        status.style.display = 'none';
+        status.hidden = true;
       }, 1500);
     };
 

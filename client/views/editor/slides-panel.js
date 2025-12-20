@@ -33,11 +33,10 @@ export function createSlidesPanel({
 
   const drawerEl = h('div', {
     class: 'slide-add-drawer',
-    style: 'display:none',
+    hidden: true,
   });
   const drawerHeader = h('div', {
     class: 'row spread',
-    style: 'align-items:center',
   });
   const drawerBody = h('div', { class: 'slide-add' });
 
@@ -47,7 +46,7 @@ export function createSlidesPanel({
     slideDrawerOpen = false;
     slideDrawerAfterId = null;
     drawerEl.classList.remove('is-open');
-    drawerEl.style.display = 'none';
+    drawerEl.hidden = true;
   };
 
   drawerHeader.append(
@@ -114,7 +113,7 @@ export function createSlidesPanel({
     slideDrawerOpen = true;
     slideDrawerAfterId =
       typeof afterSlideId === 'undefined' ? getSelectedSlideId?.() : afterSlideId;
-    drawerEl.style.display = '';
+    drawerEl.hidden = false;
     drawerEl.classList.add('is-open');
     renderSlideTypePicker(drawerBody, {
       afterSlideId: slideDrawerAfterId,
@@ -179,7 +178,6 @@ export function createSlidesPanel({
       'div',
       {
         class: 'row',
-        style: 'gap:10px; align-items:center',
       },
       [
         collapseBtn,

@@ -1,3 +1,5 @@
+import { debugLog } from '../../lib/debug.js';
+
 export function createNotesQaController({
   api,
   h,
@@ -31,47 +33,32 @@ export function createNotesQaController({
       const displayText = originalText;
       const authorName = String(item?.authorName || '').trim();
       const upvotes = Math.max(0, Number(item?.upvotes || 0) || 0);
-      const row = h('div', {
-        style:
-          'padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18);',
-      });
+      const row = h('div', { class: 'notes-qa-item' });
       const isLong = displayText.length > 140 || displayText.includes('\n');
       const isExpanded = qid && expanded.has(qid);
-      const header = h('div', {
-        class: 'row spread',
-        style: 'gap:10px; align-items:center;',
-      });
+      const header = h('div', { class: 'row spread' });
       const metaLeft = h('div', {
-        class: 'row',
-        style: 'gap:10px; align-items:center; min-width:0; flex: 1 1 auto;',
+        class: 'row notes-qa-meta',
       });
       const who = h('div', {
-        class: 'help',
-        style:
-          'min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;',
+        class: 'help notes-qa-who',
         text: authorName ? authorName : uiLang === 'nl' ? 'Anoniem' : 'Anonymous',
       });
       const votes = h('div', {
-        class: 'help',
-        style: 'white-space:nowrap;',
+        class: 'help notes-qa-votes',
         text: `▲ ${upvotes}`,
       });
       metaLeft.append(who, votes);
       const actions = h('div', {
-        class: 'row',
-        style:
-          'gap:10px; align-items:center; flex: 0 0 auto; flex-wrap:wrap; justify-content:flex-end;',
+        class: 'row notes-qa-actions',
       });
 
       const body = h('div', {
-        style: isExpanded
-          ? 'margin-top:8px; line-height:1.35; white-space:pre-wrap;'
-          : 'margin-top:8px; line-height:1.35; white-space:pre-wrap; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;',
+        class: isExpanded ? 'notes-qa-body' : 'notes-qa-body is-clamped',
         text: displayText,
       });
       const footer = h('div', {
-        class: 'row',
-        style: 'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;',
+        class: 'row notes-qa-footer',
       });
 
       if (qid && isLong) {
@@ -100,9 +87,7 @@ export function createNotesQaController({
         if (isPromoted) {
           footer.append(
             h('div', {
-              class: 'help',
-              style:
-                'padding:6px 10px; border-radius:999px; background: rgba(219,255,0,0.16); border: 1px solid rgba(219,255,0,0.28);',
+              class: 'help notes-qa-pill',
               text: uiLang === 'nl' ? 'Toegevoegd aan deck' : 'Added to deck',
             })
           );
@@ -127,10 +112,11 @@ export function createNotesQaController({
                   }
                 );
                 flashHint?.(uiLang === 'nl' ? 'Toegevoegd aan deck.' : 'Added to deck.');
-                refresh().catch(() => {});
-              } catch {
+                refresh().catch((e) => debugLog('[notes][qa] refresh after promote failed', e));
+              } catch (e) {
                 addNextBtn.disabled = false;
                 flashHint?.(uiLang === 'nl' ? 'Toevoegen mislukt.' : 'Failed to add.');
+                debugLog('[notes][qa] promote-next failed', { qid, e });
               }
             },
           });
@@ -151,10 +137,11 @@ export function createNotesQaController({
                   }
                 );
                 flashHint?.(uiLang === 'nl' ? 'Toegevoegd aan deck.' : 'Added to deck.');
-                refresh().catch(() => {});
-              } catch {
+                refresh().catch((e) => debugLog('[notes][qa] refresh after promote failed', e));
+              } catch (e) {
                 addEndBtn.disabled = false;
                 flashHint?.(uiLang === 'nl' ? 'Toevoegen mislukt.' : 'Failed to add.');
+                debugLog('[notes][qa] promote-end failed', { qid, e });
               }
             },
           });
@@ -202,7 +189,8 @@ export function createNotesQaController({
           ? resp.questions
           : [];
       renderQuestions();
-    } catch {
+    } catch (e) {
+      debugLog('[notes][qa] refresh failed', e);
       qaEnabled = true;
       qaWrap.style.display = '';
       questions = [];
@@ -235,8 +223,8 @@ export function createNotesQaController({
         }
         questions = Array.isArray(data?.questions) ? data.questions : [];
         renderQuestions();
-      } catch {
-        // ignore
+      } catch (e) {
+        debugLog('[notes][qa] bad questions event', { data: ev?.data, e });
       }
     });
     qaEs.addEventListener('close', () => {

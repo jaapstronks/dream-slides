@@ -21,13 +21,12 @@ export function renderChartSlideForm({
   dataWrap.append(h('div', { class: 'field-label', text: 'Data (CSV/TSV)' }));
 
   const btnRow = h('div', {
-    class: 'row',
-    style: 'gap:10px; flex-wrap:wrap; align-items:center',
+    class: 'row is-wrap',
   });
   const fileInput = h('input', {
     type: 'file',
     accept: '.csv,text/csv',
-    style: 'display:none',
+    hidden: true,
   });
   const btnImport = h('button', {
     class: 'btn btn-secondary',
@@ -54,8 +53,7 @@ export function renderChartSlideForm({
   dataWrap.append(btnRow);
 
   const ta = h('textarea', {
-    class: 'form-input',
-    style: 'min-height:220px; resize:vertical',
+    class: 'form-input form-textarea-lg',
   });
   ta.value = slide.content?.data || '';
   ta.addEventListener('input', () => {

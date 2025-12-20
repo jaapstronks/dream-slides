@@ -23,14 +23,13 @@ export function createImageFields({
     const img = current
       ? h('img', {
           src: current,
-          style:
-            'display:block; width:160px; height:90px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18)',
+          class: 'editor-img-preview',
         })
       : null;
     if (img) preview.append(img);
     wrap.append(preview);
 
-    const row = h('div', { class: 'row', style: 'flex-wrap:wrap' });
+    const row = h('div', { class: 'row is-wrap' });
     if (current) {
       row.append(
         h('button', {
@@ -44,7 +43,7 @@ export function createImageFields({
     const uploadInput = h('input', {
       type: 'file',
       accept: 'image/*,.svg',
-      style: 'display:none',
+      hidden: true,
     });
     uploadInput.addEventListener('change', async () => {
       const file = uploadInput.files?.[0];
@@ -112,24 +111,20 @@ export function createImageFields({
         h('div', { class: 'help', text: 'Vooraf ingestelde afbeeldingen' })
       );
       const grid = h('div', {
-        class: 'row',
-        style: 'flex-wrap:wrap; align-items:flex-start; gap:10px',
+        class: 'row is-wrap is-start',
       });
       for (const url of presetUrls) {
         grid.append(
           h(
             'button',
             {
-              class: 'btn btn-secondary',
-              style:
-                'padding:0; border-radius:10px; overflow:hidden; width:140px; height:78px; border:1px solid rgba(255,255,255,0.16)',
+              class: 'btn btn-secondary editor-img-thumb-btn',
               onclick: () => onUploadedUrl(url),
             },
             [
               h('img', {
                 src: url,
-                style:
-                  'display:block; width:100%; height:100%; object-fit:cover;',
+                class: 'editor-img-thumb',
               }),
             ]
           )
@@ -166,8 +161,7 @@ export function createImageFields({
     const current = slide.content?.[field.key];
 
     const controls = h('div', {
-      class: 'row',
-      style: 'flex-wrap:wrap; align-items:center',
+      class: 'row is-wrap',
     });
     if (current) {
       controls.append(
@@ -181,7 +175,7 @@ export function createImageFields({
     const uploadInput = h('input', {
       type: 'file',
       accept: 'image/*,.svg',
-      style: 'display:none',
+      hidden: true,
     });
     uploadInput.addEventListener('change', async () => {
       const file = uploadInput.files?.[0];
@@ -230,8 +224,7 @@ export function createImageFields({
         h('img', {
           src: current,
           alt: '',
-          style:
-            'display:block; width:160px; height:90px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.18)',
+          class: 'editor-img-preview',
         })
       );
     }
@@ -244,24 +237,20 @@ export function createImageFields({
         h('div', { class: 'field-label', text: 'Standaard achtergronden' })
       );
       const grid = h('div', {
-        class: 'row',
-        style: 'flex-wrap:wrap; align-items:flex-start; gap:10px',
+        class: 'row is-wrap is-start',
       });
       for (const url of presetUrls) {
         grid.append(
           h(
             'button',
             {
-              class: 'btn btn-secondary',
-              style:
-                'padding:0; border-radius:10px; overflow:hidden; width:140px; height:78px; border:1px solid rgba(255,255,255,0.16)',
+              class: 'btn btn-secondary editor-img-thumb-btn',
               onclick: () => onUploadedUrl(url),
             },
             [
               h('img', {
                 src: url,
-                style:
-                  'display:block; width:100%; height:100%; object-fit:cover;',
+                class: 'editor-img-thumb',
               }),
             ]
           )
@@ -293,7 +282,6 @@ export function createImageFields({
     for (const url of Array.isArray(presetUrls) ? presetUrls : []) {
       const row = h('label', {
         class: 'row',
-        style: 'gap:10px; align-items:center',
       });
       const cb = h('input', { type: 'checkbox' });
       cb.checked = set.has(url);
@@ -311,8 +299,7 @@ export function createImageFields({
       });
       const thumb = h('img', {
         src: url,
-        style:
-          'width:72px; height:40px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,0.12)',
+        class: 'editor-logo-thumb-sm',
       });
       const name = url.split('/').pop() || url;
       row.append(cb, thumb, h('div', { class: 'help', text: name }));
@@ -332,13 +319,11 @@ export function createImageFields({
         const isPreset = presetSet.has(url);
         const row = h('div', {
           class: 'row',
-          style: 'gap:10px; align-items:center',
         });
         row.append(
           h('img', {
             src: url,
-            style:
-              'width:96px; height:54px; object-fit:contain; background:#fff; border-radius:10px; border:1px solid rgba(255,255,255,0.12)',
+            class: 'editor-logo-thumb-md',
           }),
           h('div', { class: 'help', text: url })
         );

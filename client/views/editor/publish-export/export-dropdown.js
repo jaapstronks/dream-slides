@@ -26,8 +26,7 @@ export function createExportDropdown({
 
   const menu = h('div', { class: 'dropdown-menu' }, [
     h('div', {
-      class: 'help',
-      style: 'padding: 8px 10px; opacity: 0.8;',
+      class: 'help dropdown-help',
       text: (() => {
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
         return `Export (${lang === 'nl' ? 'NL' : 'EN'})`;
@@ -99,12 +98,11 @@ export function createExportDropdown({
       const lang = normalizeLang(pres?.i18n?.active) || 'nl';
       const other = otherLang(lang);
       const hasOther = hasLangVersion(pres, other);
-      if (!hasOther) return h('div', { style: 'display:none' });
+      if (!hasOther) return null;
       return h('div', {}, [
         h('div', { class: 'dropdown-sep' }),
         h('div', {
-          class: 'help',
-          style: 'padding: 8px 10px; opacity: 0.8;',
+          class: 'help dropdown-help',
           text: `Export (${other === 'nl' ? 'NL' : 'EN'})`,
         }),
         h('button', {
