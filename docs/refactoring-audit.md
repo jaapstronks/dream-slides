@@ -24,12 +24,16 @@ As of this refactor pass, the **only remaining 500+ LOC file is a vendored libra
 
 Notable near-threshold files (useful to keep an eye on, but no longer “hotspots”):
 
-- `client/views/follow.js` (~492)
+_(From `npm run audit`, top 25 largest; these are the biggest remaining hand-written modules and tend to be the “pressure points” for future refactors.)_
+
+- `client/styles/base/02-lists-and-thumbs.css` (~496)
 - `server/storage/questions.js` (~491)
-- `client/views/presenter.js` (~487)
+- `client/views/follow.js` (~488)
+- `client/views/presenter.js` (~486)
 - `server/storage/present-sessions.js` (~486)
-- `client/views/editor/slide-list.js` (~482)
-- `client/views/editor.js` (~479)
+- `client/views/editor/editor-controller.js` (~438)
+- `server/routes/api/presentations.js` (~429)
+- `client/views/editor/fields/images.js` (~402)
 
 ## What looks good already
 
@@ -49,7 +53,7 @@ These were duplicated and likely to drift:
 
 - ✅ **ID generation fallbacks**: consolidated behind `client/lib/id.js` (`newId()`).
 - ✅ **Inline style strings**: migrated to CSS classes/`hidden` attributes across app views (list/login/moderate/notes/follow/presenter) and editor UI, except for intentional dynamic inline styles (e.g. color swatches).
-- **“Big switchboard” modules**: multiple files combine business rules + rendering + event wiring in one place, which increases change risk.
+- **“Big switchboard” modules**: keep reducing “multi-responsibility” entrypoints by extracting pure-ish setup/model/controller/lifecycle modules (this reduces change risk and makes the app easier to extend).
 
 ## Where corners were likely cut (and why it matters)
 
@@ -76,7 +80,12 @@ These were duplicated and likely to drift:
 - [x] **Split `client/views/presenter.js`** into `client/views/presenter/*` (deck controller, scaling, keys, translation fill, etc.).
 - [x] **Split `client/views/editor/publish-export.js`** into `client/views/editor/publish-export/*`.
 - [x] **Split `client/views/notes.js`** into `client/views/notes/*`.
-- [x] **Refactor `client/views/editor.js`** by extracting bootstrapping logic into `client/views/editor/bootstrap.js`.
+- [x] **Refactor editor entry + machinery**:
+  - `client/views/editor.js` is now a thin wrapper
+  - `client/views/editor/render-editor.js` orchestrates the view
+  - `client/views/editor/load-editor-model.js` loads/normalizes data
+  - `client/views/editor/editor-controller.js` wires UI + state
+  - `client/views/editor/editor-lifecycle.js` owns global listeners + cleanup
 - [x] **Split `server/routes/api/follow.js`** into `server/routes/api/follow/*` handlers; keep route registration stable.
 - [x] **Split `server/storage/presentations.js`** into `server/storage/presentations/*` modules; keep exports stable.
 
