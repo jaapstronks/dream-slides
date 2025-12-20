@@ -4,7 +4,11 @@ import { logout } from '../lib/auth.js';
 import { toast } from '../lib/toast.js';
 import { $, $$, h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
-import { renderSlideElement } from '../lib/slide-render.js';
+import {
+  cleanupSlideRuntimes,
+  mountSlideInto,
+  renderSlideElement,
+} from '../lib/slide-render.js';
 import {
   TITLE_BG_PRESETS,
   lockDocumentScroll,
@@ -146,9 +150,10 @@ export async function renderEditor(
   let saving = false;
   let lastError = '';
   let autosaveTimer = null;
-  let uiRaf = null;
+  let uiRefreshTimer = null;
   let detachThumbScale = () => {};
   let detachTopbarDropdown = () => {};
+  let translateBusy = false;
 
   // Open overlays register a close() here so cleanup can safely close them.
   const openOverlayClosers = new Set();
@@ -225,7 +230,10 @@ export async function renderEditor(
       style: 'align-items:center',
     });
     const title = h('h2', {
-      text: mode === 'new' ? 'Geef je presentatie een titel' : 'Titel wijzigen',
+      text:
+        mode === 'new'
+          ? 'Geef je presentatie een titel'
+          : 'Titel wijzigen',
     });
     const closeBtn = h('button', {
       class: 'btn btn-secondary',
@@ -253,7 +261,8 @@ export async function renderEditor(
 
     const status = h('div', {
       class: 'small',
-      style: 'min-height:18px; opacity:0.85; margin-top:8px;',
+      style:
+        'min-height:18px; opacity:0.85; margin-top:8px;',
       text: '',
     });
 
@@ -305,7 +314,9 @@ export async function renderEditor(
     openOverlayClosers.add(close);
     document.addEventListener('keydown', onKey);
     // Ensure status reflects current content, but don't force-save immediately.
-    status.textContent = String(input.value || '').trim() ? '' : 'Vul een titel in.';
+    status.textContent = String(input.value || '').trim()
+      ? ''
+      : 'Vul een titel in.';
     try {
       input.focus();
       input.select();
@@ -329,15 +340,16 @@ export async function renderEditor(
     if (autosaveTimer) clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => {
       if (dirty) requestSave();
-    }, 1100);
+    }, 1500);
   };
 
   const scheduleUiRefresh = () => {
-    if (uiRaf) return;
-    uiRaf = requestAnimationFrame(() => {
-      uiRaf = null;
+    if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
+    // Preview rendering can be heavy; debounce a bit so typing stays snappy.
+    uiRefreshTimer = setTimeout(() => {
+      uiRefreshTimer = null;
       rerenderPreview();
-    });
+    }, 120);
   };
 
   const markDirty = () => {
@@ -345,14 +357,128 @@ export async function renderEditor(
     editVersion += 1;
     dirty = true;
     if (!wasDirty && !dirtyToastShown) {
-      toast.info('Wijzigingen worden automatisch opgeslagen…', {
-        id: 'save-status',
-        durationMs: 60000,
-      });
+      toast.info(
+        'Wijzigingen worden automatisch opgeslagen…',
+        {
+          id: 'save-status',
+          durationMs: 60000,
+        }
+      );
       dirtyToastShown = true;
     }
     updatePills();
     scheduleAutosave();
+  };
+
+  const translatableKeysForType = (type) => {
+    const def = SLIDE_TYPES?.[type];
+    const fields = Array.isArray(def?.fields)
+      ? def.fields
+      : [];
+    return fields
+      .filter(
+        (f) =>
+          f &&
+          (f.type === 'string' || f.type === 'markdown')
+      )
+      .map((f) => String(f.key || '').trim())
+      .filter(Boolean);
+  };
+
+  const ensureLangVersion = (lang) => {
+    const l = normalizeLang(lang);
+    if (!l) return false;
+    pres.i18n.versions =
+      pres.i18n.versions &&
+      typeof pres.i18n.versions === 'object'
+        ? pres.i18n.versions
+        : {};
+    if (!pres.i18n.versions[l]) {
+      pres.i18n.versions[l] = { title: '', slides: [] };
+    }
+    pres.i18n.versions[l].title =
+      typeof pres.i18n.versions[l].title === 'string'
+        ? pres.i18n.versions[l].title
+        : '';
+    pres.i18n.versions[l].slides = Array.isArray(
+      pres.i18n.versions[l].slides
+    )
+      ? pres.i18n.versions[l].slides
+      : [];
+    return true;
+  };
+
+  const syncOtherLanguageStructureForSave = () => {
+    const from = normalizeLang(pres?.i18n?.active) || 'nl';
+    const to = otherLang(from);
+    ensureLangVersion(from);
+    // Only keep structure in sync if the target language version exists.
+    if (!pres?.i18n?.versions?.[to]) return;
+    ensureLangVersion(to);
+
+    // Keep current buffers stored in i18n.versions
+    pres.i18n.versions[from].title =
+      typeof pres.title === 'string' ? pres.title : '';
+    pres.i18n.versions[from].slides = Array.isArray(
+      pres.slides
+    )
+      ? pres.slides
+      : [];
+
+    const srcSlides = pres.i18n.versions[from].slides;
+    const tgtSlidesExisting = pres.i18n.versions[to].slides;
+    const tgtById = new Map(
+      tgtSlidesExisting
+        .filter(
+          (s) =>
+            s &&
+            typeof s === 'object' &&
+            typeof s.id === 'string'
+        )
+        .map((s) => [s.id, s])
+    );
+
+    const nextTgtSlides = srcSlides.map((srcSlide) => {
+      const sid = String(srcSlide?.id || '');
+      const existing = sid ? tgtById.get(sid) : null;
+      const translatable = new Set(
+        translatableKeysForType(srcSlide?.type)
+      );
+      const base =
+        existing && typeof existing === 'object'
+          ? structuredClone(existing)
+          : {
+              id: sid,
+              type: srcSlide?.type,
+              // IMPORTANT: do NOT copy translatable fields from the source language into the target language.
+              // For new slides, we want structure-only, with translatable fields empty.
+              content: {},
+              notes: '',
+            };
+
+      base.type = srcSlide?.type;
+      base.notes =
+        typeof base.notes === 'string' ? base.notes : '';
+      base.content =
+        base.content && typeof base.content === 'object'
+          ? base.content
+          : {};
+
+      // Copy non-translatable parts from source for consistent visuals.
+      const srcContent =
+        srcSlide?.content &&
+        typeof srcSlide.content === 'object'
+          ? srcSlide.content
+          : {};
+      for (const [k, v] of Object.entries(srcContent)) {
+        if (translatable.has(k)) continue;
+        base.content[k] = structuredClone(v);
+      }
+
+      return base;
+    });
+
+    pres.i18n.versions[to].slides = nextTgtSlides;
   };
 
   const applyServerMeta = (updated) => {
@@ -398,6 +524,14 @@ export async function renderEditor(
           : 'nl';
       // Single mode: keep dominant in sync for list previews/back-compat.
       pres.i18n.dominant = pres.i18n.active;
+
+      // Ensure slide additions/moves exist in the other language too (structure only).
+      try {
+        syncOtherLanguageStructureForSave();
+      } catch {
+        // ignore (best-effort)
+      }
+
       const payload = JSON.stringify(pres);
       const updated = await api(
         `/api/presentations/${id}`,
@@ -415,6 +549,10 @@ export async function renderEditor(
       savedVersion = Math.max(savedVersion, savingVersion);
     } catch (e) {
       lastError = String(e.message || e);
+      toast.error(`Opslaan mislukt: ${lastError}`, {
+        id: 'save-status',
+        durationMs: 8000,
+      });
     } finally {
       saveInFlight = null;
       saving = false;
@@ -442,20 +580,19 @@ export async function renderEditor(
     exportEl: topbarExport,
     syncPublishUi,
     detach: detachDropdown,
-  } =
-    setupPublishExportDropdown({
-      h,
-      api,
-      pres,
-      id,
-      requestSave,
-      onError: (e) => {
-        lastError = String(e?.message || e);
-        updatePills();
-      },
-      root,
-      openOverlayClosers,
-    });
+  } = setupPublishExportDropdown({
+    h,
+    api,
+    pres,
+    id,
+    requestSave,
+    onError: (e) => {
+      lastError = String(e?.message || e);
+      updatePills();
+    },
+    root,
+    openOverlayClosers,
+  });
   detachTopbarDropdown = detachDropdown;
 
   const ensureVersionBuffers = (lang) => {
@@ -479,51 +616,56 @@ export async function renderEditor(
     }
   };
 
-  const switchLanguageMode = async (nextLang, { onStatus } = {}) => {
+  const switchLanguageMode = async (
+    nextLang,
+    { onStatus } = {}
+  ) => {
     const next = normalizeLang(nextLang);
     if (!next) return;
     if (next === pres.i18n.active) return;
+    if (translateBusy) {
+      onStatus?.('Bezig met vertalen…');
+      return;
+    }
+    const prevSelectedSlideId = String(
+      selectedSlideId || ''
+    );
     if (dirty) {
       onStatus?.('Eerst opslaan…');
       await requestSave();
       if (dirty) {
-        onStatus?.('Kon niet opslaan; taal wisselen afgebroken.');
+        onStatus?.(
+          'Kon niet opslaan; taal wisselen afgebroken.'
+        );
         return;
       }
     }
 
+    // No implicit creation: user must explicitly translate to create/fill a language.
     if (!ensureVersionBuffers(next)) {
-      const doTranslate = confirm(
-        `Deze taalversie bestaat nog niet. Nu vertalen naar ${
-          next === 'nl' ? 'Nederlands' : 'English (UK)'
-        }?`
+      onStatus?.(
+        next === 'nl'
+          ? 'Nederlandse versie bestaat nog niet. Gebruik “Vertalen” om die te maken.'
+          : 'English version does not exist yet. Use “Vertalen” to create it.'
       );
-      if (!doTranslate) return;
-      onStatus?.('Bezig met vertalen…');
-      try {
-        await api(`/api/presentations/${id}/translate`, {
-          method: 'POST',
-          body: JSON.stringify({
-            from: pres.i18n.active,
-            to: next,
-          }),
-        });
-        const refreshed = await api(
-          `/api/presentations/${id}?lang=${encodeURIComponent(next)}`
-        );
-        // Merge i18n + editable buffers into the existing pres object.
-        pres.i18n = refreshed.i18n;
-        pres.title = refreshed.title;
-        pres.slides = refreshed.slides;
-        pres.theme = refreshed.theme;
-      } catch (e) {
-        onStatus?.(String(e?.message || e));
-        return;
-      }
-    } else {
-      const v = pres.i18n.versions[next];
-      pres.title = v.title;
-      pres.slides = v.slides;
+      return;
+    }
+
+    // Always fetch the authoritative language projection from the server when switching.
+    // This avoids stale local buffers (especially when background translation updated the other lang).
+    try {
+      const refreshed = await api(
+        `/api/presentations/${id}?lang=${encodeURIComponent(
+          next
+        )}`
+      );
+      pres.i18n = refreshed.i18n;
+      pres.title = refreshed.title;
+      pres.slides = refreshed.slides;
+      pres.theme = refreshed.theme;
+    } catch (e) {
+      onStatus?.(String(e?.message || e));
+      return;
     }
 
     pres.i18n.active = next;
@@ -534,9 +676,16 @@ export async function renderEditor(
       topbarTitle.textContent = pres.title;
       topbarTitle.title = pres.title;
     }
-    selectedSlideId = pres.slides?.[0]?.id || null;
+    // Keep the same slide selected across language switches when possible.
+    const sameSlideExists = prevSelectedSlideId
+      ? (pres.slides || []).some(
+          (s) => s?.id === prevSelectedSlideId
+        )
+      : false;
+    selectedSlideId = sameSlideExists
+      ? prevSelectedSlideId
+      : pres.slides?.[0]?.id || null;
     setUrlLangParam(next);
-    markDirty();
     rerenderSlideList();
     rerenderEditor();
     rerenderPreview();
@@ -544,13 +693,17 @@ export async function renderEditor(
     onStatus?.('');
   };
 
-  const translateOtherLanguage = async ({ onStatus } = {}) => {
+  const translateOtherLanguage = async ({
+    onStatus,
+  } = {}) => {
     const from = normalizeLang(pres.i18n.active) || 'nl';
     const to = otherLang(from);
     const overwrite = !!pres.i18n.versions?.[to];
     if (overwrite) {
       const ok = confirm(
-        `De ${to === 'nl' ? 'Nederlandse' : 'Engelse (UK)'} versie bestaat al. Overschrijven?`
+        `De ${
+          to === 'nl' ? 'Nederlandse' : 'Engelse (UK)'
+        } versie bestaat al. Overschrijven?`
       );
       if (!ok) return;
     }
@@ -558,21 +711,52 @@ export async function renderEditor(
       onStatus?.('Eerst opslaan…');
       await requestSave();
       if (dirty) {
-        onStatus?.('Kon niet opslaan; vertalen afgebroken.');
+        onStatus?.(
+          'Kon niet opslaan; vertalen afgebroken.'
+        );
         return;
       }
     }
     onStatus?.('Bezig met vertalen…');
     try {
-      const resp = await api(`/api/presentations/${id}/translate`, {
-        method: 'POST',
-        body: JSON.stringify({ from, to, overwrite }),
+      translateBusy = true;
+      const backdrop = h('div', {
+        class: 'modal-backdrop',
       });
+      const modal = h('div', { class: 'modal' });
+      modal.append(
+        h('h2', { text: 'Vertalen…' }),
+        h('div', {
+          class: 'help',
+          style: 'margin-top: 8px;',
+          text: 'Even geduld. Je kunt de editor gebruiken zodra de vertaling klaar is.',
+        })
+      );
+      backdrop.append(modal);
+      root.append(backdrop);
+
+      const resp = await api(
+        `/api/presentations/${id}/translate`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            from,
+            to,
+            overwrite,
+            fillMissing: !overwrite,
+          }),
+        }
+      );
       const updated = resp?.presentation;
       if (updated?.i18n) pres.i18n = updated.i18n;
       onStatus?.('Vertaling klaar.');
+      try {
+        backdrop.remove();
+      } catch {}
     } catch (e) {
       onStatus?.(String(e?.message || e));
+    } finally {
+      translateBusy = false;
     }
   };
 
@@ -581,7 +765,10 @@ export async function renderEditor(
     if (!m) return;
     const lower = m.toLowerCase();
     if (lower.includes('klaar')) {
-      toast.success(m, { id: 'editor-translate', durationMs: 2200 });
+      toast.success(m, {
+        id: 'editor-translate',
+        durationMs: 2200,
+      });
       return;
     }
     if (
@@ -593,7 +780,10 @@ export async function renderEditor(
       toast.error(m, { id: 'editor-translate' });
       return;
     }
-    toast.info(m, { id: 'editor-translate', durationMs: 5200 });
+    toast.info(m, {
+      id: 'editor-translate',
+      durationMs: 5200,
+    });
   };
 
   const langSeg = h('div', {
@@ -676,42 +866,21 @@ export async function renderEditor(
         );
         const slideId =
           idx >= 0 ? pres.slides[idx].id : null;
-        const u = new URL(`/present/${id}`, location.origin);
+        const u = new URL(
+          `/present/${id}`,
+          location.origin
+        );
         if (slideId) u.searchParams.set('slideId', slideId);
-        if (pres?.i18n?.active === 'nl' || pres?.i18n?.active === 'en-GB')
+        if (
+          pres?.i18n?.active === 'nl' ||
+          pres?.i18n?.active === 'en-GB'
+        )
           u.searchParams.set('lang', pres.i18n.active);
         window.open(
           u.pathname + u.search,
           '_blank',
           'noopener,noreferrer'
         );
-
-        // Background-fill missing translations for the other language so follow-along is ready
-        // without blocking the presenter.
-        try {
-          const from =
-            pres?.i18n?.active === 'nl' ||
-            pres?.i18n?.active === 'en-GB'
-              ? pres.i18n.active
-              : 'nl';
-          const to = from === 'nl' ? 'en-GB' : 'nl';
-          api(
-            `/api/presentations/${id}/translate/missing`,
-            {
-              method: 'POST',
-              body: JSON.stringify({
-                from,
-                to,
-                mode: 'background',
-              }),
-            }
-          ).catch((e) => {
-            lastError = String(e?.message || e);
-            updatePills();
-          });
-        } catch {
-          // ignore
-        }
 
         // If publish state changed elsewhere, keep UI consistent.
         try {
@@ -732,7 +901,11 @@ export async function renderEditor(
             `/notes-join/${notesSessionId}`,
             location.origin
           );
-          window.open(u.pathname + u.search, '_blank', 'noopener,noreferrer');
+          window.open(
+            u.pathname + u.search,
+            '_blank',
+            'noopener,noreferrer'
+          );
           return;
         }
 
@@ -745,7 +918,10 @@ export async function renderEditor(
 
         ensureNotesSession()
           .then((sid) => {
-            const u = new URL(`/notes-join/${sid}`, location.origin);
+            const u = new URL(
+              `/notes-join/${sid}`,
+              location.origin
+            );
             const path = u.pathname + u.search;
             try {
               if (w && !w.closed) w.location.href = path;
@@ -840,7 +1016,9 @@ export async function renderEditor(
     // This slide is managed automatically (kept right after title-slide)
     // and is not meant to be inserted manually.
     if (type === 'follow-invite-slide') return;
-    const s = makeNewSlide(type, SLIDE_TYPES);
+    const s = makeNewSlide(type, SLIDE_TYPES, {
+      lang: pres?.i18n?.active,
+    });
     maybeAssignRandomBg(s);
     const slides = pres.slides || [];
     let insertIdx = slides.length;
@@ -1184,12 +1362,16 @@ export async function renderEditor(
   });
   let rerenderPreviewLightbox = null;
   const openPreviewLightbox = () => {
-    const slide = pres.slides.find((s) => s.id === selectedSlideId);
+    const slide = pres.slides.find(
+      (s) => s.id === selectedSlideId
+    );
     if (!slide) return;
 
     const unlockScroll = lockDocumentScroll();
     const backdrop = h('div', { class: 'modal-backdrop' });
-    const modal = h('div', { class: 'modal preview-lightbox-modal' });
+    const modal = h('div', {
+      class: 'modal preview-lightbox-modal',
+    });
 
     const header = h('div', {
       class: 'row spread',
@@ -1219,7 +1401,9 @@ export async function renderEditor(
     });
 
     const rerender = () => {
-      const s = pres.slides.find((x) => x.id === selectedSlideId);
+      const s = pres.slides.find(
+        (x) => x.id === selectedSlideId
+      );
       bigThumb.innerHTML = '';
       if (!s) return;
       bigThumb.append(renderSlideElement(s, { theme }));
@@ -1364,7 +1548,8 @@ export async function renderEditor(
   try {
     const shouldPrompt =
       sessionStorage.getItem(newTitleKey) === '1' &&
-      String(pres.title || '').trim() === 'Untitled presentation';
+      String(pres.title || '').trim() ===
+        'Untitled presentation';
     if (shouldPrompt) openTitleModal({ mode: 'new' });
   } catch {
     // ignore
@@ -1417,6 +1602,426 @@ export async function renderEditor(
     updateSelectedSlideListItem,
   });
 
+  const openTranslateSlideModal = async ({
+    slideId,
+  } = {}) => {
+    const sid = String(slideId || '').trim();
+    if (!sid) return;
+    const targetLang =
+      normalizeLang(pres?.i18n?.active) || 'nl';
+    const sourceLang = otherLang(targetLang);
+    const slide = (pres.slides || []).find(
+      (s) => s?.id === sid
+    );
+    if (!slide) return;
+    const srcVersion = pres?.i18n?.versions?.[sourceLang];
+    const srcSlide = Array.isArray(srcVersion?.slides)
+      ? srcVersion.slides.find((s) => s?.id === sid)
+      : null;
+    if (!srcSlide) {
+      toast.info(
+        sourceLang === 'nl'
+          ? 'Bronversie (NL) ontbreekt voor deze slide. Gebruik “Vertalen” om die te maken.'
+          : 'Source version (EN) is missing for this slide. Use “Vertalen” to create it.',
+        { id: 'slide-translate', durationMs: 2600 }
+      );
+      return;
+    }
+
+    const keys = translatableKeysForType(slide?.type);
+    const srcContent =
+      srcSlide?.content &&
+      typeof srcSlide.content === 'object'
+        ? srcSlide.content
+        : {};
+    const fields = {};
+    for (const k of keys) {
+      const v = srcContent[k];
+      if (typeof v === 'string' && v.trim()) fields[k] = v;
+    }
+    if (Object.keys(fields).length === 0) {
+      toast.info(
+        'Geen brontekst gevonden om te vertalen op deze slide.',
+        {
+          id: 'slide-translate',
+          durationMs: 2200,
+        }
+      );
+      return;
+    }
+
+    let translations = {};
+    try {
+      const resp = await api(
+        `/api/presentations/${id}/translate/fields`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            from: sourceLang,
+            to: targetLang,
+            fields,
+          }),
+        }
+      );
+      translations =
+        resp?.translations &&
+        typeof resp.translations === 'object'
+          ? resp.translations
+          : {};
+    } catch (e) {
+      toast.error(String(e?.message || e), {
+        id: 'slide-translate',
+      });
+      return;
+    }
+
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', {
+      class: 'modal',
+      style: 'max-width: 880px;',
+    });
+    const unlockScroll = lockDocumentScroll();
+
+    const close = () => {
+      try {
+        unlockScroll?.();
+      } catch {}
+      try {
+        backdrop.remove();
+      } finally {
+        openOverlayClosers.delete(close);
+      }
+    };
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center',
+    });
+    header.append(
+      h('h2', {
+        text:
+          targetLang === 'nl'
+            ? 'Vul slide (vertaling) → NL'
+            : 'Fill slide (translation) → EN',
+      }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Sluiten',
+        onclick: () => close(),
+      })
+    );
+
+    const hint = h('div', {
+      class: 'help',
+      style: 'margin-bottom: 10px;',
+      text:
+        targetLang === 'nl'
+          ? 'Preview van de vertaling. Klik “Toepassen” om deze (NL) slide te vullen vanuit de andere taal.'
+          : 'Preview of the translation. Click “Apply” to fill this (EN) slide from the other language.',
+    });
+
+    const def = SLIDE_TYPES?.[slide?.type];
+    const labelForKey = (k) => {
+      const f = Array.isArray(def?.fields)
+        ? def.fields.find((x) => x?.key === k)
+        : null;
+      return String(f?.label || k);
+    };
+
+    const list = h('div', {
+      class: 'stack',
+      style: 'gap:12px; margin-top: 10px;',
+    });
+    for (const k of keys) {
+      if (!(k in fields)) continue;
+      const fromText = String(fields[k] || '');
+      const toText =
+        typeof translations?.[k] === 'string'
+          ? translations[k]
+          : '';
+      list.append(
+        h(
+          'div',
+          {
+            class: 'stack',
+            style:
+              'padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16);',
+          },
+          [
+            h('div', {
+              class: 'field-label',
+              text: labelForKey(k),
+            }),
+            h('div', {
+              class: 'help',
+              text:
+                sourceLang === 'nl'
+                  ? 'NL (bron)'
+                  : 'EN (source)',
+            }),
+            h('div', {
+              style: 'white-space: pre-wrap;',
+              text: fromText,
+            }),
+            h('div', {
+              class: 'help',
+              style: 'margin-top: 8px;',
+              text:
+                targetLang === 'nl'
+                  ? 'NL (doel)'
+                  : 'EN (target)',
+            }),
+            h('div', {
+              style: 'white-space: pre-wrap;',
+              text: toText || '—',
+            }),
+          ]
+        )
+      );
+    }
+
+    const btnRow = h('div', {
+      class: 'row',
+      style:
+        'gap:10px; justify-content:flex-end; margin-top: 14px;',
+    });
+    const btnApply = h('button', {
+      class: 'btn btn-primary',
+      text: 'Toepassen',
+    });
+    btnApply.addEventListener('click', async () => {
+      try {
+        for (const [k, v] of Object.entries(translations)) {
+          if (typeof v !== 'string') continue;
+          slide.content[k] = v;
+        }
+
+        markDirty();
+        rerenderEditor();
+        rerenderPreview();
+        await requestSave();
+        close();
+        toast.success('Slide gevuld.', {
+          id: 'slide-translate',
+          durationMs: 1800,
+        });
+      } catch (e) {
+        toast.error(String(e?.message || e), {
+          id: 'slide-translate',
+        });
+      }
+    });
+    btnRow.append(btnApply);
+
+    modal.append(header, hint, list, btnRow);
+    backdrop.append(modal);
+    root.append(backdrop);
+    openOverlayClosers.add(close);
+  };
+
+  const openTranslateFieldModal = async ({
+    slideId,
+    key,
+  } = {}) => {
+    const sid = String(slideId || '').trim();
+    const k = String(key || '').trim();
+    if (!sid || !k) return;
+    const targetLang =
+      normalizeLang(pres?.i18n?.active) || 'nl';
+    const sourceLang = otherLang(targetLang);
+    const slide = (pres.slides || []).find(
+      (s) => s?.id === sid
+    );
+    if (!slide) return;
+    const srcVersion = pres?.i18n?.versions?.[sourceLang];
+    const srcSlide = Array.isArray(srcVersion?.slides)
+      ? srcVersion.slides.find((s) => s?.id === sid)
+      : null;
+    if (!srcSlide) {
+      toast.info(
+        sourceLang === 'nl'
+          ? 'Bronversie (NL) ontbreekt voor deze slide. Gebruik “Vertalen” om die te maken.'
+          : 'Source version (EN) is missing for this slide. Use “Vertalen” to create it.',
+        { id: 'field-translate', durationMs: 2600 }
+      );
+      return;
+    }
+
+    const def = SLIDE_TYPES?.[slide?.type];
+    const f = Array.isArray(def?.fields)
+      ? def.fields.find((x) => x?.key === k)
+      : null;
+    const fieldLabel = String(f?.label || k);
+
+    const srcContent =
+      srcSlide?.content &&
+      typeof srcSlide.content === 'object'
+        ? srcSlide.content
+        : {};
+    const srcText =
+      typeof srcContent?.[k] === 'string'
+        ? srcContent[k]
+        : '';
+    if (!String(srcText || '').trim()) {
+      toast.info(
+        'Brontaal veld is leeg; niets om te vertalen.',
+        {
+          id: 'field-translate',
+          durationMs: 1800,
+        }
+      );
+      return;
+    }
+
+    let translated = '';
+    try {
+      const resp = await api(
+        `/api/presentations/${id}/translate/fields`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            from: sourceLang,
+            to: targetLang,
+            fields: { [k]: srcText },
+          }),
+        }
+      );
+      translated =
+        typeof resp?.translations?.[k] === 'string'
+          ? resp.translations[k]
+          : '';
+    } catch (e) {
+      toast.error(String(e?.message || e), {
+        id: 'field-translate',
+      });
+      return;
+    }
+
+    const backdrop = h('div', { class: 'modal-backdrop' });
+    const modal = h('div', {
+      class: 'modal',
+      style: 'max-width: 820px;',
+    });
+    const unlockScroll = lockDocumentScroll();
+
+    const close = () => {
+      try {
+        unlockScroll?.();
+      } catch {}
+      try {
+        backdrop.remove();
+      } finally {
+        openOverlayClosers.delete(close);
+      }
+    };
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    const header = h('div', {
+      class: 'row spread',
+      style: 'align-items:center',
+    });
+    header.append(
+      h('h2', {
+        text:
+          targetLang === 'nl'
+            ? `Vul veld (vertaling) → NL`
+            : `Fill field (translation) → EN`,
+      }),
+      h('button', {
+        class: 'btn btn-secondary',
+        text: 'Sluiten',
+        onclick: () => close(),
+      })
+    );
+
+    const hint = h('div', {
+      class: 'help',
+      style: 'margin-bottom: 10px;',
+      text:
+        targetLang === 'nl'
+          ? `Vul alleen “${fieldLabel}” (NL) met een vertaling vanuit de andere taal.`
+          : `Fill only “${fieldLabel}” (EN) with a translation from the other language.`,
+    });
+
+    const card = h(
+      'div',
+      {
+        class: 'stack',
+        style:
+          'padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.16);',
+      },
+      [
+        h('div', {
+          class: 'field-label',
+          text: fieldLabel,
+        }),
+        h('div', {
+          class: 'help',
+          text:
+            sourceLang === 'nl'
+              ? 'NL (bron)'
+              : 'EN (source)',
+        }),
+        h('div', {
+          style: 'white-space: pre-wrap;',
+          text: srcText,
+        }),
+        h('div', {
+          class: 'help',
+          style: 'margin-top: 8px;',
+          text:
+            targetLang === 'nl'
+              ? 'NL (doel)'
+              : 'EN (target)',
+        }),
+        h('div', {
+          style: 'white-space: pre-wrap;',
+          text: translated || '—',
+        }),
+      ]
+    );
+
+    const btnRow = h('div', {
+      class: 'row',
+      style:
+        'gap:10px; justify-content:flex-end; margin-top: 14px;',
+    });
+    const btnApply = h('button', {
+      class: 'btn btn-primary',
+      text: 'Toepassen',
+    });
+    btnApply.addEventListener('click', async () => {
+      try {
+        slide.content[k] = translated;
+
+        markDirty();
+        rerenderEditor();
+        rerenderPreview();
+        await requestSave();
+        close();
+        toast.success('Veld gevuld.', {
+          id: 'field-translate',
+          durationMs: 1600,
+        });
+      } catch (e) {
+        toast.error(String(e?.message || e), {
+          id: 'field-translate',
+        });
+      }
+    });
+    btnRow.append(btnApply);
+
+    modal.append(header, hint, card, btnRow);
+    backdrop.append(modal);
+    root.append(backdrop);
+    openOverlayClosers.add(close);
+  };
+
   rerenderEditor = createRerenderEditor({
     h,
     editorMount,
@@ -1433,15 +2038,18 @@ export async function renderEditor(
     updateSelectedSlideListItem,
     PARTNER_LOGOS,
     fieldRenderers,
+    onTranslateSlide: ({ slideId }) =>
+      openTranslateSlideModal({ slideId }),
+    onTranslateField: ({ slideId, key }) =>
+      openTranslateFieldModal({ slideId, key }),
   });
 
   rerenderPreview = () => {
     const slide = pres.slides.find(
       (s) => s.id === selectedSlideId
     );
-    thumb.innerHTML = '';
+    mountSlideInto(thumb, slide, { theme });
     if (!slide) return;
-    thumb.append(renderSlideElement(slide, { theme }));
     if (typeof rerenderPreviewLightbox === 'function') {
       try {
         rerenderPreviewLightbox();
@@ -1493,8 +2101,9 @@ export async function renderEditor(
         }
       }
       openOverlayClosers.clear();
+      cleanupSlideRuntimes(thumb);
       if (autosaveTimer) clearTimeout(autosaveTimer);
-      if (uiRaf) cancelAnimationFrame(uiRaf);
+      if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
       detachThumbScale();
       detachTopbarDropdown();
       detachSlideListKeys();

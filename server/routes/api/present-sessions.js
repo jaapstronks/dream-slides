@@ -58,6 +58,8 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       if (!presentationId.trim() || presentationId.trim() !== s.presentationId)
         return badRequest(res, 'presentationId mismatch');
       const slideId = typeof body?.slideId === 'string' ? body.slideId : '';
+      const slideType =
+        typeof body?.slideType === 'string' ? body.slideType : '';
       const slideIndex = Number(body?.slideIndex ?? NaN);
       if (!Number.isFinite(slideIndex))
         return badRequest(res, 'slideIndex must be a number');
@@ -75,6 +77,7 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       const next = await updatePresentSessionState(repoRoot, sessionId, {
         slideId,
         slideIndex,
+        slideType,
         stepIdx: stepIdx != null ? Math.max(0, stepIdx) : undefined,
         stepParagraphs,
         updatedAt,

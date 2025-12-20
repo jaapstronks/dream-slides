@@ -75,13 +75,13 @@ export default {
   },
   renderHtml: (content) => {
     const bg = bgClass(content?.background);
-    const pollId = nonEmpty(content?.pollId);
-    const pollPath = pollId ? `/poll/${encodeURIComponent(pollId)}` : '';
+    // Polls are removed as a standalone feature.
+    // Keep rendering as a non-interactive slide for back-compat with older decks.
     const options = optionsFromContent(content);
     const optsHtml = options
       .map(
         (t, i) => `
-          <li class="poll-option" data-poll-option="${i}">
+          <li class="poll-option">
             <div class="poll-option-inner">
               <span class="poll-letter" aria-hidden="true">${letterForIdx(i)}</span>
               <span class="poll-text">${esc(t)}</span>
@@ -92,7 +92,7 @@ export default {
       .join('');
 
     return `
-      <div class="slide slide-poll ${bg}" data-poll-id="${esc(pollId)}">
+      <div class="slide slide-poll ${bg}">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.question)}</h2>
           <div class="poll-layout">
@@ -100,17 +100,13 @@ export default {
               <ol class="poll-options poll-options-grid" aria-label="Antwoordopties">
                 ${optsHtml}
               </ol>
-              <div class="poll-results poll-results-main" aria-label="Resultaten">
-                <div class="poll-results-title">Live resultaten</div>
-                <div class="poll-bars" data-poll-bars="1"></div>
-                <div class="poll-total" data-poll-total="1"></div>
-              </div>
             </div>
             <div class="poll-right">
               <div class="poll-scan">
-                <div class="poll-scan-title">Scan & stem</div>
-                <canvas class="poll-qr" data-poll-qr="1" role="img" aria-label="QR code"></canvas>
-                <a class="sr-only" data-poll-url="1" href="${esc(pollPath)}">${esc(pollPath)}</a>
+                <div class="poll-scan-title">Poll</div>
+                <div class="help" style="margin-top:10px;">
+                  Polls zijn verwijderd als losse feature. Interacties komen straks via live meekijken.
+                </div>
               </div>
             </div>
           </div>

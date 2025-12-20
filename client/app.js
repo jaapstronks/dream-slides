@@ -12,7 +12,6 @@ import { renderPresenter } from './views/presenter.js';
 import { renderLogin } from './views/login.js';
 import { renderNotes } from './views/notes.js';
 import { renderNotesJoin } from './views/notes-join.js';
-import { renderPoll } from './views/poll.js';
 import { renderFollow } from './views/follow.js';
 import { renderModerate } from './views/moderate.js';
 
@@ -74,10 +73,6 @@ async function render() {
     }
 
     // Public routes (no auth)
-    if (r.name === 'poll') {
-      cleanup = (await renderPoll(root, r.pollId, { nav })) || null;
-      return;
-    }
     if (r.name === 'follow') {
       cleanup =
         (await renderFollow(root, r.presentationId, { nav })) || null;

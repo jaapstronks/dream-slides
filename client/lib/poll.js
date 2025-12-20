@@ -20,24 +20,9 @@ export function getOrCreateVoterId() {
   return v;
 }
 
-export function answeredKey(pollId) {
-  return `poll.answered.${String(pollId || '').trim()}`;
-}
-
-export function hasAnswered(pollId) {
-  const k = answeredKey(pollId);
-  const v = String(localStorage.getItem(k) || '').trim();
-  return v !== '';
-}
-
-export function setAnswered(pollId, optionIndex) {
-  const k = answeredKey(pollId);
-  try {
-    localStorage.setItem(k, String(optionIndex));
-  } catch {
-    // ignore
-  }
-}
+// NOTE: Polls were removed as a standalone feature, but we keep QR helpers in this file
+// (used by follow-invite slides). Voter/answer helpers remain for potential future
+// follow-native interactions, but are currently unused.
 
 export function renderQrToCanvas(canvas, text, { pad = 12, maxPx = 560 } = {}) {
   try {

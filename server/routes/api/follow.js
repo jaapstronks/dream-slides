@@ -116,12 +116,30 @@ function sseWrite(res, { event, data } = {}) {
   res.write('\n');
 }
 
+function computeAudienceCapabilitiesFromState(state) {
+  const live = String(state?.status || '') === 'live';
+  const slideType = String(state?.slideType || '');
+  const interaction =
+    live && slideType === 'poll-slide' ? { type: 'poll' } : null;
+  const dominantInteraction = !!interaction;
+  return {
+    canViewSlide: live,
+    canUseQa: live && !dominantInteraction,
+    canUseCaptions: false,
+    canUseZoom: false,
+    interaction: interaction || undefined,
+  };
+}
+
 export async function handleFollowPublic({ repoRoot, req, res, url }) {
   const stateMatch = url.pathname.match(/^\/api\/follow\/([^/]+)\/state$/);
   if (stateMatch && req.method === 'GET') {
     const presentationId = stateMatch[1];
     const state = await getFollowStateForPresentation(repoRoot, presentationId);
-    serveJson(res, 200, state);
+    serveJson(res, 200, {
+      ...state,
+      capabilities: computeAudienceCapabilitiesFromState(state),
+    });
     return true;
   }
 
@@ -137,7 +155,11 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
         serveJson(
           res,
           200,
-          { ...state, questions: [] },
+          {
+            ...state,
+            capabilities: computeAudienceCapabilitiesFromState(state),
+            questions: [],
+          },
           dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
         );
         return true;
@@ -148,7 +170,11 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
       serveJson(
         res,
         200,
-        { ...state, questions },
+        {
+          ...state,
+          capabilities: computeAudienceCapabilitiesFromState(state),
+          questions,
+        },
         dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {}
       );
       return true;
@@ -224,7 +250,13 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const tick = async () => {
       if (stopped) return;
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
-      sseWrite(res, { event: 'status', data: state });
+      sseWrite(res, {
+        event: 'status',
+        data: {
+          ...state,
+          capabilities: computeAudienceCapabilitiesFromState(state),
+        },
+      });
 
       if (state.status === 'live' && state.sessionId) {
         if (state.sessionId !== currentSessionId) {
@@ -351,7 +383,11 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const lang = normalizeLang(url.searchParams.get('lang'));
     const state = await getFollowStateForPresentation(repoRoot, presentationId);
     if (state.status !== 'live') {
-      serveJson(res, 200, { ...state, presentation: null });
+      serveJson(res, 200, {
+        ...state,
+        capabilities: computeAudienceCapabilitiesFromState(state),
+        presentation: null,
+      });
       return true;
     }
     const pres = await getPresentation(repoRoot, presentationId);
@@ -384,6 +420,10 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
             typeof pres.i18n.translation[lang] === 'object'
               ? pres.i18n.translation[lang]
               : null,
+          capabilities: computeAudienceCapabilitiesFromState({
+            ...state,
+            status: 'translating',
+          }),
           presentation: null,
         });
         return true;
@@ -395,6 +435,7 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
       ...state,
       lang: lang || null,
       meta,
+      capabilities: computeAudienceCapabilitiesFromState(state),
       presentation: {
         id: picked.id,
         title: picked.title,
@@ -437,7 +478,13 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
     const tick = async () => {
       if (stopped) return;
       const state = await getFollowStateForPresentation(repoRoot, presentationId);
-      sseWrite(res, { event: 'status', data: state });
+      sseWrite(res, {
+        event: 'status',
+        data: {
+          ...state,
+          capabilities: computeAudienceCapabilitiesFromState(state),
+        },
+      });
 
       if (state.status === 'live' && state.sessionId) {
         if (state.sessionId !== currentSessionId) {

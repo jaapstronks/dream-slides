@@ -15,7 +15,12 @@ export default {
       maxLength: 140,
     },
   ],
-  defaults: { title: 'Chapter title' },
+  defaultsByLang: {
+    nl: { title: 'Sectietitel' },
+    'en-GB': { title: 'Chapter title' },
+  },
+  // Back-compat fallback
+  defaults: { title: 'Sectietitel' },
   renderHtml: (content, slide) => {
     const vars = gradientVarsForSlide(slide?.id, 'chapter');
     return `

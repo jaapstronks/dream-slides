@@ -23,12 +23,13 @@
   --app-accent-ring: rgba(59, 130, 246, 0.55);
 
   /* Typography */
-  --app-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji',
-    'Segoe UI Emoji';
+  --app-font-body: ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+    'Apple Color Emoji', 'Segoe UI Emoji';
   --app-font-heading: var(--app-font-body);
-  --app-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --app-font-mono: 'JetBrains Mono', ui-monospace,
+    SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
 
   /* Modal */
   --app-modal-bg: rgba(11, 18, 32, 0.98);
@@ -42,7 +43,3 @@
   --sb-border: var(--app-border);
   --sb-shadow: var(--app-shadow);
 }
-
-
-
-

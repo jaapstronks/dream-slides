@@ -27,8 +27,6 @@ export function route() {
   if (nm) return { name: 'notes', sessionId: nm[1] };
   const jm = p.match(/^\/notes-join\/([^/]+)$/);
   if (jm) return { name: 'notesJoin', sessionId: jm[1] };
-  const pollm = p.match(/^\/poll\/([^/]+)$/);
-  if (pollm) return { name: 'poll', pollId: pollm[1] };
   const fm = p.match(/^\/follow\/([^/]+)$/);
   if (fm) return { name: 'follow', presentationId: fm[1] };
   const mm = p.match(/^\/moderate\/([^/]+)$/);

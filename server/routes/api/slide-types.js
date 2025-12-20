@@ -10,6 +10,10 @@ export async function handleSlideTypes({ req, res, url }) {
         label: def.label,
         fields: def.fields,
         defaults: def.defaults,
+        defaultsByLang:
+          def.defaultsByLang && typeof def.defaultsByLang === 'object'
+            ? def.defaultsByLang
+            : undefined,
       };
     }
     serveJson(res, 200, meta);

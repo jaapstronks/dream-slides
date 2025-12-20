@@ -143,16 +143,25 @@ export function deepClone(v) {
     : JSON.parse(JSON.stringify(v));
 }
 
-export function makeNewSlide(type, slideTypes) {
+export function makeNewSlide(type, slideTypes, { lang } = {}) {
   const def = slideTypes?.[type];
   if (!def) throw new Error(`Unknown slide type: ${type}`);
   const id = globalThis.crypto?.randomUUID
     ? globalThis.crypto.randomUUID()
     : String(Math.random()).slice(2);
+  const l = lang === 'nl' || lang === 'en-GB' ? lang : null;
+  const langDefaults =
+    l &&
+    def?.defaultsByLang &&
+    typeof def.defaultsByLang === 'object' &&
+    def.defaultsByLang?.[l] &&
+    typeof def.defaultsByLang[l] === 'object'
+      ? def.defaultsByLang[l]
+      : null;
   const slide = {
     id,
     type,
-    content: deepClone(def.defaults || {}),
+    content: deepClone(langDefaults || def.defaults || {}),
     notes: '',
   };
   if (type === 'poll-slide') {

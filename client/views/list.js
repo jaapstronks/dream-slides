@@ -63,37 +63,52 @@ export async function renderList(root, { nav, user } = {}) {
 
     // Theme is chosen at creation time (no theme switching later).
     let themeId = 'ciiic';
-    const themeWrap = h('div', { class: 'stack', style: 'margin-top: 8px; max-width: 320px;' });
-    const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
-    const themeSelect = h('select', { class: 'form-input is-compact' });
+    const themeWrap = h('div', {
+      class: 'stack',
+      style: 'margin-top: 8px; max-width: 320px;',
+    });
+    const themeLabel = h('div', {
+      class: 'field-label',
+      text: 'Thema',
+    });
+    const themeSelect = h('select', {
+      class: 'form-input is-compact',
+    });
     themeSelect.append(
       h('option', { value: 'ciiic', text: 'CIIIC' }),
       h('option', { value: 'clicknl', text: 'ClickNL' })
     );
     themeSelect.value = themeId;
     themeSelect.addEventListener('change', () => {
-      themeId = String(themeSelect.value || 'ciiic') || 'ciiic';
+      themeId =
+        String(themeSelect.value || 'ciiic') || 'ciiic';
     });
     themeWrap.append(themeLabel, themeSelect);
     // Populate from server so adding themes doesn't require UI changes.
     api('/api/themes')
       .then((resp) => {
-        const themes = Array.isArray(resp?.themes) ? resp.themes : [];
+        const themes = Array.isArray(resp?.themes)
+          ? resp.themes
+          : [];
         if (!themes.length) return;
         themeSelect.innerHTML = '';
         for (const t of themes) {
           const id = String(t?.id || '').trim();
           if (!id) continue;
           const label = String(t?.label || id).trim() || id;
-          themeSelect.append(h('option', { value: id, text: label }));
+          themeSelect.append(
+            h('option', { value: id, text: label })
+          );
         }
         const wanted = String(themeId || '').trim();
-        const hasWanted = Array.from(themeSelect.options).some(
-          (o) => o.value === wanted
-        );
+        const hasWanted = Array.from(
+          themeSelect.options
+        ).some((o) => o.value === wanted);
         themeId = hasWanted
           ? wanted
-          : String(themeSelect.options?.[0]?.value || 'ciiic') || 'ciiic';
+          : String(
+              themeSelect.options?.[0]?.value || 'ciiic'
+            ) || 'ciiic';
         themeSelect.value = themeId;
       })
       .catch(() => {});
@@ -133,8 +148,14 @@ export async function renderList(root, { nav, user } = {}) {
     });
     langSeg.append(btnNl, btnEn);
     const syncLangUi = () => {
-      btnNl.classList.toggle('is-active', langMode === 'nl');
-      btnEn.classList.toggle('is-active', langMode === 'en-GB');
+      btnNl.classList.toggle(
+        'is-active',
+        langMode === 'nl'
+      );
+      btnEn.classList.toggle(
+        'is-active',
+        langMode === 'en-GB'
+      );
       langHelp.textContent =
         langMode === 'nl'
           ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
@@ -146,7 +167,8 @@ export async function renderList(root, { nav, user } = {}) {
     let onKey = null;
     const close = () => {
       try {
-        if (onKey) window.removeEventListener('keydown', onKey);
+        if (onKey)
+          window.removeEventListener('keydown', onKey);
       } catch {
         // ignore
       }
@@ -195,11 +217,17 @@ export async function renderList(root, { nav, user } = {}) {
         try {
           const created = await api('/api/ai/wizard', {
             method: 'POST',
-            body: JSON.stringify({ raw, lang: langMode, theme: themeId }),
+            body: JSON.stringify({
+              raw,
+              lang: langMode,
+              theme: themeId,
+            }),
           });
           close();
           nav?.(
-            `/app/${created.id}?lang=${encodeURIComponent(langMode)}`
+            `/app/${created.id}?lang=${encodeURIComponent(
+              langMode
+            )}`
           );
         } catch (e) {
           status.textContent = String(e.message || e);
@@ -210,7 +238,16 @@ export async function renderList(root, { nav, user } = {}) {
     });
 
     actions.append(btnCancel, btnCreate);
-    modal.append(title, help, themeWrap, langSeg, langHelp, ta, status, actions);
+    modal.append(
+      title,
+      help,
+      themeWrap,
+      langSeg,
+      langHelp,
+      ta,
+      status,
+      actions
+    );
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) requestClose();
@@ -241,38 +278,53 @@ export async function renderList(root, { nav, user } = {}) {
 
     // Theme is chosen at creation time (no theme switching later).
     let themeId = 'ciiic';
-    const themeWrap = h('div', { class: 'stack', style: 'margin-top: 8px; max-width: 320px;' });
-    const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
-    const themeSelect = h('select', { class: 'form-input is-compact' });
+    const themeWrap = h('div', {
+      class: 'stack',
+      style: 'margin-top: 8px; max-width: 320px;',
+    });
+    const themeLabel = h('div', {
+      class: 'field-label',
+      text: 'Thema',
+    });
+    const themeSelect = h('select', {
+      class: 'form-input is-compact',
+    });
     themeSelect.append(
       h('option', { value: 'ciiic', text: 'CIIIC' }),
       h('option', { value: 'clicknl', text: 'ClickNL' })
     );
     themeSelect.value = themeId;
     themeSelect.addEventListener('change', () => {
-      themeId = String(themeSelect.value || 'ciiic') || 'ciiic';
+      themeId =
+        String(themeSelect.value || 'ciiic') || 'ciiic';
     });
     themeWrap.append(themeLabel, themeSelect);
     // Populate from server so adding themes doesn't require UI changes.
     api('/api/themes')
       .then((resp) => {
-        const themes = Array.isArray(resp?.themes) ? resp.themes : [];
+        const themes = Array.isArray(resp?.themes)
+          ? resp.themes
+          : [];
         if (!themes.length) return;
         themeSelect.innerHTML = '';
         for (const t of themes) {
           const id = String(t?.id || '').trim();
           if (!id) continue;
           const label = String(t?.label || id).trim() || id;
-          themeSelect.append(h('option', { value: id, text: label }));
+          themeSelect.append(
+            h('option', { value: id, text: label })
+          );
         }
         // Keep current selection if still available; otherwise pick first.
         const wanted = String(themeId || '').trim();
-        const hasWanted = Array.from(themeSelect.options).some(
-          (o) => o.value === wanted
-        );
+        const hasWanted = Array.from(
+          themeSelect.options
+        ).some((o) => o.value === wanted);
         themeId = hasWanted
           ? wanted
-          : String(themeSelect.options?.[0]?.value || 'ciiic') || 'ciiic';
+          : String(
+              themeSelect.options?.[0]?.value || 'ciiic'
+            ) || 'ciiic';
         themeSelect.value = themeId;
       })
       .catch(() => {});
@@ -305,8 +357,14 @@ export async function renderList(root, { nav, user } = {}) {
     });
     langSeg.append(btnNl, btnEn);
     const syncLangUi = () => {
-      btnNl.classList.toggle('is-active', langMode === 'nl');
-      btnEn.classList.toggle('is-active', langMode === 'en-GB');
+      btnNl.classList.toggle(
+        'is-active',
+        langMode === 'nl'
+      );
+      btnEn.classList.toggle(
+        'is-active',
+        langMode === 'en-GB'
+      );
     };
     syncLangUi();
 
@@ -324,7 +382,8 @@ export async function renderList(root, { nav, user } = {}) {
     let onKey = null;
     const close = () => {
       try {
-        if (onKey) window.removeEventListener('keydown', onKey);
+        if (onKey)
+          window.removeEventListener('keydown', onKey);
       } catch {
         // ignore
       }
@@ -364,10 +423,18 @@ export async function renderList(root, { nav, user } = {}) {
         try {
           const created = await api('/api/presentations', {
             method: 'POST',
-            body: JSON.stringify({ title: t, lang, theme: themeId }),
+            body: JSON.stringify({
+              title: t,
+              lang,
+              theme: themeId,
+            }),
           });
           close();
-          nav?.(`/app/${created.id}?lang=${encodeURIComponent(lang)}`);
+          nav?.(
+            `/app/${created.id}?lang=${encodeURIComponent(
+              lang
+            )}`
+          );
         } catch (e) {
           status.textContent = String(e?.message || e);
           setBusy(false);
@@ -376,7 +443,15 @@ export async function renderList(root, { nav, user } = {}) {
     });
     actions.append(btnCancel, btnCreate);
 
-    modal.append(title, help, input, themeWrap, langSeg, status, actions);
+    modal.append(
+      title,
+      help,
+      input,
+      themeWrap,
+      langSeg,
+      status,
+      actions
+    );
     backdrop.append(modal);
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop && !busy) close();
@@ -404,9 +479,15 @@ export async function renderList(root, { nav, user } = {}) {
       src: brandLogo,
       alt: brandAlt,
     }),
-    h('span', { class: 'presentation-brand-title', text: 'Slides' })
+    h('span', {
+      class: 'presentation-brand-title',
+      text: 'Slides',
+    })
   );
-  const topbarActions = h('div', { class: 'row', style: 'flex-wrap:wrap' });
+  const topbarActions = h('div', {
+    class: 'row',
+    style: 'flex-wrap:wrap',
+  });
   topbarActions.append(
     h('button', {
       class: 'btn btn-secondary',
@@ -433,16 +514,27 @@ export async function renderList(root, { nav, user } = {}) {
     })
   );
   topbarInner.append(brand, topbarActions);
-  shell.append(h('div', { class: 'topbar presentation-topbar' }, [topbarInner]));
+  shell.append(
+    h('div', { class: 'topbar presentation-topbar' }, [
+      topbarInner,
+    ])
+  );
 
   const panel = h('div', { class: 'panel' });
   panel.append(
     h('div', { class: 'presentation-grid-frame' }, [
-      h('h2', { class: 'presentation-grid-title', text: 'Presentaties' }),
+      h('h2', {
+        class: 'presentation-grid-title',
+        text: 'Presentaties',
+      }),
     ])
   );
-  const listEl = h('div', { class: 'list presentation-grid' });
-  panel.append(h('div', { class: 'presentation-grid-frame' }, [listEl]));
+  const listEl = h('div', {
+    class: 'list presentation-grid',
+  });
+  panel.append(
+    h('div', { class: 'presentation-grid-frame' }, [listEl])
+  );
 
   shell.append(panel);
   root.append(shell);
@@ -487,7 +579,10 @@ export async function renderList(root, { nav, user } = {}) {
       try {
         const theme = await loadThemeById(themeId);
         thumb.append(
-          renderSlideElement(slide, { mode: 'thumb', theme })
+          renderSlideElement(slide, {
+            mode: 'thumb',
+            theme,
+          })
         );
       } catch {
         // ignore thumbnail rendering errors; keep the list usable
@@ -529,35 +624,64 @@ export async function renderList(root, { nav, user } = {}) {
       style:
         'gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap',
     });
-    const runTranslate = async ({ from, to, btn, hint }) => {
-      const fromLang = from === 'nl' || from === 'en-GB' ? from : null;
-      const toLang = to === 'nl' || to === 'en-GB' ? to : null;
-      if (!fromLang || !toLang || fromLang === toLang) return;
+    const runTranslate = async ({
+      from,
+      to,
+      btn,
+      hint,
+    }) => {
+      const fromLang =
+        from === 'nl' || from === 'en-GB' ? from : null;
+      const toLang =
+        to === 'nl' || to === 'en-GB' ? to : null;
+      if (!fromLang || !toLang || fromLang === toLang)
+        return;
 
       // UX: show busy state while translation runs
       const prevText = btn.textContent;
       btnNl.disabled = true;
       btnEn.disabled = true;
       btnDelete.disabled = true;
-      btn.textContent = toLang === 'nl' ? 'Bezig…' : 'Translating…';
-      if (hint) hint.textContent = toLang === 'nl' ? 'Vertalen…' : 'Translating…';
-      toast.info(toLang === 'nl' ? 'Bezig met vertalen…' : 'Translating…', {
-        id: `translate-${p.id}`,
-        durationMs: 5200,
-      });
+      btn.textContent =
+        toLang === 'nl' ? 'Bezig…' : 'Translating…';
+      if (hint)
+        hint.textContent =
+          toLang === 'nl' ? 'Vertalen…' : 'Translating…';
+      toast.info(
+        toLang === 'nl'
+          ? 'Bezig met vertalen…'
+          : 'Translating…',
+        {
+          id: `translate-${p.id}`,
+          durationMs: 5200,
+        }
+      );
 
       try {
-        await api(`/api/presentations/${p.id}/translate/missing`, {
+        await api(`/api/presentations/${p.id}/translate`, {
           method: 'POST',
-          body: JSON.stringify({ from: fromLang, to: toLang, mode: 'wait' }),
+          body: JSON.stringify({
+            from: fromLang,
+            to: toLang,
+            overwrite: false,
+            // Default is fillMissing=true; keep explicit to make intent clear.
+            fillMissing: true,
+          }),
         });
-        toast.success(toLang === 'nl' ? 'Vertaling klaar.' : 'Translation complete.', {
-          id: `translate-${p.id}`,
-          durationMs: 2400,
-        });
+        toast.success(
+          toLang === 'nl'
+            ? 'Vertaling klaar.'
+            : 'Translation complete.',
+          {
+            id: `translate-${p.id}`,
+            durationMs: 2400,
+          }
+        );
         nav?.('/app');
       } catch (err) {
-        toast.error(String(err?.message || err), { id: `translate-${p.id}` });
+        toast.error(String(err?.message || err), {
+          id: `translate-${p.id}`,
+        });
         btn.textContent = prevText;
         if (hint) hint.textContent = '';
         btnNl.disabled = false;
@@ -628,14 +752,21 @@ export async function renderList(root, { nav, user } = {}) {
 
     item.append(
       thumb,
-      h('div', { class: 'stack', style: 'gap:8px; min-width:0' }, [
-        h('div', { class: 'presentation-title', text: p.title }),
-        h('div', {
-          class: 'small',
-          text: `Gewijzigd: ${fmtDate(p.modified)}`,
-        }),
-        actionsRow,
-      ])
+      h(
+        'div',
+        { class: 'stack', style: 'gap:8px; min-width:0' },
+        [
+          h('div', {
+            class: 'presentation-title',
+            text: p.title,
+          }),
+          h('div', {
+            class: 'small',
+            text: `Gewijzigd: ${fmtDate(p.modified)}`,
+          }),
+          actionsRow,
+        ]
+      )
     );
     listEl.append(item);
   }

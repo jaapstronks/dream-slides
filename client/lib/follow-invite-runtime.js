@@ -10,7 +10,10 @@ function absUrlFor(relOrAbs) {
   }
 }
 
-export function initFollowInviteSlides(rootEl) {
+export function initFollowInviteSlides(
+  rootEl,
+  { enableResize = true, interactive = true } = {}
+) {
   if (!rootEl?.querySelectorAll) return () => {};
   const cleanups = [];
 
@@ -40,7 +43,7 @@ export function initFollowInviteSlides(rootEl) {
         link.setAttribute('href', url);
       }
       const copyBtn = cardEl?.querySelector?.('[data-follow-copy-btn="1"]');
-      if (copyBtn && copyBtn.dataset.followCopyInit !== '1') {
+      if (interactive && copyBtn && copyBtn.dataset.followCopyInit !== '1') {
         copyBtn.dataset.followCopyInit = '1';
         copyBtn.addEventListener('click', async () => {
           try {
@@ -108,8 +111,10 @@ export function initFollowInviteSlides(rootEl) {
     } catch {}
 
     rerender();
-    window.addEventListener('resize', rerender);
-    cleanups.push(() => window.removeEventListener('resize', rerender));
+    if (enableResize) {
+      window.addEventListener('resize', rerender);
+      cleanups.push(() => window.removeEventListener('resize', rerender));
+    }
   }
 
   return () => {

@@ -1,5 +1,4 @@
 import { renderSlideHtml } from '../../shared/slide-types.js';
-import { initPollSlides } from './poll-slide-runtime.js';
 import { initFollowInviteSlides } from './follow-invite-runtime.js';
 import { applyThemeVarsToElement } from './theme.js';
 
@@ -104,6 +103,47 @@ export function activateVideoEmbeds(rootEl) {
   }
 }
 
+/**
+ * Call `__sbCleanup()` on any slide elements in (or under) `rootEl`.
+ * This is critical before removing/replacing slide DOM, because slide runtimes can
+ * attach side-effects (EventSource connections, window listeners, timers, observers, etc).
+ */
+export function cleanupSlideRuntimes(rootEl) {
+  if (!rootEl) return;
+  try {
+    rootEl.__sbCleanup?.();
+  } catch {
+    // ignore
+  }
+  if (!rootEl.querySelectorAll) return;
+  const all = rootEl.querySelectorAll('*');
+  for (const el of all) {
+    try {
+      el.__sbCleanup?.();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/**
+ * Replace the contents of `container` with a newly rendered slide element.
+ * Always cleans up any previous slide runtimes first.
+ */
+export function mountSlideInto(container, slide, { mode, theme } = {}) {
+  if (!container) return null;
+  cleanupSlideRuntimes(container);
+  try {
+    container.innerHTML = '';
+  } catch {
+    // ignore
+  }
+  if (!slide) return null;
+  const el = renderSlideElement(slide, { mode, theme });
+  container.append(el);
+  return el;
+}
+
 export function renderSlideElement(slide, { mode, theme } = {}) {
   const wrap = document.createElement('div');
   wrap.innerHTML = renderSlideHtml(slide, {
@@ -115,12 +155,39 @@ export function renderSlideElement(slide, { mode, theme } = {}) {
     throw new Error(
       'renderSlideHtml returned empty markup'
     );
+
+  // Allow callers that frequently replace slide DOM (editor/notes preview)
+  // to clean up any runtime side-effects (EventSource, window listeners, etc).
+  const cleanups = [];
+  el.__sbCleanup = () => {
+    for (const fn of cleanups) {
+      try {
+        fn?.();
+      } catch {
+        // ignore
+      }
+    }
+    cleanups.length = 0;
+  };
+
   // Apply theme vars per slide so the application UI stays theme-independent.
   // (Vars are scoped to the slide element so multiple presentations can coexist.)
   if (theme) applyThemeVarsToElement(el, theme);
   // Thumbnails should never spin up video SDKs (and should never autoplay).
   if (mode !== 'thumb') initVideoEmbeds(el);
-  if (mode !== 'thumb') initPollSlides(el);
-  if (mode !== 'thumb') initFollowInviteSlides(el);
+  if (slide?.type === 'follow-invite-slide') {
+    // Follow-invite slides look blank without QR rendering. For thumbnails we render once
+    // without resize/copy handlers to avoid leaking listeners across many thumbnails.
+    if (mode === 'thumb')
+      cleanups.push(
+        initFollowInviteSlides(el, {
+          enableResize: false,
+          interactive: false,
+        })
+      );
+    else cleanups.push(initFollowInviteSlides(el));
+  } else if (mode !== 'thumb') {
+    cleanups.push(initFollowInviteSlides(el));
+  }
   return el;
 }

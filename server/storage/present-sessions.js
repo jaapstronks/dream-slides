@@ -128,6 +128,7 @@ async function loadSessionsFromDisk(repoRoot) {
       s.state.stepIdx = Math.max(0, Number(s.state.stepIdx || 0) || 0);
       if (typeof s.state.stepParagraphs !== 'boolean')
         s.state.stepParagraphs = false;
+      if (typeof s.state.slideType !== 'string') s.state.slideType = '';
       if (isExpired(s)) {
         try {
           await fs.unlink(full);
@@ -148,7 +149,12 @@ function newSessionId() {
 }
 
 function nowState() {
-  return { updatedAt: Date.now(), stepIdx: 0, stepParagraphs: false };
+  return {
+    updatedAt: Date.now(),
+    stepIdx: 0,
+    stepParagraphs: false,
+    slideType: '',
+  };
 }
 
 export async function createPresentSession(repoRoot, { presentationId }) {
@@ -275,6 +281,7 @@ export async function getFollowStateForPresentation(
     sessionId: best.sessionId,
     slideId: String(best?.state?.slideId || ''),
     slideIndex: Number(best?.state?.slideIndex || 0) || 0,
+    slideType: String(best?.state?.slideType || ''),
     stepIdx: Math.max(0, Number(best?.state?.stepIdx || 0) || 0),
     stepParagraphs: !!best?.state?.stepParagraphs,
     updatedAt,
@@ -386,6 +393,10 @@ export async function updatePresentSessionState(
       ? nextState.slideId
       : '';
   const slideIndex = Number(nextState?.slideIndex || 0) || 0;
+  const slideType =
+    typeof nextState?.slideType === 'string'
+      ? nextState.slideType
+      : '';
   const stepIdx = Math.max(0, Number(nextState?.stepIdx || 0) || 0);
   const stepParagraphs =
     typeof nextState?.stepParagraphs === 'boolean'
@@ -396,6 +407,7 @@ export async function updatePresentSessionState(
   s.state = {
     slideId,
     slideIndex,
+    slideType,
     stepIdx,
     stepParagraphs,
     updatedAt,

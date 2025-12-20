@@ -1,3 +1,23 @@
-// Backwards-compatible public API entrypoint.
-// Keep imports stable (server + client) while allowing internals to be split into smaller modules.
-export * from './slide-types/index.js';
+// Canonical slide type exports (thin re-export layer).
+//
+// This repository historically had an inlined/monolithic `shared/slide-types.js`.
+// The current implementation lives in `shared/slide-types/*` and must be the
+// single source of truth so new slide types (like `follow-invite-slide`) are
+// recognized consistently across server + client (rendering, validation, editor).
+
+export { SLIDE_TYPES, THEMES } from './slide-types/registry.js';
+
+export {
+  newPresentation,
+  newSlide,
+  renderSlideHtml,
+  validatePresentation,
+  validateSlide,
+} from './slide-types/presentation.js';
+
+export {
+  presentationToDeck,
+  deckToPresentationParts,
+} from './slide-types/deck.js';
+
+
