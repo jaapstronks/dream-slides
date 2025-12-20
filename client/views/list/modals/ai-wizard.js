@@ -1,0 +1,205 @@
+export function openAiWizard({
+  h,
+  api,
+  root,
+  nav,
+  readLangMode,
+  writeLangMode,
+} = {}) {
+  const backdrop = h('div', { class: 'modal-backdrop' });
+  const modal = h('div', { class: 'modal' });
+  const title = h('h2', { text: 'AI-presentatiewizard' });
+  const help = h('div', {
+    class: 'help',
+    text: 'Plak ruwe notities of een brief. De wizard maakt een nieuwe presentatie op basis van onze diatypen (begint met een titeldia, daarna inhoud-/citaatdia’s). Tip: als je 4 of 6 dingen van hetzelfde type hebt (bijv. fases, pijlers, doelen), kan de wizard ook “4 kaarten” of “Iconen kaarten” gebruiken.',
+  });
+  const ta = h('textarea', {
+    class: 'form-input',
+    style: 'min-height:240px; resize:vertical',
+  });
+  const status = h('div', {
+    class: 'help',
+    style: 'min-height:18px',
+  });
+  const actions = h('div', {
+    class: 'row',
+    style: 'justify-content:flex-end; margin-top:10px',
+  });
+
+  // Theme is chosen at creation time (no theme switching later).
+  let themeId = 'ciiic';
+  const themeWrap = h('div', {
+    class: 'stack',
+    style: 'margin-top: 8px; max-width: 320px;',
+  });
+  const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
+  const themeSelect = h('select', { class: 'form-input is-compact' });
+  themeSelect.append(
+    h('option', { value: 'ciiic', text: 'CIIIC' }),
+    h('option', { value: 'clicknl', text: 'ClickNL' })
+  );
+  themeSelect.value = themeId;
+  themeSelect.addEventListener('change', () => {
+    themeId = String(themeSelect.value || 'ciiic') || 'ciiic';
+  });
+  themeWrap.append(themeLabel, themeSelect);
+  // Populate from server so adding themes doesn't require UI changes.
+  api('/api/themes')
+    .then((resp) => {
+      const themes = Array.isArray(resp?.themes) ? resp.themes : [];
+      if (!themes.length) return;
+      themeSelect.innerHTML = '';
+      for (const t of themes) {
+        const id = String(t?.id || '').trim();
+        if (!id) continue;
+        const label = String(t?.label || id).trim() || id;
+        themeSelect.append(h('option', { value: id, text: label }));
+      }
+      const wanted = String(themeId || '').trim();
+      const hasWanted = Array.from(themeSelect.options).some(
+        (o) => o.value === wanted
+      );
+      themeId = hasWanted
+        ? wanted
+        : String(themeSelect.options?.[0]?.value || 'ciiic') || 'ciiic';
+      themeSelect.value = themeId;
+    })
+    .catch(() => {});
+
+  let langMode = readLangMode();
+  const langHelp = h('div', {
+    class: 'help',
+    text:
+      langMode === 'nl'
+        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
+        : 'Language mode: English (UK) (AI output will be English).',
+  });
+  const langSeg = h('div', {
+    class: 'sb-segmented',
+    style: 'width: 220px; margin-top: 6px;',
+    title: 'Taalmodus (bewerken + presenteren)',
+  });
+  const btnNl = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'NL',
+    onclick: () => {
+      langMode = 'nl';
+      writeLangMode(langMode);
+      syncLangUi();
+    },
+  });
+  const btnEn = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'EN',
+    onclick: () => {
+      langMode = 'en-GB';
+      writeLangMode(langMode);
+      syncLangUi();
+    },
+  });
+  langSeg.append(btnNl, btnEn);
+  const syncLangUi = () => {
+    btnNl.classList.toggle('is-active', langMode === 'nl');
+    btnEn.classList.toggle('is-active', langMode === 'en-GB');
+    langHelp.textContent =
+      langMode === 'nl'
+        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
+        : 'Language mode: English (UK) (AI output will be English).';
+  };
+  syncLangUi();
+
+  let busy = false;
+  let onKey = null;
+  const close = () => {
+    try {
+      if (onKey) window.removeEventListener('keydown', onKey);
+    } catch {
+      // ignore
+    }
+    backdrop.remove();
+  };
+  const isDirty = () => !!String(ta.value || '').trim();
+  const requestClose = () => {
+    if (busy) return;
+    if (
+      isDirty() &&
+      !confirm(
+        'Je hebt tekst ingevuld. Wil je de wizard sluiten en je invoer weggooien?'
+      )
+    ) {
+      ta.focus();
+      return;
+    }
+    close();
+  };
+  const setBusy = (v) => {
+    busy = v;
+    btnCreate.disabled = busy;
+    btnCancel.disabled = busy;
+    ta.disabled = busy;
+    themeSelect.disabled = busy;
+    btnNl.disabled = busy;
+    btnEn.disabled = busy;
+  };
+
+  const btnCancel = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Annuleren',
+    onclick: requestClose,
+  });
+  const btnCreate = h('button', {
+    class: 'btn btn-primary',
+    text: 'Genereren',
+    onclick: async () => {
+      const raw = ta.value || '';
+      if (!raw.trim()) {
+        status.textContent = 'Plak eerst inhoud.';
+        return;
+      }
+      status.textContent = 'Bezig met genereren…';
+      setBusy(true);
+      try {
+        const created = await api('/api/ai/wizard', {
+          method: 'POST',
+          body: JSON.stringify({
+            raw,
+            lang: langMode,
+            theme: themeId,
+          }),
+        });
+        close();
+        nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+      } catch (e) {
+        status.textContent = String(e.message || e);
+      } finally {
+        setBusy(false);
+      }
+    },
+  });
+
+  actions.append(btnCancel, btnCreate);
+  modal.append(
+    title,
+    help,
+    themeWrap,
+    langSeg,
+    langHelp,
+    ta,
+    status,
+    actions
+  );
+  backdrop.append(modal);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) requestClose();
+  });
+  onKey = (e) => {
+    if (e.key === 'Escape') requestClose();
+  };
+  window.addEventListener('keydown', onKey);
+  root.append(backdrop);
+  ta.focus();
+}
+
+

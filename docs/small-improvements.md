@@ -15,5 +15,6 @@ These should all be straightforward. Move them to ## Done at the bottom if they 
 - when picking a new slide, 'Standaard' should be renamed as 'Thema-specifiek'. 'Titel' should be listed first. Create a category called 'Media' and list imag + tekst, afbeelding, Videodia and Partner split there. Kern is Titel, Sectie, Inhoud, Citaat.
 - In the 'slide invoegen' modal, it says 'Invoegen tussen slide 1 en 2' or some other position. Allow the user to override it there by inserting it after slide number X. If the number is higher than there are slides, add it at the end. Also add a button to let the user choose to directly add it at the end.
 - The Q&A functionality should be optional. There should be a settings menu for a presentation that shows settings in a modal.
+- the 'img + tekst' slide shows the Dutch and English alt text input fields on both language versions. It should only show the input field for the Dutch alt text on the Dutch slide and the English alt text input field on the English version of the slide.
 
 ## Done
