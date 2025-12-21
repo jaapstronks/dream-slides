@@ -329,7 +329,8 @@ export async function renderPresenter(
         !sessionId ||
         !cur ||
         (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide')
+          cur.type !== 'likert-slide' &&
+          cur.type !== 'likert-slider-slide')
       )
         return;
       try {
@@ -356,7 +357,8 @@ export async function renderPresenter(
         !sessionId ||
         !cur ||
         (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide')
+          cur.type !== 'likert-slide' &&
+          cur.type !== 'likert-slider-slide')
       )
         return;
       try {
@@ -383,7 +385,8 @@ export async function renderPresenter(
         !sessionId ||
         !cur ||
         (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide')
+          cur.type !== 'likert-slide' &&
+          cur.type !== 'likert-slider-slide')
       )
         return;
       if (!confirm('Reset resultaten?')) return;
@@ -697,8 +700,10 @@ export async function renderPresenter(
     const interactionType =
       !!cur &&
       (cur.type === 'poll-slide' ||
-        cur.type === 'likert-slide')
-        ? cur.type === 'likert-slide'
+        cur.type === 'likert-slide' ||
+        cur.type === 'likert-slider-slide')
+        ? cur.type === 'likert-slide' ||
+          cur.type === 'likert-slider-slide'
           ? 'likert'
           : 'poll'
         : null;

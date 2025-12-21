@@ -58,6 +58,15 @@ function likertQuestionFromSlide(slide) {
   return nonEmpty(c.question);
 }
 
+function slider10InteractionFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  const question = nonEmpty(c.question);
+  const minLabel = nonEmpty(c.minLabel);
+  const maxLabel = nonEmpty(c.maxLabel);
+  const options = Array.from({ length: 10 }, (_t, i) => String(i + 1));
+  return { question, options, minLabel, maxLabel };
+}
+
 function findSlideById(pres, slideId) {
   const sid = String(slideId || '').trim();
   if (!sid) return null;
@@ -88,7 +97,12 @@ export async function handleFollowInteractionsCurrent(
   const slideId = String(state.slideId || '').trim();
   const slide = findSlideById(pres, slideId);
   const slideType = String(state.slideType || '');
-  if (!slide || (slideType !== 'poll-slide' && slideType !== 'likert-slide')) {
+  if (
+    !slide ||
+    (slideType !== 'poll-slide' &&
+      slideType !== 'likert-slide' &&
+      slideType !== 'likert-slider-slide')
+  ) {
     serveJson(
       res,
       200,
@@ -102,11 +116,24 @@ export async function handleFollowInteractionsCurrent(
     return true;
   }
 
-  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
-  const options =
-    type === 'likert' ? likertOptionsFromSlide(slide) : pollOptionsFromSlide(slide);
-  const question =
-    type === 'likert' ? likertQuestionFromSlide(slide) : pollQuestionFromSlide(slide);
+  const type =
+    slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+      ? 'likert'
+      : 'poll';
+  const slider =
+    slideType === 'likert-slider-slide'
+      ? slider10InteractionFromSlide(slide)
+      : null;
+  const options = slider
+    ? slider.options
+    : type === 'likert'
+      ? likertOptionsFromSlide(slide)
+      : pollOptionsFromSlide(slide);
+  const question = slider
+    ? slider.question
+    : type === 'likert'
+      ? likertQuestionFromSlide(slide)
+      : pollQuestionFromSlide(slide);
   const optionCount = options.length;
 
   // Ensure a session-scoped interaction exists even before the first vote.
@@ -148,6 +175,15 @@ export async function handleFollowInteractionsCurrent(
         slideId,
         question,
         options,
+        ...(slider
+          ? {
+              ui: 'slider-1-10',
+              minLabel: slider.minLabel,
+              maxLabel: slider.maxLabel,
+              scaleMin: 1,
+              scaleMax: 10,
+            }
+          : null),
       },
       interactionState: agg,
     },
@@ -184,14 +220,21 @@ export async function handleFollowInteractionState(
   const slideType = String(state.slideType || '');
   if (
     !slide ||
-    (slideType !== 'poll-slide' && slideType !== 'likert-slide')
+    (slideType !== 'poll-slide' &&
+      slideType !== 'likert-slide' &&
+      slideType !== 'likert-slider-slide')
   )
     return badRequest(res, 'current slide is not interactive');
 
-  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
+  const type =
+    slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+      ? 'likert'
+      : 'poll';
   const optionCount =
     type === 'likert'
-      ? likertOptionsFromSlide(slide).length
+      ? slideType === 'likert-slider-slide'
+        ? 10
+        : likertOptionsFromSlide(slide).length
       : pollOptionsFromSlide(slide).length;
   const agg =
     type === 'likert'
@@ -237,15 +280,24 @@ export async function handleFollowInteractionVote(
   if (!requested || requested !== currentSlideId)
     return badRequest(res, 'you can only vote on the current slide');
   const slideType = String(state.slideType || '');
-  if (slideType !== 'poll-slide' && slideType !== 'likert-slide')
+  if (
+    slideType !== 'poll-slide' &&
+    slideType !== 'likert-slide' &&
+    slideType !== 'likert-slider-slide'
+  )
     return badRequest(res, 'current slide is not interactive');
 
   const slide = findSlideById(pres, requested);
   if (!slide) return badRequest(res, 'slide not found');
-  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
+  const type =
+    slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+      ? 'likert'
+      : 'poll';
   const optionCount =
     type === 'likert'
-      ? likertOptionsFromSlide(slide).length
+      ? slideType === 'likert-slider-slide'
+        ? 10
+        : likertOptionsFromSlide(slide).length
       : pollOptionsFromSlide(slide).length;
   if (!optionCount)
     return badRequest(

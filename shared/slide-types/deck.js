@@ -50,6 +50,17 @@ export function deckToPresentationParts(input) {
   return { title, theme, slides };
 }
 
+function enumOptionValues(field) {
+  const opts = Array.isArray(field?.options) ? field.options : [];
+  return opts
+    .map((o) => {
+      if (typeof o === 'string') return o;
+      if (o && typeof o === 'object' && o.value != null) return String(o.value);
+      return '';
+    })
+    .filter(Boolean);
+}
+
 function normalizeDeckSlide(raw) {
   const type = typeof raw?.type === 'string' ? raw.type : '';
   const def = SLIDE_TYPES[type];
@@ -82,7 +93,8 @@ function normalizeDeckSlide(raw) {
 
     // Normalize by field type/requirements so imports (and AI outputs) can't break validation.
     if (field.type === 'enum') {
-      if (typeof v === 'string' && field.options.includes(v)) content[k] = v;
+      const allowed = enumOptionValues(field);
+      if (typeof v === 'string' && allowed.includes(v)) content[k] = v;
       continue;
     }
     if (field.type === 'image') {
@@ -118,7 +130,7 @@ function normalizeDeckSlide(raw) {
     if (
       field.type === 'enum' &&
       content[field.key] != null &&
-      !field.options.includes(content[field.key])
+      !enumOptionValues(field).includes(content[field.key])
     ) {
       content[field.key] = (def.defaults || {})[field.key];
     }

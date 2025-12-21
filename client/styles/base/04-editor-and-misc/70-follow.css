@@ -119,6 +119,48 @@
   margin-top: 10px;
 }
 
+/* Likert slider (1–10) */
+.follow-interaction-slider-wrap {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.follow-interaction-slider-value {
+  font-weight: 700;
+}
+.follow-interaction-slider {
+  width: 100%;
+  /* Encourage horizontal thumb dragging on touch devices */
+  touch-action: pan-x;
+}
+.follow-interaction-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.follow-interaction-slider-label {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+  align-items: baseline;
+}
+.follow-interaction-slider-label.is-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+.follow-interaction-slider-num {
+  font-family: var(--ps-font-mono);
+  font-weight: 800;
+}
+.follow-interaction-slider-text {
+  opacity: 0.85;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Follow-along: status screens should still look like a slide (16:9), not a random text block. */
 .follow-message-slide {
   background: hsl(var(--app-bg-elevated));

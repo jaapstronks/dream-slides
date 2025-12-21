@@ -416,4 +416,47 @@
   margin-top: 20px;
 }
 
+/* Likert slider slide (projector/presenter view) */
+.slide-likert-slider .likert-slider-scale {
+  background: var(--interaction-surface);
+  border: 1px solid var(--interaction-border);
+  box-shadow: var(--interaction-shadow-sm);
+  border-radius: var(--t-radius, 18px);
+  padding: 24px 28px;
+}
+.slide-likert-slider .likert-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: baseline;
+}
+.slide-likert-slider .likert-slider-label {
+  display: inline-flex;
+  gap: 14px;
+  align-items: baseline;
+  min-width: 0;
+}
+.slide-likert-slider .likert-slider-label.is-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+.slide-likert-slider .likert-slider-num {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 34px;
+  color: var(--color-text);
+}
+.slide-likert-slider .likert-slider-text {
+  font-size: 26px;
+  color: var(--color-text);
+  opacity: 0.92;
+  min-width: 0;
+}
+
+.slide-likert-slider .likert-slider-help {
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
 

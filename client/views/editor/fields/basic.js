@@ -51,8 +51,19 @@ export function createBasicFields({ h } = {}) {
 
   const fieldSelect = (label, value, options, onChange) => {
     const sel = h('select', { class: 'form-input' });
-    for (const o of options) sel.append(h('option', { value: o, text: o }));
-    sel.value = value;
+    for (const o of options) {
+      const opt =
+        typeof o === 'string'
+          ? { value: o, label: o }
+          : o && typeof o === 'object'
+          ? {
+              value: String(o.value ?? ''),
+              label: String(o.label ?? o.value ?? ''),
+            }
+          : { value: '', label: '' };
+      sel.append(h('option', { value: opt.value, text: opt.label }));
+    }
+    sel.value = String(value ?? '');
     sel.addEventListener('change', () => onChange(sel.value));
     return h('div', { class: 'stack is-field' }, [
       h('div', { class: 'field-label', text: label }),
