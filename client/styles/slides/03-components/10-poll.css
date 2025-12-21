@@ -244,19 +244,27 @@
 }
 .slide-likert .likert-axis {
   margin-top: 10px;
-  display: grid;
-  grid-template-columns: repeat(var(--likert-axis-count, 10), minmax(0, 1fr));
-  gap: 8px;
-  /* Match the Likert hill's internal left/right padding (see `client/lib/likert.js`: padX=84 on W=1000 => 8.4%). */
-  padding-left: 8.4%;
-  padding-right: 8.4%;
+  position: relative;
+  height: 18px;
   opacity: 0.72;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, 'Liberation Mono', 'Courier New', monospace;
   font-size: 14px;
 }
 .slide-likert .likert-axis-tick {
+  position: absolute;
+  top: 0;
+  /* Align tick centers with the hill's x-positions.
+     Hill uses padX=84 on a W=1000 viewBox => 8.4% left/right padding, then x = padX + step*i where step = innerW/(n-1).
+     So ticks should use the same: left = pad + (i/(n-1))*(100% - 2*pad). */
+  left: calc(
+    8.4% +
+      (var(--i, 0) / var(--likert-axis-denom, 9)) *
+        (100% - 16.8%)
+  );
+  transform: translateX(-50%);
   text-align: center;
+  min-width: 1.2em;
 }
 
 

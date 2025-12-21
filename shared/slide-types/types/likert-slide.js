@@ -124,6 +124,7 @@ export default {
     const options = optionsFromContent(content);
     const resultsTitle = 'Live resultaten';
     const n = Math.max(2, Math.min(10, options.length || 0));
+    const denom = Math.max(1, n - 1);
 
     const optsHtml = options
       .map(
@@ -143,14 +144,14 @@ export default {
     const axisHtml = options
       .map(
         (_t, i) =>
-          `<div class="likert-axis-tick" aria-hidden="true">${
+          `<div class="likert-axis-tick" aria-hidden="true" style="--i:${i};">${
             i + 1
           }</div>`
       )
       .join('');
 
     return `
-      <div class="slide slide-likert ${bg}" data-interaction="likert" data-likert="1" style="--likert-axis-count:${n};">
+      <div class="slide slide-likert ${bg}" data-interaction="likert" data-likert="1" style="--likert-axis-count:${n};--likert-axis-denom:${denom};">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.question)}</h2>
           <div class="poll-layout likert-layout">
