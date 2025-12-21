@@ -288,6 +288,27 @@ export function createRerenderEditor({
         rerenderEditor,
         scheduleUiRefresh,
       });
+    } else if (slide.type === 'image-text-slide') {
+      // Image+text: keep the two small layout toggles side-by-side.
+      add('image');
+      add('caption');
+      add('altNl');
+      add('altEn');
+
+      const sideField = fieldByKey.get('imageSide');
+      const fitField = fieldByKey.get('imageFit');
+      if (sideField || fitField) {
+        used.add('imageSide');
+        used.add('imageFit');
+        const sideEl = sideField ? renderField(sideField) : null;
+        const fitEl = fitField ? renderField(fitField) : null;
+        const row = fieldGrid([sideEl, fitEl], 2);
+        if (row) form.append(row);
+      }
+
+      add('title');
+      add('body');
+      add('background');
     } else {
       for (const f of def.fields || []) add(f.key);
     }

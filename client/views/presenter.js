@@ -66,38 +66,14 @@ export async function renderPresenter(
   let eventsEs = null;
   const lastInteractionBySlideId = new Map();
   let postSessionState = () => {};
-  const notesBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Notes companion',
-    disabled: true,
-    onclick: () => {
-      if (!sessionId) return;
-      const u = new URL(
-        `/notes-join/${sessionId}`,
-        location.origin
-      );
-      window.open(u.pathname + u.search, '_blank');
-    },
-  });
-  const copyJoinBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Kopieer link',
-    disabled: true,
-    onclick: async () => {
-      if (!sessionId) return;
-      const u = new URL(
-        `/notes/${sessionId}`,
-        location.origin
-      );
-      const url = u.toString();
-      try {
-        await navigator.clipboard?.writeText?.(url);
-      } catch {
-        // Fallback
-        prompt('Kopieer deze link:', url);
-      }
-    },
-  });
+  const copyText = async (label, text) => {
+    try {
+      await navigator.clipboard?.writeText?.(text);
+    } catch {
+      // Fallback
+      prompt(label, text);
+    }
+  };
 
   // Developer convenience: show /go + 4-letter code in the top bar (outside the slide).
   const followCodesPill = h('div', {
@@ -154,74 +130,166 @@ export async function renderPresenter(
   });
   const toolsPopover = h('div', {
     class: 'presenter-tools-popover',
-    hidden: true,
     role: 'menu',
   });
-  toolsBtn.setAttribute('aria-haspopup', 'menu');
+  toolsBtn.setAttribute('aria-haspopup', 'true');
   toolsBtn.setAttribute('aria-expanded', 'false');
   const closeTools = () => {
     toolsWrap.classList.remove('is-open');
-    toolsPopover.hidden = true;
-    toolsBtn.classList.remove('is-active');
     toolsBtn.setAttribute('aria-expanded', 'false');
+    toolsBtn.classList.remove('is-active');
   };
   const openTools = () => {
     toolsWrap.classList.add('is-open');
-    toolsPopover.hidden = false;
-    toolsBtn.classList.add('is-active');
     toolsBtn.setAttribute('aria-expanded', 'true');
+    toolsBtn.classList.add('is-active');
   };
   const toggleTools = () => {
-    if (toolsWrap.classList.contains('is-open'))
-      closeTools();
-    else openTools();
+    const isOpen = toolsWrap.classList.toggle('is-open');
+    toolsBtn.setAttribute(
+      'aria-expanded',
+      isOpen ? 'true' : 'false'
+    );
+    toolsBtn.classList.toggle('is-active', isOpen);
   };
   toolsBtn.addEventListener('click', (ev) => {
     ev.preventDefault();
+    ev.stopPropagation();
     toggleTools();
   });
 
-  // Move session-related controls into the popover.
-  const toolsTitle = h('div', {
+  // Tools popover: two companion sections (convention).
+  const presenterSectionTitle = h('div', {
     class: 'presenter-tools-title',
-    text: 'Sessie',
+    text: 'Presenter companion',
   });
-  const toolsHint = h('div', {
+  const presenterSectionHint = h('div', {
     class: 'help presenter-tools-hint',
-    text: 'Deel tools en companion links',
+    text: 'Speaker notes view (for the presenter). Share this link with yourself on another device.',
   });
-  notesBtn.classList.add('presenter-tools-item');
-  copyJoinBtn.classList.add('presenter-tools-item');
-  notesBtn.textContent = '📝 Notes companion';
-  copyJoinBtn.textContent = '🔗 Kopieer link';
-  const notesBtnHandler = notesBtn.onclick;
-  const copyJoinBtnHandler = copyJoinBtn.onclick;
-  notesBtn.onclick = (ev) => {
-    closeTools();
-    return notesBtnHandler?.(ev);
-  };
-  copyJoinBtn.onclick = (ev) => {
-    closeTools();
-    return copyJoinBtnHandler?.(ev);
-  };
-  const followCodesCopyHandler = followCodesCopyBtn.onclick;
-  followCodesCopyBtn.onclick = (ev) => {
-    closeTools();
-    return followCodesCopyHandler?.(ev);
-  };
+  const presenterOpenBtn = h('button', {
+    class: 'btn btn-secondary presenter-tools-item',
+    role: 'menuitem',
+    type: 'button',
+    disabled: true,
+    text: 'Open ↗',
+    onclick: () => {
+      if (!sessionId) return;
+      closeTools();
+      const u = new URL(
+        `/notes/${sessionId}`,
+        location.origin
+      );
+      window.open(u.toString(), '_blank');
+    },
+  });
+  const presenterCopyBtn = h('button', {
+    class: 'btn btn-secondary presenter-tools-item',
+    role: 'menuitem',
+    type: 'button',
+    disabled: true,
+    text: 'Copy link',
+    onclick: async () => {
+      if (!sessionId) return;
+      closeTools();
+      const u = new URL(
+        `/notes/${sessionId}`,
+        location.origin
+      );
+      await copyText(
+        'Copy presenter companion link:',
+        u.toString()
+      );
+    },
+  });
+  const presenterSectionActions = h('div', {
+    class: 'presenter-tools-actions',
+  });
+  presenterSectionActions.append(
+    presenterOpenBtn,
+    presenterCopyBtn
+  );
+
+  const audienceSectionTitle = h('div', {
+    class: 'presenter-tools-title',
+    text: 'Audience companion',
+  });
+  const audienceSectionHint = h('div', {
+    class: 'help presenter-tools-hint',
+    text: 'Public follow-along view (slides + Q&A + interactions). Share this link with your audience.',
+  });
+  const audienceOpenBtn = h('button', {
+    class: 'btn btn-secondary presenter-tools-item',
+    role: 'menuitem',
+    type: 'button',
+    disabled: true,
+    text: 'Open ↗',
+    onclick: () => {
+      if (!sessionPresId) return;
+      closeTools();
+      const u = new URL(
+        `/follow/${sessionPresId}`,
+        location.origin
+      );
+      u.searchParams.set(
+        'lang',
+        modeLang === 'en-GB' ? 'en-GB' : 'nl'
+      );
+      window.open(u.toString(), '_blank');
+    },
+  });
+  const audienceCopyBtn = h('button', {
+    class: 'btn btn-secondary presenter-tools-item',
+    role: 'menuitem',
+    type: 'button',
+    disabled: true,
+    text: 'Copy link',
+    onclick: async () => {
+      if (!sessionPresId) return;
+      closeTools();
+      const u = new URL(
+        `/follow/${sessionPresId}`,
+        location.origin
+      );
+      u.searchParams.set(
+        'lang',
+        modeLang === 'en-GB' ? 'en-GB' : 'nl'
+      );
+      await copyText(
+        'Copy audience companion link:',
+        u.toString()
+      );
+    },
+  });
+  const audienceSectionActions = h('div', {
+    class: 'presenter-tools-actions',
+  });
+  audienceSectionActions.append(
+    audienceOpenBtn,
+    audienceCopyBtn
+  );
+
   followCodesCopyBtn.textContent = 'Copy';
+  followCodesCopyBtn.addEventListener(
+    'click',
+    () => closeTools(),
+    { capture: true }
+  );
+
   toolsPopover.append(
-    toolsTitle,
-    toolsHint,
-    notesBtn,
-    copyJoinBtn,
+    presenterSectionTitle,
+    presenterSectionHint,
+    presenterSectionActions,
+    audienceSectionTitle,
+    audienceSectionHint,
+    audienceSectionActions,
     followCodesPill
   );
   toolsWrap.append(toolsBtn, toolsPopover);
 
   // Dismiss on outside click + Escape (keeps UX crisp).
-  const onDocPointerDown = (ev) => {
-    if (toolsPopover.hidden) return;
+  const onDocClick = (ev) => {
+    if (!toolsWrap.classList.contains('is-open')) return;
     const t = ev?.target;
     if (!t) return;
     if (toolsWrap.contains(t)) return;
@@ -229,19 +297,16 @@ export async function renderPresenter(
   };
   const onDocKeyDown = (ev) => {
     if (ev?.key !== 'Escape') return;
-    if (toolsPopover.hidden) return;
+    if (!toolsWrap.classList.contains('is-open')) return;
     closeTools();
+    try {
+      toolsBtn.focus();
+    } catch {}
   };
-  document.addEventListener(
-    'pointerdown',
-    onDocPointerDown
-  );
+  document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onDocKeyDown);
   detachToolsUi = () => {
-    document.removeEventListener(
-      'pointerdown',
-      onDocPointerDown
-    );
+    document.removeEventListener('click', onDocClick);
     document.removeEventListener('keydown', onDocKeyDown);
   };
 
@@ -768,8 +833,12 @@ export async function renderPresenter(
       }
     }
     if (sessionId) {
-      notesBtn.disabled = false;
-      copyJoinBtn.disabled = false;
+      presenterOpenBtn.disabled = false;
+      presenterCopyBtn.disabled = false;
+    }
+    if (sessionPresId) {
+      audienceOpenBtn.disabled = false;
+      audienceCopyBtn.disabled = false;
     }
     // Keep the session "live" while the presenter is talking (even if no slide/step changes happen).
     if (sessionId) {

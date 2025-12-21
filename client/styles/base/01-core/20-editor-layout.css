@@ -10,6 +10,13 @@
   overflow: hidden;
 }
 
+.is-editor .layout > * {
+  /* Critical: allow grid items to shrink so internal .panel-scroll areas can scroll
+     instead of being clipped by the grid container. */
+  min-height: 0;
+  min-width: 0;
+}
+
 .is-editor.is-slides-collapsed .layout {
   grid-template-columns: var(--ps-slides-collapsed-width)
     minmax(320px, var(--ps-editor-content-max-width)) 1fr;
@@ -25,6 +32,10 @@
   padding: 0;
   border-radius: 0;
   box-shadow: none;
+  /* Same as above, but defensive: this ensures the panel itself can be constrained
+     by the grid, enabling its .panel-scroll child to take up remaining space. */
+  min-height: 0;
+  min-width: 0;
 }
 .is-editor .panel:last-child {
   border-right: none;
@@ -91,9 +102,9 @@
   font-size: var(--ps-text-base);
   font-weight: 700;
   color: hsl(var(--app-text-primary));
-  /* Lovable: preview title is normal case (not a section header) */
-  text-transform: none;
-  letter-spacing: normal;
+  /* Match other column titles ("Slides", "Bewerken") */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .is-editor .preview-panel-scroll {

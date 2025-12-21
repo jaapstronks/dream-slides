@@ -45,6 +45,11 @@
 .sb-segmented {
   display: inline-flex;
   align-items: center;
+  /* In the editor, segmented controls often sit inside `.stack` (a flex column with
+     default `align-items: stretch`), which would otherwise stretch them full-width.
+     Make them shrink-wrap by default. */
+  width: fit-content;
+  max-width: 100%;
   background: hsl(var(--app-bg-sunken));
   border-radius: var(--ps-radius-lg);
   padding: var(--ps-space-1);
@@ -53,6 +58,11 @@
 
 .sb-segmented.is-toggle {
   width: fit-content;
+}
+
+/* Editor forms: ensure segmented controls don't stretch to full width inside stacks/grids. */
+.editor-form .sb-segmented {
+  align-self: flex-start;
 }
 
 .sb-segmented-btn {

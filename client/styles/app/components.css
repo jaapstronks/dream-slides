@@ -38,7 +38,7 @@
 .btn-primary {
   background: hsl(var(--app-accent-primary));
   border-color: hsl(var(--app-accent-primary));
-  color: hsl(var(--app-text-inverse));
+  color: hsl(var(--app-text-on-solid));
 }
 .btn-primary:hover:not(:disabled) {
   background: hsl(var(--app-accent-primary-hover));
@@ -59,7 +59,7 @@
 .btn-ai {
   background: hsl(var(--app-accent-primary));
   border-color: hsl(var(--app-accent-primary));
-  color: hsl(var(--app-text-inverse));
+  color: hsl(var(--app-text-on-solid));
   box-shadow: var(--app-shadow-sm);
 }
 .btn-ai:hover:not(:disabled) {
@@ -73,7 +73,7 @@
   border-color: transparent;
 }
 .btn-danger:hover:not(:disabled) {
-  color: hsl(var(--app-text-inverse));
+  color: hsl(var(--app-text-on-solid));
   background: hsl(var(--app-danger));
   border-color: hsl(var(--app-danger));
 }

@@ -547,9 +547,25 @@
   display: none;
 }
 
+.is-editor.is-slides-collapsed .slides-panel-header {
+  /* 64px rail needs tighter padding so header buttons don't get clipped */
+  padding: 8px 6px;
+}
+
+.is-editor.is-slides-collapsed .slides-panel-header > .row {
+  /* Stack collapse + add vertically in the rail */
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 .is-editor.is-slides-collapsed .slides-add-btn {
-  width: 100%;
-  padding: var(--ps-space-2);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 0;
 }
 

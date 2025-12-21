@@ -159,10 +159,10 @@ export default {
               <ol class="likert-options" aria-label="Schaal">
                 ${optsHtml}
               </ol>
+            </div>
+            <div class="poll-right">
               <div class="poll-results poll-results-main likert-results" aria-label="Resultaten">
-                <div class="poll-results-title">${esc(
-                  resultsTitle
-                )}</div>
+                <div class="poll-results-title">${esc(resultsTitle)}</div>
                 <div class="likert-hill" data-likert-hill="1"></div>
                 <div class="likert-axis" data-likert-axis="1">${axisHtml}</div>
                 <div class="poll-total" data-poll-total="1"></div>

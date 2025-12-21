@@ -1,7 +1,8 @@
 /* Preview panel */
-.preview-lightbox-modal {
-  width: min(1400px, 98vw);
-  max-height: 92vh;
+.modal.ps-modal.preview-lightbox-modal {
+  /* Override generic `.modal.ps-modal { width: min(860px, 100%) }` */
+  width: min(1600px, 98vw);
+  max-height: 96vh;
   display: flex;
   flex-direction: column;
 }
@@ -15,7 +16,7 @@
 
 .thumb.preview-lightbox-thumb {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1540px;
 }
 
 .preview-panel-header h2 {
