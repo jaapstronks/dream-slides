@@ -6,6 +6,12 @@ import {
   setPresentSessionControlEnabled,
   updatePresentSessionState,
 } from '../../storage/present-sessions.js';
+import { getPresentation } from '../../storage/presentations.js';
+import {
+  ensurePollInteractionForSlide,
+  resetPollInteraction,
+  setPollInteractionStatus,
+} from '../../storage/interactions.js';
 import {
   badRequest,
   json,
@@ -14,6 +20,29 @@ import {
   serveJson,
   unauthorized,
 } from '../../utils/http.js';
+
+function nonEmpty(s) {
+  const t = String(s || '').trim();
+  return t ? t : '';
+}
+
+function pollOptionCountFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  const opts = [
+    nonEmpty(c.option1),
+    nonEmpty(c.option2),
+    nonEmpty(c.option3),
+    nonEmpty(c.option4),
+  ].filter(Boolean);
+  return opts.length;
+}
+
+function findSlideById(pres, slideId) {
+  const sid = String(slideId || '').trim();
+  if (!sid) return null;
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  return slides.find((s) => String(s?.id || '') === sid) || null;
+}
 
 export async function handlePresentSessions({ repoRoot, req, res, url }) {
   if (url.pathname === '/api/present-sessions' && req.method === 'POST') {
@@ -82,10 +111,73 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
         stepParagraphs,
         updatedAt,
       });
+
+      // If this is an interactive slide, eagerly ensure interaction state exists so the
+      // presenter can show live results immediately (even before the first vote).
+      try {
+        if (slideType === 'poll-slide' && slideId) {
+          const pres = await getPresentation(repoRoot, presentationId);
+          const slide = pres ? findSlideById(pres, slideId) : null;
+          const optionCount = slide ? pollOptionCountFromSlide(slide) : 0;
+          if (optionCount > 0) {
+            await ensurePollInteractionForSlide(repoRoot, sessionId, {
+              presentationId,
+              slideId,
+              optionCount,
+            });
+          }
+        }
+      } catch {
+        // ignore
+      }
+
       serveJson(res, 200, next);
       return true;
     }
     return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const sessInteractionMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/interactions\/([^/]+)\/(open|close|reset)$/
+  );
+  if (sessInteractionMatch && req.method === 'POST') {
+    const sessionId = sessInteractionMatch[1];
+    const slideId = sessInteractionMatch[2];
+    const action = sessInteractionMatch[3];
+    const s = await getPresentSession(repoRoot, sessionId);
+    if (!s) return notFound(res);
+    const pres = await getPresentation(repoRoot, s.presentationId);
+    if (!pres) return badRequest(res, 'presentation not found');
+    const slide = findSlideById(pres, slideId);
+    if (!slide) return badRequest(res, 'slide not found');
+    const optionCount = pollOptionCountFromSlide(slide);
+    if (String(slide?.type || '') !== 'poll-slide')
+      return badRequest(res, 'slide is not a poll');
+    if (!optionCount) return badRequest(res, 'poll has no options');
+
+    // Ensure interaction exists first.
+    await ensurePollInteractionForSlide(repoRoot, sessionId, {
+      presentationId: s.presentationId,
+      slideId,
+      optionCount,
+    });
+
+    if (action === 'reset') {
+      const agg = await resetPollInteraction(repoRoot, sessionId, {
+        slideId,
+        optionCount,
+      });
+      serveJson(res, 200, { ok: true, interactionState: agg });
+      return true;
+    }
+
+    const agg = await setPollInteractionStatus(repoRoot, sessionId, {
+      slideId,
+      status: action === 'close' ? 'closed' : 'open',
+      optionCount,
+    });
+    serveJson(res, 200, { ok: true, interactionState: agg });
+    return true;
   }
 
   const sessEventsMatch = url.pathname.match(

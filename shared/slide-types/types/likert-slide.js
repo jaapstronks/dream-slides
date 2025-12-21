@@ -6,7 +6,8 @@ function nonEmpty(s) {
 }
 
 function optionsFromContent(content) {
-  const c = content && typeof content === 'object' ? content : {};
+  const c =
+    content && typeof content === 'object' ? content : {};
   const out = [];
   for (let i = 1; i <= 10; i += 1) {
     const key = `option${i}`;
@@ -105,8 +106,6 @@ export default {
     },
   ],
   defaults: {
-    // pollId is injected at slide creation time (client + shared newSlide)
-    pollId: '',
     question: 'In hoeverre ben je het hiermee eens?',
     option1: 'Helemaal mee oneens',
     option2: 'Mee oneens',
@@ -122,18 +121,17 @@ export default {
   },
   renderHtml: (content) => {
     const bg = bgClass(content?.background);
-    const pollId = nonEmpty(content?.pollId);
-    const pollPath = pollId ? `/poll/${encodeURIComponent(pollId)}` : '';
     const options = optionsFromContent(content);
     const resultsTitle = 'Live resultaten';
-    const scanTitle = 'Scan & stem';
 
     const optsHtml = options
       .map(
         (t, i) => `
           <li class="likert-option">
             <div class="likert-option-inner">
-              <span class="likert-num" aria-hidden="true">${i + 1}</span>
+              <span class="likert-num" aria-hidden="true">${
+                i + 1
+              }</span>
               <span class="likert-text">${esc(t)}</span>
             </div>
           </li>
@@ -144,12 +142,14 @@ export default {
     const axisHtml = options
       .map(
         (_t, i) =>
-          `<div class="likert-axis-tick" aria-hidden="true">${i + 1}</div>`
+          `<div class="likert-axis-tick" aria-hidden="true">${
+            i + 1
+          }</div>`
       )
       .join('');
 
     return `
-      <div class="slide slide-likert ${bg}" data-poll-id="${esc(pollId)}" data-likert="1">
+      <div class="slide slide-likert ${bg}" data-likert="1">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.question)}</h2>
           <div class="poll-layout likert-layout">
@@ -158,17 +158,12 @@ export default {
                 ${optsHtml}
               </ol>
               <div class="poll-results poll-results-main likert-results" aria-label="Resultaten">
-                <div class="poll-results-title">${esc(resultsTitle)}</div>
+                <div class="poll-results-title">${esc(
+                  resultsTitle
+                )}</div>
                 <div class="likert-hill" data-likert-hill="1"></div>
                 <div class="likert-axis" data-likert-axis="1">${axisHtml}</div>
                 <div class="poll-total" data-poll-total="1"></div>
-              </div>
-            </div>
-            <div class="poll-right">
-              <div class="poll-scan">
-                <div class="poll-scan-title">${esc(scanTitle)}</div>
-                <canvas class="poll-qr" data-poll-qr="1" role="img" aria-label="QR code"></canvas>
-                <a class="sr-only" data-poll-url="1" href="${esc(pollPath)}">${esc(pollPath)}</a>
               </div>
             </div>
           </div>
@@ -177,5 +172,3 @@ export default {
     `;
   },
 };
-
-

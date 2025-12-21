@@ -63,6 +63,7 @@ export async function createEditorController({
   let uiRefreshTimer = null;
   let detachThumbScale = () => {};
   let detachTopbarDropdown = () => {};
+  let detachTopbar = () => {};
   let detachSlideListKeys = () => {};
   let detachLifecycle = () => {};
 
@@ -198,6 +199,7 @@ export async function createEditorController({
     markDirty,
   });
   topbarTitle = topbarApi.topbarTitleEl;
+  detachTopbar = topbarApi.detach || (() => {});
   shell.append(topbarApi.topbarEl);
 
   const slidesPanel = createSlidesPanel({
@@ -422,6 +424,7 @@ export async function createEditorController({
       saveManager.cancelAutosave();
       if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
       detachThumbScale();
+      detachTopbar();
       detachTopbarDropdown();
       detachSlideListKeys();
       // Keep the collapsed preference persisted, but don't leak the class outside the editor.

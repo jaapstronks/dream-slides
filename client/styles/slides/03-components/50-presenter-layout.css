@@ -53,6 +53,52 @@ html.is-fullscreen .presenter-topbar {
   gap: 10px;
 }
 
+.presenter-tools {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.presenter-tools-btn.is-active {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.12);
+}
+.presenter-tools-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
+  width: min(520px, 78vw);
+  padding: 12px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 18, 22, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.presenter-tools-title {
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+}
+.presenter-tools-hint {
+  margin-top: -6px;
+}
+.presenter-tools-item {
+  width: 100%;
+  justify-content: flex-start;
+}
+.presenter-tools-popover .presenter-followcodes {
+  width: 100%;
+  justify-content: space-between;
+}
+.presenter-tools-popover .presenter-followcodes-text {
+  white-space: normal;
+  line-height: 1.2;
+  max-width: calc(100% - 160px);
+}
+
 .presenter-followcodes {
   display: inline-flex;
   align-items: center;

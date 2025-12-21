@@ -33,23 +33,23 @@
 }
 
 .btn-primary {
-  background: var(--app-accent);
-  border-color: rgba(59, 130, 246, 0.85);
-  color: #ffffff;
+  background: var(--app-btn-primary-bg);
+  border-color: var(--app-btn-primary-border);
+  color: var(--app-btn-primary-text);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #2563eb;
-  border-color: rgba(37, 99, 235, 0.9);
+  background: var(--app-btn-primary-bg-hover);
+  border-color: var(--app-btn-primary-border);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: var(--app-text);
+  background: var(--app-control-bg);
+  border-color: var(--app-control-border);
+  color: var(--app-control-text);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--app-control-bg-hover);
+  border-color: var(--app-border-strong);
 }
 
 .btn.is-compact {
@@ -82,18 +82,18 @@
   box-sizing: border-box;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(17, 24, 39, 0.22);
-  background: #ffffff;
-  color: rgba(15, 23, 42, 0.96);
+  border: 1px solid var(--app-input-border);
+  background: var(--app-input-bg);
+  color: var(--app-input-text);
   font-size: 14px;
   outline: none;
 }
 .form-input::placeholder {
-  color: rgba(15, 23, 42, 0.45);
+  color: var(--app-input-placeholder);
 }
 .form-input:focus {
   border-color: rgba(59, 130, 246, 0.9);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+  box-shadow: var(--app-input-focus-shadow);
 }
 
 .form-textarea-md {
@@ -131,10 +131,10 @@
 
 .bg-picker-trigger {
   appearance: none;
-  border: 1px solid rgba(17, 24, 39, 0.22);
+  border: 1px solid var(--app-input-border);
   /* Less "white input", more "dropdown control" */
-  background: rgba(255, 255, 255, 0.88);
-  color: rgba(15, 23, 42, 0.96);
+  background: var(--app-input-bg);
+  color: var(--app-input-text);
   border-radius: 10px;
   padding: 10px 38px 10px 12px; /* room for chevron */
   display: inline-flex;
@@ -189,9 +189,9 @@
   min-width: 240px;
   padding: 6px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 12, 12, 0.98);
-  box-shadow: var(--sb-shadow);
+  border: 1px solid var(--app-border);
+  background: var(--app-modal-bg);
+  box-shadow: var(--app-shadow);
   z-index: 60;
 }
 
@@ -204,16 +204,16 @@
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--app-text);
   cursor: pointer;
   text-align: left;
 }
 .bg-picker-option:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--app-surface-2);
 }
 .bg-picker-option.is-active {
-  border-color: rgba(59, 130, 246, 0.55);
-  background: rgba(59, 130, 246, 0.16);
+  border-color: var(--app-accent-ring);
+  background: var(--app-accent-weak);
 }
 
 /* Icon picker preview (editor UI): keep neutral, never theme-branded. */

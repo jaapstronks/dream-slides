@@ -8,9 +8,9 @@
   position: relative;
   border-radius: 12px;
   /* Stronger card/surface contrast for the slide list */
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.24);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+  background: var(--app-card-bg);
+  border-color: var(--app-card-border);
+  box-shadow: var(--app-card-shadow);
 }
 
 /* Collapsed slide list: show a compact "rail" (numbers only) */
@@ -69,25 +69,25 @@
 
 /* Selected + focused styles in collapsed mode are applied to the pill itself. */
 .is-editor.is-slides-collapsed .list-item.slide-item.is-active .slide-left {
-  border-color: rgba(59, 130, 246, 0.55);
-  background: rgba(59, 130, 246, 0.14);
+  border-color: var(--app-accent-ring);
+  background: var(--app-accent-weak);
 }
 .is-editor.is-slides-collapsed .list-item.slide-item:focus-visible .slide-left {
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 0 2px var(--app-accent-ring);
 }
 
 @keyframes slideReorderFlash {
   0% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
-    background: rgba(59, 130, 246, 0.16);
+    box-shadow: 0 0 0 0 transparent;
+    background: var(--app-accent-weak);
   }
   45% {
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
-    background: rgba(59, 130, 246, 0.22);
+    box-shadow: 0 0 0 2px var(--app-accent-ring);
+    background: var(--app-accent-weak);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
-    background: rgba(59, 130, 246, 0.14);
+    box-shadow: 0 0 0 0 transparent;
+    background: var(--app-accent-weak);
   }
 }
 .list-item.slide-item.is-reorder-flash .slide-left {
@@ -101,7 +101,7 @@
   filter: grayscale(1);
 }
 .list-item.slide-item.is-disabled .slide-title-line {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
 }
 
 .slides-panel .list {
@@ -116,8 +116,8 @@
   gap: 6px;
   padding: 6px 6px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-2);
   position: relative;
   user-select: none;
   cursor: grab;
@@ -139,9 +139,9 @@
   left: 100%;
   top: 50%;
   transform: translate(10px, -50%);
-  background: rgba(0, 0, 0, 0.92);
-  color: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--app-tooltip-bg);
+  color: var(--app-tooltip-text);
+  border: 1px solid var(--app-tooltip-border);
   border-radius: 999px;
   padding: 6px 9px;
   font-size: 12px;
@@ -159,8 +159,8 @@
 }
 
 .list-item.slide-item:hover .slide-left {
-  background: rgba(0, 0, 0, 0.26);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: var(--app-control-bg-hover);
+  border-color: var(--app-border-strong);
 }
 
 .slide-left .slide-drag-hint {
@@ -182,7 +182,7 @@
   height: 4px;
   background: var(--app-accent);
   border-radius: 999px;
-  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 2px 10px var(--app-accent-weak);
   pointer-events: none;
 }
 .list-item.slide-item.is-drop-before::before {
@@ -199,10 +199,10 @@
   width: 260px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(20, 28, 26, 0.98);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--app-border);
+  background: var(--app-modal-bg);
+  box-shadow: var(--app-shadow);
+  color: var(--app-text);
   font-size: 13px;
 }
 .drag-ghost .row {
@@ -212,7 +212,7 @@
   font-family: 'JetBrains Mono', ui-monospace,
     SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--app-text-muted);
 }
 .drag-ghost .ghost-title {
   font-family: var(--app-font-heading);
@@ -225,12 +225,12 @@
 }
 .drag-ghost .ghost-type {
   margin-top: 6px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-text-muted);
 }
 
 .slide-num {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--app-text-muted);
   font-family: 'JetBrains Mono', ui-monospace,
     SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
@@ -244,8 +244,8 @@
   --thumb-scale: 0.065; /* 104 / 1600 */
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--app-thumb-border);
+  background: var(--app-thumb-bg);
 }
 
 .thumb.thumb-mini .slide {
@@ -262,7 +262,7 @@
 .slide-title-line {
   font-size: 14px;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--app-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -279,9 +279,9 @@
 
 .slide-type-pill {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--app-text);
+  background: var(--app-control-bg);
+  border: 1px solid var(--app-border);
   border-radius: 999px;
   padding: 3px 8px;
   line-height: 1.1;
@@ -303,27 +303,27 @@
   padding: 0;
   line-height: 24px;
   border-radius: 999px;
-  border: 1px dashed rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.9);
+  border: 1px dashed var(--app-border-strong);
+  background: var(--app-control-bg);
+  color: var(--app-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .btn.slide-insert-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--app-control-bg-hover);
 }
 .btn.slide-insert-btn:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.6);
+  outline: 2px solid var(--app-accent-ring);
   outline-offset: 2px;
 }
 .slide-insert.is-kb-active .btn.slide-insert-btn {
-  border-color: rgba(59, 130, 246, 0.55);
-  background: rgba(59, 130, 246, 0.18);
+  border-color: var(--app-accent-ring);
+  background: var(--app-accent-weak);
   /* Make keyboard selection obvious immediately (even if :focus-visible is flaky). */
-  outline: 2px solid rgba(59, 130, 246, 0.6);
+  outline: 2px solid var(--app-accent-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 0 2px var(--app-accent-weak);
 }
 
 .slide-add-drawer {
@@ -331,18 +331,18 @@
   margin-bottom: 12px;
   padding: 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
 }
 
 .slide-add-drawer.is-open {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--app-shadow);
 }
 
 .slide-add {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--app-border);
 }
 
 .slide-add-title {
@@ -351,7 +351,7 @@
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--app-text);
   margin-bottom: 10px;
 }
 
@@ -377,14 +377,14 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--app-border);
+  background: var(--app-control-bg);
+  color: var(--app-text);
   text-align: left; /* ensure wrapped labels align left */
 }
 
 .btn.slide-add-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--app-control-bg-hover);
 }
 
 .slide-add-icon {
@@ -394,8 +394,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
   font-size: 15px;
   font-family: var(--app-font-heading);
   font-weight: 400;
@@ -424,7 +424,7 @@
 
 .list-item.is-active {
   border-color: var(--app-accent);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 0 2px var(--app-accent-ring);
 }
 
 /* In the slide list, keep the selected slide indicated but only show the strong
@@ -433,7 +433,7 @@
   box-shadow: none;
 }
 .slides-panel .list-item.slide-item:focus-visible {
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 0 2px var(--app-accent-ring);
 }
 
 .list-item .small {

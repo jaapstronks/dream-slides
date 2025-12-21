@@ -12,6 +12,7 @@ import { clamp, normalizeNotes, normalizePresentation } from './notes/utils.js';
 import { createNotesQaController } from './notes/qa.js';
 import { createNotesSessionSse } from './notes/session-sse.js';
 import { attachSwipeNavigation } from './notes/touch-nav.js';
+import { createUiModeSwitcher } from './ui-mode-switcher.js';
 
 export async function renderNotes(
   root,
@@ -27,6 +28,7 @@ export async function renderNotes(
     class: 'notes-title',
     text: 'Speaker notes',
   });
+  const uiMode = createUiModeSwitcher({ h, className: 'notes-ui-mode' });
   const refollowBtn = h('button', {
     class: 'btn btn-secondary',
     text: 'Re-follow',
@@ -37,6 +39,7 @@ export async function renderNotes(
       title,
     ]),
     h('div', { class: 'row' }, [
+      uiMode.el,
       refollowBtn,
     ])
   );
@@ -310,6 +313,9 @@ export async function renderNotes(
 
   return () => {
     sse.stop();
+    try {
+      uiMode.detach?.();
+    } catch {}
     cleanupSlideRuntimes(previewWrap);
     try {
       detachThumb();

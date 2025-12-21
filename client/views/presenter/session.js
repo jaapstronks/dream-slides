@@ -8,6 +8,7 @@ export async function startPresenterSession({
   onGoto,
   onControlEnabled,
   onDeckUpdated,
+  onInteractionState,
 } = {}) {
   const created = await api('/api/present-sessions', {
     method: 'POST',
@@ -41,6 +42,14 @@ export async function startPresenterSession({
       try {
         const data = JSON.parse(ev.data || '{}');
         onDeckUpdated?.(data);
+      } catch {
+        // ignore
+      }
+    });
+    es.addEventListener('interactionState', (ev) => {
+      try {
+        const data = JSON.parse(ev.data || '{}');
+        onInteractionState?.(data);
       } catch {
         // ignore
       }

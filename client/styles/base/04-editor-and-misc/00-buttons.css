@@ -4,12 +4,12 @@
 }
 
 .btn-danger {
-  background: rgba(255, 80, 80, 0.2);
-  border: 1px solid rgba(255, 80, 80, 0.7);
-  color: #fff;
+  background: var(--app-danger-bg);
+  border: 1px solid var(--app-danger-border);
+  color: var(--app-danger-text);
 }
 .btn-danger:hover {
-  background: rgba(255, 80, 80, 0.3);
+  background: var(--app-danger-bg-hover);
 }
 
 

@@ -1,4 +1,5 @@
 import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
+import { createUiModeSwitcher } from '../ui-mode-switcher.js';
 
 export function createEditorTopbar({
   h,
@@ -28,6 +29,7 @@ export function createEditorTopbar({
   markDirty,
 } = {}) {
   let translateBusy = false;
+  const detachers = [];
 
   const ensureVersionBuffers = (lang) => {
     pres.i18n.versions =
@@ -221,6 +223,9 @@ export function createEditorTopbar({
   });
   langSeg.append(btnNl, btnEn);
 
+  const uiMode = createUiModeSwitcher({ h });
+  detachers.push(uiMode.detach);
+
   const btnTranslateOther = h('button', {
     class: 'btn btn-secondary',
     text: 'Vertalen',
@@ -247,6 +252,7 @@ export function createEditorTopbar({
     }),
     topbarTitleEl,
     langSeg,
+    uiMode.el,
     btnTranslateOther,
     h('div', { class: 'title-input' }),
     topbarPublishEl,
@@ -334,7 +340,17 @@ export function createEditorTopbar({
 
   syncLangUi();
 
-  return { topbarEl, topbarTitleEl, syncLangUi };
+  const detach = () => {
+    for (const d of detachers) {
+      try {
+        if (typeof d === 'function') d();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  return { topbarEl, topbarTitleEl, syncLangUi, detach };
 }
 
 

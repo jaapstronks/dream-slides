@@ -28,7 +28,9 @@ import { slideByIdOrIndex } from './follow/slides.js';
 import { createFollowQaController } from './follow/qa.js';
 import { createFollowSse } from './follow/sse.js';
 import { renderFollowLangButtons } from './follow/lang.js';
+import { createFollowInteractionController } from './follow/interactions.js';
 import { COPY } from './follow/copy.js';
+import { createUiModeSwitcher } from './ui-mode-switcher.js';
 
 export async function renderFollow(root, presentationId) {
   const startUrl = new URL(location.href);
@@ -47,15 +49,24 @@ export async function renderFollow(root, presentationId) {
     text: copy.title,
   });
   const langWrap = h('div', { class: 'follow-lang' });
+  const actions = h('div', { class: 'follow-actions' });
+  const uiMode = createUiModeSwitcher({ h, className: 'follow-ui-mode' });
   const status = h('div', {
     class: 'follow-status',
     text: copy.connecting,
   });
-  topbar.append(title, langWrap, status);
+  actions.append(langWrap, uiMode.el);
+  topbar.append(title, actions, status);
 
   const stageWrap = h('div', {
-    class: 'follow-stage thumb',
+    class: 'follow-stage',
   });
+  const slideWrap = h('div', { class: 'follow-slide thumb' });
+  const interactionWrap = h('div', {
+    class: 'follow-interaction',
+    style: 'display:none;',
+  });
+  stageWrap.append(slideWrap, interactionWrap);
 
   const qaWrap = h('div', { class: 'follow-qa' });
   const qaHeader = h('div', {
@@ -109,7 +120,7 @@ export async function renderFollow(root, presentationId) {
   root.append(shell);
 
   let detachThumb = () => {};
-  detachThumb = attachThumbScale(stageWrap, {
+  detachThumb = attachThumbScale(slideWrap, {
     virtualWidth: 1600,
   });
 
@@ -118,6 +129,7 @@ export async function renderFollow(root, presentationId) {
   let sse = null;
   let lastSlideId = '';
   let lastSlideIndex = 0;
+  let lastSlideType = '';
   let capabilities = null;
   let lastStepIdx = 0;
   let lastStepParagraphs = false;
@@ -125,6 +137,7 @@ export async function renderFollow(root, presentationId) {
   let translatingPollTid = null;
   let translatingPollBusy = false;
   let qa = null;
+  let interactions = null;
 
   const stopTranslatingPoll = () => {
     if (!translatingPollTid) return;
@@ -192,8 +205,25 @@ export async function renderFollow(root, presentationId) {
       slideId: lastSlideId,
       slideIndex: lastSlideIndex,
     });
+
+    // Always show a stable "slide counter" in the top-right, even when the slide
+    // itself is replaced by an interaction UI.
+    status.textContent = `${idx + 1} / ${(pres.slides || []).length}`;
+
+    // When a dominant interaction is active, hide the slide and show the interaction UI.
+    if (capabilities?.interaction) {
+      slideWrap.style.display = 'none';
+      interactionWrap.style.display = '';
+      return;
+    }
+    slideWrap.style.display = '';
+    interactionWrap.style.display = 'none';
+
     if (slide) {
-      const el = mountSlideInto(stageWrap, slide, { theme });
+      const el = mountSlideInto(slideWrap, slide, {
+        mode: 'follow',
+        theme,
+      });
 
       // Apply presenter step state (if enabled) so follow-along matches "Tekst stap voor stap".
       try {
@@ -271,23 +301,26 @@ export async function renderFollow(root, presentationId) {
       }
       // The follow-along view renders only the current slide, so it's safe to
       // enable autoplay when the slide becomes visible.
-      activateVideoEmbeds(stageWrap);
+      activateVideoEmbeds(slideWrap);
     }
-    status.textContent = `${idx + 1} / ${
-      (pres.slides || []).length
-    }`;
   };
 
   const applyCapabilities = (next) => {
     capabilities = next && typeof next === 'object' ? next : null;
     qa?.setCapabilities?.(capabilities);
+    interactions?.setCapabilities?.(capabilities);
+    // Ensure stage mode is consistent immediately.
+    interactionWrap.style.display = capabilities?.interaction ? '' : 'none';
+    slideWrap.style.display = capabilities?.interaction ? 'none' : '';
   };
 
   const showMessage = (msg) => {
-    cleanupSlideRuntimes(stageWrap);
-    stageWrap.innerHTML = '';
+    cleanupSlideRuntimes(slideWrap);
+    slideWrap.innerHTML = '';
+    interactionWrap.style.display = 'none';
+    slideWrap.style.display = '';
     // Render a "muted slide" placeholder so the follow stage keeps the familiar 16:9 look.
-    stageWrap.append(
+    slideWrap.append(
       h('div', { class: 'slide follow-message-slide' }, [
         h('div', { class: 'slide-inner' }, [
           h('div', { class: 'follow-message-box', text: msg }),
@@ -331,6 +364,7 @@ export async function renderFollow(root, presentationId) {
     lastSlideId = String(
       resp?.slideId || lastSlideId || ''
     );
+    lastSlideType = String(resp?.slideType || lastSlideType || '');
     lastSlideIndex =
       Number(resp?.slideIndex ?? lastSlideIndex) || 0;
     lastStepIdx = Math.max(
@@ -338,6 +372,10 @@ export async function renderFollow(root, presentationId) {
       Number(resp?.stepIdx || 0) || 0
     );
     lastStepParagraphs = !!resp?.stepParagraphs;
+    interactions?.setSlideContext?.({
+      slideId: lastSlideId,
+      slideType: lastSlideType,
+    });
     renderLangButtons();
     return true;
   };
@@ -367,6 +405,7 @@ export async function renderFollow(root, presentationId) {
       }
       applyCapabilities(resp?.capabilities || null);
       lastSlideId = String(resp?.slideId || '');
+      lastSlideType = String(resp?.slideType || lastSlideType || '');
       lastSlideIndex =
         Number(resp?.slideIndex ?? lastSlideIndex) || 0;
       lastStepIdx = Math.max(
@@ -374,6 +413,10 @@ export async function renderFollow(root, presentationId) {
         Number(resp?.stepIdx || 0) || 0
       );
       lastStepParagraphs = !!resp?.stepParagraphs;
+      interactions?.setSlideContext?.({
+        slideId: lastSlideId,
+        slideType: lastSlideType,
+      });
       if (!pres) {
         const ok = await refreshPresentationIfLive();
         if (!ok) return false;
@@ -421,6 +464,16 @@ export async function renderFollow(root, presentationId) {
     },
   });
 
+  interactions = createFollowInteractionController({
+    h,
+    api,
+    presentationId,
+    mountEl: interactionWrap,
+    getLang: () => lang,
+    getCopy: () => copy,
+    onCapabilities: applyCapabilities,
+  });
+
   // Initial questions (only meaningful when Q&A is enabled for the current slide/capabilities.)
   refreshQuestionsIfLive().catch(() => {});
 
@@ -443,13 +496,25 @@ export async function renderFollow(root, presentationId) {
     onStateEvent: async (data) => {
       lastSlideId = String(data?.slideId || '');
       lastSlideIndex = Number(data?.slideIndex || 0) || 0;
+      lastSlideType = String(data?.slideType || '');
       lastStepIdx = Math.max(0, Number(data?.stepIdx || 0) || 0);
       lastStepParagraphs = !!data?.stepParagraphs;
+      // Keep the status indicator useful even while the interaction UI is active.
+      // (renderSlide() early-returns in interaction mode.)
+      if (pres?.slides?.length)
+        status.textContent = `${lastSlideIndex + 1} / ${pres.slides.length}`;
+      interactions?.setSlideContext?.({
+        slideId: lastSlideId,
+        slideType: lastSlideType,
+      });
       if (!pres) {
         const ok = await refreshPresentationIfLive();
         if (!ok) return;
       }
       renderSlide();
+    },
+    onInteractionStateEvent: (data) => {
+      interactions?.onInteractionStateEvent?.(data);
     },
   });
   sse.connect();
@@ -467,7 +532,10 @@ export async function renderFollow(root, presentationId) {
 
   return () => {
     document.documentElement.classList.remove('is-follow');
-    cleanupSlideRuntimes(stageWrap);
+    try {
+      uiMode.detach?.();
+    } catch {}
+    cleanupSlideRuntimes(slideWrap);
     try {
       detachThumb();
     } catch {}
@@ -476,6 +544,8 @@ export async function renderFollow(root, presentationId) {
     sse = null;
     qa?.destroy?.();
     qa = null;
+    interactions?.destroy?.();
+    interactions = null;
     if (stateRefreshTid) {
       try {
         clearInterval(stateRefreshTid);

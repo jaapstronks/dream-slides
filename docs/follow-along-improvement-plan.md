@@ -36,6 +36,30 @@ Last updated: 2025-12-20
   - Follow client now **hides Q&A completely** when `capabilities.canUseQa === false` and stops Q&A SSE/polling:
     - `client/views/follow.js`
 
+- **Phase 2/3/4 — follow-native poll interactions (v1)**: ✅ done (poll-only MVP)
+
+  - New session-scoped interaction storage + persistence:
+    - `server/storage/interactions.js`
+    - `server/data/interactions/`
+  - New follow-native public endpoints (no `/poll/*`, no `/api/polls/*`):
+    - `GET  /api/follow/:presentationId/interactions/current`
+    - `GET  /api/follow/:presentationId/interactions/:slideId/state`
+    - `POST /api/follow/:presentationId/interactions/:slideId/vote`
+  - New presenter control endpoints:
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/open`
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/close`
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/reset`
+  - New present-session SSE event (piggybacks on existing SSE; no extra EventSource):
+    - `interactionState` broadcast via `server/storage/present-sessions.js`
+    - Follow + presenter clients subscribe via their existing session SSE connections
+  - Follow now renders a poll UI when `capabilities.interaction` is present:
+    - `client/views/follow/interactions.js`
+    - `client/views/follow.js`
+  - Presenter poll slide renders live results and has open/close/reset controls:
+    - `shared/slide-types/types/poll-slide.js`
+    - `client/views/presenter/interactions.js`
+    - `client/views/presenter.js`
+
 - **Phase 4 — remove old poll feature (product + code)**: ✅ done (feature removed), 🟡 cleanup remaining
   - Standalone poll audience route removed:
     - Removed `/poll/:pollId` client route + view (`client/lib/router.js`, `client/app.js`, deleted `client/views/poll.js`)
@@ -49,8 +73,8 @@ Last updated: 2025-12-20
     - `shared/slide-types/types/poll-slide.js`
     - Removed poll runtime initialization (`client/lib/slide-render.js`, `server/utils/embed-html/template.js`)
   - Known legacy leftovers (dead/unwired today; to be migrated in the new plan):
-    - `shared/slide-types/types/likert-slide.js` still links to `/poll/:pollId` in markup
-    - `client/lib/likert-slide-runtime.js` still connects to `/api/polls/:pollId/events`
+    - ✅ cleaned up: removed remaining `/poll/:pollId` link output from `likert-slide`
+    - ✅ cleaned up: removed dead `client/lib/likert-slide-runtime.js` that still connected to `/api/polls/:pollId/events`
 
 ## Executive summary
 

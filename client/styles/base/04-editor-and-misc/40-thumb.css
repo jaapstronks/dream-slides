@@ -5,8 +5,8 @@
   box-sizing: border-box;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--app-thumb-border);
+  background: var(--app-thumb-bg);
   aspect-ratio: 16 / 9;
   position: relative;
   --thumb-scale: 0.35;
@@ -28,7 +28,7 @@
   position: absolute;
   inset: 0;
   padding: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-thumb-overlay-text);
   pointer-events: none;
 }
 
@@ -38,7 +38,7 @@
 }
 
 .thumb-overlay.is-muted {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--app-text-muted);
 }
 
 
