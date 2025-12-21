@@ -49,6 +49,10 @@ function likertOptionCountFromSlide(slide) {
   return n;
 }
 
+function likertSliderOptionCountFromSlide(_slide) {
+  return 10;
+}
+
 function findSlideById(pres, slideId) {
   const sid = String(slideId || '').trim();
   if (!sid) return null;
@@ -127,7 +131,12 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       // If this is an interactive slide, eagerly ensure interaction state exists so the
       // presenter can show live results immediately (even before the first vote).
       try {
-        if ((slideType === 'poll-slide' || slideType === 'likert-slide') && slideId) {
+        if (
+          (slideType === 'poll-slide' ||
+            slideType === 'likert-slide' ||
+            slideType === 'likert-slider-slide') &&
+          slideId
+        ) {
           const pres = await getPresentation(repoRoot, presentationId);
           const slide = pres ? findSlideById(pres, slideId) : null;
           const optionCount =
@@ -135,11 +144,18 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
               ? slide
                 ? likertOptionCountFromSlide(slide)
                 : 0
+              : slideType === 'likert-slider-slide'
+                ? slide
+                  ? likertSliderOptionCountFromSlide(slide)
+                  : 0
               : slide
                 ? pollOptionCountFromSlide(slide)
                 : 0;
           if (optionCount > 0) {
-            if (slideType === 'likert-slide') {
+            if (
+              slideType === 'likert-slide' ||
+              slideType === 'likert-slider-slide'
+            ) {
               await ensureLikertInteractionForSlide(repoRoot, sessionId, {
                 presentationId,
                 slideId,
@@ -178,22 +194,31 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
     const slide = findSlideById(pres, slideId);
     if (!slide) return badRequest(res, 'slide not found');
     const slideType = String(slide?.type || '');
-    if (slideType !== 'poll-slide' && slideType !== 'likert-slide')
+    if (
+      slideType !== 'poll-slide' &&
+      slideType !== 'likert-slide' &&
+      slideType !== 'likert-slider-slide'
+    )
       return badRequest(res, 'slide is not interactive');
     const optionCount =
       slideType === 'likert-slide'
         ? likertOptionCountFromSlide(slide)
+        : slideType === 'likert-slider-slide'
+          ? likertSliderOptionCountFromSlide(slide)
         : pollOptionCountFromSlide(slide);
     if (!optionCount)
       return badRequest(
         res,
-        slideType === 'likert-slide'
+        slideType === 'likert-slide' || slideType === 'likert-slider-slide'
           ? 'likert has no options'
           : 'poll has no options'
       );
 
     // Ensure interaction exists first.
-    if (slideType === 'likert-slide') {
+    if (
+      slideType === 'likert-slide' ||
+      slideType === 'likert-slider-slide'
+    ) {
       await ensureLikertInteractionForSlide(repoRoot, sessionId, {
         presentationId: s.presentationId,
         slideId,
@@ -209,7 +234,7 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
 
     if (action === 'reset') {
       const agg =
-        slideType === 'likert-slide'
+        slideType === 'likert-slide' || slideType === 'likert-slider-slide'
           ? await resetLikertInteraction(repoRoot, sessionId, {
               slideId,
               optionCount,
@@ -223,7 +248,7 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
     }
 
     const agg =
-      slideType === 'likert-slide'
+      slideType === 'likert-slide' || slideType === 'likert-slider-slide'
         ? await setLikertInteractionStatus(repoRoot, sessionId, {
             slideId,
             status: action === 'close' ? 'closed' : 'open',

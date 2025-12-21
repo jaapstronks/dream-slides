@@ -96,8 +96,12 @@ export function computeAudienceCapabilitiesFromState(state, pres) {
   const live = String(state?.status || '') === 'live';
   const slideType = String(state?.slideType || '');
   const interactionType =
-    live && (slideType === 'poll-slide' || slideType === 'likert-slide')
-      ? slideType === 'likert-slide'
+    live &&
+    (slideType === 'poll-slide' ||
+      slideType === 'likert-slide' ||
+      slideType === 'likert-slider-slide')
+      ? slideType === 'likert-slide' ||
+        slideType === 'likert-slider-slide'
         ? 'likert'
         : 'poll'
       : null;

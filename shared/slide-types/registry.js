@@ -13,6 +13,7 @@ import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
 import likertSlide from './types/likert-slide.js';
+import likertSliderSlide from './types/likert-slider-slide.js';
 import followInviteSlide from './types/follow-invite-slide.js';
 import chartSlide from './types/chart-slide.js';
 
@@ -32,6 +33,7 @@ export const SLIDE_TYPES = {
   'image-slide': imageSlide,
   'poll-slide': pollSlide,
   'likert-slide': likertSlide,
+  'likert-slider-slide': likertSliderSlide,
   'follow-invite-slide': followInviteSlide,
   'chart-slide': chartSlide,
 };

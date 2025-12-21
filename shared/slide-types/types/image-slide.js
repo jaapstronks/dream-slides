@@ -51,7 +51,22 @@ export default {
       label: 'Indeling',
       type: 'enum',
       required: false,
-      options: ['full', 'centered'],
+      // Note: values are persisted in decks; keep them stable.
+      // Labels explain the real behavior (cover/crop vs contain/no-crop).
+      options: [
+        {
+          value: 'full',
+          label: 'Standaard (vullend)',
+          title: 'Vult het kader en snijdt eventueel een deel af (cover).',
+          ariaLabel: 'Standaard (vullend, kan afsnijden)',
+        },
+        {
+          value: 'centered',
+          label: 'Volledig (passend)',
+          title: 'Toont de hele afbeelding zonder afsnijden (contain).',
+          ariaLabel: 'Volledig (passend, geen afsnijden)',
+        },
+      ],
     },
   ],
   defaults: {

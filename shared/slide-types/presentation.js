@@ -8,6 +8,17 @@ import {
 } from './helpers.js';
 import { SLIDE_TYPES, THEMES } from './registry.js';
 
+function enumOptionValues(field) {
+  const opts = Array.isArray(field?.options) ? field.options : [];
+  return opts
+    .map((o) => {
+      if (typeof o === 'string') return o;
+      if (o && typeof o === 'object' && o.value != null) return String(o.value);
+      return '';
+    })
+    .filter(Boolean);
+}
+
 export function newPresentation({
   title = 'Untitled presentation',
   theme = 'default',
@@ -247,11 +258,12 @@ export function validateSlide(slide) {
       }
     }
     if (field.type === 'enum') {
-      if (val != null && !field.options.includes(val))
+      const allowed = enumOptionValues(field);
+      if (val != null && !allowed.includes(val))
         errors.push(
           `Slide.content.${
             field.key
-          } must be one of: ${field.options.join(', ')}`
+          } must be one of: ${allowed.join(', ')}`
         );
     }
   }

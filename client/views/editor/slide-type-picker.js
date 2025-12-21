@@ -58,6 +58,7 @@ export function createSlideTypePicker({
   const interactionDefs = [
     { type: 'poll-slide', icon: '✓', label: 'Poll' },
     { type: 'likert-slide', icon: '≋', label: 'Likert' },
+    { type: 'likert-slider-slide', icon: '⎯', label: 'Slider 1–10' },
   ];
 
   const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
