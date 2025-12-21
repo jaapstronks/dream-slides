@@ -4,6 +4,40 @@
   height: 100dvh;
   display: grid;
   grid-template-rows: var(--presenter-topbar-height) 1fr 56px;
+  /* Presenter chrome should be light (Lovable baseline), independent of UI mode and slide theme. */
+  color-scheme: light;
+  --app-bg-base: 220 14% 97%;
+  --app-bg-elevated: 0 0% 100%;
+  --app-bg-sunken: 220 14% 94%;
+  --app-bg-overlay: 0 0% 100%;
+  --app-bg-hover: 220 14% 94%;
+  --app-bg-active: 220 14% 91%;
+  --app-text-primary: 220 13% 13%;
+  --app-text-secondary: 220 9% 46%;
+  --app-text-tertiary: 220 9% 64%;
+  --app-text-inverse: 0 0% 100%;
+  --app-border-default: 220 13% 90%;
+  --app-border-subtle: 220 13% 94%;
+  --app-border-strong: 220 13% 80%;
+  --app-border-focus: 215 90% 52%;
+  --app-accent-primary: 215 90% 52%;
+  --app-accent-primary-hover: 215 90% 45%;
+  --app-accent-soft: 215 90% 95%;
+  --app-shadow-sm: 0 1px 2px 0 hsl(220 13% 13% / 0.04);
+  --app-shadow-md: 0 2px 4px -1px hsl(220 13% 13% / 0.06),
+    0 4px 6px -1px hsl(220 13% 13% / 0.08);
+  background: hsl(var(--app-bg-base));
+}
+
+/* Presenter controls should read as "light grey buttons" like Lovable. */
+.presenter-shell .btn-secondary {
+  background: hsl(var(--app-bg-sunken));
+  border-color: hsl(var(--app-border-default));
+  box-shadow: none;
+}
+.presenter-shell .btn-secondary:hover:not(:disabled) {
+  background: hsl(var(--app-bg-hover));
+  border-color: hsl(var(--app-border-strong));
 }
 
 /* Fullscreen presenter: hide the top bar. */
@@ -44,8 +78,9 @@ html.is-fullscreen .presenter-topbar {
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: rgba(0, 0, 0, 0.35);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: hsl(var(--app-bg-elevated) / 0.92);
+  border-bottom: 1px solid hsl(var(--app-border-default));
+  backdrop-filter: blur(10px);
 }
 .presenter-actions {
   display: flex;
@@ -59,8 +94,8 @@ html.is-fullscreen .presenter-topbar {
   align-items: center;
 }
 .presenter-tools-btn.is-active {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.12);
+  border-color: hsl(var(--app-border-strong));
+  background: hsl(var(--app-bg-hover));
 }
 .presenter-tools-popover {
   position: absolute;
@@ -70,28 +105,20 @@ html.is-fullscreen .presenter-topbar {
   width: min(520px, 78vw);
   padding: 12px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 18, 22, 0.92);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
-  /* Force readable tokens regardless of global UI mode (light/dark). */
-  color-scheme: dark;
-  --app-text: rgba(248, 250, 252, 1);
-  --app-text-muted: rgba(248, 250, 252, 0.72);
-  --app-text-dimmer: rgba(248, 250, 252, 0.6);
-  --app-control-bg: rgba(255, 255, 255, 0.08);
-  --app-control-bg-hover: rgba(255, 255, 255, 0.12);
-  --app-control-border: rgba(255, 255, 255, 0.22);
-  --app-control-text: var(--app-text);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
-  color: var(--app-text);
-  display: flex;
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-overlay));
+  box-shadow: var(--app-shadow-md);
+  color: hsl(var(--app-text-primary));
+  display: none;
   flex-direction: column;
   gap: 10px;
 }
+.presenter-tools.is-open .presenter-tools-popover {
+  display: flex;
+}
 .presenter-tools-title {
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.92);
+  color: hsl(var(--app-text-primary));
 }
 .presenter-tools-hint {
   margin-top: -6px;
@@ -116,12 +143,12 @@ html.is-fullscreen .presenter-topbar {
   gap: 10px;
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 .presenter-followcodes-text {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.82);
+  color: hsl(var(--app-text-secondary));
   white-space: nowrap;
 }
 
@@ -133,32 +160,32 @@ html.is-fullscreen .presenter-topbar {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.82);
+  color: hsl(var(--app-text-secondary));
   user-select: none;
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 .presenter-toggle input {
   width: 16px;
   height: 16px;
-  accent-color: var(--app-accent, #3b82f6);
+  accent-color: hsl(var(--app-accent-primary));
 }
 .presenter-title {
   font-family: var(--font-heading);
   font-size: 18px;
-  color: rgba(255, 255, 255, 0.92);
+  color: hsl(var(--app-text-primary));
 }
 .presenter-help {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
+  color: hsl(var(--app-text-secondary));
   margin: 0;
 }
 .deck {
   position: relative;
   overflow: hidden;
-  background: #000;
+  background: hsl(var(--app-bg-base));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -168,7 +195,7 @@ html.is-fullscreen .presenter-topbar {
 .deck-stage {
   position: relative;
   overflow: hidden;
-  background: #000;
+  background: transparent;
   /* Fit the available presenter viewport area (shell is 100vh, progress is 56px). */
   width: min(
     100vw,

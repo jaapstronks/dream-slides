@@ -28,13 +28,13 @@
 
 .publish-lang {
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
   padding: 10px;
 }
 .publish-lang-title {
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: hsl(var(--app-text-primary));
   margin-bottom: 8px;
 }
 
@@ -43,7 +43,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid hsl(var(--app-border-subtle));
 }
 .publish-lang .publish-row:first-of-type {
   border-top: 0;
@@ -63,7 +63,8 @@
 }
 .publish-row-label {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
+  color: hsl(var(--app-text-secondary));
+  font-weight: 600;
   white-space: nowrap;
 }
 @media (max-width: 640px) {
@@ -85,8 +86,7 @@
 }
 .publish-row-input {
   min-width: 0;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: var(--ps-font-mono);
   font-size: 13px;
 }
 .publish-row-textarea {
@@ -105,14 +105,14 @@
   cursor: pointer;
   user-select: none;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
+  color: hsl(var(--app-text-primary));
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 .publish-advanced-summary:hover {
-  background: rgba(0, 0, 0, 0.18);
+  background: hsl(var(--app-bg-hover));
 }
 .publish-advanced-body {
   margin-top: 10px;
@@ -123,8 +123,8 @@
 
 .publish-field {
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
   padding: 10px;
 }
 
@@ -138,7 +138,7 @@
 
 .publish-field-label {
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: hsl(var(--app-text-primary));
 }
 
 .publish-field-actions {
@@ -151,8 +151,7 @@
 .publish-field-textarea {
   min-height: 92px;
   resize: vertical;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: var(--ps-font-mono);
   font-size: 13px;
   line-height: 1.35;
 }

@@ -28,28 +28,39 @@ export function createPreviewLightbox({
     if (!slide) return;
 
     const unlockScroll = lockDocumentScroll?.();
-    const backdrop = h('div', { class: 'modal-backdrop' });
+    const backdrop = h('div', { class: 'modal-backdrop ps-modal-overlay' });
     const modal = h('div', {
-      class: 'modal preview-lightbox-modal',
+      class: 'modal ps-modal preview-lightbox-modal',
     });
 
-    const header = h('div', {
-      class: 'row spread',
-    });
-    const title = h('div', {
-      class: 'slide-add-title',
-      text: 'Voorbeeld (groot)',
-    });
-    const closeBtn = h('button', {
-      class: 'btn btn-secondary',
-      text: 'Sluiten',
-      onclick: () => close(),
-    });
+    const header = h('div', { class: 'ps-modal-header' });
+    const title = h('h2', { text: 'Voorbeeld (groot)' });
+    const closeBtn = h(
+      'button',
+      {
+        class: 'btn btn-secondary btn-icon ps-modal-close',
+        type: 'button',
+        'aria-label': 'Sluiten',
+        onclick: () => close(),
+      },
+      [
+        h(
+          'svg',
+          {
+            width: '16',
+            height: '16',
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '2',
+          },
+          [h('path', { d: 'M18 6L6 18M6 6l12 12' })]
+        ),
+      ]
+    );
     header.append(title, closeBtn);
 
-    const body = h('div', {
-      class: 'preview-lightbox-body',
-    });
+    const body = h('div', { class: 'ps-modal-body preview-lightbox-body' });
     const bigThumb = h('div', {
       class: 'thumb preview-lightbox-thumb',
     });

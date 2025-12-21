@@ -3,38 +3,20 @@ export function createSlideTypePicker({
   SLIDE_TYPES,
   theme,
   insertSlide,
-  openAiAppendWizard,
 } = {}) {
-  const iconStyleForType = (type) => {
-    if (String(type || '').startsWith('stock-'))
-      return 'background: rgba(212, 230, 0, 0.18); border-color: rgba(212, 230, 0, 0.28); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'chapter-title-slide')
-      return 'background: rgba(56, 92, 92, 0.22); border-color: rgba(56, 92, 92, 0.3); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'card-stack-slide')
-      return 'background: rgba(142, 168, 162, 0.18); border-color: rgba(142, 168, 162, 0.26); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'image-slide' || type === 'image-text-slide')
-      return 'background: rgba(120, 160, 255, 0.16); border-color: rgba(120, 160, 255, 0.24); color: rgba(255, 255, 255, 0.92);';
-    if (type === 'split-partner-title-slide')
-      return 'background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.92);';
-    return 'background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92);';
-  };
-
   const renderAddGroup = (mount, title, defs, { onPick } = {}) => {
     if (!defs.length) return;
-    mount.append(
-      h('div', {
-        class: 'help slide-add-group-title',
-        text: title,
-      })
-    );
-    const grid = h('div', { class: 'slide-add-grid' });
+    const group = h('div', { class: 'ps-type-group' });
+    group.append(h('h3', { class: 'ps-type-group-title', text: title }));
+    const grid = h('div', { class: 'ps-type-grid' });
     for (const q of defs) {
       if (!SLIDE_TYPES?.[q.type]) continue;
       grid.append(
         h(
           'button',
           {
-            class: 'btn slide-add-btn',
+            class: 'ps-type-card',
+            type: 'button',
             onclick: () => {
               onPick?.(q.type);
             },
@@ -42,21 +24,19 @@ export function createSlideTypePicker({
           },
           [
             h('span', {
-              class:
-                'slide-add-icon' +
-                (q.type === 'title-slide' ? ' is-title' : ''),
+              class: 'ps-type-icon',
               text: q.icon,
-              style: iconStyleForType(q.type),
             }),
             h('span', {
-              class: 'slide-add-label',
+              class: 'ps-type-label',
               text: q.label,
             }),
           ]
         )
       );
     }
-    mount.append(grid);
+    group.append(grid);
+    mount.append(group);
   };
 
   const coreDefs = [
@@ -92,67 +72,27 @@ export function createSlideTypePicker({
       Array.isArray(theme?.hiddenSlideTypes) ? theme.hiddenSlideTypes : []
     );
     const nonInsertableTypes = new Set(['follow-invite-slide']);
+    const typesWrap = h('div', { class: 'ps-slide-types' });
+    mount.append(typesWrap);
 
-    if (typeof openAiAppendWizard === 'function') {
-      mount.append(
-        h(
-          'button',
-          {
-            class: 'btn btn-primary',
-            style:
-              'width:100%; justify-content:center; padding:12px 14px; border-radius:14px; margin-bottom: 12px;',
-            onclick: () => {
-              // Close the picker first (modal/drawer), then open the AI flow.
-              onPicked?.();
-              setTimeout(() => {
-                try {
-                  openAiAppendWizard();
-                } catch {
-                  // ignore
-                }
-              }, 0);
-            },
-          },
-          ['✨ AI toevoegen…']
-        )
-      );
-    }
-
-    renderAddGroup(mount, 'Kern', coreDefs, { onPick });
+    renderAddGroup(typesWrap, 'Kern', coreDefs, { onPick });
     renderAddGroup(
-      mount,
+      typesWrap,
       'Media',
       mediaDefs.filter((d) => SLIDE_TYPES?.[d.type]),
       { onPick }
     );
     renderAddGroup(
-      mount,
+      typesWrap,
       'Interactie',
       interactionDefs.filter((d) => SLIDE_TYPES?.[d.type]),
       { onPick }
     );
 
-    const stockTypes = Object.keys(SLIDE_TYPES || {})
-      .filter((t) => !hiddenTypes.has(t))
-      .filter((t) => !nonInsertableTypes.has(t))
-      .filter((t) => String(t).startsWith('stock-'))
-      .sort((a, b) =>
-        String(SLIDE_TYPES[a]?.label || a).localeCompare(
-          String(SLIDE_TYPES[b]?.label || b)
-        )
-      );
-    const stockDefs = stockTypes.map((t) => ({
-      type: t,
-      icon: '★',
-      label: SLIDE_TYPES[t]?.label || t,
-    }));
-    renderAddGroup(mount, 'Thema-specifiek', stockDefs, { onPick });
-
     const used = new Set([
       ...coreDefs.map((d) => d.type),
       ...mediaDefs.map((d) => d.type),
       ...interactionDefs.map((d) => d.type),
-      ...stockTypes,
     ]);
     const otherTypes = Object.keys(SLIDE_TYPES || {})
       .filter((t) => !hiddenTypes.has(t))
@@ -186,7 +126,7 @@ export function createSlideTypePicker({
       ...pinnedTopDefs,
       ...pinnedTailDefs,
     ];
-    renderAddGroup(mount, 'Overig', otherDefs, { onPick });
+    renderAddGroup(typesWrap, 'Overig', otherDefs, { onPick });
   };
 
   return { renderSlideTypePicker };

@@ -3,10 +3,10 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: var(--ps-radius-md);
   overflow: hidden;
-  border: 1px solid var(--app-thumb-border);
-  background: var(--app-thumb-bg);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
   aspect-ratio: 16 / 9;
   position: relative;
   --thumb-scale: 0.35;
@@ -28,7 +28,7 @@
   position: absolute;
   inset: 0;
   padding: 12px;
-  color: var(--app-thumb-overlay-text);
+  color: hsl(var(--app-text-tertiary));
   pointer-events: none;
 }
 
@@ -38,7 +38,7 @@
 }
 
 .thumb-overlay.is-muted {
-  color: var(--app-text-muted);
+  color: hsl(var(--app-text-tertiary));
 }
 
 

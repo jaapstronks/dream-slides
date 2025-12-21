@@ -20,6 +20,16 @@ export function setupSlideList({
   let dropTargetId = null;
   let dropTargetPos = null;
 
+  const clearDraggingVisuals = () => {
+    try {
+      for (const el of slideListEl.querySelectorAll('.slide-item.is-dragging')) {
+        el.classList.remove('is-dragging');
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const flashReorder = (slideId) => {
     const sid = String(slideId || '').trim();
     if (!sid) return;
@@ -190,6 +200,8 @@ export function setupSlideList({
         e.dataTransfer.setData('text/plain', s.id);
         e.dataTransfer.effectAllowed = 'move';
         draggingSlideId = s.id;
+        clearDraggingVisuals();
+        item.classList.add('is-dragging');
         clearDropIndicators();
 
         // Use a custom drag image so the browser doesn't snapshot our big scaled thumbnails.
@@ -229,11 +241,13 @@ export function setupSlideList({
         const pos = dropTargetPos || 'before';
         clearDropIndicators();
         draggingSlideId = null;
+        clearDraggingVisuals();
         moveSlide({ fromId, toId, pos });
       });
       item.addEventListener('dragend', () => {
         draggingSlideId = null;
         clearDropIndicators();
+        clearDraggingVisuals();
       });
 
       slideListEl.append(item);

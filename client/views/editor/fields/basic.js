@@ -13,15 +13,12 @@ export function createBasicFields({ h } = {}) {
     const helpText =
       typeof opts?.helpText === 'string' ? opts.helpText : '';
     const labelRightEl = opts?.labelRightEl || null;
-    return h('div', { class: 'stack' }, [
+    return h('div', { class: 'stack is-field' }, [
       labelRightEl
-        ? h(
-            'div',
-            {
-              class: 'field-label row spread',
-            },
-            [h('div', { text: label }), labelRightEl]
-          )
+        ? h('div', { class: 'field-head' }, [
+            h('div', { class: 'field-label', text: label }),
+            h('div', { class: 'field-actions' }, [labelRightEl]),
+          ])
         : h('div', { class: 'field-label', text: label }),
       input,
       helpText ? h('div', { class: 'help', text: helpText }) : null,
@@ -40,15 +37,12 @@ export function createBasicFields({ h } = {}) {
       ta.placeholder = opts.placeholder;
     ta.addEventListener('input', () => onChange(ta.value));
     const labelRightEl = opts?.labelRightEl || null;
-    return h('div', { class: 'stack' }, [
+    return h('div', { class: 'stack is-field' }, [
       labelRightEl
-        ? h(
-            'div',
-            {
-              class: 'field-label row spread',
-            },
-            [h('div', { text: label }), labelRightEl]
-          )
+        ? h('div', { class: 'field-head' }, [
+            h('div', { class: 'field-label', text: label }),
+            h('div', { class: 'field-actions' }, [labelRightEl]),
+          ])
         : h('div', { class: 'field-label', text: label }),
       ta,
       h('div', { class: 'help', text: helpText }),
@@ -60,7 +54,7 @@ export function createBasicFields({ h } = {}) {
     for (const o of options) sel.append(h('option', { value: o, text: o }));
     sel.value = value;
     sel.addEventListener('change', () => onChange(sel.value));
-    return h('div', { class: 'stack' }, [
+    return h('div', { class: 'stack is-field' }, [
       h('div', { class: 'field-label', text: label }),
       sel,
     ]);

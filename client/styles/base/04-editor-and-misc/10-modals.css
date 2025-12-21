@@ -2,7 +2,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--app-overlay-backdrop);
+  background: hsl(0 0% 0% / 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,11 +12,90 @@
 
 .modal {
   width: min(720px, 100%);
-  border-radius: 12px;
-  border: 1px solid var(--app-modal-border, var(--sb-border));
-  background: var(--app-modal-bg, rgba(11, 18, 32, 0.98));
-  box-shadow: var(--sb-shadow);
-  padding: 14px;
+  border-radius: var(--ps-radius-xl);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-elevated));
+  box-shadow: var(--app-shadow-xl);
+  padding: var(--ps-space-5);
+}
+
+.modal.modal-new-presentation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-4);
+}
+.modal.modal-new-presentation h2 {
+  margin: 0;
+}
+.modal.modal-new-presentation .modal-hint-lg {
+  margin: 0;
+}
+
+.modal.ps-modal {
+  width: min(860px, 100%);
+  padding: 0;
+  overflow: hidden;
+}
+
+.modal.ps-modal.slide-type-modal {
+  max-height: min(86vh, 860px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ps-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ps-space-4) var(--ps-space-5);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.ps-modal-header h2 {
+  margin: 0;
+  font-size: var(--ps-text-xl);
+  font-weight: 800;
+  color: hsl(var(--app-text-primary));
+  letter-spacing: -0.01em;
+}
+
+.ps-modal-body {
+  padding: var(--ps-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-4);
+}
+
+.slide-type-modal .ps-modal-body {
+  /* Denser like Lovable; keep header fixed and scroll content if needed. */
+  padding: var(--ps-space-4);
+  overflow: auto;
+  min-height: 0;
+}
+
+.ps-modal-close.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--ps-radius-md);
+}
+
+/* Ensure the X is always visible and matches Lovable’s subtle icon button. */
+.ps-modal-close {
+  color: hsl(var(--app-text-secondary));
+}
+.ps-modal-close svg {
+  display: block;
+}
+.ps-modal-close.btn-secondary {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ps-modal-close.btn-secondary:hover:not(:disabled) {
+  background: hsl(var(--app-bg-hover));
+  border-color: hsl(var(--app-border-default));
+  color: hsl(var(--app-text-primary));
 }
 
 .modal h2 {

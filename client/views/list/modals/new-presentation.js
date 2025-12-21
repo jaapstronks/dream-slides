@@ -7,23 +7,26 @@ export function openNewPresentationModal({
   writeLangMode,
 } = {}) {
   const backdrop = h('div', { class: 'modal-backdrop' });
-  const modal = h('div', { class: 'modal' });
+  const modal = h('div', { class: 'modal modal-new-presentation' });
   const title = h('h2', { text: 'Nieuwe presentatie' });
   const help = h('div', {
     class: 'help modal-hint-lg',
     text: 'Kies een titel en taal. Daarna ga je direct naar de editor in die taal.',
   });
 
+  const titleWrap = h('div', { class: 'stack is-field modal-input-narrow' });
+  const titleLabel = h('div', { class: 'field-label', text: 'Titel' });
   const input = h('input', {
-    class: 'form-input modal-input-narrow',
+    class: 'form-input',
     placeholder: 'Titel…',
     value: '',
   });
+  titleWrap.append(titleLabel, input);
 
   // Theme is chosen at creation time (no theme switching later).
   let themeId = 'ciiic';
   const themeWrap = h('div', {
-    class: 'stack modal-field-narrow',
+    class: 'stack is-field modal-field-narrow',
   });
   const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
   const themeSelect = h('select', { class: 'form-input is-compact' });
@@ -62,7 +65,7 @@ export function openNewPresentationModal({
 
   let langMode = readLangMode();
   const langWrap = h('div', {
-    class: 'stack',
+    class: 'stack is-field modal-lang-fixed',
   });
   const langLabel = h('div', { class: 'field-label', text: 'Taal' });
   const langSeg = h('div', {
@@ -160,7 +163,7 @@ export function openNewPresentationModal({
   });
   actions.append(btnCancel, btnCreate);
 
-  modal.append(title, help, input, themeWrap, langWrap, status, actions);
+  modal.append(title, help, titleWrap, themeWrap, langWrap, status, actions);
   backdrop.append(modal);
   // Intentionally do NOT close on backdrop click: it's too easy to lose progress by accident.
   onKey = (e) => {

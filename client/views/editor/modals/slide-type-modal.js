@@ -5,6 +5,7 @@ export function openSlideTypeModal({
   afterSlideId,
   openOverlayClosers,
   closeDrawer,
+  openAiAppendWizard,
   renderSlideTypePicker,
 } = {}) {
   closeDrawer?.();
@@ -12,15 +13,6 @@ export function openSlideTypeModal({
   const slides = pres?.slides || [];
   const afterIdxFor = (id) =>
     id == null ? -1 : slides.findIndex((s) => s?.id === id);
-  const locationTextFor = (id) => {
-    const afterIdx = afterIdxFor(id);
-    const a = afterIdx >= 0 ? afterIdx + 1 : 0;
-    const b = Math.min(slides.length, a + 1);
-    if (id == null) return 'Invoegen aan het begin';
-    return b <= slides.length - 1
-      ? `Invoegen tussen slide ${a} en ${b}`
-      : `Invoegen na slide ${a}`;
-  };
   const afterIdForSlideNumber = (n) => {
     const num = Number(n || 0) || 0;
     if (num <= 0) return null;
@@ -31,36 +23,43 @@ export function openSlideTypeModal({
   };
   let insertAfterSlideId = afterSlideId ?? null;
 
-  const backdrop = h('div', { class: 'modal-backdrop' });
-  const modal = h('div', { class: 'modal' });
-  const header = h('div', {
-    class: 'row spread',
-  });
-  const title = h('div', {
-    class: 'slide-add-title',
-    text: 'Slide invoegen',
-  });
-  const closeBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Sluiten',
-    onclick: () => close(),
-  });
+  const backdrop = h('div', { class: 'modal-backdrop ps-modal-overlay' });
+  const modal = h('div', { class: 'modal ps-modal slide-type-modal' });
+  const header = h('div', { class: 'ps-modal-header' });
+  const title = h('h2', { text: 'Slide invoegen' });
+  const closeBtn = h(
+    'button',
+    {
+      class: 'btn btn-secondary btn-icon ps-modal-close',
+      type: 'button',
+      'aria-label': 'Sluiten',
+      onclick: () => close(),
+    },
+    [
+      h(
+        'svg',
+        {
+          width: '16',
+          height: '16',
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2',
+        },
+        [h('path', { d: 'M18 6L6 18M6 6l12 12' })]
+      ),
+    ]
+  );
   header.append(title, closeBtn);
 
-  const hint = h('div', {
-    class: 'help',
-    text: locationTextFor(insertAfterSlideId),
-  });
-  const body = h('div', { class: 'slide-add' });
+  const body = h('div', { class: 'ps-modal-body' });
 
   // Allow overriding insert position by slide number.
-  const posWrap = h('div', {
-    class: 'row is-wrap is-end-items slide-insert-pos',
-  });
-  const posField = h('div', { class: 'stack' });
+  const insertControls = h('div', { class: 'ps-insert-controls' });
+  const posWrap = h('div', { class: 'ps-insert-row' });
   const posLabel = h('div', { class: 'field-label', text: 'Invoegen na slide' });
   const posInput = h('input', {
-    class: 'form-input is-compact',
+    class: 'form-input ps-insert-input',
     type: 'number',
     min: '0',
     step: '1',
@@ -74,8 +73,7 @@ export function openSlideTypeModal({
   const applyInsertNumber = () => {
     const n = Number(String(posInput.value || '').trim());
     insertAfterSlideId = afterIdForSlideNumber(n);
-    hint.textContent = locationTextFor(insertAfterSlideId);
-    renderSlideTypePicker?.(body, {
+    renderSlideTypePicker?.(typesMount, {
       afterSlideId: insertAfterSlideId,
       onPicked: () => close(),
     });
@@ -86,7 +84,6 @@ export function openSlideTypeModal({
     e.preventDefault();
     applyInsertNumber();
   });
-  posField.append(posLabel, posInput);
   const endBtn = h('button', {
     class: 'btn btn-secondary',
     type: 'button',
@@ -101,7 +98,32 @@ export function openSlideTypeModal({
     posInput.disabled = true;
     endBtn.disabled = true;
   }
-  posWrap.append(posField, endBtn);
+  posWrap.append(posLabel, posInput, endBtn);
+
+  const aiBtn =
+    typeof openAiAppendWizard === 'function'
+      ? h('button', {
+          class: 'btn btn-ai',
+          type: 'button',
+          text: '✨ AI toevoegen…',
+          onclick: () => {
+            // Close the picker first (modal/drawer), then open the AI flow.
+            close();
+            setTimeout(() => {
+              try {
+                openAiAppendWizard?.();
+              } catch {
+                // ignore
+              }
+            }, 0);
+          },
+        })
+      : null;
+
+  if (aiBtn) posWrap.append(aiBtn);
+  insertControls.append(posWrap);
+
+  const typesMount = h('div', { class: 'ps-slide-types-mount' });
 
   const onKey = (e) => {
     if (e.key === 'Escape') close();
@@ -120,12 +142,13 @@ export function openSlideTypeModal({
     if (e.target === backdrop) close();
   });
 
-  renderSlideTypePicker?.(body, {
+  renderSlideTypePicker?.(typesMount, {
     afterSlideId: insertAfterSlideId,
     onPicked: () => close(),
   });
 
-  modal.append(header, hint, posWrap, body);
+  body.append(insertControls, typesMount);
+  modal.append(header, body);
   backdrop.append(modal);
   root.append(backdrop);
   openOverlayClosers?.add(close);

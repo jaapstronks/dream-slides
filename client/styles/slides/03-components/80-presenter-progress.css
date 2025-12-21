@@ -1,25 +1,25 @@
 /* Presenter progress */
 .presenter-progress {
   padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.35);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: hsl(var(--app-bg-elevated) / 0.92);
+  border-top: 1px solid hsl(var(--app-border-default));
+  backdrop-filter: blur(10px);
 }
 .presenter-progress-text {
   font-size: 14px;
-  /* Presenter UI is on a dark overlay; do not use slide theme (often dark text). */
-  color: rgba(255, 255, 255, 0.86);
+  color: hsl(var(--app-text-secondary));
   margin-bottom: 6px;
 }
 .presenter-progress-bar {
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
+  background: hsl(var(--app-border-default));
   overflow: hidden;
 }
 .presenter-progress-fill {
   height: 100%;
   width: 0%;
-  background: var(--app-accent, #3b82f6);
+  background: hsl(var(--app-accent-primary));
 }
 
 

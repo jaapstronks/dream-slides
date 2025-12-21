@@ -3,6 +3,7 @@ import {
   setUiModePreference,
   subscribeUiMode,
 } from '../lib/ui-mode.js';
+import { phosphorIconUrl } from '../../shared/phosphor-icons.js';
 
 function prefLabel(p) {
   if (p === 'light') return 'Licht';
@@ -12,25 +13,35 @@ function prefLabel(p) {
 
 export function createUiModeSwitcher({ h, className = '' } = {}) {
   const wrap = h('div', {
-    class: `sb-segmented is-toggle is-compact ${className}`.trim(),
+    class: `sb-segmented is-toggle is-compact ui-mode-switcher ${className}`.trim(),
     title: 'UI thema (Systeem/Licht/Donker)',
     role: 'radiogroup',
     'aria-label': 'UI thema',
   });
 
-  const mkBtn = (value, text) =>
-    h('button', {
+  const mkBtn = (value, iconName, ariaLabel) => {
+    const btn = h('button', {
       class: 'sb-segmented-btn',
       type: 'button',
-      text,
       role: 'radio',
       'aria-checked': 'false',
+      'aria-label': ariaLabel,
+      title: ariaLabel,
       onclick: () => setUiModePreference(value),
     });
 
-  const btnSystem = mkBtn('system', 'Sys');
-  const btnLight = mkBtn('light', 'Licht');
-  const btnDark = mkBtn('dark', 'Donker');
+    const icon = h('span', {
+      class: `ui-mode-icon is-${value}`,
+      'aria-hidden': 'true',
+      style: `--ui-mode-icon-url: url("${phosphorIconUrl(iconName)}");`,
+    });
+    btn.append(icon);
+    return btn;
+  };
+
+  const btnSystem = mkBtn('system', 'desktop', 'Systeem');
+  const btnLight = mkBtn('light', 'sun', 'Licht');
+  const btnDark = mkBtn('dark', 'moon', 'Donker');
   wrap.append(btnSystem, btnLight, btnDark);
 
   const sync = ({ preference } = {}) => {

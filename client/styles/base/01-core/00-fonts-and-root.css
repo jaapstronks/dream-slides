@@ -1,22 +1,15 @@
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('/assets/fonts/JetBrainsMono-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
+/* App chrome baseline (fonts are loaded via `client/styles/app/tokens.css`). */
 
-:root {
-  /* Legacy “sb-*” tokens (prefer using `--app-*` directly in new UI CSS). */
-  --sb-bg: var(--app-surface);
-  --sb-border: var(--app-border);
-  --sb-shadow: var(--app-shadow);
+html {
+  font-size: 16px;
 }
 
 body {
   padding: 0; /* override foundation's padding for app layout */
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: 14px; /* match UI token scale (Lovable design base) */
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 

@@ -1,7 +1,8 @@
 
+/* Editor and modal controls */
 .field-grid {
   display: grid;
-  gap: 10px;
+  gap: var(--ps-space-3);
   align-items: start;
 }
 .field-grid.cols-2 {
@@ -14,108 +15,102 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* Repeatable groups */
 .card-group {
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-4);
+  background: hsl(var(--app-bg-sunken));
+  border: 1px solid hsl(var(--app-border-subtle));
+  border-radius: var(--ps-radius-lg);
 }
 
 .card-group-header {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ps-space-3);
 }
 
 .card-group-title {
-  font-family: var(--app-font-heading);
-  font-size: 18px;
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
-  line-height: 1.1;
+  font-size: var(--ps-text-xs);
+  font-weight: 600;
+  color: hsl(var(--app-text-secondary));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-/* Inside card groups, field labels should be clearly subordinate to the card title */
-.card-group .field-label {
-  font-size: 13px;
-  color: var(--app-text-muted);
-}
-.card-group .help {
-  font-size: 13px;
-  margin-top: 4px;
-}
-
+/* Segmented control */
 .sb-segmented {
-  display: flex;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  border-radius: 999px;
-  overflow: hidden;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  display: inline-flex;
+  align-items: center;
+  background: hsl(var(--app-bg-sunken));
+  border-radius: var(--ps-radius-lg);
+  padding: var(--ps-space-1);
+  gap: var(--ps-space-1);
 }
 
 .sb-segmented.is-toggle {
   width: fit-content;
 }
 
-.sb-segmented.is-half {
-  width: 50%;
-}
-
 .sb-segmented-btn {
-  flex: 1;
-  min-width: 0; /* allow buttons to shrink instead of forcing horizontal scroll */
-  border: 0;
-  background: transparent;
-  color: var(--app-text);
-  padding: 10px 10px;
-  cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-}
-
-.sb-segmented.is-toggle .sb-segmented-btn {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  min-height: 34px;
+  padding: var(--ps-space-2) var(--ps-space-3);
+  font-size: var(--ps-text-sm);
+  font-weight: 500;
+  color: hsl(var(--app-text-secondary));
+  background: transparent;
+  border: none;
+  border-radius: var(--ps-radius-md);
+  cursor: pointer;
+  transition: all var(--ps-transition-fast);
+  white-space: nowrap;
 }
 
 .sb-segmented.is-compact .sb-segmented-btn {
-  padding: 6px 10px;
-  min-height: 30px;
-  font-size: 13px;
+  padding: var(--ps-space-1) var(--ps-space-2);
+  font-size: var(--ps-text-xs);
 }
 
-.sb-toggle-text {
-  font-size: 13px;
-  letter-spacing: 0.02em;
+.sb-segmented-btn:hover:not(.is-active) {
+  color: hsl(var(--app-text-primary));
+  background: hsl(var(--app-bg-hover));
 }
 
-.sb-segmented-btn > span {
-  min-width: 0;
-}
-.sb-segmented-btn + .sb-segmented-btn {
-  border-left: 1px solid var(--app-border);
-}
-.sb-segmented-btn:hover {
-  background: var(--app-surface-2);
-  box-shadow: inset 0 0 0 1px var(--app-border);
-}
 .sb-segmented-btn.is-active {
-  background: var(--app-accent-weak);
-  box-shadow: inset 0 0 0 1px var(--app-accent-ring),
-    0 0 0 1px rgba(0, 0, 0, 0.15);
-  color: var(--app-text);
+  color: hsl(var(--app-text-primary));
+  background: hsl(var(--app-bg-elevated));
+  box-shadow: var(--app-shadow-sm);
 }
+
 .sb-segmented-btn:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.55);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--app-accent-primary) / 0.4);
+}
+
+/* UI mode switcher: icon buttons (system/light/dark) */
+.ui-mode-switcher .sb-segmented-btn {
+  width: 34px;
+  padding: 6px 0;
+}
+
+.ui-mode-switcher .ui-mode-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  background: currentColor;
+  -webkit-mask-image: var(--ui-mode-icon-url);
+  mask-image: var(--ui-mode-icon-url);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 .sb-swatch {
@@ -123,16 +118,27 @@
   height: 16px;
   border-radius: 999px;
   background: var(--sb-swatch);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45),
-    0 0 0 2px rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 1px hsl(var(--app-border-default));
 }
 .sb-swatch.sb-swatch-transparent {
-  background: repeating-linear-gradient(
+  background:
+    linear-gradient(
       45deg,
-      rgba(255, 255, 255, 0.18) 0 4px,
-      rgba(0, 0, 0, 0.12) 4px 8px
+      hsl(var(--app-text-secondary) / 0.18) 25%,
+      transparent 25%,
+      transparent 75%,
+      hsl(var(--app-text-secondary) / 0.18) 75%
     ),
-    rgba(0, 0, 0, 0.1);
+    linear-gradient(
+      45deg,
+      hsl(var(--app-text-secondary) / 0.18) 25%,
+      transparent 25%,
+      transparent 75%,
+      hsl(var(--app-text-secondary) / 0.18) 75%
+    );
+  background-position: 0 0, 6px 6px;
+  background-size: 12px 12px;
+  background-color: hsl(var(--app-bg-sunken));
 }
 
 .sb-chip-text {
@@ -146,8 +152,8 @@
   width: 28px;
   height: 18px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-elevated));
   position: relative;
   box-sizing: border-box;
 }
@@ -156,19 +162,19 @@
 .sb-icon.sb-icon-side-left {
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.68) 48%,
-    rgba(255, 255, 255, 0.12) 48%,
-    rgba(255, 255, 255, 0.12) 100%
+    hsl(var(--app-text-secondary) / 0.55) 0%,
+    hsl(var(--app-text-secondary) / 0.55) 48%,
+    hsl(var(--app-text-secondary) / 0.14) 48%,
+    hsl(var(--app-text-secondary) / 0.14) 100%
   );
 }
 .sb-icon.sb-icon-side-right {
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.12) 52%,
-    rgba(255, 255, 255, 0.68) 52%,
-    rgba(255, 255, 255, 0.68) 100%
+    hsl(var(--app-text-secondary) / 0.14) 0%,
+    hsl(var(--app-text-secondary) / 0.14) 52%,
+    hsl(var(--app-text-secondary) / 0.55) 52%,
+    hsl(var(--app-text-secondary) / 0.55) 100%
   );
 }
 
@@ -178,37 +184,37 @@
   position: absolute;
   inset: 3px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.62);
+  background: hsl(var(--app-text-secondary) / 0.3);
 }
 .sb-icon.sb-icon-fit-contain::before {
   content: '';
   position: absolute;
   inset: 3px;
   border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid hsl(var(--app-text-secondary) / 0.45);
 }
 .sb-icon.sb-icon-fit-contain::after {
   content: '';
   position: absolute;
   inset: 6px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid hsl(var(--app-text-secondary) / 0.35);
 }
 
 /* Icons: columns */
 .sb-icon.sb-icon-cols-2 {
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(255, 255, 255, 0.58) 47%,
-    rgba(255, 255, 255, 0.12) 47%,
-    rgba(255, 255, 255, 0.12) 53%,
-    rgba(255, 255, 255, 0.58) 53%,
-    rgba(255, 255, 255, 0.58) 100%
+    hsl(var(--app-text-secondary) / 0.48) 0%,
+    hsl(var(--app-text-secondary) / 0.48) 47%,
+    hsl(var(--app-text-secondary) / 0.14) 47%,
+    hsl(var(--app-text-secondary) / 0.14) 53%,
+    hsl(var(--app-text-secondary) / 0.48) 53%,
+    hsl(var(--app-text-secondary) / 0.48) 100%
   );
 }
 .sb-icon.sb-icon-cols-1 {
-  background: rgba(255, 255, 255, 0.58);
+  background: hsl(var(--app-text-secondary) / 0.48);
 }
 
 /* Icons: toggle */
@@ -218,7 +224,7 @@
   position: absolute;
   inset: 4px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
+  background: hsl(var(--app-text-secondary) / 0.2);
 }
 .sb-icon.sb-icon-toggle-on::after,
 .sb-icon.sb-icon-toggle-off::after {
@@ -228,7 +234,7 @@
   bottom: 5px;
   width: 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
+  background: hsl(var(--app-bg-overlay));
 }
 .sb-icon.sb-icon-toggle-on::after {
   right: 6px;
@@ -238,37 +244,80 @@
 }
 
 .field-label {
-  font-family: var(--app-font-heading);
-  font-size: 16px;
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
-  line-height: 1.15;
+  display: block;
+  margin-bottom: var(--ps-space-1);
+  font-size: var(--ps-text-base);
+  font-weight: 600;
+  color: hsl(var(--app-text-primary));
 }
 
-/* Editor form: add a little air above field labels */
+/* Field header: label above input, optional right-aligned action (e.g. "Vertaal") */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ps-space-2);
+  margin-bottom: var(--ps-space-1);
+}
+
+.field-head .field-label {
+  margin-bottom: 0;
+}
+
+.field-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ps-space-2);
+  flex-shrink: 0;
+}
+
+.help {
+  font-size: var(--ps-text-sm);
+  color: hsl(var(--app-text-secondary));
+  line-height: 1.4;
+  margin-top: var(--ps-space-1);
+}
+
 .editor-form {
-  margin-top: 12px;
+  gap: var(--ps-space-5);
+}
+
+.editor-form-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ps-space-3);
+  margin-bottom: var(--ps-space-4);
+  padding-bottom: var(--ps-space-3);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.editor-form-header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ps-space-2);
 }
 
 .editor-form .editor-field-half {
-  max-width: 50%;
+  /* Half-width field container (do NOT turn a single field into a 2-col grid). */
+  width: 100%;
+  max-width: 340px;
+  align-self: flex-start;
 }
 
 .editor-callout {
   padding: 10px;
   border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
   line-height: 1.45;
 }
 
 .editor-card {
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 
 .help.is-mt-8 {
@@ -281,8 +330,8 @@
   height: 90px;
   object-fit: cover;
   border-radius: 10px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 
 .editor-img-thumb-btn {
@@ -291,7 +340,7 @@
   overflow: hidden;
   width: 140px;
   height: 78px;
-  border: 1px solid var(--app-border);
+  border: 1px solid hsl(var(--app-border-default));
 }
 
 .editor-img-thumb {
@@ -305,42 +354,30 @@
   width: 72px;
   height: 40px;
   object-fit: contain;
-  background: #fff;
+  background: hsl(var(--app-surface-white));
   border-radius: 8px;
-  border: 1px solid var(--app-border);
+  border: 1px solid hsl(var(--app-border-default));
 }
 
 .editor-logo-thumb-md {
   width: 96px;
   height: 54px;
   object-fit: contain;
-  background: #fff;
+  background: hsl(var(--app-surface-white));
   border-radius: 10px;
-  border: 1px solid var(--app-border);
+  border: 1px solid hsl(var(--app-border-default));
 }
 
 .editor-toggle-row {
   padding-top: 4px;
 }
 
+/* Avoid extra top margin; rely on `.editor-form` spacing instead. */
 .editor-form > .stack > .field-label,
 .editor-form > .field-grid > .stack > .field-label {
-  margin-top: 6px;
-}
-
-/* App panel headings should never appear faux-bold */
-.panel h2 {
-  font-weight: 400;
-  font-synthesis: none;
-}
-
-.help {
-  font-size: 14px;
-  color: var(--app-text-muted);
-  line-height: 1.4;
-  margin-top: 6px;
+  margin-top: 0;
 }
 
 .danger {
-  border-color: rgba(255, 80, 80, 0.6) !important;
+  border-color: hsl(var(--app-danger) / 0.55) !important;
 }

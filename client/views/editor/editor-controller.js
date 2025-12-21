@@ -1,5 +1,4 @@
 import { api } from '../../lib/api.js';
-import { logout } from '../../lib/auth.js';
 import { toast } from '../../lib/toast.js';
 import { h } from '../../lib/dom.js';
 import { attachThumbScale } from '../../lib/thumb-scale.js';
@@ -154,7 +153,6 @@ export async function createEditorController({
 
   const {
     publishEl: topbarPublish,
-    exportEl: topbarExport,
     syncPublishUi,
     detach: detachDropdown,
   } = setupPublishExportDropdown({
@@ -193,7 +191,6 @@ export async function createEditorController({
     normalizeLang,
     otherLang,
     topbarPublishEl: topbarPublish,
-    topbarExportEl: topbarExport,
     syncPublishUi,
     openOverlayClosers,
     markDirty,
@@ -238,7 +235,7 @@ export async function createEditorController({
 
   const middle = h('div', { class: 'panel editor-panel' });
   middle.append(h('h2', { text: 'Bewerken' }));
-  const editorMount = h('div');
+  const editorMount = h('div', { class: 'editor-mount' });
   const middleScroll = h('div', { class: 'panel-scroll' });
   middleScroll.append(editorMount);
   middle.append(middleScroll);
@@ -255,7 +252,6 @@ export async function createEditorController({
     openOverlayClosers,
     getSelectedSlideId: () => selectedSlideId,
     markDirty,
-    logout,
     nav,
   });
   const preview = previewPanel.previewEl;

@@ -4,7 +4,6 @@ import { buildExportUrl } from './publish-export/urls.js';
 import { copyToClipboard } from './publish-export/clipboard.js';
 import { openPublishModal } from './publish-export/publish-modal.js';
 import { doPublish } from './publish-export/publish.js';
-import { createExportDropdown } from './publish-export/export-dropdown.js';
 
 export function setupPublishExportDropdown({
   h,
@@ -16,9 +15,10 @@ export function setupPublishExportDropdown({
   root,
   openOverlayClosers,
 } = {}) {
-  // Will be assigned after the publish button is created.
-  // Kept as a function reference so the publish modal can update the topbar button.
+  // Will be assigned after the publish dropdown is created.
+  // Kept as a function reference so the publish modal can update the topbar.
   let syncPublishUi = () => {};
+
   const doPublishWithModal = async () =>
     doPublish({
       api,
@@ -40,11 +40,32 @@ export function setupPublishExportDropdown({
         }),
     });
 
-  const publishBtn = h('button', {
-    class: 'btn btn-secondary',
+  const publishDetails = h('details', { class: 'dropdown' });
+  const summaryLabel = h('span', { text: 'Publiceren' });
+  const publishSummary = h(
+    'summary',
+    {
+      class: 'btn btn-secondary dropdown-trigger',
+      title: 'Publiceren',
+    },
+    [
+      summaryLabel,
+      h('span', {
+        class: 'dropdown-caret',
+        text: '▾',
+        'aria-hidden': 'true',
+      }),
+    ]
+  );
+
+  const menu = h('div', { class: 'dropdown-menu' });
+
+  const publishItem = h('button', {
+    class: 'dropdown-item',
     type: 'button',
-    title: 'Publiceren',
+    text: 'Publiceren',
     onclick: async () => {
+      publishDetails.open = false;
       try {
         // If already published, just open the modal again (no republish needed).
         if (pres?.published?.id) {
@@ -61,37 +82,232 @@ export function setupPublishExportDropdown({
     },
   });
 
+  const depublishItem = h('button', {
+    class: 'dropdown-item is-danger',
+    type: 'button',
+    text: 'Depubliceren',
+    onclick: async () => {
+      publishDetails.open = false;
+      const publishId =
+        typeof pres?.published?.id === 'string' ? pres.published.id : '';
+      if (!publishId) return;
+      const ok = confirm(
+        'Depubliceren?\n\nDit maakt de publieke link en embed-links ongeldig. Iedereen met een gedeelde /p/ of /embed/ link kan de presentatie dan niet meer openen.\n\nAls je deze link gebruikt in een website, uitnodiging, follow-along, notes/QR of andere tooling, zal dat ook niet meer werken.'
+      );
+      if (!ok) return;
+      try {
+        await api(`/api/presentations/${id}/publish`, {
+          method: 'DELETE',
+        });
+        delete pres.published;
+        syncPublishUi();
+      } catch (e) {
+        onError?.(e);
+      }
+    },
+  });
+
+  const exportHeader = h('div', {
+    class: 'help dropdown-help',
+    text: (() => {
+      const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+      return `Export (${lang === 'nl' ? 'NL' : 'EN'})`;
+    })(),
+  });
+
+  const exportButtons = [
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'Tekst printen',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/pdf`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'PDF',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/pdf-slides`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'PNG',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/png`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'HTML',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        location.href = buildExportUrl(`/api/presentations/${id}/export/html`, lang);
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'JSON',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        location.href = buildExportUrl(`/api/presentations/${id}/export/json`, lang);
+      },
+    }),
+  ];
+
+  const maybeOtherLangExports = (() => {
+    const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+    const other = otherLang(lang);
+    const hasOther = hasLangVersion(pres, other);
+    if (!hasOther) return null;
+    return h('div', {}, [
+      h('div', { class: 'dropdown-sep' }),
+      h('div', {
+        class: 'help dropdown-help',
+        text: `Export (${other === 'nl' ? 'NL' : 'EN'})`,
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Tekst printen',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/pdf`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'PDF',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/pdf-slides`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'PNG',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/png`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'HTML',
+        onclick: () => {
+          publishDetails.open = false;
+          location.href = buildExportUrl(`/api/presentations/${id}/export/html`, other);
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'JSON',
+        onclick: () => {
+          publishDetails.open = false;
+          location.href = buildExportUrl(`/api/presentations/${id}/export/json`, other);
+        },
+      }),
+    ]);
+  })();
+
+  menu.append(
+    publishItem,
+    depublishItem,
+    h('div', { class: 'dropdown-sep' }),
+    exportHeader,
+    ...exportButtons
+  );
+  if (maybeOtherLangExports) menu.append(maybeOtherLangExports);
+  publishDetails.append(publishSummary, menu);
+
   syncPublishUi = () => {
     const isPublished = !!(
       typeof pres?.published?.id === 'string' && pres.published.id
     );
-    if (isPublished) {
-      publishBtn.classList.add('btn-published');
-      publishBtn.innerHTML = '';
-      publishBtn.append(
-        h('span', { class: 'live-dot', 'aria-hidden': 'true', text: '●' }),
-        h('span', { text: 'Gepubliceerd' })
-      );
-      publishBtn.title = 'Gepubliceerd (klik voor links en instellingen)';
-    } else {
-      publishBtn.classList.remove('btn-published');
-      publishBtn.textContent = 'Publiceren';
-      publishBtn.title = 'Publiceren (maak publiek via een link)';
+    depublishItem.disabled = !isPublished;
+    publishItem.textContent = isPublished ? 'Gepubliceerd (beheer…)' : 'Publiceren';
+
+    // Summary label: keep short for toolbar; show live dot when published.
+    summaryLabel.textContent = isPublished ? 'Gepubliceerd' : 'Publiceren';
+    publishSummary.title = isPublished
+      ? 'Gepubliceerd (beheer links en instellingen)'
+      : 'Publiceren (maak publiek via een link)';
+    publishSummary.classList.toggle('btn-published', isPublished);
+    // Optional visual dot for published state
+    try {
+      const existingDot = publishSummary.querySelector('.live-dot');
+      if (isPublished && !existingDot) {
+        publishSummary.insertBefore(
+          h('span', { class: 'live-dot', 'aria-hidden': 'true', text: '●' }),
+          summaryLabel
+        );
+      } else if (!isPublished && existingDot) {
+        existingDot.remove();
+      }
+    } catch {
+      // ignore
     }
   };
   syncPublishUi();
 
-  const { exportEl: exportDetails, detach } = createExportDropdown({
-    h,
-    pres,
-    id,
-    buildExportUrl,
-    normalizeLang,
-    otherLang,
-    hasLangVersion,
-  });
+  const onDocClick = (e) => {
+    if (!publishDetails.open) return;
+    if (publishDetails.contains(e.target)) return;
+    publishDetails.open = false;
+  };
+  const onDocKey = (e) => {
+    if (e.key === 'Escape' && publishDetails.open) publishDetails.open = false;
+  };
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('keydown', onDocKey);
 
-  return { publishEl: publishBtn, exportEl: exportDetails, syncPublishUi, detach };
+  const detach = () => {
+    document.removeEventListener('click', onDocClick);
+    document.removeEventListener('keydown', onDocKey);
+  };
+
+  return { publishEl: publishDetails, syncPublishUi, detach };
 }
 
 

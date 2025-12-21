@@ -1,6 +1,6 @@
 # Lovable prompt — slide designs (interactive slides only)
 
-This is a **separate Lovable project** from the app UI/chrome redesign prompts. This prompt is only about **slide visuals** for a themeable presentation system.
+This prompt is only about **slide visuals/templates** for a themeable presentation system.
 
 The slides are rendered into a **16:9 canvas** (design size is effectively **1600×900** and then scaled to fit preview/presenter/export). Slides must be **themeable**: fonts, colors, radii, and (optionally) gradient backgrounds vary by theme.
 
@@ -9,11 +9,10 @@ The slides are rendered into a **16:9 canvas** (design size is effectively **160
 ## Paste into Lovable
 
 ```text
-You are designing slide visuals (NOT app chrome) for an existing presentation system. This is a themeable system: the same slide layouts must look good across multiple themes with different fonts, colors, and corner radii.
+You are designing slide visuals/templates for an existing presentation system. This is a themeable system: the same slide layouts must look good across multiple themes with different fonts, colors, and corner radii.
 
 IMPORTANT:
-- You are redesigning ONLY these slide types: Follow-along invite, Poll, Likert (planned).
-- Do NOT redesign the app UI (editor/list/follow UI/presenter chrome). Only the slide canvas contents.
+- You are redesigning ONLY these slide types: Follow-along invite, Poll, Likert.
 - Keep existing DOM structure and class hooks exactly so your CSS can be applied directly.
 - Slides render in a 16:9 canvas (design size ~1600×900). Avoid layouts that require scrolling.
 
@@ -26,6 +25,27 @@ IMPORTANT:
 ## Theming contract (must follow)
 Themes provide CSS variables with a `--t-*` prefix. At runtime, these are applied per-slide or per-slide-container, and `client/styles/theme.css` maps them to slide-scoped derived variables inside `.slide`.
 
+## Baseline slide defaults (match the existing deck)
+These are system defaults already used across many slide types. Your designs for the 3 interactive slides should **feel consistent** with these defaults unless you have a clear reason to override them.
+
+Layout:
+- The 16:9 stage is fixed at **1600×900** and then scaled.
+- `.slide` already applies the main content gutter via `padding: var(--slide-padding)`.
+- Default slide gutter: `--slide-padding: 64px`
+- `.slide-inner` is a full-height flex column; by default it vertically centers content. Many slide types override this to align content to the top (e.g. `justify-content: flex-start`).
+
+Typography scale (use these instead of inventing a new scale):
+- `--font-size-title: 72px` (very large “hero” title, used by some slide types)
+- `--font-size-heading: 44px` (typical slide heading)
+- `--font-size-subtitle: 26px`
+- `--font-size-body: 28px`
+- `--line-height-body: 1.35`
+
+Practical guidance for consistency:
+- The main question title (`h2.heading`) should generally land around `var(--font-size-heading)` and use `var(--font-heading)` + theme casing/weight tokens.
+- Supporting copy/instructions should generally land around `var(--font-size-body)` with `line-height: var(--line-height-body)`.
+- If you need to nudge sizes for balance, prefer small adjustments via `calc(var(--font-size-body) +/- Npx)` rather than introducing a new scale.
+
 Use these derived variables whenever possible (already available inside `.slide`):
 - Colors:
   - `--color-background`
@@ -37,6 +57,7 @@ Use these derived variables whenever possible (already available inside `.slide`
 - Typography:
   - `--font-heading`, `--font-body`, `--font-mono`, `--font-caption`
   - `--heading-transform`, `--heading-weight`
+  - `--slide-padding`, `--font-size-title`, `--font-size-heading`, `--font-size-subtitle`, `--font-size-body`, `--line-height-body`
 - Assets:
   - `--logo-url` (theme logo)
 
@@ -56,6 +77,7 @@ Hard rules:
 - Do NOT use `--app-*` tokens (those are for the app UI).
 - Do NOT assume a fixed font or fixed border radius.
 - Do NOT assume the background is always light; themes can change background/text combinations.
+- Keep layouts aligned to the baseline gutter (`--slide-padding`) so headings/body content “sit” in the same place as other slide templates.
 
 ## Theme examples you must design for
 The system ships at least these two themes; your slide designs must work in both:
@@ -217,5 +239,3 @@ Design goals:
 
 Remember: themeable system. Use CSS variables; do not hardcode brand fonts/colors.
 ```
-
-

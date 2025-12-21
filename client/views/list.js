@@ -118,7 +118,9 @@ export async function renderList(root, { nav, user } = {}) {
     ])
   );
 
-  const panel = h('div', { class: 'panel' });
+  const panel = h('div', {
+    class: 'panel presentation-list-panel',
+  });
   panel.append(
     h('div', { class: 'presentation-grid-frame' }, [
       h('h2', {

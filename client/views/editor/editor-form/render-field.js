@@ -3,27 +3,20 @@ import { debugLog } from '../../../lib/debug.js';
 
 function translateLabelRightEl({ h, onTranslateField, slideId, key }) {
   if (!onTranslateField) return null;
-  return h(
-    'div',
-    { class: 'row is-gap-sm' },
-    [
-      h('button', {
-        class: 'btn btn-secondary is-compact-sm is-pill',
-        type: 'button',
-        text: 'Vertaal',
-        title:
-          'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
-        onclick: async () => {
-          try {
-            await onTranslateField?.({ slideId, key });
-          } catch (e) {
-            debugLog('[editor] translate field failed', { slideId, key, e });
-            // ignore; editor handles toast
-          }
-        },
-      }),
-    ]
-  );
+  return h('button', {
+    class: 'btn btn-secondary is-compact-sm is-pill',
+    type: 'button',
+    text: 'Vertaal',
+    title: 'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
+    onclick: async () => {
+      try {
+        await onTranslateField?.({ slideId, key });
+      } catch (e) {
+        debugLog('[editor] translate field failed', { slideId, key, e });
+        // ignore; editor handles toast
+      }
+    },
+  });
 }
 
 function affectsLabelForSlide({ slideType, fieldKey }) {
@@ -175,7 +168,7 @@ export function createRenderField({
           : {};
       const itemFields = Array.isArray(field?.itemFields) ? field.itemFields : [];
 
-      const wrap = h('div', { class: 'stack' });
+      const wrap = h('div', { class: 'stack is-field' });
       wrap.append(
         h('div', { class: 'field-label', text: field.label || field.key })
       );
@@ -194,7 +187,7 @@ export function createRenderField({
         });
         if (Number(maxLength) > 0) input.maxLength = Number(maxLength);
         input.addEventListener('input', () => onChange(input.value));
-        return h('div', { class: 'stack' }, [
+        return h('div', { class: 'stack is-field' }, [
           h('div', { class: 'field-label', text: label }),
           input,
         ]);

@@ -32,7 +32,7 @@ export function createBackgroundFields({ h, theme } = {}) {
     let current = options.includes(v) ? v : String(options?.[0] ?? '');
 
     let open = false;
-    const wrap = h('div', { class: 'stack' });
+    const wrap = h('div', { class: 'stack is-field' });
     const label = h('div', {
       class: 'field-label',
       text: field?.label || '',

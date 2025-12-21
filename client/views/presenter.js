@@ -41,7 +41,8 @@ export async function renderPresenter(
 ) {
   const startUrl = new URL(location.href);
   const lang = startUrl.searchParams.get('lang');
-  const activeLang = lang === 'nl' || lang === 'en-GB' ? lang : null;
+  const activeLang =
+    lang === 'nl' || lang === 'en-GB' ? lang : null;
   const langQs =
     lang === 'nl' || lang === 'en-GB'
       ? `?lang=${encodeURIComponent(lang)}`
@@ -71,7 +72,10 @@ export async function renderPresenter(
     disabled: true,
     onclick: () => {
       if (!sessionId) return;
-      const u = new URL(`/notes-join/${sessionId}`, location.origin);
+      const u = new URL(
+        `/notes-join/${sessionId}`,
+        location.origin
+      );
       window.open(u.pathname + u.search, '_blank');
     },
   });
@@ -81,7 +85,10 @@ export async function renderPresenter(
     disabled: true,
     onclick: async () => {
       if (!sessionId) return;
-      const u = new URL(`/notes/${sessionId}`, location.origin);
+      const u = new URL(
+        `/notes/${sessionId}`,
+        location.origin
+      );
       const url = u.toString();
       try {
         await navigator.clipboard?.writeText?.(url);
@@ -109,12 +116,13 @@ export async function renderPresenter(
     onclick: async () => {
       if (!sessionFollowCodes) return;
       const code =
-        modeLang === 'nl'
+        (modeLang === 'nl'
           ? sessionFollowCodes?.nl
-          : sessionFollowCodes?.en;
+          : sessionFollowCodes?.en) ||
+        sessionFollowCodes?.nl ||
+        sessionFollowCodes?.en;
       if (!code) return;
-      const goUrl = new URL('/go', location.origin).toString();
-      const payload = `${goUrl}  ${code}`;
+      const payload = `/go ${code}`;
       try {
         await navigator.clipboard?.writeText?.(payload);
       } catch {
@@ -123,7 +131,10 @@ export async function renderPresenter(
       }
     },
   });
-  followCodesPill.append(followCodesText, followCodesCopyBtn);
+  followCodesPill.append(
+    followCodesText,
+    followCodesCopyBtn
+  );
 
   const translatePill = h('div', {
     class: 'pill',
@@ -137,7 +148,8 @@ export async function renderPresenter(
   const toolsBtn = h('button', {
     class: 'btn btn-secondary presenter-tools-btn',
     text: 'Tools',
-    title: 'Sessietools (notes / kopieer link / follow code)',
+    title:
+      'Sessietools (notes / kopieer link / follow code)',
     type: 'button',
   });
   const toolsPopover = h('div', {
@@ -145,17 +157,24 @@ export async function renderPresenter(
     hidden: true,
     role: 'menu',
   });
+  toolsBtn.setAttribute('aria-haspopup', 'menu');
+  toolsBtn.setAttribute('aria-expanded', 'false');
   const closeTools = () => {
+    toolsWrap.classList.remove('is-open');
     toolsPopover.hidden = true;
     toolsBtn.classList.remove('is-active');
+    toolsBtn.setAttribute('aria-expanded', 'false');
   };
   const openTools = () => {
+    toolsWrap.classList.add('is-open');
     toolsPopover.hidden = false;
     toolsBtn.classList.add('is-active');
+    toolsBtn.setAttribute('aria-expanded', 'true');
   };
   const toggleTools = () => {
-    if (toolsPopover.hidden) openTools();
-    else closeTools();
+    if (toolsWrap.classList.contains('is-open'))
+      closeTools();
+    else openTools();
   };
   toolsBtn.addEventListener('click', (ev) => {
     ev.preventDefault();
@@ -169,10 +188,28 @@ export async function renderPresenter(
   });
   const toolsHint = h('div', {
     class: 'help presenter-tools-hint',
-    text: 'Notes companion, links en follow codes.',
+    text: 'Deel tools en companion links',
   });
   notesBtn.classList.add('presenter-tools-item');
   copyJoinBtn.classList.add('presenter-tools-item');
+  notesBtn.textContent = '📝 Notes companion';
+  copyJoinBtn.textContent = '🔗 Kopieer link';
+  const notesBtnHandler = notesBtn.onclick;
+  const copyJoinBtnHandler = copyJoinBtn.onclick;
+  notesBtn.onclick = (ev) => {
+    closeTools();
+    return notesBtnHandler?.(ev);
+  };
+  copyJoinBtn.onclick = (ev) => {
+    closeTools();
+    return copyJoinBtnHandler?.(ev);
+  };
+  const followCodesCopyHandler = followCodesCopyBtn.onclick;
+  followCodesCopyBtn.onclick = (ev) => {
+    closeTools();
+    return followCodesCopyHandler?.(ev);
+  };
+  followCodesCopyBtn.textContent = 'Copy';
   toolsPopover.append(
     toolsTitle,
     toolsHint,
@@ -195,10 +232,16 @@ export async function renderPresenter(
     if (toolsPopover.hidden) return;
     closeTools();
   };
-  document.addEventListener('pointerdown', onDocPointerDown);
+  document.addEventListener(
+    'pointerdown',
+    onDocPointerDown
+  );
   document.addEventListener('keydown', onDocKeyDown);
   detachToolsUi = () => {
-    document.removeEventListener('pointerdown', onDocPointerDown);
+    document.removeEventListener(
+      'pointerdown',
+      onDocPointerDown
+    );
     document.removeEventListener('keydown', onDocKeyDown);
   };
 
@@ -220,14 +263,17 @@ export async function renderPresenter(
       if (
         !sessionId ||
         !cur ||
-        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+        (cur.type !== 'poll-slide' &&
+          cur.type !== 'likert-slide')
       )
         return;
       try {
         await api(
           `/api/present-sessions/${encodeURIComponent(
             sessionId
-          )}/interactions/${encodeURIComponent(cur.id)}/open`,
+          )}/interactions/${encodeURIComponent(
+            cur.id
+          )}/open`,
           { method: 'POST', body: '{}' }
         );
       } catch {
@@ -244,14 +290,17 @@ export async function renderPresenter(
       if (
         !sessionId ||
         !cur ||
-        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+        (cur.type !== 'poll-slide' &&
+          cur.type !== 'likert-slide')
       )
         return;
       try {
         await api(
           `/api/present-sessions/${encodeURIComponent(
             sessionId
-          )}/interactions/${encodeURIComponent(cur.id)}/close`,
+          )}/interactions/${encodeURIComponent(
+            cur.id
+          )}/close`,
           { method: 'POST', body: '{}' }
         );
       } catch {
@@ -268,7 +317,8 @@ export async function renderPresenter(
       if (
         !sessionId ||
         !cur ||
-        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+        (cur.type !== 'poll-slide' &&
+          cur.type !== 'likert-slide')
       )
         return;
       if (!confirm('Reset resultaten?')) return;
@@ -276,7 +326,9 @@ export async function renderPresenter(
         await api(
           `/api/present-sessions/${encodeURIComponent(
             sessionId
-          )}/interactions/${encodeURIComponent(cur.id)}/reset`,
+          )}/interactions/${encodeURIComponent(
+            cur.id
+          )}/reset`,
           { method: 'POST', body: '{}' }
         );
       } catch {
@@ -284,7 +336,12 @@ export async function renderPresenter(
       }
     },
   });
-  interactionPill.append(interactionText, pollOpenBtn, pollCloseBtn, pollResetBtn);
+  interactionPill.append(
+    interactionText,
+    pollOpenBtn,
+    pollCloseBtn,
+    pollResetBtn
+  );
 
   const langSeg = h('div', {
     class: 'sb-segmented presenter-lang-seg',
@@ -296,12 +353,16 @@ export async function renderPresenter(
     text: 'NL',
     onclick: () => {
       if (modeLang === 'nl') return;
-      const currentId = deckCtl?.getState?.()?.current?.id || '';
+      const currentId =
+        deckCtl?.getState?.()?.current?.id || '';
       const u = new URL(location.href);
       u.searchParams.set('lang', 'nl');
-      if (currentId) u.searchParams.set('slideId', currentId);
+      if (currentId)
+        u.searchParams.set('slideId', currentId);
       else u.searchParams.delete('slideId');
-      location.href = `${u.pathname}?${u.searchParams.toString()}`;
+      location.href = `${
+        u.pathname
+      }?${u.searchParams.toString()}`;
     },
   });
   const btnEn = h('button', {
@@ -310,18 +371,25 @@ export async function renderPresenter(
     text: 'EN',
     onclick: () => {
       if (modeLang === 'en-GB') return;
-      const currentId = deckCtl?.getState?.()?.current?.id || '';
+      const currentId =
+        deckCtl?.getState?.()?.current?.id || '';
       const u = new URL(location.href);
       u.searchParams.set('lang', 'en-GB');
-      if (currentId) u.searchParams.set('slideId', currentId);
+      if (currentId)
+        u.searchParams.set('slideId', currentId);
       else u.searchParams.delete('slideId');
-      location.href = `${u.pathname}?${u.searchParams.toString()}`;
+      location.href = `${
+        u.pathname
+      }?${u.searchParams.toString()}`;
     },
   });
   langSeg.append(btnNl, btnEn);
   const syncLangUi = () => {
     btnNl.classList.toggle('is-active', modeLang === 'nl');
-    btnEn.classList.toggle('is-active', modeLang === 'en-GB');
+    btnEn.classList.toggle(
+      'is-active',
+      modeLang === 'en-GB'
+    );
   };
   syncLangUi();
 
@@ -490,10 +558,14 @@ export async function renderPresenter(
   shell.append(top, deck, progress);
   root.append(shell);
 
-  const detachStageScale = attachStageScale(stageWrap, stage, {
-    baseW: 1600,
-    baseH: 900,
-  });
+  const detachStageScale = attachStageScale(
+    stageWrap,
+    stage,
+    {
+      baseW: 1600,
+      baseH: 900,
+    }
+  );
 
   deckCtl = createPresenterDeckController({
     h,
@@ -547,16 +619,20 @@ export async function renderPresenter(
     api,
     getSessionId: () => sessionId,
     getSessionPresentationId: () => sessionPresId,
-    getCurrentSlide: () => deckCtl?.getState?.()?.current || null,
+    getCurrentSlide: () =>
+      deckCtl?.getState?.()?.current || null,
     getCurrentIndex: () => deckCtl?.getState?.()?.idx ?? 0,
     getStepParagraphs: () => stepParagraphs,
   });
-  postSessionState = (partial) => statePoster.postSessionState(partial);
+  postSessionState = (partial) =>
+    statePoster.postSessionState(partial);
 
   const syncInteractionUi = () => {
     const cur = deckCtl?.getState?.()?.current || null;
     const interactionType =
-      !!cur && (cur.type === 'poll-slide' || cur.type === 'likert-slide')
+      !!cur &&
+      (cur.type === 'poll-slide' ||
+        cur.type === 'likert-slide')
         ? cur.type === 'likert-slide'
           ? 'likert'
           : 'poll'
@@ -572,7 +648,9 @@ export async function renderPresenter(
     }
     const st = lastInteractionBySlideId.get(cur.id) || null;
     const open =
-      st?.open != null ? !!st.open : String(st?.status || '') !== 'closed';
+      st?.open != null
+        ? !!st.open
+        : String(st?.status || '') !== 'closed';
     const total = Math.max(0, Number(st?.total || 0) || 0);
     interactionText.textContent = `${
       interactionType === 'likert' ? 'Likert' : 'Poll'
@@ -580,8 +658,12 @@ export async function renderPresenter(
   };
 
   const startSlideId =
-    startUrl.searchParams.get('slideId') || startUrl.searchParams.get('s') || '';
-  deckCtl.setPresentation(pres, { keepCurrentSlideId: startSlideId });
+    startUrl.searchParams.get('slideId') ||
+    startUrl.searchParams.get('s') ||
+    '';
+  deckCtl.setPresentation(pres, {
+    keepCurrentSlideId: startSlideId,
+  });
   syncInteractionUi();
 
   const detachKeys = attachPresenterKeys({
@@ -594,7 +676,8 @@ export async function renderPresenter(
     },
     onToggleFullscreen: () => toggleFullscreen(),
     onEscape: () => {
-      if (document.fullscreenElement) document.exitFullscreen();
+      if (document.fullscreenElement)
+        document.exitFullscreen();
       else goToEditor();
     },
   });
@@ -625,9 +708,11 @@ export async function renderPresenter(
           String(data.presentationId) !== String(id)
         )
           return;
-        deckCtl?.refreshDeck?.()
+        deckCtl
+          ?.refreshDeck?.()
           .then(() => {
-            const nextPres = deckCtl?.getState?.()?.presentation || null;
+            const nextPres =
+              deckCtl?.getState?.()?.presentation || null;
             if (nextPres) pres = nextPres;
           })
           .catch(() => {});
@@ -646,19 +731,19 @@ export async function renderPresenter(
     sessionPresId = id;
     sessionFollowCodes = sess?.followCodes || null;
     closeSessionEvents = sess?.close || null;
-    
+
     if (sessionFollowCodes) {
-      console.log('[Presenter] Received follow codes:', sessionFollowCodes);
       try {
-        const goUrl = new URL('/go', location.origin).toString();
         const code =
-          modeLang === 'nl'
+          (modeLang === 'nl'
             ? sessionFollowCodes?.nl
-            : sessionFollowCodes?.en;
+            : sessionFollowCodes?.en) ||
+          sessionFollowCodes?.nl ||
+          sessionFollowCodes?.en;
         followCodesText.textContent = code
-          ? `Go: ${goUrl} · Code: ${code}`
-          : `Go: ${goUrl}`;
-        followCodesPill.hidden = false;
+          ? `/go ${code}`
+          : '/go';
+        followCodesPill.hidden = !code;
         followCodesCopyBtn.disabled = !code;
       } catch {
         // ignore
@@ -667,8 +752,11 @@ export async function renderPresenter(
       // The deck is initially rendered before the presenter session is created,
       // so follow-invite slides would otherwise miss the "Alternative" codes block.
       try {
-        const curId = deckCtl?.getState?.()?.current?.id || '';
-        deckCtl?.setPresentation?.(pres, { keepCurrentSlideId: curId });
+        const curId =
+          deckCtl?.getState?.()?.current?.id || '';
+        deckCtl?.setPresentation?.(pres, {
+          keepCurrentSlideId: curId,
+        });
         if (curId && lastInteractionBySlideId.has(curId)) {
           const st = lastInteractionBySlideId.get(curId);
           if (String(st?.type || '') === 'likert')
@@ -722,7 +810,9 @@ export async function renderPresenter(
   return () => {
     animator.cancel();
     try {
-      const section = stage?.querySelector?.('.deck-slide.is-active') || null;
+      const section =
+        stage?.querySelector?.('.deck-slide.is-active') ||
+        null;
       if (section) pauseVideoEmbeds(section);
     } catch {}
     cleanupSlideRuntimes(stage);

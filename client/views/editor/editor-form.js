@@ -45,8 +45,8 @@ export function createRerenderEditor({
     const isFollowInviteSlide =
       slide.type === 'follow-invite-slide';
 
-    const header = h('div', { class: 'row spread' });
-    const headerActions = h('div', { class: 'row' });
+    const header = h('div', { class: 'row spread editor-form-header' });
+    const headerActions = h('div', { class: 'row editor-form-header-actions' });
     header.append(
       h('div', {
         class: 'pill',
