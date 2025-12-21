@@ -7,6 +7,17 @@
   flex-direction: column;
 }
 
+.modal.ps-modal.preview-lightbox-modal .ps-modal-header {
+  /* Keep the close button visible even if slide content uses z-index/positioning. */
+  position: relative;
+  z-index: 2;
+}
+
+.modal.ps-modal.preview-lightbox-modal .ps-modal-body {
+  position: relative;
+  z-index: 1;
+}
+
 .preview-lightbox-body {
   padding-top: 0;
   overflow: auto;

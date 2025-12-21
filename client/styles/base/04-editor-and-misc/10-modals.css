@@ -87,6 +87,14 @@
 .ps-modal-close svg {
   display: block;
 }
+
+/* Make sure the X icon is always visible even if slide CSS injects global SVG rules. */
+.ps-modal-close svg path {
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .ps-modal-close.btn-secondary {
   background: transparent;
   border-color: transparent;
