@@ -15,7 +15,7 @@
   height: auto;
   margin: 14px auto;
   border-radius: 14px;
-  background: #fff;
+  background: hsl(var(--app-surface-white));
   padding: 10px;
 }
 
@@ -23,8 +23,8 @@
   word-break: break-all;
   padding: 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
 }
 
 

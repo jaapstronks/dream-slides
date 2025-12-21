@@ -53,23 +53,23 @@ export async function renderNotes(
     class: 'notes-preview-controls',
   });
   const previewPrevBtn = h('button', {
-    class: 'btn btn-secondary',
+    class: 'btn btn-secondary notes-preview-prev',
     text: '◀︎ Preview',
     title: 'Vorige slide (alleen lokaal)',
   });
   const previewNextBtn = h('button', {
-    class: 'btn btn-secondary',
+    class: 'btn btn-secondary notes-preview-next',
     text: 'Preview ▶︎',
     title: 'Volgende slide (alleen lokaal)',
   });
   const previewMeta = h('div', {
-    class: 'help',
+    class: 'help notes-preview-meta',
     text: '',
   });
   previewControls.append(
     previewPrevBtn,
-    previewNextBtn,
-    previewMeta
+    previewMeta,
+    previewNextBtn
   );
 
   const previewWrap = h('div', {

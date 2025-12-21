@@ -11,7 +11,7 @@ export function createImageFields({
   rerenderEditor,
 } = {}) {
   const fieldImage = (slide, field, onUploadedUrl) => {
-    const wrap = h('div', { class: 'stack' });
+    const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
       h('div', {
         class: 'field-label',
@@ -150,7 +150,7 @@ export function createImageFields({
 
   // Title slide wants a different order.
   const fieldTitleBgImage = (slide, field, onUploadedUrl) => {
-    const wrap = h('div', { class: 'stack' });
+    const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
       h('div', {
         class: 'field-label',
@@ -232,9 +232,9 @@ export function createImageFields({
     // Preset images
     const presetUrls = TITLE_BG_PRESETS;
     if (presetUrls.length) {
-      const presetsWrap = h('div', { class: 'stack' });
+      const presetsWrap = h('div', { class: 'stack card-group' });
       presetsWrap.append(
-        h('div', { class: 'field-label', text: 'Standaard achtergronden' })
+        h('div', { class: 'card-group-title', text: 'Standaard achtergronden' })
       );
       const grid = h('div', {
         class: 'row is-wrap is-start',
@@ -264,7 +264,7 @@ export function createImageFields({
   };
 
   const fieldImages = (slide, field, presetUrls, onChange) => {
-    const wrap = h('div', { class: 'stack' });
+    const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
       h('div', { class: 'field-label', text: field?.label || 'Images' })
     );
@@ -277,7 +277,7 @@ export function createImageFields({
     const presetSet = new Set(Array.isArray(presetUrls) ? presetUrls : []);
 
     // Presets
-    const presets = h('div', { class: 'stack' });
+    const presets = h('div', { class: 'stack is-field' });
     presets.append(h('div', { class: 'help', text: 'Vooraf ingestelde logo’s' }));
     for (const url of Array.isArray(presetUrls) ? presetUrls : []) {
       const row = h('label', {
@@ -308,7 +308,7 @@ export function createImageFields({
     wrap.append(presets);
 
     // Current selection preview + remove
-    const selected = h('div', { class: 'stack' });
+    const selected = h('div', { class: 'stack is-field' });
     selected.append(
       h('div', { class: 'help', text: "Geselecteerde logo's" })
     );
@@ -349,7 +349,7 @@ export function createImageFields({
     wrap.append(selected);
 
     // Upload custom logos
-    const up = h('div', { class: 'stack' });
+    const up = h('div', { class: 'stack is-field' });
     up.append(
       h('div', {
         class: 'help',

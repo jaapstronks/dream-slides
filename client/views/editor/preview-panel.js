@@ -12,7 +12,6 @@ export function createPreviewPanel({
   openOverlayClosers,
   getSelectedSlideId,
   markDirty,
-  logout,
   nav,
 } = {}) {
   const preview = h('div', { class: 'panel preview-panel' });
@@ -82,29 +81,13 @@ export function createPreviewPanel({
   });
   previewNotes.append(previewNotesHeader, previewNotesHelp, previewNotesTa);
 
-  const previewActions = h('div', {
-    class: 'row is-end preview-actions',
-  });
-  previewActions.append(
-    h('button', {
-      class: 'btn btn-secondary btn-logout preview-logout-btn',
-      text: 'Uitloggen',
-      title: 'Uitloggen',
-      onclick: async () => {
-        await logout?.();
-        nav?.('/login');
-      },
-    })
-  );
-
   previewScroll.append(
     thumb,
     h('div', {
       class: 'help',
       text: 'Het voorbeeld werkt live terwijl je typt.',
     }),
-    previewNotes,
-    previewActions
+    previewNotes
   );
   preview.append(previewScroll);
 

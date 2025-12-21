@@ -118,7 +118,9 @@ export async function renderList(root, { nav, user } = {}) {
     ])
   );
 
-  const panel = h('div', { class: 'panel' });
+  const panel = h('div', {
+    class: 'panel presentation-list-panel',
+  });
   panel.append(
     h('div', { class: 'presentation-grid-frame' }, [
       h('h2', {
@@ -283,7 +285,9 @@ export async function renderList(root, { nav, user } = {}) {
     };
 
     const btnNl = h('button', {
-      class: 'btn btn-primary',
+      class: hasNl
+        ? 'btn btn-primary'
+        : 'btn btn-secondary',
       text: hasNl ? 'Bewerk NL' : 'Vertaal → NL',
       onclick: async (e) => {
         e.stopPropagation();
@@ -303,7 +307,9 @@ export async function renderList(root, { nav, user } = {}) {
     });
 
     const btnEn = h('button', {
-      class: 'btn btn-primary',
+      class: hasEnGb
+        ? 'btn btn-primary'
+        : 'btn btn-secondary',
       text: hasEnGb ? 'Bewerk EN' : 'Translate → EN',
       onclick: async (e) => {
         e.stopPropagation();

@@ -106,7 +106,6 @@ export function createSlidesPanel({
     SLIDE_TYPES,
     theme,
     insertSlide,
-    openAiAppendWizard: () => openAiAppendWizard(),
   });
 
   const openSlideDrawer = ({ afterSlideId } = {}) => {
@@ -130,6 +129,7 @@ export function createSlidesPanel({
       afterSlideId,
       openOverlayClosers,
       closeDrawer,
+      openAiAppendWizard,
       renderSlideTypePicker,
     });
 
@@ -182,10 +182,11 @@ export function createSlidesPanel({
       [
         collapseBtn,
         h('button', {
-          class: 'btn btn-primary slides-add-btn',
-          text: '+ Slide',
+          class: 'btn btn-primary slides-add-btn is-compact',
+          type: 'button',
+          'aria-label': 'Slide toevoegen',
           onclick: () => openSlideTypeModal({ afterSlideId: getSelectedSlideId?.() }),
-        }),
+        }, [h('span', { text: '+ Slide' })]),
       ]
     )
   );

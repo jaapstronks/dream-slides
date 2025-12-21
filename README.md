@@ -2,6 +2,20 @@
 
 This repo contains a **self-hosted web app** for creating and presenting slide decks.
 
+## Companion terminology (convention)
+
+We use **two “companion” views** during a live session:
+
+- **Presenter companion**: the presenter’s private notes view (speaker notes, optional remote control). URL pattern: `/notes/<sessionId>`
+- **Audience companion**: the public follow-along view for the audience (slides + Q&A + interactions). URL pattern: `/follow/<presentationId>?lang=...`
+
+In Presenter mode, the **Tools** popover is organized into **two sections** (one per companion). Each section offers:
+
+- **Open ↗**: opens the companion in a new tab
+- **Copy link**: copies the companion URL to share
+
+Additionally, the Tools popover can show a short **`/go ABCD`** follow-code for the Audience companion.
+
 ## Run it locally
 
 ### Start

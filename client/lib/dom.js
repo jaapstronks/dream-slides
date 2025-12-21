@@ -4,9 +4,43 @@ export const $$ = (sel, el = document) =>
   Array.from(el.querySelectorAll(sel));
 
 export function h(tag, attrs = {}, children = []) {
-  const el = document.createElement(tag);
+  const t = String(tag || '');
+  const tn = t.toLowerCase();
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SVG_TAGS = new Set([
+    'svg',
+    'path',
+    'g',
+    'circle',
+    'rect',
+    'line',
+    'polyline',
+    'polygon',
+    'defs',
+    'mask',
+    'clipPath',
+    'linearGradient',
+    'radialGradient',
+    'stop',
+    'pattern',
+    'text',
+    'tspan',
+    'use',
+    'symbol',
+    'title',
+    'desc',
+  ]);
+
+  const el = SVG_TAGS.has(tn)
+    ? document.createElementNS(SVG_NS, tn)
+    : document.createElement(t);
   for (const [k, v] of Object.entries(attrs || {})) {
-    if (k === 'class') el.className = v;
+    if (k === 'class') {
+      // SVG elements use an animated className; setAttribute is more robust.
+      if (typeof SVGElement !== 'undefined' && el instanceof SVGElement)
+        el.setAttribute('class', String(v));
+      else el.className = v;
+    }
     else if (k === 'text') el.textContent = v;
     else if (k.startsWith('on') && typeof v === 'function')
       el.addEventListener(k.slice(2).toLowerCase(), v);

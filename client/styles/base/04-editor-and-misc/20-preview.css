@@ -1,13 +1,25 @@
 /* Preview panel */
-.preview-lightbox-modal {
-  width: min(1400px, 98vw);
-  max-height: 92vh;
+.modal.ps-modal.preview-lightbox-modal {
+  /* Override generic `.modal.ps-modal { width: min(860px, 100%) }` */
+  width: min(1600px, 98vw);
+  max-height: 96vh;
   display: flex;
   flex-direction: column;
 }
 
+.modal.ps-modal.preview-lightbox-modal .ps-modal-header {
+  /* Keep the close button visible even if slide content uses z-index/positioning. */
+  position: relative;
+  z-index: 2;
+}
+
+.modal.ps-modal.preview-lightbox-modal .ps-modal-body {
+  position: relative;
+  z-index: 1;
+}
+
 .preview-lightbox-body {
-  padding-top: 10px;
+  padding-top: 0;
   overflow: auto;
   display: flex;
   justify-content: center;
@@ -15,11 +27,11 @@
 
 .thumb.preview-lightbox-thumb {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1540px;
 }
 
 .preview-panel-header h2 {
-  margin: 6px 0 12px;
+  margin: 0;
 }
 
 .preview-panel-scroll {
@@ -27,46 +39,44 @@
   flex-direction: column;
 }
 
-.preview-actions {
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--app-border);
-}
-
 .preview-zoom-btn {
-  appearance: none;
-  border: 1px solid var(--app-control-border);
-  background: var(--app-control-bg);
-  border-radius: 10px;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  width: 32px;
+  height: 32px;
   padding: 0;
+  color: hsl(var(--app-text-secondary));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ps-radius-md);
+  cursor: pointer;
+  transition: all var(--ps-transition-fast);
 }
 .preview-zoom-btn:hover {
-  background: var(--app-control-bg-hover);
-  border-color: var(--app-border-strong);
+  color: hsl(var(--app-text-primary));
+  background: hsl(var(--app-bg-hover));
+  border-color: hsl(var(--app-border-default));
 }
-.preview-zoom-btn:active {
-  transform: translateY(1px);
+.preview-zoom-btn:focus-visible {
+  outline: none;
+  border-color: hsl(var(--app-border-focus));
+  box-shadow: 0 0 0 var(--ps-focus-ring-offset)
+    hsl(var(--app-accent-primary) / 0.25);
 }
 .preview-zoom-icon {
   width: 18px;
   height: 18px;
   display: block;
-  filter: var(--app-icon-filter, none);
-  opacity: 1;
 }
 
 .thumb.is-clickable-preview {
   cursor: zoom-in;
 }
 .thumb.is-clickable-preview:hover {
-  border-color: var(--app-accent-ring);
-  box-shadow: var(--app-shadow);
+  border-color: hsl(var(--app-accent-primary));
+  box-shadow: var(--app-shadow-lg);
+  transform: translateY(-2px);
 }
 
 

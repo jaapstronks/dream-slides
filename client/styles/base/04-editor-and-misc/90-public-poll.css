@@ -19,7 +19,7 @@
 .poll-bar-name {
   font-size: 14px;
   line-height: 1.2;
-  color: rgba(255, 255, 255, 0.9);
+  color: hsl(var(--app-text-primary));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -27,21 +27,20 @@
 .poll-bar-track {
   height: 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: hsl(var(--app-bg-hover));
   overflow: hidden;
 }
 .poll-bar-fill {
   height: 100%;
   width: 0%;
-  background: var(--app-accent);
+  background: hsl(var(--app-accent-primary));
   border-radius: 999px;
   transition: width 260ms ease;
 }
 .poll-bar-count {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: var(--ps-font-mono);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.78);
+  color: hsl(var(--app-text-secondary));
   text-align: right;
 }
 .poll-bars.poll-bars-compact .poll-bar-row {

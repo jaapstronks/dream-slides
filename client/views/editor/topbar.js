@@ -1,5 +1,6 @@
 import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
 import { createUiModeSwitcher } from '../ui-mode-switcher.js';
+import { logout } from '../../lib/auth.js';
 
 export function createEditorTopbar({
   h,
@@ -23,7 +24,6 @@ export function createEditorTopbar({
   normalizeLang,
   otherLang,
   topbarPublishEl,
-  topbarExportEl,
   syncPublishUi,
   openOverlayClosers,
   markDirty,
@@ -226,8 +226,21 @@ export function createEditorTopbar({
   const uiMode = createUiModeSwitcher({ h });
   detachers.push(uiMode.detach);
 
+  // Title in topbar: truncated, clickable, opens modal.
+  const topbarTitleEl = h('button', {
+    class: 'topbar-pres-title',
+    type: 'button',
+    title: pres.title,
+    onclick: () => openTitleModal?.({ mode: 'edit' }),
+  });
+  topbarTitleEl.append(
+    h('span', { text: pres.title }),
+    h('span', { text: '✎', 'aria-hidden': 'true' })
+  );
+
   const btnTranslateOther = h('button', {
-    class: 'btn btn-secondary',
+    class: 'dropdown-item',
+    type: 'button',
     text: 'Vertalen',
     title:
       'Maak (of ververs) de andere taalversie zodat follow-along en wisselen klaar staan.',
@@ -235,41 +248,100 @@ export function createEditorTopbar({
       translateOtherLanguage({ onStatus: toastStatus }).catch((e) => onError?.(e)),
   });
 
-  // Title in topbar: truncated, clickable, opens modal.
-  const topbarTitleEl = h('button', {
-    class: 'topbar-pres-title',
+  const btnSettings = h('button', {
+    class: 'dropdown-item',
     type: 'button',
-    text: pres.title,
-    title: pres.title,
-    onclick: () => openTitleModal?.({ mode: 'edit' }),
+    text: 'Instellingen',
+    onclick: () =>
+      openSettingsModalImpl({
+        h,
+        root,
+        pres,
+        openOverlayClosers,
+        markDirty,
+        requestSave,
+      }),
   });
+
+  const btnLogout = h('button', {
+    class: 'dropdown-item is-danger',
+    type: 'button',
+    text: 'Uitloggen',
+    onclick: async () => {
+      try {
+        await logout();
+      } catch {
+        // ignore
+      }
+      nav?.('/login');
+    },
+  });
+
+  const moreDetails = h('details', { class: 'dropdown' });
+  const moreSummary = h(
+    'summary',
+    {
+      class: 'btn btn-secondary btn-icon dropdown-trigger',
+      title: 'Meer opties',
+      'aria-label': 'Meer opties',
+    },
+    [
+      h('span', { text: '⋯', 'aria-hidden': 'true' }),
+    ]
+  );
+  const moreMenu = h('div', { class: 'dropdown-menu dropdown-menu-right' }, [
+    btnTranslateOther,
+    btnSettings,
+    h('div', { class: 'dropdown-sep' }),
+    btnLogout,
+  ]);
+  moreDetails.append(moreSummary, moreMenu);
+
+  // Close the "more" menu on outside click / Escape (consistent with other dropdowns).
+  const onMoreDocClick = (e) => {
+    if (!moreDetails.open) return;
+    if (moreDetails.contains(e.target)) return;
+    moreDetails.open = false;
+  };
+  const onMoreDocKey = (e) => {
+    if (e.key === 'Escape' && moreDetails.open) moreDetails.open = false;
+  };
+  document.addEventListener('click', onMoreDocClick);
+  document.addEventListener('keydown', onMoreDocKey);
+  detachers.push(() => {
+    document.removeEventListener('click', onMoreDocClick);
+    document.removeEventListener('keydown', onMoreDocKey);
+  });
+
+  // Ensure menu items close the dropdown before executing actions.
+  const closeMoreOnClick = (btn) => {
+    const prev = btn.onclick;
+    btn.onclick = (e) => {
+      try {
+        moreDetails.open = false;
+      } catch {
+        // ignore
+      }
+      return prev?.(e);
+    };
+  };
+  closeMoreOnClick(btnTranslateOther);
+  closeMoreOnClick(btnSettings);
+  closeMoreOnClick(btnLogout);
 
   const topbarEl = h('div', { class: 'topbar' }, [
     h('button', {
-      class: 'btn btn-secondary',
-      text: '← Terug',
+      class: 'btn btn-secondary btn-icon',
+      'aria-label': 'Terug',
+      title: 'Terug',
+      text: '←',
       onclick: () => nav?.('/app'),
     }),
     topbarTitleEl,
     langSeg,
     uiMode.el,
-    btnTranslateOther,
     h('div', { class: 'title-input' }),
     topbarPublishEl,
-    topbarExportEl,
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'Instellingen',
-      onclick: () =>
-        openSettingsModalImpl({
-          h,
-          root,
-          pres,
-          openOverlayClosers,
-          markDirty,
-          requestSave,
-        }),
-    }),
     h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',
@@ -332,6 +404,7 @@ export function createEditorTopbar({
           });
       },
     }),
+    moreDetails,
   ]);
 
   // Warm the notes session in the background so the first click is instant.

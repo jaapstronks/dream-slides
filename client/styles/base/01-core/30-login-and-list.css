@@ -1,89 +1,101 @@
 .login-panel {
-  max-width: 520px;
-  margin: 68px auto;
-  padding: 22px;
+  width: 100%;
+  max-width: 420px;
+  margin: 72px auto;
+  padding: var(--ps-space-8);
 }
 
 .login-panel h2 {
-  margin: 6px 0 8px;
+  margin: 0 0 var(--ps-space-3);
+  font-size: var(--ps-text-2xl);
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
 }
 
 .login-form {
-  margin-top: 14px;
-  gap: 12px;
+  margin-top: var(--ps-space-4);
+  gap: var(--ps-space-3);
 }
 
 .login-panel .form-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 12px;
+  padding: var(--ps-space-3);
 }
 
 .login-status {
   min-height: 18px;
 }
 
-.panel h2 {
-  margin: 6px 0 12px;
-  font-size: 20px;
+.list {
+  /* base list styles live in `02-lists-and-thumbs.css` */
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* Presentation list screen: use the page background; cards provide elevation (Lovable). */
+.presentation-list-panel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
 .list.presentation-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-@media (min-width: 1500px) {
-  .list.presentation-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1100px) {
-  .list.presentation-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .list.presentation-grid {
-    grid-template-columns: 1fr;
-  }
+  /* Slightly wider cards so action buttons stay on one row (Lovable). */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--ps-space-5);
+  padding: var(--ps-space-4) 0 var(--ps-space-6);
 }
 
 .list-item {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  cursor: pointer;
-  user-select: none;
+  /* base list-item styles live in `02-lists-and-thumbs.css` */
 }
 
 .list-item.presentation-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 12px;
+  align-items: stretch;
+  gap: 0;
+  /* Override `.list-item` base padding: the preview should bleed to card edges. */
+  padding: 0;
+  border-radius: var(--ps-radius-xl);
+  overflow: hidden;
+  background: hsl(var(--app-bg-elevated));
+  border: 1px solid hsl(var(--app-border-default));
+  transition: all var(--ps-transition-normal);
+  cursor: pointer;
+}
+
+.list-item.presentation-card:hover {
+  border-color: hsl(var(--app-border-strong));
+  box-shadow: var(--app-shadow-lg);
+  transform: translateY(-2px);
+}
+
+.list-item.presentation-card:focus-visible {
+  outline: none;
+  border-color: hsl(var(--app-border-focus));
+  box-shadow: 0 0 0 3px hsl(var(--app-accent-primary) / 0.2);
+}
+
+.list-item.presentation-card .thumb {
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+  /* No "frame" around the preview inside the card. */
+  background: transparent;
+  margin-bottom: 0;
 }
 
 .list-item.presentation-card .btn {
-  padding-left: 12px;
-  padding-right: 12px;
+  justify-content: center;
 }
 
 .presentation-grid-frame {
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
+  padding: 0 var(--ps-space-5);
 }
 
 @media (min-width: 1500px) {
@@ -93,22 +105,41 @@
 }
 
 .presentation-topbar {
-  /* Keep some breathing room so the brand isn't glued to the edge */
-  padding-left: 12px;
-  padding-right: 12px;
+  padding: 0 var(--ps-space-5);
 }
 
 .presentation-grid-title {
   margin-left: 0;
   margin-right: 0;
+  color: hsl(var(--app-text-primary));
+  padding: var(--ps-space-4) 0 0;
+  margin-bottom: var(--ps-space-5);
 }
 
 .presentation-card-actions {
-  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  margin-top: var(--ps-space-2);
+  padding-top: var(--ps-space-2);
+  border-top: 1px solid hsl(var(--app-border-subtle));
 }
 
 .presentation-card-meta {
   min-width: 0;
+  padding: var(--ps-space-3);
+}
+
+.presentation-card-meta .small {
+  color: hsl(var(--app-text-secondary));
+}
+
+.presentation-card-actions .btn {
+  flex: 1;
+  min-width: 80px;
+  justify-content: center;
+  font-size: var(--ps-text-xs);
+  padding: var(--ps-space-2) var(--ps-space-3);
 }
 
 .moderate-panel {
@@ -121,10 +152,10 @@
 }
 
 .moderate-question {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  padding: var(--ps-space-3) var(--ps-space-4);
+  border-radius: var(--ps-radius-xl);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-elevated));
 }
 
 .moderate-question-text {
@@ -135,8 +166,8 @@
 .moderate-badge {
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(219, 255, 0, 0.16);
-  border: 1px solid rgba(219, 255, 0, 0.28);
+  background: hsl(var(--app-accent-soft));
+  border: 1px solid hsl(var(--app-accent-primary) / 0.28);
 }
 
 .presentation-brand {
@@ -147,7 +178,7 @@
 }
 
 .presentation-brand-logo {
-  height: 42px;
+  height: 36px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -158,24 +189,18 @@
 }
 
 .presentation-brand-title {
-  font-family: var(--app-font-heading);
-  font-size: 18px;
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
+  font-size: var(--ps-text-lg);
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
   line-height: 1.1;
   white-space: nowrap;
 }
 
 .presentation-title {
-  font-family: var(--app-font-heading);
-  font-size: 18px;
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
-  line-height: 1.1;
+  font-size: var(--ps-text-base);
+  font-weight: 600;
+  color: hsl(var(--app-text-primary));
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -183,36 +208,4 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-
-.drag-handle {
-  width: 14px;
-  height: 14px;
-  opacity: 0.75;
-  flex: 0 0 auto;
-  background: radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.55) 2px,
-        transparent 3px
-      )
-      0 0 / 7px 7px,
-    radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.55) 2px,
-        transparent 3px
-      )
-      7px 0 / 7px 7px,
-    radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.55) 2px,
-        transparent 3px
-      )
-      0 7px / 7px 7px,
-    radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.55) 2px,
-        transparent 3px
-      )
-      7px 7px / 7px 7px;
-}
-
 

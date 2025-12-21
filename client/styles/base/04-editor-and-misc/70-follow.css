@@ -8,6 +8,7 @@
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
+  background: hsl(var(--app-bg-base));
 }
 .follow-topbar {
   position: sticky;
@@ -18,8 +19,8 @@
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
-  background: var(--app-chrome-bg);
-  border-bottom: 1px solid var(--app-border);
+  background: hsl(var(--app-bg-elevated) / 0.95);
+  border-bottom: 1px solid hsl(var(--app-border-default));
   backdrop-filter: blur(10px);
 }
 .follow-actions {
@@ -63,8 +64,9 @@
   width: min(720px, 100%);
   padding: 16px 16px;
   border-radius: 16px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-elevated));
+  box-shadow: var(--app-shadow-lg);
 }
 .follow-interaction-title {
   font-weight: 800;
@@ -87,8 +89,8 @@
   border-radius: 14px;
 }
 .follow-interaction-option.is-active {
-  border-color: rgba(219, 255, 0, 0.36);
-  background: rgba(219, 255, 0, 0.14);
+  border-color: hsl(var(--app-accent-primary) / 0.35);
+  background: hsl(var(--app-accent-soft));
 }
 .follow-interaction-option-likert {
   display: grid;
@@ -104,8 +106,8 @@
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-family: var(--font-heading);
-  background: rgba(0, 0, 0, 0.06);
+  font-family: var(--ps-font-mono);
+  background: hsl(var(--app-bg-sunken));
 }
 .follow-interaction-likert-text {
   min-width: 0;
@@ -119,8 +121,8 @@
 
 /* Follow-along: status screens should still look like a slide (16:9), not a random text block. */
 .follow-message-slide {
-  background: var(--app-surface);
-  color: var(--app-text);
+  background: hsl(var(--app-bg-elevated));
+  color: hsl(var(--app-text-primary));
 }
 .follow-message-slide .slide-inner {
   justify-content: center;
@@ -131,8 +133,8 @@
   text-align: center;
   padding: 18px 22px;
   border-radius: 14px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
   font-size: 18px;
   line-height: 1.35;
 }
@@ -147,12 +149,12 @@
   border-radius: 999px;
 }
 .follow-lang .btn.is-active {
-  border-color: var(--app-border-strong);
-  background: var(--app-surface-2);
+  border-color: hsl(var(--app-border-strong));
+  background: hsl(var(--app-bg-sunken));
 }
 .follow-qa {
-  border-top: 1px solid var(--app-border);
-  background: var(--app-chrome-bg-2);
+  border-top: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-elevated) / 0.92);
   backdrop-filter: blur(10px);
   padding: 12px 14px;
 }
@@ -194,8 +196,8 @@
 .follow-qa-item {
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface-2);
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-base));
 }
 .follow-qa-item-top {
   display: flex;
@@ -222,16 +224,15 @@
   padding: 6px 10px;
   border-radius: 999px;
   display: inline-block;
-  background: rgba(219, 255, 0, 0.16);
-  border: 1px solid rgba(219, 255, 0, 0.28);
+  background: hsl(var(--app-accent-soft));
+  border: 1px solid hsl(var(--app-accent-primary) / 0.28);
 }
 .follow-qa-author {
   margin-top: 8px;
   opacity: 0.85;
 }
 .follow-qa-votes {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: var(--ps-font-mono);
   font-size: 12px;
   opacity: 0.85;
   min-width: 34px;

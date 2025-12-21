@@ -1,134 +1,168 @@
-.layout {
+/* 3-column editor layout (editor route only) */
+.is-editor .layout {
   display: grid;
-  grid-template-columns: 360px 1fr 520px;
-  gap: 16px;
-  align-items: start;
+  /* Give the preview column the extra space on wide screens */
+  grid-template-columns: var(--ps-slides-expanded-width)
+    minmax(320px, var(--ps-editor-content-max-width)) 1fr;
+  height: calc(100vh - var(--ps-topbar-height));
+  height: calc(100dvh - var(--ps-topbar-height));
+  gap: 0;
+  overflow: hidden;
 }
 
-/* Editor: allow collapsing the slide list to a slim rail for more editing space. */
+.is-editor .layout > * {
+  /* Critical: allow grid items to shrink so internal .panel-scroll areas can scroll
+     instead of being clipped by the grid container. */
+  min-height: 0;
+  min-width: 0;
+}
+
 .is-editor.is-slides-collapsed .layout {
-  grid-template-columns: 76px 1fr 520px;
+  grid-template-columns: var(--ps-slides-collapsed-width)
+    minmax(320px, var(--ps-editor-content-max-width)) 1fr;
 }
 
-/* On wide screens, keep the editor form at a comfortable reading width and give
-   the extra space to the live slide preview. */
-@media (min-width: 1400px) {
-  .layout {
-    grid-template-columns: 320px minmax(520px, 650px) minmax(560px, 1fr);
-  }
-
-  .is-editor.is-slides-collapsed .layout {
-    grid-template-columns: 76px minmax(520px, 650px) minmax(560px, 1fr);
-  }
-}
-
-.panel {
-  border-radius: 10px;
-  border: 1px solid var(--sb-border);
-  background: var(--sb-bg);
-  box-shadow: var(--sb-shadow);
-  padding: 12px;
-}
-
-/* Slide list can be a bit denser to free space for the preview column */
-.slides-panel {
-  padding-left: 10px;
-  padding-right: 10px;
-}
-
-.is-editor.is-slides-collapsed .slides-panel {
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-.is-editor.is-slides-collapsed .slides-panel-header h2 {
-  display: none;
-}
-
-.is-editor.is-slides-collapsed .slides-panel-header .slides-add-btn {
-  display: none;
-}
-
-/* Center the expand/collapse button so it aligns with the rail content. */
-.is-editor.is-slides-collapsed .slides-panel-header {
-  justify-content: center;
-}
-.is-editor.is-slides-collapsed .slides-panel-header > .row {
-  justify-content: center;
-  width: 100%;
-}
-.is-editor.is-slides-collapsed .slides-panel-header .slides-collapse-btn {
-  width: 26px;
-  height: 26px;
+/* Editor panels (columns) */
+.is-editor .panel {
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--app-bg-elevated));
+  border-right: 1px solid hsl(var(--app-border-default));
+  overflow: hidden;
   padding: 0;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
+  border-radius: 0;
+  box-shadow: none;
+  /* Same as above, but defensive: this ensures the panel itself can be constrained
+     by the grid, enabling its .panel-scroll child to take up remaining space. */
+  min-height: 0;
+  min-width: 0;
+}
+.is-editor .panel:last-child {
+  border-right: none;
 }
 
-/* Editor slide list: increase contrast between the column surface and individual slide cards. */
-.is-editor .slides-panel.panel {
-  background: var(--app-rail-bg);
-  border-color: var(--app-border-strong);
+.is-editor .slides-panel {
+  background: hsl(var(--app-bg-base));
 }
 
-/* --- Editor: keep topbar + editor/preview in view; scroll panels instead of the page --- */
+.is-editor .slides-panel-header {
+  padding: var(--ps-space-3);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.is-editor .slides-panel-header h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: var(--ps-text-base);
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.is-editor .slides-collapse-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--ps-text-xs);
+}
+
+.is-editor .slides-add-btn {
+  font-size: var(--ps-text-xs);
+}
+
+.is-editor .editor-panel {
+  background: hsl(var(--app-bg-elevated));
+  border-left: 1px solid hsl(var(--app-border-subtle));
+}
+
+.is-editor .editor-panel > h2 {
+  padding: var(--ps-space-4) var(--ps-space-5);
+}
+
+.is-editor .editor-panel .panel-scroll {
+  padding: var(--ps-space-5);
+}
+
+.is-editor .preview-panel {
+  background: hsl(var(--app-bg-base));
+  border-left: 1px solid hsl(var(--app-border-default));
+}
+
+.is-editor .preview-panel-header {
+  padding: var(--ps-space-3) var(--ps-space-4);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.is-editor .preview-panel-header h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: var(--ps-text-base);
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
+  /* Match other column titles ("Slides", "Bewerken") */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.is-editor .preview-panel-scroll {
+  padding: var(--ps-space-4);
+}
+
+.is-editor .panel > h2 {
+  flex-shrink: 0;
+  padding: var(--ps-space-4);
+  font-size: var(--ps-text-base);
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.is-editor .panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Editor desktop behavior: lock document scroll; panels scroll instead. */
 @media (min-width: 821px) {
   .is-editor,
   .is-editor body {
     height: 100%;
     overflow: hidden;
   }
-
   .is-editor #app {
     height: 100vh;
   }
-
   .is-editor .editor-shell {
     height: 100vh;
   }
+}
 
+/* Responsive: stack on narrow screens */
+@media (max-width: 820px) {
   .is-editor .layout {
-    flex: 1;
-    min-height: 0;
-    align-items: stretch;
-    /* Smoothen slide-list collapse/expand (best-effort; browsers may vary). */
-    transition: grid-template-columns 180ms ease;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
   }
 
-  .is-editor .panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
+  .is-editor .slides-panel {
+    display: none;
   }
 
-  .is-editor .panel-scroll {
-    min-height: 0;
-    min-width: 0;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
+  .is-editor .editor-panel {
+    border-right: none;
+    border-bottom: 1px solid hsl(var(--app-border-default));
   }
 
-  /* Editor form: prevent 1–2px overflow from causing a horizontal scrollbar. */
-  .is-editor .editor-panel .panel-scroll {
-    overflow-x: hidden;
-    /* Keep the last field from hugging the viewport bottom */
-    padding-bottom: 28px;
-    box-sizing: border-box;
-  }
-
-  /* Avoid overlay scrollbars visually cutting into slide cards */
-  .is-editor .slides-panel .panel-scroll {
-    padding-top: 8px;
-    padding-right: 10px;
-    box-sizing: border-box;
-  }
-
-  /* Prevent 1-2px overflow glitches from showing a horizontal scrollbar in preview. */
-  .is-editor .preview-panel .panel-scroll {
-    overflow-x: hidden;
+  .is-editor .preview-panel {
+    border-left: none;
+    max-height: 50vh;
   }
 }
 
