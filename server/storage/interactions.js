@@ -195,10 +195,17 @@ async function maybeBroadcast(repoRoot, sessionId, agg) {
   }
 }
 
-export async function ensurePollInteractionForSlide(
+function normalizeInteractionType(type) {
+  const t = String(type || '').trim();
+  if (t === 'poll' || t === 'likert') return t;
+  return 'poll';
+}
+
+async function ensureInteractionForSlide(
   repoRoot,
   sessionId,
   {
+    type = 'poll',
     presentationId = '',
     slideId = '',
     optionCount = 0,
@@ -211,11 +218,13 @@ export async function ensurePollInteractionForSlide(
 
   const sid = String(slideId || '').trim();
   if (!sid) return null;
+  const it = normalizeInteractionType(type);
+
   let st = s.slides.get(sid);
   if (!st) {
     st = {
       slideId: sid,
-      type: 'poll',
+      type: it,
       status: defaultStatus === 'closed' ? 'closed' : 'open',
       optionCount: 0,
       totals: [],
@@ -226,7 +235,7 @@ export async function ensurePollInteractionForSlide(
     s.slides.set(sid, st);
   }
   st.slideId = sid;
-  st.type = 'poll';
+  st.type = it;
   ensureTotals(st, optionCount);
   st.updatedAt = now();
   schedulePersist(s);
@@ -236,7 +245,7 @@ export async function ensurePollInteractionForSlide(
   return agg;
 }
 
-export async function getPollInteractionAggregate(
+async function getInteractionAggregate(
   repoRoot,
   sessionId,
   { slideId = '', deviceId = null, optionCount = null } = {}
@@ -245,7 +254,7 @@ export async function getPollInteractionAggregate(
   if (!s) return null;
   const sid = String(slideId || '').trim();
   if (!sid) return null;
-  let st = s.slides.get(sid);
+  const st = s.slides.get(sid);
   if (!st) return null;
   if (optionCount != null) ensureTotals(st, optionCount);
   st.updatedAt = now();
@@ -253,10 +262,11 @@ export async function getPollInteractionAggregate(
   return aggregateForDevice(st, deviceId);
 }
 
-export async function votePollInteraction(
+async function voteInteraction(
   repoRoot,
   sessionId,
   {
+    type = 'poll',
     presentationId = '',
     slideId = '',
     deviceId = '',
@@ -272,12 +282,14 @@ export async function votePollInteraction(
   const did = String(deviceId || '').trim();
   if (!sid || !did) return { ok: false, reason: 'bad_request' };
 
+  const it = normalizeInteractionType(type);
+
   let st = s.slides.get(sid);
   if (!st) {
     // Auto-create (open) so the first voter doesn't need a presenter action.
     st = {
       slideId: sid,
-      type: 'poll',
+      type: it,
       status: 'open',
       optionCount: 0,
       totals: [],
@@ -288,6 +300,7 @@ export async function votePollInteraction(
     s.slides.set(sid, st);
   }
 
+  st.type = it;
   ensureTotals(st, optionCount);
   const idx = clampInt(optionIndex, 0, Math.max(0, st.optionCount - 1));
   if (st.status === 'closed') return { ok: false, reason: 'closed' };
@@ -306,7 +319,7 @@ export async function votePollInteraction(
   return { ok: true, aggregate: agg };
 }
 
-export async function setPollInteractionStatus(
+async function setInteractionStatus(
   repoRoot,
   sessionId,
   { slideId = '', status = 'open', optionCount = null } = {}
@@ -315,7 +328,7 @@ export async function setPollInteractionStatus(
   if (!s) return null;
   const sid = String(slideId || '').trim();
   if (!sid) return null;
-  let st = s.slides.get(sid);
+  const st = s.slides.get(sid);
   if (!st) return null;
   if (optionCount != null) ensureTotals(st, optionCount);
   st.status = String(status) === 'closed' ? 'closed' : 'open';
@@ -326,11 +339,7 @@ export async function setPollInteractionStatus(
   return agg;
 }
 
-export async function resetPollInteraction(
-  repoRoot,
-  sessionId,
-  { slideId = '', optionCount = null } = {}
-) {
+async function resetInteraction(repoRoot, sessionId, { slideId = '', optionCount = null } = {}) {
   const s = await loadSessionFromDisk(repoRoot, sessionId);
   if (!s) return null;
   const sid = String(slideId || '').trim();
@@ -345,6 +354,50 @@ export async function resetPollInteraction(
   const agg = aggregateForDevice(st, null);
   await maybeBroadcast(repoRoot, sessionId, agg);
   return agg;
+}
+
+// ---- Poll wrappers (back-compat) ----
+
+export async function ensurePollInteractionForSlide(repoRoot, sessionId, opts = {}) {
+  return ensureInteractionForSlide(repoRoot, sessionId, { ...opts, type: 'poll' });
+}
+
+export async function getPollInteractionAggregate(repoRoot, sessionId, opts = {}) {
+  return getInteractionAggregate(repoRoot, sessionId, opts);
+}
+
+export async function votePollInteraction(repoRoot, sessionId, opts = {}) {
+  return voteInteraction(repoRoot, sessionId, { ...opts, type: 'poll' });
+}
+
+export async function setPollInteractionStatus(repoRoot, sessionId, opts = {}) {
+  return setInteractionStatus(repoRoot, sessionId, opts);
+}
+
+export async function resetPollInteraction(repoRoot, sessionId, opts = {}) {
+  return resetInteraction(repoRoot, sessionId, opts);
+}
+
+// ---- Likert (new) ----
+
+export async function ensureLikertInteractionForSlide(repoRoot, sessionId, opts = {}) {
+  return ensureInteractionForSlide(repoRoot, sessionId, { ...opts, type: 'likert' });
+}
+
+export async function getLikertInteractionAggregate(repoRoot, sessionId, opts = {}) {
+  return getInteractionAggregate(repoRoot, sessionId, opts);
+}
+
+export async function voteLikertInteraction(repoRoot, sessionId, opts = {}) {
+  return voteInteraction(repoRoot, sessionId, { ...opts, type: 'likert' });
+}
+
+export async function setLikertInteractionStatus(repoRoot, sessionId, opts = {}) {
+  return setInteractionStatus(repoRoot, sessionId, opts);
+}
+
+export async function resetLikertInteraction(repoRoot, sessionId, opts = {}) {
+  return resetInteraction(repoRoot, sessionId, opts);
 }
 
 export async function hasAnyInteractionResults(repoRoot, sessionId) {

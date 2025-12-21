@@ -60,6 +60,24 @@ Last updated: 2025-12-20
     - `client/views/presenter/interactions.js`
     - `client/views/presenter.js`
 
+- **Phase 2/3/4 — follow-native likert interactions (v1)**: ✅ done (Likert MVP)
+
+  - Interaction engine now supports `type: 'likert'` (same session-scoped model as poll):
+    - `server/storage/interactions.js`
+  - Follow endpoints now serve Likert definitions + accept votes on `likert-slide`:
+    - `server/routes/api/follow/interactions.js`
+    - `server/routes/api/follow/helpers.js` (capabilities: dominant interaction)
+  - Presenter controls (open/close/reset) now work for Likert too, and presenter renders live results on-slide:
+    - `server/routes/api/present-sessions.js`
+    - `shared/slide-types/types/likert-slide.js`
+    - `client/views/presenter/interactions.js`
+    - `client/views/presenter.js`
+  - Follow interaction UI renders Likert options with stable “voted” state across SSE updates:
+    - `client/views/follow/interactions.js`
+    - `client/styles/base/04-editor-and-misc/70-follow.css`
+  - Likert slide styling (shared slide CSS):
+    - `client/styles/slides/03-components/10-poll.css`
+
 - **Phase 4 — remove old poll feature (product + code)**: ✅ done (feature removed), 🟡 cleanup remaining
   - Standalone poll audience route removed:
     - Removed `/poll/:pollId` client route + view (`client/lib/router.js`, `client/app.js`, deleted `client/views/poll.js`)

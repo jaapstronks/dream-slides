@@ -123,6 +123,7 @@ export default {
     const bg = bgClass(content?.background);
     const options = optionsFromContent(content);
     const resultsTitle = 'Live resultaten';
+    const n = Math.max(2, Math.min(10, options.length || 0));
 
     const optsHtml = options
       .map(
@@ -149,7 +150,7 @@ export default {
       .join('');
 
     return `
-      <div class="slide slide-likert ${bg}" data-likert="1">
+      <div class="slide slide-likert ${bg}" data-interaction="likert" data-likert="1" style="--likert-axis-count:${n};">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.question)}</h2>
           <div class="poll-layout likert-layout">
@@ -164,6 +165,7 @@ export default {
                 <div class="likert-hill" data-likert-hill="1"></div>
                 <div class="likert-axis" data-likert-axis="1">${axisHtml}</div>
                 <div class="poll-total" data-poll-total="1"></div>
+                <div class="help" data-poll-status="1" style="margin-top:8px;"></div>
               </div>
             </div>
           </div>

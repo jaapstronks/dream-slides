@@ -17,6 +17,9 @@ import {
   ensurePollInteractionForSlide,
   getPollInteractionAggregate,
   votePollInteraction,
+  ensureLikertInteractionForSlide,
+  getLikertInteractionAggregate,
+  voteLikertInteraction,
 } from '../../../storage/interactions.js';
 
 function nonEmpty(s) {
@@ -36,6 +39,21 @@ function pollOptionsFromSlide(slide) {
 }
 
 function pollQuestionFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  return nonEmpty(c.question);
+}
+
+function likertOptionsFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  const out = [];
+  for (let i = 1; i <= 10; i += 1) {
+    const v = nonEmpty(c[`option${i}`]);
+    if (v) out.push(v);
+  }
+  return out;
+}
+
+function likertQuestionFromSlide(slide) {
   const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
   return nonEmpty(c.question);
 }
@@ -70,7 +88,7 @@ export async function handleFollowInteractionsCurrent(
   const slideId = String(state.slideId || '').trim();
   const slide = findSlideById(pres, slideId);
   const slideType = String(state.slideType || '');
-  if (!slide || slideType !== 'poll-slide') {
+  if (!slide || (slideType !== 'poll-slide' && slideType !== 'likert-slide')) {
     serveJson(
       res,
       200,
@@ -84,22 +102,40 @@ export async function handleFollowInteractionsCurrent(
     return true;
   }
 
-  const options = pollOptionsFromSlide(slide);
-  const question = pollQuestionFromSlide(slide);
+  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
+  const options =
+    type === 'likert' ? likertOptionsFromSlide(slide) : pollOptionsFromSlide(slide);
+  const question =
+    type === 'likert' ? likertQuestionFromSlide(slide) : pollQuestionFromSlide(slide);
   const optionCount = options.length;
 
   // Ensure a session-scoped interaction exists even before the first vote.
-  await ensurePollInteractionForSlide(repoRoot, state.sessionId, {
-    presentationId,
-    slideId,
-    optionCount,
-  });
+  if (type === 'likert') {
+    await ensureLikertInteractionForSlide(repoRoot, state.sessionId, {
+      presentationId,
+      slideId,
+      optionCount,
+    });
+  } else {
+    await ensurePollInteractionForSlide(repoRoot, state.sessionId, {
+      presentationId,
+      slideId,
+      optionCount,
+    });
+  }
 
-  const agg = await getPollInteractionAggregate(repoRoot, state.sessionId, {
-    slideId,
-    deviceId: dev.id,
-    optionCount,
-  });
+  const agg =
+    type === 'likert'
+      ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+          slideId,
+          deviceId: dev.id,
+          optionCount,
+        })
+      : await getPollInteractionAggregate(repoRoot, state.sessionId, {
+          slideId,
+          deviceId: dev.id,
+          optionCount,
+        });
 
   serveJson(
     res,
@@ -108,7 +144,7 @@ export async function handleFollowInteractionsCurrent(
       ...state,
       capabilities: caps,
       interaction: {
-        type: 'poll',
+        type,
         slideId,
         question,
         options,
@@ -145,15 +181,30 @@ export async function handleFollowInteractionState(
     return badRequest(res, 'interaction state is only available for the current slide');
 
   const slide = findSlideById(pres, requested);
-  if (!slide || String(state.slideType || '') !== 'poll-slide')
+  const slideType = String(state.slideType || '');
+  if (
+    !slide ||
+    (slideType !== 'poll-slide' && slideType !== 'likert-slide')
+  )
     return badRequest(res, 'current slide is not interactive');
 
-  const optionCount = pollOptionsFromSlide(slide).length;
-  const agg = await getPollInteractionAggregate(repoRoot, state.sessionId, {
-    slideId: requested,
-    deviceId: dev.id,
-    optionCount,
-  });
+  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
+  const optionCount =
+    type === 'likert'
+      ? likertOptionsFromSlide(slide).length
+      : pollOptionsFromSlide(slide).length;
+  const agg =
+    type === 'likert'
+      ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+          slideId: requested,
+          deviceId: dev.id,
+          optionCount,
+        })
+      : await getPollInteractionAggregate(repoRoot, state.sessionId, {
+          slideId: requested,
+          deviceId: dev.id,
+          optionCount,
+        });
 
   serveJson(
     res,
@@ -185,26 +236,44 @@ export async function handleFollowInteractionVote(
   const requested = String(slideId || '').trim();
   if (!requested || requested !== currentSlideId)
     return badRequest(res, 'you can only vote on the current slide');
-  if (String(state.slideType || '') !== 'poll-slide')
+  const slideType = String(state.slideType || '');
+  if (slideType !== 'poll-slide' && slideType !== 'likert-slide')
     return badRequest(res, 'current slide is not interactive');
 
   const slide = findSlideById(pres, requested);
   if (!slide) return badRequest(res, 'slide not found');
-  const optionCount = pollOptionsFromSlide(slide).length;
-  if (!optionCount) return badRequest(res, 'poll has no options');
+  const type = slideType === 'likert-slide' ? 'likert' : 'poll';
+  const optionCount =
+    type === 'likert'
+      ? likertOptionsFromSlide(slide).length
+      : pollOptionsFromSlide(slide).length;
+  if (!optionCount)
+    return badRequest(
+      res,
+      type === 'likert' ? 'likert has no options' : 'poll has no options'
+    );
 
   const body = await json(req);
   const optionIndex = Number(body?.optionIndex ?? NaN);
   if (!Number.isFinite(optionIndex))
     return badRequest(res, 'optionIndex must be a number');
 
-  const result = await votePollInteraction(repoRoot, state.sessionId, {
-    presentationId,
-    slideId: requested,
-    deviceId: dev.id,
-    optionIndex,
-    optionCount,
-  });
+  const result =
+    type === 'likert'
+      ? await voteLikertInteraction(repoRoot, state.sessionId, {
+          presentationId,
+          slideId: requested,
+          deviceId: dev.id,
+          optionIndex,
+          optionCount,
+        })
+      : await votePollInteraction(repoRoot, state.sessionId, {
+          presentationId,
+          slideId: requested,
+          deviceId: dev.id,
+          optionIndex,
+          optionCount,
+        });
   if (!result.ok) {
     const status = result.reason === 'closed' ? 409 : 400;
     serveJson(res, status, { error: result.reason }, extraHeaders);

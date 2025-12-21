@@ -90,6 +90,29 @@
   border-color: rgba(219, 255, 0, 0.36);
   background: rgba(219, 255, 0, 0.14);
 }
+.follow-interaction-option-likert {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.follow-interaction-likert-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  background: rgba(0, 0, 0, 0.06);
+}
+.follow-interaction-likert-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .follow-interaction-thanks {
   margin-top: 10px;
 }

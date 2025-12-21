@@ -95,15 +95,19 @@ export function isQaEnabledForPresentation(pres) {
 export function computeAudienceCapabilitiesFromState(state, pres) {
   const live = String(state?.status || '') === 'live';
   const slideType = String(state?.slideType || '');
-  const interaction =
-    live && slideType === 'poll-slide'
-      ? {
-          type: 'poll',
-          slideId: typeof state?.slideId === 'string' ? state.slideId : '',
-          sessionId:
-            typeof state?.sessionId === 'string' ? state.sessionId : '',
-        }
+  const interactionType =
+    live && (slideType === 'poll-slide' || slideType === 'likert-slide')
+      ? slideType === 'likert-slide'
+        ? 'likert'
+        : 'poll'
       : null;
+  const interaction = interactionType
+    ? {
+        type: interactionType,
+        slideId: typeof state?.slideId === 'string' ? state.slideId : '',
+        sessionId: typeof state?.sessionId === 'string' ? state.sessionId : '',
+      }
+    : null;
   const dominantInteraction = !!interaction;
   const qaEnabled = isQaEnabledForPresentation(pres);
   return {

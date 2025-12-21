@@ -29,7 +29,10 @@ import {
 } from './presenter/deck-controller.js';
 import { attachPresenterKeys } from './presenter/keys.js';
 import { ensureOtherLanguageFollowAlong } from './presenter/translate-fill.js';
-import { applyPollInteractionStateToStage } from './presenter/interactions.js';
+import {
+  applyLikertInteractionStateToStage,
+  applyPollInteractionStateToStage,
+} from './presenter/interactions.js';
 
 export async function renderPresenter(
   root,
@@ -206,15 +209,20 @@ export async function renderPresenter(
   const interactionText = h('div', {
     class: 'pill',
     text: '',
-    title: 'Interactie status (poll)',
+    title: 'Interactie status',
   });
   const pollOpenBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Open poll',
+    text: 'Open',
     disabled: true,
     onclick: async () => {
       const cur = deckCtl?.getState?.()?.current || null;
-      if (!sessionId || !cur || cur.type !== 'poll-slide') return;
+      if (
+        !sessionId ||
+        !cur ||
+        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+      )
+        return;
       try {
         await api(
           `/api/present-sessions/${encodeURIComponent(
@@ -229,11 +237,16 @@ export async function renderPresenter(
   });
   const pollCloseBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluit poll',
+    text: 'Sluit',
     disabled: true,
     onclick: async () => {
       const cur = deckCtl?.getState?.()?.current || null;
-      if (!sessionId || !cur || cur.type !== 'poll-slide') return;
+      if (
+        !sessionId ||
+        !cur ||
+        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+      )
+        return;
       try {
         await api(
           `/api/present-sessions/${encodeURIComponent(
@@ -252,8 +265,13 @@ export async function renderPresenter(
     disabled: true,
     onclick: async () => {
       const cur = deckCtl?.getState?.()?.current || null;
-      if (!sessionId || !cur || cur.type !== 'poll-slide') return;
-      if (!confirm('Reset poll resultaten?')) return;
+      if (
+        !sessionId ||
+        !cur ||
+        (cur.type !== 'poll-slide' && cur.type !== 'likert-slide')
+      )
+        return;
+      if (!confirm('Reset resultaten?')) return;
       try {
         await api(
           `/api/present-sessions/${encodeURIComponent(
@@ -505,11 +523,12 @@ export async function renderPresenter(
       postSessionState(payload);
       try {
         const sid = String(payload?.slideId || '').trim();
-        if (sid && lastInteractionBySlideId.has(sid))
-          applyPollInteractionStateToStage(
-            stage,
-            lastInteractionBySlideId.get(sid)
-          );
+        if (sid && lastInteractionBySlideId.has(sid)) {
+          const st = lastInteractionBySlideId.get(sid);
+          if (String(st?.type || '') === 'likert')
+            applyLikertInteractionStateToStage(stage, st);
+          else applyPollInteractionStateToStage(stage, st);
+        }
       } catch {
         // ignore
       }
@@ -536,12 +555,18 @@ export async function renderPresenter(
 
   const syncInteractionUi = () => {
     const cur = deckCtl?.getState?.()?.current || null;
-    const isPoll = !!cur && cur.type === 'poll-slide';
-    interactionPill.hidden = !(sessionId && isPoll);
-    pollOpenBtn.disabled = !(sessionId && isPoll);
-    pollCloseBtn.disabled = !(sessionId && isPoll);
-    pollResetBtn.disabled = !(sessionId && isPoll);
-    if (!sessionId || !isPoll) {
+    const interactionType =
+      !!cur && (cur.type === 'poll-slide' || cur.type === 'likert-slide')
+        ? cur.type === 'likert-slide'
+          ? 'likert'
+          : 'poll'
+        : null;
+    const isInteractive = !!interactionType;
+    interactionPill.hidden = !(sessionId && isInteractive);
+    pollOpenBtn.disabled = !(sessionId && isInteractive);
+    pollCloseBtn.disabled = !(sessionId && isInteractive);
+    pollResetBtn.disabled = !(sessionId && isInteractive);
+    if (!sessionId || !isInteractive) {
       interactionText.textContent = '';
       return;
     }
@@ -549,7 +574,9 @@ export async function renderPresenter(
     const open =
       st?.open != null ? !!st.open : String(st?.status || '') !== 'closed';
     const total = Math.max(0, Number(st?.total || 0) || 0);
-    interactionText.textContent = `Poll: ${open ? 'open' : 'gesloten'} · ${total} stemmen`;
+    interactionText.textContent = `${
+      interactionType === 'likert' ? 'Likert' : 'Poll'
+    }: ${open ? 'open' : 'gesloten'} · ${total} stemmen`;
   };
 
   const startSlideId =
@@ -609,7 +636,9 @@ export async function renderPresenter(
         const slideId = String(data?.slideId || '').trim();
         if (!slideId) return;
         lastInteractionBySlideId.set(slideId, data);
-        applyPollInteractionStateToStage(stage, data);
+        if (String(data?.type || '') === 'likert')
+          applyLikertInteractionStateToStage(stage, data);
+        else applyPollInteractionStateToStage(stage, data);
         syncInteractionUi();
       },
     });
@@ -640,8 +669,12 @@ export async function renderPresenter(
       try {
         const curId = deckCtl?.getState?.()?.current?.id || '';
         deckCtl?.setPresentation?.(pres, { keepCurrentSlideId: curId });
-        if (curId && lastInteractionBySlideId.has(curId))
-          applyPollInteractionStateToStage(stage, lastInteractionBySlideId.get(curId));
+        if (curId && lastInteractionBySlideId.has(curId)) {
+          const st = lastInteractionBySlideId.get(curId);
+          if (String(st?.type || '') === 'likert')
+            applyLikertInteractionStateToStage(stage, st);
+          else applyPollInteractionStateToStage(stage, st);
+        }
       } catch {
         // ignore
       }

@@ -1,4 +1,10 @@
 /* Small utilities (keep minimal; prefer component classes where possible) */
+.hidden,
+[hidden] {
+  /* Ensure HTML `hidden` works even when component classes set explicit display values. */
+  display: none !important;
+}
+
 .is-pre-wrap {
   white-space: pre-wrap;
 }
