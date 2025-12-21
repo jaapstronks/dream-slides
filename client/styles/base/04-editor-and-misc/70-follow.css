@@ -18,9 +18,18 @@
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
-  background: rgba(16, 18, 22, 0.92);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--app-chrome-bg);
+  border-bottom: 1px solid var(--app-border);
   backdrop-filter: blur(10px);
+}
+.follow-actions {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.follow-actions .sb-segmented {
+  flex: 0 0 auto;
 }
 .follow-title {
   font-weight: 700;
@@ -39,11 +48,79 @@
   min-height: 0;
   padding: 12px 14px;
 }
+.follow-slide {
+  height: 100%;
+  min-height: 0;
+}
+.follow-interaction {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.follow-interaction-card {
+  width: min(720px, 100%);
+  padding: 16px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-2);
+}
+.follow-interaction-title {
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.follow-interaction-question {
+  font-size: 18px;
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+.follow-interaction-options {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.follow-interaction-option {
+  width: 100%;
+  text-align: left;
+  padding: 12px 12px;
+  border-radius: 14px;
+}
+.follow-interaction-option.is-active {
+  border-color: rgba(219, 255, 0, 0.36);
+  background: rgba(219, 255, 0, 0.14);
+}
+.follow-interaction-option-likert {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.follow-interaction-likert-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  background: rgba(0, 0, 0, 0.06);
+}
+.follow-interaction-likert-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.follow-interaction-thanks {
+  margin-top: 10px;
+}
 
 /* Follow-along: status screens should still look like a slide (16:9), not a random text block. */
 .follow-message-slide {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.92);
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 .follow-message-slide .slide-inner {
   justify-content: center;
@@ -54,8 +131,8 @@
   text-align: center;
   padding: 18px 22px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-2);
   font-size: 18px;
   line-height: 1.35;
 }
@@ -70,12 +147,12 @@
   border-radius: 999px;
 }
 .follow-lang .btn.is-active {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-2);
 }
 .follow-qa {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(16, 18, 22, 0.78);
+  border-top: 1px solid var(--app-border);
+  background: var(--app-chrome-bg-2);
   backdrop-filter: blur(10px);
   padding: 12px 14px;
 }
@@ -117,8 +194,8 @@
 .follow-qa-item {
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-2);
 }
 .follow-qa-item-top {
   display: flex;

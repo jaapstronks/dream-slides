@@ -10,6 +10,7 @@ import {
   readLangMode,
   writeLangMode,
 } from '../lib/i18n.js';
+import { createUiModeSwitcher } from './ui-mode-switcher.js';
 import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
 
@@ -17,6 +18,7 @@ export async function renderList(root, { nav, user } = {}) {
   const shell = h('div', { class: 'app-shell' });
   const detachThumbs = [];
   const aborters = [];
+  const detachers = [];
   const importInput = h('input', {
     type: 'file',
     accept: 'application/json,.json',
@@ -81,7 +83,10 @@ export async function renderList(root, { nav, user } = {}) {
   const topbarActions = h('div', {
     class: 'row is-wrap',
   });
+  const uiMode = createUiModeSwitcher({ h });
+  detachers.push(uiMode.detach);
   topbarActions.append(
+    uiMode.el,
     h('button', {
       class: 'btn btn-secondary',
       text: 'AI-wizard',
@@ -360,6 +365,13 @@ export async function renderList(root, { nav, user } = {}) {
 
   return () => {
     for (const d of detachThumbs) {
+      try {
+        if (typeof d === 'function') d();
+      } catch {
+        // ignore
+      }
+    }
+    for (const d of detachers) {
       try {
         if (typeof d === 'function') d();
       } catch {

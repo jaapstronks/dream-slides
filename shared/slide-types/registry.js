@@ -12,6 +12,7 @@ import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
 import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
+import likertSlide from './types/likert-slide.js';
 import followInviteSlide from './types/follow-invite-slide.js';
 import chartSlide from './types/chart-slide.js';
 
@@ -30,6 +31,7 @@ export const SLIDE_TYPES = {
   'quote-slide': quoteSlide,
   'image-slide': imageSlide,
   'poll-slide': pollSlide,
+  'likert-slide': likertSlide,
   'follow-invite-slide': followInviteSlide,
   'chart-slide': chartSlide,
 };

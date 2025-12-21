@@ -70,7 +70,7 @@
 
 /* Editor slide list: increase contrast between the column surface and individual slide cards. */
 .is-editor .slides-panel.panel {
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--app-rail-bg);
   border-color: var(--app-border-strong);
 }
 

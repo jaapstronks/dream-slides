@@ -1,10 +1,10 @@
-# Follow-along foundation plan (interactivity-ready, poll removed)
+# Follow-along foundation + interactivity plan (polls, likert surveys, trivia)
 
 Date: 2025-12-20  
 Repo: `presentation-system`  
-Goal: make `/follow/:presentationId` the **single, robust audience surface** that can evolve to support multiple “audience experiences” (captions, zoom, read-aloud, interactive modules like polls) without destabilizing presenter/editor.
+Goal: make `/follow/:presentationId` the **single audience surface** where people can (a) follow the current slide and (b) participate in **polls/surveys/trivia**, with **results appearing live on screen** (presenter view), without destabilizing presenter/editor.
 
-This document replaces the earlier “poll review” focus: given the foundation-first priority, we will **remove poll as a standalone feature** and use the follow-along system as the extensible base for any future interactivity.
+This doc started as a “remove polls to harden foundation” plan. That foundation work is now largely in place; this updated version reintroduces interactivity **inside follow-along** (no separate audience mini-app), and extends it to **Likert-style questions** and **trivia**.
 
 ## Progress (implementation notes)
 
@@ -17,23 +17,68 @@ Last updated: 2025-12-20
   - Switched slide mounting to consistently use the helper (and always cleanup):
     - `client/views/follow.js`
     - `client/views/notes.js`
-    - `client/views/editor.js`
-    - `client/views/presenter.js` (also cleans on unmount)
+    - `client/views/editor/editor-controller.js`
+    - `client/views/presenter.js` + `client/views/presenter/deck-controller.js`
 
-- **Phase 1 — runtime contract groundwork**: 🟡 in progress
+- **Phase 1 — runtime contract groundwork**: ✅ done (basic version)
 
   - Live session state now carries `slideType` (so follow can decide behavior without scanning all presentations):
     - `server/storage/present-sessions.js`
     - `server/routes/api/present-sessions.js`
-    - `client/views/presenter.js` (posts `slideType` with session state)
+    - `client/views/presenter/session-state.js` (posts `slideType` with session state)
   - Follow public APIs now include `capabilities` (server-side computed):
-    - `server/routes/api/follow.js`
+    - `server/routes/api/follow/state.js`
+    - `server/routes/api/follow/presentation.js`
+    - `server/routes/api/follow/questions.js`
   - Follow SSE `status` payload now includes `capabilities` (fast audience reaction):
-    - `server/routes/api/follow.js`
+    - `server/routes/api/follow/events.js`
+    - `server/routes/api/follow/questions-events.js`
   - Follow client now **hides Q&A completely** when `capabilities.canUseQa === false` and stops Q&A SSE/polling:
     - `client/views/follow.js`
 
-- **Phase 4 — remove poll feature (product + code)**: 🟡 in progress
+- **Phase 2/3/4 — follow-native poll interactions (v1)**: ✅ done (poll-only MVP)
+
+  - New session-scoped interaction storage + persistence:
+    - `server/storage/interactions.js`
+    - `server/data/interactions/`
+  - New follow-native public endpoints (no `/poll/*`, no `/api/polls/*`):
+    - `GET  /api/follow/:presentationId/interactions/current`
+    - `GET  /api/follow/:presentationId/interactions/:slideId/state`
+    - `POST /api/follow/:presentationId/interactions/:slideId/vote`
+  - New presenter control endpoints:
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/open`
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/close`
+    - `POST /api/present-sessions/:sessionId/interactions/:slideId/reset`
+  - New present-session SSE event (piggybacks on existing SSE; no extra EventSource):
+    - `interactionState` broadcast via `server/storage/present-sessions.js`
+    - Follow + presenter clients subscribe via their existing session SSE connections
+  - Follow now renders a poll UI when `capabilities.interaction` is present:
+    - `client/views/follow/interactions.js`
+    - `client/views/follow.js`
+  - Presenter poll slide renders live results and has open/close/reset controls:
+    - `shared/slide-types/types/poll-slide.js`
+    - `client/views/presenter/interactions.js`
+    - `client/views/presenter.js`
+
+- **Phase 2/3/4 — follow-native likert interactions (v1)**: ✅ done (Likert MVP)
+
+  - Interaction engine now supports `type: 'likert'` (same session-scoped model as poll):
+    - `server/storage/interactions.js`
+  - Follow endpoints now serve Likert definitions + accept votes on `likert-slide`:
+    - `server/routes/api/follow/interactions.js`
+    - `server/routes/api/follow/helpers.js` (capabilities: dominant interaction)
+  - Presenter controls (open/close/reset) now work for Likert too, and presenter renders live results on-slide:
+    - `server/routes/api/present-sessions.js`
+    - `shared/slide-types/types/likert-slide.js`
+    - `client/views/presenter/interactions.js`
+    - `client/views/presenter.js`
+  - Follow interaction UI renders Likert options with stable “voted” state across SSE updates:
+    - `client/views/follow/interactions.js`
+    - `client/styles/base/04-editor-and-misc/70-follow.css`
+  - Likert slide styling (shared slide CSS):
+    - `client/styles/slides/03-components/10-poll.css`
+
+- **Phase 4 — remove old poll feature (product + code)**: ✅ done (feature removed), 🟡 cleanup remaining
   - Standalone poll audience route removed:
     - Removed `/poll/:pollId` client route + view (`client/lib/router.js`, `client/app.js`, deleted `client/views/poll.js`)
     - Removed server-side SPA static handler for `/poll/*` (`server/routes/static.js`)
@@ -45,15 +90,18 @@ Last updated: 2025-12-20
   - Poll slide made non-interactive (back-compat placeholder; no QR/no SSE):
     - `shared/slide-types/types/poll-slide.js`
     - Removed poll runtime initialization (`client/lib/slide-render.js`, `server/utils/embed-html/template.js`)
+  - Known legacy leftovers (dead/unwired today; to be migrated in the new plan):
+    - ✅ cleaned up: removed remaining `/poll/:pollId` link output from `likert-slide`
+    - ✅ cleaned up: removed dead `client/lib/likert-slide-runtime.js` that still connected to `/api/polls/:pollId/events`
 
 ## Executive summary
 
-- **Decision direction**: remove the `/poll/:pollId` route + “poll as separate mini-app”. Future interactivity happens inside `/follow/:presentationId` and is **session-scoped**.
+- **Decision direction**: polls/surveys/trivia are **follow-native**. There is no separate audience mini-app (`/poll/*` stays removed).
 - **Foundation requirements**:
   - **No memory leaks** (slide runtimes must always be cleaned up).
   - **Presentation + session scoped data** (no scanning across all decks to resolve runtime behavior).
   - **Multiple mobile experiences** for a single “current slide”: translated slide, captions/text-only, zoom-focus, audio/read-aloud (later), interactive widgets.
-  - **Interaction prioritization**: Q&A must move out of the way when a slide has a dominant interaction mode (e.g. poll), but remain accessible.
+  - **Interaction prioritization**: Q&A must move out of the way when a slide has a dominant interaction mode (poll/likert/trivia), but remain accessible.
 - **Immediate hardening already applied**:
   - Follow-along now calls slide `__sbCleanup()` before replacing slide DOM, preventing leaked SSE streams and leaked window listeners. File: `client/views/follow.js`.
 
@@ -62,7 +110,7 @@ Last updated: 2025-12-20
 - **Sessions**: **one live session per presentation** (no parallel sessions).
 - **Interaction reset**: **manual reset** only, with a **warning** on presenter start when existing interaction results are present (reset or continue).
 - **Captions**: template-based per slide type, with **presenter overrides**, and **automatic translation** (existing i18n approach).
-- **Q&A visibility**: when a dominant interaction mode is active (e.g. poll), **hide Q&A** completely; it returns when the dominant mode ends (no drawer/tab UI).
+- **Q&A visibility**: when a dominant interaction mode is active (poll/likert/trivia), **hide Q&A** completely; it returns when the dominant mode ends (no drawer/tab UI).
 
 ## Principles (non-negotiable)
 
@@ -128,95 +176,156 @@ Define a deterministic policy:
 
 This ensures poll-like features don’t “fight” with Q&A for screen space or attention.
 
+## Updated interactivity plan (polls + likert surveys + trivia)
+
+### What “done” looks like
+
+- Audience joins only via `/follow/:presentationId` and can answer the **current** interactive slide.
+- Presenter sees **live results on the presenter screen** (in-slide), without needing a separate poll route.
+- Interactions are **session-scoped** (`{ sessionId, slideId }`) and persist across reconnects.
+- Presenter controls **open/close/reset**; reset is manual and guarded by a warning on presenter start.
+
+### Interaction model (authoritative on the server)
+
+- **Interaction instance key**: `{ sessionId, slideId }` (not `pollId`)
+- **Types (v1)**:
+  - `poll`: multiple-choice (A/B/C/D…)
+  - `likert`: scale / rating (2–10 labels)
+  - `trivia`: multiple-choice + correct answer + optional points/scoring
+- **Audience device identity**:
+  - Use a lightweight per-device cookie (similar to Q&A’s `sb_qa`) so we can enforce “one vote per device” and allow “change my answer”.
+
+### Storage + APIs (follow-native)
+
+Create a dedicated storage module (separate from Q&A) and keep it session-scoped:
+
+- **New module**: `server/storage/interactions.js`
+- **Persistence**: `server/data/interactions/` (format TBD; keep it simple and append-safe)
+
+Audience endpoints (resolve `presentationId → live sessionId`):
+
+- `GET  /api/follow/:presentationId/interactions/current`
+  - returns `{ status, presentationId, sessionId, slideId, slideType, capabilities, interaction? }`
+- `GET  /api/follow/:presentationId/interactions/:slideId/state`
+  - returns aggregate state (open/closed + totals + reveal flags)
+- `POST /api/follow/:presentationId/interactions/:slideId/vote`
+  - `poll`/`trivia`: `{ optionIndex }`
+  - `likert`: `{ optionIndex }` (keep consistent with other types)
+
+Presenter/control endpoints (session-scoped; same auth model as other presenter controls):
+
+- `POST /api/present-sessions/:sessionId/interactions/:slideId/open`
+- `POST /api/present-sessions/:sessionId/interactions/:slideId/close`
+- `POST /api/present-sessions/:sessionId/interactions/:slideId/reset`
+- Trivia-specific:
+  - `POST /api/present-sessions/:sessionId/interactions/:slideId/reveal`
+  - `POST /api/present-sessions/:sessionId/interactions/:slideId/hide-reveal`
+
+### SSE (single stream; no extra EventSources)
+
+Broadcast interaction changes over the **existing present-session SSE**, so both presenter and follow can receive them:
+
+- Session SSE event: `interactionState`
+- Emitted on: open/close/reset/vote/reveal
+- Payload: aggregate-only (never include per-device vote data in broadcast SSE)
+
+### Capabilities (dominant interaction)
+
+Evolve `computeAudienceCapabilitiesFromState(state, pres)` so `capabilities.interaction` is computed from:
+
+- `state.status === 'live'`
+- `state.slideType` (and, later, slide content / presenter toggles)
+- Interaction open/closed/reveal flags (stored in the interaction engine)
+
+Rule: if `capabilities.interaction` exists, **Q&A must be hidden** (`canUseQa: false`), which the follow UI already honors.
+
+### Client responsibilities (later implementation)
+
+- **Follow**:
+  - When `capabilities.interaction` exists, render an interaction UI (vote/rate/answer) instead of the slide.
+  - When no interaction, render slide + Q&A as today.
+- **Presenter**:
+  - Subscribe to `interactionState` and update live result visuals in-slide.
+  - Keep all interaction runtimes disposable via `__sbCleanup()` so slide replacement never leaks SSE/listeners.
+
+### Slide types + migration notes
+
+- Keep authoring via explicit slide types (`poll-slide`, `likert-slide`, new `trivia-slide`), but store state by `{sessionId, slideId}`.
+- Deprecate `pollId` usage:
+  - It may exist in older decks, but new follow-native interactions should ignore it.
+  - Remove any remaining `/poll/*` links and `/api/polls/*` runtimes as part of cleanup.
+
 ## Concrete implementation plan (phased)
 
-### Phase 0 — hardening baseline (now)
+### Phase 0 — hardening baseline: ✅ done
 
-- **Lifecycle discipline everywhere**:
-  - Create a small helper that mounts a slide into a container and always calls `__sbCleanup()` before replacing.
-  - Ensure presenter/notes/editor/follow consistently use it (follow fix already done).
-- **SSE resilience**:
-  - Keep fallback polling, but reduce redundant connections/timers if possible.
-  - Add lightweight instrumentation (client-side counters) to detect “open EventSource count” growth during a session (dev-only).
+- Slide runtimes are now reliably cleaned up on DOM replacement (`cleanupSlideRuntimes()` + `mountSlideInto()`).
+- Follow has SSE + polling safety nets, and Q&A SSE/polling is disabled when capabilities say Q&A is hidden.
 
-### Phase 1 — formalize the “follow runtime contract”
+### Phase 1 — “follow runtime contract” + capabilities groundwork: ✅ done (basic)
 
-Add a small layer that defines:
+- Session state includes `slideType`.
+- Follow endpoints return `capabilities`, and follow SSE streams `capabilities` in `status`.
+- Follow UI already responds to `canUseQa` by hiding Q&A completely.
 
-- **`AudienceState`**: `{ status, presentationId, sessionId, slideId, slideIndex, stepIdx, stepParagraphs, updatedAt }`
-- **`AudienceCapabilities`**: what experiences are available right now:
-  - `{ canViewSlide, canUseQa, canUseCaptions, canUseZoom, interaction?: { type, ... } }`
-- **`AudienceExperience`**: what the UI is currently showing (`slide|captions|zoom|interaction|audio`)
+### Phase 2 — implement interaction engine + APIs + SSE (poll/likert/trivia foundation)
 
-Implementation detail: compute capabilities server-side (authoritative), based on:
+Acceptance criteria:
 
-- whether there is a live session
-- the current slide type/content
-- presenter toggles (e.g. “enable audience interaction”)
+- `server/storage/interactions.js` exists and persists session-scoped interaction state.
+- Audience can vote/rate/answer via follow-native endpoints while the session is live.
+- Presenter can open/close/reset interactions.
+- Session SSE broadcasts `interactionState` events; follow receives them via existing session SSE attachment.
 
-### Phase 2 — add alternative slide representations (captions + zoom)
+### Phase 3 — implement follow interaction UI (audience answering)
 
-This is where the “mobile sees a different version” becomes real.
+Acceptance criteria:
+
+- When `capabilities.interaction` exists, follow renders an interaction UI and submits votes.
+- Audience sees confirmation and can change answer (overwrite).
+- Q&A stays hidden while interaction dominates.
+
+### Phase 4 — implement presenter live results “on screen”
+
+Acceptance criteria:
+
+- Presenter slide updates live when `interactionState` events arrive.
+- Poll + Likert visuals update without `/api/polls/*`.
+- Presenter has controls to open/close/reset, and sees “existing results” warning on start.
+
+### Phase 5 — trivia (scoring + reveal + optional scoreboard)
+
+Acceptance criteria:
+
+- Trivia slide type exists (`trivia-slide`) with correct answer + points.
+- Presenter can reveal/hide correct answer.
+- (Optional v1.1) Scoreboard view in presenter and/or audience summary.
+
+### Phase 6 — cleanup legacy poll world remnants
+
+Acceptance criteria:
+
+- Remove remaining `/poll/*` links from slide markup (e.g. `likert-slide`).
+- Remove or repurpose dead runtimes (`client/lib/likert-slide-runtime.js`) that still connect to removed poll APIs.
+  - This avoids confusion and prevents accidental reintroduction of `/poll/*`.
+
+### (Optional later) Captions + zoom
+
+Captions/zoom remain valuable, but are separate from “polls/trivia now”. Keeping the detail here so it’s ready when we come back to it:
 
 - **Captions/text-only model (template-based + presenter override)**:
-
   - Define a per-slide caption template per slide type (e.g. quote slide → large quote layout; content slide → title + bullets; image slide → caption + optional focus hint).
   - Allow a presenter override field on a per-slide basis (e.g. `audienceCaptionOverride`), stored once and **auto-translated** like other content, so teams can curate accessibility text when needed without managing per-language variants.
   - Ensure captions are i18n-aware:
     - prefer translated slide versions when available (existing translation pipeline)
     - apply the same template logic in each language
-    - override can be language-specific or “dominant language only” (choice to finalize later).
   - Provide an API (shape to finalize later): `GET /api/follow/:presentationId/captions` returning captions for the **current slide** plus metadata about whether the caption is template-derived or overridden.
-
 - **Zoom/focus model**:
   - Decide whether focus regions are:
     - manually authored (slide schema adds focus areas), or
     - automatically derived (image slides get a default “full image zoom”), or
     - presenter-controlled live (“point here”).
   - Implement client-side zoom/pan UI with optional focus shortcuts.
-
-### Phase 3 — interactivity framework (poll later, but foundation now)
-
-Define a generic, session-scoped interaction contract:
-
-- **Interaction types** (initial list): `poll`, `mcq`, `survey`, `rating`.
-- **Interaction availability**:
-  - only when session is live and slide is the current slide
-  - optionally gated by presenter “open/close” toggle per slide
-- **Interaction state**:
-  - stored by `{ sessionId, slideId }` (not by global `pollId`)
-  - persisted across presenter refresh/reconnect
-  - resettable by presenter (“new run”)
-
-#### Reset semantics (manual + warning on presenter start)
-
-For any interaction type that accumulates results (poll/mcq/etc.):
-
-- Do **not** auto-reset when the presenter navigates away from presenter mode.
-- On presenter start, if the server detects existing interaction state for this presentation/session:
-  - show a warning: “Existing results detected. Reset or continue?”
-  - provide explicit “Reset now” action.
-
-This preserves the desirable behavior:
-
-- presenter can temporarily exit presenter mode (edit, reload) without losing results
-- presenter is nudged to avoid accidentally reusing stale results for a new run
-
-APIs become follow-native:
-
-- `POST /api/follow/:presentationId/interactions/:slideId/vote`
-- `GET  /api/follow/:presentationId/interactions/:slideId/state`
-- SSE event `interactionState` on the existing follow stream (or a dedicated stream if needed later).
-
-### Phase 4 — remove poll feature (product + code)
-
-Once Phase 1 is in place, remove the poll surface area to reduce risk:
-
-- Remove `/poll/:pollId` from the client router and public static route handling.
-- Remove poll public APIs (`/api/polls/*`) and poll storage module.
-- Remove `poll-slide` from slide types (or keep it but render it as a non-interactive “placeholder” until the new interaction framework lands).
-
-This should be done before production to prevent “two audience systems” reappearing.
 
 ## Future-proofing: individualized / randomized audience content (not building yet)
 
@@ -272,5 +381,7 @@ This lets you add “randomized/targeted” interactions later as just another i
 
 - `client/views/follow.js` (audience shell; stage + Q&A + mode switching)
 - `client/lib/slide-render.js` (slide runtime lifecycle + cleanup)
-- `server/routes/api/follow.js` (audience state/capabilities + SSE events)
-- `server/storage/present-sessions.js` (session state + new “capabilities/interaction state”)
+- `server/routes/api/follow/*` (audience state/capabilities + SSE events + future interactions endpoints)
+- `server/routes/api/present-sessions.js` (presenter session state + future interaction control endpoints)
+- `server/storage/present-sessions.js` (session state + session SSE fanout)
+- `server/storage/interactions.js` (new: session-scoped poll/likert/trivia state)

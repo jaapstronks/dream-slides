@@ -4,6 +4,7 @@ export function createFollowSse({
   statusEl,
   onStatusEvent,
   onStateEvent,
+  onInteractionStateEvent,
 } = {}) {
   let es = null;
 
@@ -24,6 +25,14 @@ export function createFollowSse({
       try {
         const data = JSON.parse(ev.data || '{}');
         onStateEvent?.(data);
+      } catch {
+        // ignore
+      }
+    });
+    es.addEventListener('interactionState', (ev) => {
+      try {
+        const data = JSON.parse(ev.data || '{}');
+        onInteractionStateEvent?.(data);
       } catch {
         // ignore
       }

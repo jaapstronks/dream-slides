@@ -59,7 +59,7 @@ export function createPresenterDeckController({
       
       // Pass follow codes for follow-invite slides during presentations
       const renderOptions = { theme };
-      if (s?.type === 'follow-invite-slide') {
+      if (s?.type === 'follow-invite-slide' || s?.type === 'poll-slide') {
         const followCodes = getFollowCodes?.();
         if (followCodes) {
           renderOptions.followCodes = followCodes;

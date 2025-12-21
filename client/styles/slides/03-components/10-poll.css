@@ -171,4 +171,100 @@
   text-align: right;
 }
 
+/* --- Likert slide (shares poll layout box styling) --- */
+.slide-likert .likert-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.slide-likert .likert-option {
+  padding: 0;
+  border-radius: var(--t-radius, 18px);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  min-height: 62px;
+  display: flex;
+  align-items: stretch;
+}
+.slide-likert .likert-option-inner {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  width: 100%;
+  min-width: 0;
+}
+.slide-likert .likert-num {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--t-radius-sm, 12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 20px;
+  background: rgba(0, 0, 0, 0.08);
+  flex: 0 0 auto;
+}
+.slide-likert .likert-text {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.2;
+  color: rgba(0, 0, 0, 0.86);
+  min-width: 0;
+}
+.slide-likert .likert-results .poll-results-title {
+  margin-bottom: 14px;
+}
+.slide-likert .likert-hill {
+  height: 240px;
+  width: 100%;
+  color: var(--color-accent);
+}
+.slide-likert .likert-hill svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.slide-likert .likert-hill-baseline {
+  stroke: rgba(0, 0, 0, 0.18);
+  stroke-width: 2;
+}
+.slide-likert .likert-hill-fill {
+  stroke: none;
+}
+.slide-likert .likert-hill-stroke {
+  stroke: currentColor;
+  stroke-width: 3;
+  opacity: 0.82;
+}
+.slide-likert .likert-axis {
+  margin-top: 10px;
+  position: relative;
+  height: 18px;
+  opacity: 0.72;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 14px;
+}
+.slide-likert .likert-axis-tick {
+  position: absolute;
+  top: 0;
+  /* Align tick centers with the hill's x-positions.
+     Hill uses padX=84 on a W=1000 viewBox => 8.4% left/right padding, then x = padX + step*i where step = innerW/(n-1).
+     So ticks should use the same: left = pad + (i/(n-1))*(100% - 2*pad). */
+  left: calc(
+    8.4% +
+      (var(--i, 0) / var(--likert-axis-denom, 9)) *
+        (100% - 16.8%)
+  );
+  transform: translateX(-50%);
+  text-align: center;
+  min-width: 1.2em;
+}
+
 

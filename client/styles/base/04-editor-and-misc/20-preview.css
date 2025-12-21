@@ -30,26 +30,13 @@
 .preview-actions {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.preview-logout-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 13px;
-  padding: 7px 10px;
-}
-.preview-logout-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--app-border);
 }
 
 .preview-zoom-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--app-control-border);
+  background: var(--app-control-bg);
   border-radius: 10px;
   width: 34px;
   height: 34px;
@@ -60,8 +47,8 @@
   padding: 0;
 }
 .preview-zoom-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--app-control-bg-hover);
+  border-color: var(--app-border-strong);
 }
 .preview-zoom-btn:active {
   transform: translateY(1px);
@@ -70,7 +57,7 @@
   width: 18px;
   height: 18px;
   display: block;
-  filter: invert(1);
+  filter: var(--app-icon-filter, none);
   opacity: 1;
 }
 
@@ -78,8 +65,8 @@
   cursor: zoom-in;
 }
 .thumb.is-clickable-preview:hover {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  border-color: var(--app-accent-ring);
+  box-shadow: var(--app-shadow);
 }
 
 

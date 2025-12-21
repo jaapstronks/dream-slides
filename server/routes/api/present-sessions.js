@@ -6,6 +6,15 @@ import {
   setPresentSessionControlEnabled,
   updatePresentSessionState,
 } from '../../storage/present-sessions.js';
+import { getPresentation } from '../../storage/presentations.js';
+import {
+  ensurePollInteractionForSlide,
+  resetPollInteraction,
+  setPollInteractionStatus,
+  ensureLikertInteractionForSlide,
+  resetLikertInteraction,
+  setLikertInteractionStatus,
+} from '../../storage/interactions.js';
 import {
   badRequest,
   json,
@@ -14,6 +23,38 @@ import {
   serveJson,
   unauthorized,
 } from '../../utils/http.js';
+
+function nonEmpty(s) {
+  const t = String(s || '').trim();
+  return t ? t : '';
+}
+
+function pollOptionCountFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  const opts = [
+    nonEmpty(c.option1),
+    nonEmpty(c.option2),
+    nonEmpty(c.option3),
+    nonEmpty(c.option4),
+  ].filter(Boolean);
+  return opts.length;
+}
+
+function likertOptionCountFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  let n = 0;
+  for (let i = 1; i <= 10; i += 1) {
+    if (nonEmpty(c[`option${i}`])) n += 1;
+  }
+  return n;
+}
+
+function findSlideById(pres, slideId) {
+  const sid = String(slideId || '').trim();
+  if (!sid) return null;
+  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
+  return slides.find((s) => String(s?.id || '') === sid) || null;
+}
 
 export async function handlePresentSessions({ repoRoot, req, res, url }) {
   if (url.pathname === '/api/present-sessions' && req.method === 'POST') {
@@ -82,10 +123,119 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
         stepParagraphs,
         updatedAt,
       });
+
+      // If this is an interactive slide, eagerly ensure interaction state exists so the
+      // presenter can show live results immediately (even before the first vote).
+      try {
+        if ((slideType === 'poll-slide' || slideType === 'likert-slide') && slideId) {
+          const pres = await getPresentation(repoRoot, presentationId);
+          const slide = pres ? findSlideById(pres, slideId) : null;
+          const optionCount =
+            slideType === 'likert-slide'
+              ? slide
+                ? likertOptionCountFromSlide(slide)
+                : 0
+              : slide
+                ? pollOptionCountFromSlide(slide)
+                : 0;
+          if (optionCount > 0) {
+            if (slideType === 'likert-slide') {
+              await ensureLikertInteractionForSlide(repoRoot, sessionId, {
+                presentationId,
+                slideId,
+                optionCount,
+              });
+            } else {
+              await ensurePollInteractionForSlide(repoRoot, sessionId, {
+                presentationId,
+                slideId,
+                optionCount,
+              });
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+
       serveJson(res, 200, next);
       return true;
     }
     return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const sessInteractionMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/interactions\/([^/]+)\/(open|close|reset)$/
+  );
+  if (sessInteractionMatch && req.method === 'POST') {
+    const sessionId = sessInteractionMatch[1];
+    const slideId = sessInteractionMatch[2];
+    const action = sessInteractionMatch[3];
+    const s = await getPresentSession(repoRoot, sessionId);
+    if (!s) return notFound(res);
+    const pres = await getPresentation(repoRoot, s.presentationId);
+    if (!pres) return badRequest(res, 'presentation not found');
+    const slide = findSlideById(pres, slideId);
+    if (!slide) return badRequest(res, 'slide not found');
+    const slideType = String(slide?.type || '');
+    if (slideType !== 'poll-slide' && slideType !== 'likert-slide')
+      return badRequest(res, 'slide is not interactive');
+    const optionCount =
+      slideType === 'likert-slide'
+        ? likertOptionCountFromSlide(slide)
+        : pollOptionCountFromSlide(slide);
+    if (!optionCount)
+      return badRequest(
+        res,
+        slideType === 'likert-slide'
+          ? 'likert has no options'
+          : 'poll has no options'
+      );
+
+    // Ensure interaction exists first.
+    if (slideType === 'likert-slide') {
+      await ensureLikertInteractionForSlide(repoRoot, sessionId, {
+        presentationId: s.presentationId,
+        slideId,
+        optionCount,
+      });
+    } else {
+      await ensurePollInteractionForSlide(repoRoot, sessionId, {
+        presentationId: s.presentationId,
+        slideId,
+        optionCount,
+      });
+    }
+
+    if (action === 'reset') {
+      const agg =
+        slideType === 'likert-slide'
+          ? await resetLikertInteraction(repoRoot, sessionId, {
+              slideId,
+              optionCount,
+            })
+          : await resetPollInteraction(repoRoot, sessionId, {
+              slideId,
+              optionCount,
+            });
+      serveJson(res, 200, { ok: true, interactionState: agg });
+      return true;
+    }
+
+    const agg =
+      slideType === 'likert-slide'
+        ? await setLikertInteractionStatus(repoRoot, sessionId, {
+            slideId,
+            status: action === 'close' ? 'closed' : 'open',
+            optionCount,
+          })
+        : await setPollInteractionStatus(repoRoot, sessionId, {
+            slideId,
+            status: action === 'close' ? 'closed' : 'open',
+            optionCount,
+          });
+    serveJson(res, 200, { ok: true, interactionState: agg });
+    return true;
   }
 
   const sessEventsMatch = url.pathname.match(

@@ -123,8 +123,8 @@
 .moderate-question {
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-2);
 }
 
 .moderate-question-text {
@@ -163,7 +163,7 @@
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--app-text);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -174,7 +174,7 @@
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--app-text);
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;

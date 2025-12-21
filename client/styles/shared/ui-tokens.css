@@ -1,28 +1,8 @@
-/* Shared UI design tokens (theme-independent).
-   Safe to load in app shell, embeds, and exports without pulling in app layout styles. */
+/* Shared UI design tokens (app UI only).
+   These tokens are explicitly NOT slide-theme variables and must never depend on `--t-*`. */
 
+/* Safe default (in case JS/bootstrap does not run). */
 :root {
-  /* Surfaces */
-  --app-bg-1: #0b1220;
-  --app-bg-2: #050814;
-  --app-surface: rgba(255, 255, 255, 0.06);
-  --app-surface-hover: rgba(255, 255, 255, 0.085);
-  --app-border: rgba(255, 255, 255, 0.14);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
-  --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-
-  /* Text */
-  --app-text: rgba(248, 250, 252, 1);
-  --app-text-muted: rgba(248, 250, 252, 0.72);
-  --app-text-dimmer: rgba(248, 250, 252, 0.6);
-
-  /* Accent */
-  --app-accent: #3b82f6;
-  --app-accent-hover: rgba(59, 130, 246, 0.45);
-  --app-accent-weak: rgba(59, 130, 246, 0.24);
-  --app-accent-ring: rgba(59, 130, 246, 0.55);
-
-  /* Typography */
   --app-font-body: ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
     'Apple Color Emoji', 'Segoe UI Emoji';
@@ -31,15 +11,230 @@
     SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
 
-  /* Modal */
+  /* Default resolved mode if not set: keep legacy look (dark). */
+  color-scheme: dark;
+  --app-bg-1: #0b1220;
+  --app-bg-2: #050814;
+  --app-surface: rgba(255, 255, 255, 0.06);
+  --app-surface-hover: rgba(255, 255, 255, 0.085);
+  --app-surface-2: rgba(0, 0, 0, 0.18);
+  --app-border: rgba(255, 255, 255, 0.14);
+  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+  --app-text: rgba(248, 250, 252, 1);
+  --app-text-muted: rgba(248, 250, 252, 0.72);
+  --app-text-dimmer: rgba(248, 250, 252, 0.6);
+
+  --app-accent: #3b82f6;
+  --app-accent-weak: rgba(59, 130, 246, 0.24);
+  --app-accent-hover: rgba(59, 130, 246, 0.45);
+  --app-accent-ring: rgba(59, 130, 246, 0.55);
+
+  /* Buttons */
+  --app-btn-primary-bg: #2563eb;
+  --app-btn-primary-bg-hover: #1d4ed8;
+  --app-btn-primary-border: rgba(37, 99, 235, 0.9);
+  --app-btn-primary-text: #ffffff;
+
+  --app-danger: #ef4444;
+  --app-danger-bg: rgba(239, 68, 68, 0.2);
+  --app-danger-bg-hover: rgba(239, 68, 68, 0.3);
+  --app-danger-border: rgba(239, 68, 68, 0.7);
+  --app-danger-text: #ffffff;
+
+  /* Controls / inputs */
+  --app-control-bg: rgba(255, 255, 255, 0.08);
+  --app-control-bg-hover: rgba(255, 255, 255, 0.12);
+  --app-control-border: rgba(255, 255, 255, 0.22);
+  --app-control-text: var(--app-text);
+
+  --app-input-bg: rgba(255, 255, 255, 0.08);
+  --app-input-text: var(--app-text);
+  --app-input-border: rgba(255, 255, 255, 0.18);
+  --app-input-placeholder: rgba(248, 250, 252, 0.55);
+  --app-input-focus-shadow: 0 0 0 3px
+    rgba(59, 130, 246, 0.28);
+
+  /* Overlays */
+  --app-overlay-backdrop: rgba(0, 0, 0, 0.55);
   --app-modal-bg: rgba(11, 18, 32, 0.98);
   --app-modal-border: rgba(255, 255, 255, 0.14);
+  --app-chrome-bg: rgba(16, 18, 22, 0.92);
+  --app-chrome-bg-2: rgba(16, 18, 22, 0.78);
+
+  /* Cards / lists */
+  --app-card-bg: rgba(255, 255, 255, 0.12);
+  --app-card-bg-hover: rgba(255, 255, 255, 0.14);
+  --app-card-border: rgba(255, 255, 255, 0.24);
+  --app-card-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+
+  /* Editor slide list rail surface */
+  --app-rail-bg: rgba(0, 0, 0, 0.22);
+
+  /* Thumb */
+  --app-thumb-bg: rgba(0, 0, 0, 0.25);
+  --app-thumb-border: rgba(255, 255, 255, 0.12);
+  --app-thumb-overlay-text: rgba(255, 255, 255, 0.7);
+
+  /* Tooltip */
+  --app-tooltip-bg: rgba(0, 0, 0, 0.92);
+  --app-tooltip-text: rgba(255, 255, 255, 0.98);
+  --app-tooltip-border: rgba(255, 255, 255, 0.16);
+
+  /* Status */
+  --app-success-border: rgba(80, 255, 160, 0.28);
+  --app-warning-border: rgba(255, 210, 80, 0.28);
+  --app-error-border: rgba(255, 90, 90, 0.32);
 
   /* Logo treatment (overview topbar logo.svg is black by default) */
   --app-logo-filter: invert(1);
+  --app-icon-filter: invert(1);
 
   /* Legacy “sb-*” tokens used in existing app CSS (kept during migration). */
   --sb-bg: var(--app-surface);
   --sb-border: var(--app-border);
   --sb-shadow: var(--app-shadow);
+}
+
+:root[data-ui-mode='dark'] {
+  color-scheme: dark;
+  --app-bg-1: #0b1220;
+  --app-bg-2: #050814;
+  --app-surface: rgba(255, 255, 255, 0.06);
+  --app-surface-hover: rgba(255, 255, 255, 0.085);
+  --app-surface-2: rgba(0, 0, 0, 0.18);
+  --app-border: rgba(255, 255, 255, 0.14);
+  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+  --app-text: rgba(248, 250, 252, 1);
+  --app-text-muted: rgba(248, 250, 252, 0.72);
+  --app-text-dimmer: rgba(248, 250, 252, 0.6);
+
+  --app-accent: #3b82f6;
+  --app-accent-weak: rgba(59, 130, 246, 0.24);
+  --app-accent-hover: rgba(59, 130, 246, 0.45);
+  --app-accent-ring: rgba(59, 130, 246, 0.55);
+
+  --app-btn-primary-bg: #2563eb;
+  --app-btn-primary-bg-hover: #1d4ed8;
+  --app-btn-primary-border: rgba(37, 99, 235, 0.9);
+  --app-btn-primary-text: #ffffff;
+
+  --app-danger: #ef4444;
+  --app-danger-bg: rgba(239, 68, 68, 0.2);
+  --app-danger-bg-hover: rgba(239, 68, 68, 0.3);
+  --app-danger-border: rgba(239, 68, 68, 0.7);
+  --app-danger-text: #ffffff;
+
+  --app-control-bg: rgba(255, 255, 255, 0.08);
+  --app-control-bg-hover: rgba(255, 255, 255, 0.12);
+  --app-control-border: rgba(255, 255, 255, 0.22);
+  --app-control-text: var(--app-text);
+
+  --app-input-bg: rgba(255, 255, 255, 0.08);
+  --app-input-text: var(--app-text);
+  --app-input-border: rgba(255, 255, 255, 0.18);
+  --app-input-placeholder: rgba(248, 250, 252, 0.55);
+  --app-input-focus-shadow: 0 0 0 3px
+    rgba(59, 130, 246, 0.28);
+
+  --app-overlay-backdrop: rgba(0, 0, 0, 0.55);
+  --app-modal-bg: rgba(11, 18, 32, 0.98);
+  --app-modal-border: rgba(255, 255, 255, 0.14);
+  --app-chrome-bg: rgba(16, 18, 22, 0.92);
+  --app-chrome-bg-2: rgba(16, 18, 22, 0.78);
+
+  --app-card-bg: rgba(255, 255, 255, 0.12);
+  --app-card-bg-hover: rgba(255, 255, 255, 0.14);
+  --app-card-border: rgba(255, 255, 255, 0.24);
+  --app-card-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+
+  --app-rail-bg: rgba(0, 0, 0, 0.22);
+
+  --app-thumb-bg: rgba(0, 0, 0, 0.25);
+  --app-thumb-border: rgba(255, 255, 255, 0.12);
+  --app-thumb-overlay-text: rgba(255, 255, 255, 0.7);
+
+  --app-tooltip-bg: rgba(0, 0, 0, 0.92);
+  --app-tooltip-text: rgba(255, 255, 255, 0.98);
+  --app-tooltip-border: rgba(255, 255, 255, 0.16);
+
+  --app-success-border: rgba(80, 255, 160, 0.28);
+  --app-warning-border: rgba(255, 210, 80, 0.28);
+  --app-error-border: rgba(255, 90, 90, 0.32);
+
+  --app-logo-filter: invert(1);
+  --app-icon-filter: invert(1);
+}
+
+:root[data-ui-mode='light'] {
+  color-scheme: light;
+
+  /* Light palette: neutral, slightly cool, modern. */
+  --app-bg-1: #f6f7fb;
+  --app-bg-2: #eef2ff;
+  --app-surface: rgba(255, 255, 255, 0.92);
+  --app-surface-hover: rgba(255, 255, 255, 1);
+  --app-surface-2: rgba(15, 23, 42, 0.04);
+  --app-border: rgba(15, 23, 42, 0.12);
+  --app-border-strong: rgba(15, 23, 42, 0.18);
+  --app-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+
+  --app-text: rgba(15, 23, 42, 0.96);
+  --app-text-muted: rgba(15, 23, 42, 0.72);
+  --app-text-dimmer: rgba(15, 23, 42, 0.55);
+
+  --app-accent: #2563eb;
+  --app-accent-weak: rgba(37, 99, 235, 0.14);
+  --app-accent-hover: rgba(37, 99, 235, 0.2);
+  --app-accent-ring: rgba(37, 99, 235, 0.42);
+
+  --app-btn-primary-bg: #2563eb;
+  --app-btn-primary-bg-hover: #1d4ed8;
+  --app-btn-primary-border: rgba(37, 99, 235, 0.85);
+  --app-btn-primary-text: #ffffff;
+
+  --app-danger: #dc2626;
+  --app-danger-bg: rgba(220, 38, 38, 0.08);
+  --app-danger-bg-hover: rgba(220, 38, 38, 0.12);
+  --app-danger-border: rgba(185, 28, 28, 0.45);
+  --app-danger-text: rgba(185, 28, 28, 1);
+
+  --app-control-bg: rgba(15, 23, 42, 0.04);
+  --app-control-bg-hover: rgba(15, 23, 42, 0.06);
+  --app-control-border: rgba(15, 23, 42, 0.14);
+  --app-control-text: var(--app-text);
+
+  --app-input-bg: rgba(255, 255, 255, 1);
+  --app-input-text: var(--app-text);
+  --app-input-border: rgba(15, 23, 42, 0.16);
+  --app-input-placeholder: rgba(15, 23, 42, 0.45);
+  --app-input-focus-shadow: 0 0 0 3px
+    rgba(37, 99, 235, 0.18);
+
+  --app-overlay-backdrop: rgba(15, 23, 42, 0.35);
+  --app-modal-bg: rgba(255, 255, 255, 0.98);
+  --app-modal-border: rgba(15, 23, 42, 0.12);
+  --app-chrome-bg: rgba(255, 255, 255, 0.78);
+  --app-chrome-bg-2: rgba(255, 255, 255, 0.72);
+
+  --app-card-bg: rgba(255, 255, 255, 0.96);
+  --app-card-bg-hover: rgba(255, 255, 255, 1);
+  --app-card-border: rgba(15, 23, 42, 0.14);
+  --app-card-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+
+  --app-rail-bg: rgba(15, 23, 42, 0.03);
+
+  --app-thumb-bg: rgba(15, 23, 42, 0.06);
+  --app-thumb-border: rgba(15, 23, 42, 0.12);
+  --app-thumb-overlay-text: rgba(15, 23, 42, 0.55);
+
+  --app-tooltip-bg: rgba(15, 23, 42, 0.96);
+  --app-tooltip-text: rgba(255, 255, 255, 0.98);
+  --app-tooltip-border: rgba(15, 23, 42, 0.2);
+
+  --app-logo-filter: none;
+  --app-icon-filter: none;
 }

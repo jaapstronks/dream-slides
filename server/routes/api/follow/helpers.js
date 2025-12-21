@@ -48,6 +48,28 @@ export function ensureQaDeviceCookie(req) {
   return { id, setCookie: parts.join('; ') };
 }
 
+export function ensureInteractionDeviceCookie(req) {
+  const NAME = 'sb_int';
+  const cookies = parseCookies(req.headers?.cookie);
+  const existing = String(cookies[NAME] || '').trim();
+  if (existing) return { id: existing, setCookie: null };
+  const id =
+    typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : crypto.randomBytes(16).toString('hex');
+  // Lightweight, privacy-light device id used only for session-scoped interactions.
+  const maxAge = 60 * 60 * 24 * 90; // 90 days
+  const parts = [
+    `${NAME}=${encodeURIComponent(id)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttpsRequest(req)) parts.push('Secure');
+  return { id, setCookie: parts.join('; ') };
+}
+
 export function followMetaFromPresentation(pres) {
   const dominant =
     typeof pres?.i18n?.dominant === 'string' ? pres.i18n.dominant : null;
@@ -73,8 +95,19 @@ export function isQaEnabledForPresentation(pres) {
 export function computeAudienceCapabilitiesFromState(state, pres) {
   const live = String(state?.status || '') === 'live';
   const slideType = String(state?.slideType || '');
-  const interaction =
-    live && slideType === 'poll-slide' ? { type: 'poll' } : null;
+  const interactionType =
+    live && (slideType === 'poll-slide' || slideType === 'likert-slide')
+      ? slideType === 'likert-slide'
+        ? 'likert'
+        : 'poll'
+      : null;
+  const interaction = interactionType
+    ? {
+        type: interactionType,
+        slideId: typeof state?.slideId === 'string' ? state.slideId : '',
+        sessionId: typeof state?.sessionId === 'string' ? state.sessionId : '',
+      }
+    : null;
   const dominantInteraction = !!interaction;
   const qaEnabled = isQaEnabledForPresentation(pres);
   return {

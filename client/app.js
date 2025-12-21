@@ -14,6 +14,7 @@ import { renderNotes } from './views/notes.js';
 import { renderNotesJoin } from './views/notes-join.js';
 import { renderFollow } from './views/follow.js';
 import { renderModerate } from './views/moderate.js';
+import { initUiMode } from './lib/ui-mode.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
@@ -137,6 +138,8 @@ async function render() {
   }
 }
 
+// Initialize UI mode as early as possible (bootstrap script in index.html prevents FOUC).
+initUiMode();
 setRenderer(render);
 startRouter();
 render();

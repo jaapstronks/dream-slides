@@ -374,6 +374,21 @@ async function broadcast(repoRoot, sessionId, event, data) {
   return true;
 }
 
+export async function notifyPresentSessionInteractionState(
+  repoRoot,
+  sessionId,
+  interactionState
+) {
+  const sid = String(sessionId || '').trim();
+  if (!sid) return false;
+  return broadcast(repoRoot, sid, 'interactionState', {
+    ...(interactionState && typeof interactionState === 'object'
+      ? interactionState
+      : {}),
+    updatedAt: Date.now(),
+  });
+}
+
 export function notifyPresentSessionDeckUpdated(
   repoRoot,
   sessionId,

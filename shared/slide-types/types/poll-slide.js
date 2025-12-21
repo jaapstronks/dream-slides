@@ -73,11 +73,16 @@ export default {
     option4: '',
     background: 'lime',
   },
-  renderHtml: (content) => {
+  renderHtml: (content, _slide, ctx = {}) => {
     const bg = bgClass(content?.background);
-    // Polls are removed as a standalone feature.
-    // Keep rendering as a non-interactive slide for back-compat with older decks.
     const options = optionsFromContent(content);
+    const joinTitle = 'Meekijken + stemmen';
+    const followCodes =
+      ctx && typeof ctx === 'object' ? ctx.followCodes || null : null;
+    const joinHelp = followCodes?.nl || followCodes?.en
+      ? `Ga naar /go en vul de code in`
+      : `Ga naar /follow/<presentationId>`;
+
     const optsHtml = options
       .map(
         (t, i) => `
@@ -91,8 +96,35 @@ export default {
       )
       .join('');
 
+    const barsHtml = options
+      .map(
+        (t, i) => `
+          <div class="poll-bar-row" data-poll-bar-row="${i}">
+            <div class="poll-bar-name">${esc(letterForIdx(i))}</div>
+            <div class="poll-bar-track" aria-hidden="true">
+              <div class="poll-bar-fill" data-poll-bar-fill="${i}"></div>
+            </div>
+            <div class="poll-bar-count">
+              <span class="poll-bar-count-num" data-poll-count="${i}">0</span>
+              <span class="poll-bar-count-pct" data-poll-pct="${i}">0%</span>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+
+    const codesHtml =
+      followCodes?.nl || followCodes?.en
+        ? `
+          <div class="help" style="margin-top:10px;">
+            <div><strong>NL</strong>: ${esc(followCodes?.nl || '')}</div>
+            <div><strong>EN</strong>: ${esc(followCodes?.en || '')}</div>
+          </div>
+        `
+        : '';
+
     return `
-      <div class="slide slide-poll ${bg}">
+      <div class="slide slide-poll ${bg}" data-interaction="poll">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.question)}</h2>
           <div class="poll-layout">
@@ -100,13 +132,20 @@ export default {
               <ol class="poll-options poll-options-grid" aria-label="Antwoordopties">
                 ${optsHtml}
               </ol>
+              <div class="poll-results poll-results-main" aria-label="Live resultaten">
+                <div class="poll-results-title">Live resultaten</div>
+                <div class="poll-bars" data-poll-bars="1">
+                  ${barsHtml}
+                </div>
+                <div class="poll-total" data-poll-total="1">Totaal: 0</div>
+                <div class="help" data-poll-status="1" style="margin-top:8px;"></div>
+              </div>
             </div>
             <div class="poll-right">
               <div class="poll-scan">
-                <div class="poll-scan-title">Poll</div>
-                <div class="help" style="margin-top:10px;">
-                  Polls zijn verwijderd als losse feature. Interacties komen straks via live meekijken.
-                </div>
+                <div class="poll-scan-title">${esc(joinTitle)}</div>
+                <div class="help" style="margin-top:10px;">${esc(joinHelp)}</div>
+                ${codesHtml}
               </div>
             </div>
           </div>

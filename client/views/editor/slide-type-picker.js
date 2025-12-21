@@ -75,6 +75,11 @@ export function createSlideTypePicker({
     { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
   ];
 
+  const interactionDefs = [
+    { type: 'poll-slide', icon: '✓', label: 'Poll' },
+    { type: 'likert-slide', icon: '≋', label: 'Likert' },
+  ];
+
   const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
     mount.innerHTML = '';
 
@@ -120,6 +125,12 @@ export function createSlideTypePicker({
       mediaDefs.filter((d) => SLIDE_TYPES?.[d.type]),
       { onPick }
     );
+    renderAddGroup(
+      mount,
+      'Interactie',
+      interactionDefs.filter((d) => SLIDE_TYPES?.[d.type]),
+      { onPick }
+    );
 
     const stockTypes = Object.keys(SLIDE_TYPES || {})
       .filter((t) => !hiddenTypes.has(t))
@@ -140,6 +151,7 @@ export function createSlideTypePicker({
     const used = new Set([
       ...coreDefs.map((d) => d.type),
       ...mediaDefs.map((d) => d.type),
+      ...interactionDefs.map((d) => d.type),
       ...stockTypes,
     ]);
     const otherTypes = Object.keys(SLIDE_TYPES || {})

@@ -7,10 +7,44 @@ import {
 import { handleFollowQuestionsEvents } from './follow/questions-events.js';
 import { handleFollowPresentation } from './follow/presentation.js';
 import { handleFollowEvents } from './follow/events.js';
+import {
+  handleFollowInteractionsCurrent,
+  handleFollowInteractionState,
+  handleFollowInteractionVote,
+} from './follow/interactions.js';
 
 export async function handleFollowPublic({ repoRoot, req, res, url }) {
   const stateMatch = url.pathname.match(/^\/api\/follow\/([^/]+)\/state$/);
   if (stateMatch) return handleFollowState({ repoRoot, req, res, url }, stateMatch[1]);
+
+  const interactionsCurrentMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/interactions\/current$/
+  );
+  if (interactionsCurrentMatch)
+    return handleFollowInteractionsCurrent(
+      { repoRoot, req, res, url },
+      interactionsCurrentMatch[1]
+    );
+
+  const interactionStateMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/interactions\/([^/]+)\/state$/
+  );
+  if (interactionStateMatch)
+    return handleFollowInteractionState(
+      { repoRoot, req, res, url },
+      interactionStateMatch[1],
+      interactionStateMatch[2]
+    );
+
+  const interactionVoteMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/interactions\/([^/]+)\/vote$/
+  );
+  if (interactionVoteMatch)
+    return handleFollowInteractionVote(
+      { repoRoot, req, res, url },
+      interactionVoteMatch[1],
+      interactionVoteMatch[2]
+    );
 
   const questionsMatch = url.pathname.match(
     /^\/api\/follow\/([^/]+)\/questions$/

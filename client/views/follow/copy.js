@@ -17,6 +17,11 @@ export const COPY = {
     qaTranslatedFromNl: 'vertaald uit Nederlands',
     qaViewOriginal: 'Toon origineel',
     qaViewTranslation: 'Toon vertaling',
+    interactionTitle: 'Meedoen',
+    interactionLoading: 'Laden…',
+    interactionOpen: 'Stem nu.',
+    interactionClosed: 'Stemmen is gesloten.',
+    interactionThanks: 'Dank! Je stem is opgeslagen.',
   },
   'en-GB': {
     title: 'Live follow-along',
@@ -36,6 +41,11 @@ export const COPY = {
     qaTranslatedFromNl: 'translated from Dutch',
     qaViewOriginal: 'View original',
     qaViewTranslation: 'View translation',
+    interactionTitle: 'Participate',
+    interactionLoading: 'Loading…',
+    interactionOpen: 'Vote now.',
+    interactionClosed: 'Voting is closed.',
+    interactionThanks: 'Thanks! Your vote was saved.',
   },
 };
 
