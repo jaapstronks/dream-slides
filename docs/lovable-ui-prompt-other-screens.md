@@ -252,6 +252,7 @@ Design goals:
 
 Remember: do NOT redesign slide visuals. Only redesign the app chrome around it.
 ```
+
 ---
 
 ## Notes (for later interpretation)
@@ -259,5 +260,3 @@ Remember: do NOT redesign slide visuals. Only redesign the app chrome around it.
 - The follow-along and notes companion are distinct shells (`.follow-shell` and `.notes-shell`) and should be treated as mobile-first UIs.
 - Presenter mode topbar is intentionally semi-transparent over a dark background; prioritize legibility and input affordances.
 - Keep all slide rendering inside `.thumb` / `.deck-stage` untouched (no `.slide` edits, no `--t-*` usage).
-
-
