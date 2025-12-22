@@ -7,6 +7,7 @@ import {
 import { getPresentation, updatePresentation } from '../../storage/presentations.js';
 import { pickOgImageUrlFromPresentation } from '../../utils/og-image.js';
 import { notFound, serveJson, unauthorized } from '../../utils/http.js';
+import { canWritePresentation } from '../../utils/presentation-authz.js';
 
 export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
   // Publish (public share link)
@@ -17,7 +18,7 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
     const id = publishMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     // Important: generating a pixel-perfect "first slide screenshot" client-side
@@ -51,7 +52,9 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
         modified: entry.modified,
       },
     };
-    await updatePresentation(repoRoot, id, nextPres);
+    await updatePresentation(repoRoot, id, nextPres, {
+      actorEmail: authedUser?.email || null,
+    });
 
     serveJson(res, 200, {
       publishId: entry.publishId,
@@ -67,7 +70,7 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
     const id = publishMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     const publishId = String(pres?.published?.id || '').trim();
@@ -75,7 +78,9 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
 
     const nextPres = { ...pres };
     delete nextPres.published;
-    await updatePresentation(repoRoot, id, nextPres);
+    await updatePresentation(repoRoot, id, nextPres, {
+      actorEmail: authedUser?.email || null,
+    });
 
     serveJson(res, 200, { ok: true });
     return true;
@@ -89,7 +94,7 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
     const id = slugMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     const publishId = String(pres?.published?.id || '').trim();
@@ -122,7 +127,9 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
         modified: entry.modified,
       },
     };
-    await updatePresentation(repoRoot, id, nextPres);
+    await updatePresentation(repoRoot, id, nextPres, {
+      actorEmail: authedUser?.email || null,
+    });
 
     serveJson(res, 200, {
       publishId,

@@ -21,6 +21,49 @@ export async function renderList(root, { nav, user } = {}) {
   const detachThumbs = [];
   const aborters = [];
   const detachers = [];
+  const localStorageKeyFilter = 'ps:presentation-list-filter';
+
+  const fmtRelativeTime = (iso) => {
+    const d = iso ? new Date(iso) : null;
+    if (!d || Number.isNaN(d.getTime())) return String(iso || '');
+    const diffMs = Date.now() - d.getTime();
+    const diffS = Math.max(0, Math.floor(diffMs / 1000));
+    if (diffS < 30) return 'zojuist';
+    if (diffS < 60) return `${diffS}s geleden`;
+    const diffM = Math.floor(diffS / 60);
+    if (diffM < 60) return `${diffM} min geleden`;
+    const diffH = Math.floor(diffM / 60);
+    if (diffH < 24) return `${diffH} uur geleden`;
+    const diffD = Math.floor(diffH / 24);
+    if (diffD < 7) return `${diffD} dagen geleden`;
+    return fmtDate(iso);
+  };
+
+  const displayNameFromEmail = (email) => {
+    const raw = String(email || '').trim();
+    if (!raw) return 'Onbekend';
+    const local = raw.includes('@') ? raw.split('@')[0] : raw;
+    const cleaned = local
+      .replaceAll('.', ' ')
+      .replaceAll('_', ' ')
+      .replaceAll('-', ' ');
+    const parts = cleaned.split(/\s+/).filter(Boolean);
+    if (!parts.length) return raw;
+    const cap = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
+    return parts.slice(0, 3).map(cap).join(' ');
+  };
+
+  const initialsForName = (name) => {
+    const s = String(name || '').trim();
+    if (!s) return '??';
+    const parts = s.split(/\s+/).filter(Boolean);
+    const first = parts[0]?.[0] || '?';
+    const second = parts.length > 1 ? parts[1]?.[0] : parts[0]?.[1];
+    return (first + (second || '')).toUpperCase();
+  };
+
+  const authorEmailForPresentation = (p) =>
+    String(p?.updatedBy || p?.createdBy || p?.ownerEmail || '').trim();
   const importInput = h('input', {
     type: 'file',
     accept: 'application/json,.json',
@@ -122,31 +165,17 @@ export async function renderList(root, { nav, user } = {}) {
     ])
   );
 
-  const panel = h('div', {
-    class: 'panel presentation-list-panel',
-  });
-  panel.append(
-    h('div', { class: 'presentation-grid-frame' }, [
-      h('h2', {
-        class: 'presentation-grid-title',
-        text: 'Presentaties',
-      }),
-    ])
-  );
-  const listEl = h('div', {
-    class: 'list presentation-grid',
-  });
-  panel.append(
-    h('div', { class: 'presentation-grid-frame' }, [listEl])
-  );
-
-  shell.append(panel);
+  const content = h('div', { class: 'presentation-grid-content' });
+  const frame = h('div', { class: 'presentation-grid-frame' });
+  content.append(frame);
+  shell.append(content);
   root.append(shell);
   root.append(importInput);
 
   const list = await api('/api/presentations');
   if (!list.length) {
-    listEl.append(
+    frame.append(
+      h('h2', { class: 'presentation-grid-title', text: 'Presentaties' }),
       h('div', {
         class: 'help',
         text: 'Nog geen presentaties. Klik op “Nieuw maken”.',
@@ -155,10 +184,34 @@ export async function renderList(root, { nav, user } = {}) {
     return;
   }
 
-  for (const p of list) {
+  const workspace = [];
+  const priv = [];
+  for (const p of Array.isArray(list) ? list : []) {
+    if (p?.scope === 'workspace') workspace.push(p);
+    else priv.push(p);
+  }
+
+  let filter = (() => {
+    const raw = String(localStorage.getItem(localStorageKeyFilter) || '').trim();
+    return raw === 'workspace' || raw === 'private' ? raw : 'all';
+  })();
+
+  const openPresentation = (id) => nav?.(`/app/${id}`);
+
+  const renderCard = (p, { isWorkspace }) => {
     const item = h('div', {
       class: 'list-item presentation-card',
-      onclick: () => nav?.(`/app/${p.id}`),
+      tabindex: '0',
+      onclick: (e) => {
+        if (e?.target?.closest?.('button,a')) return;
+        openPresentation(p.id);
+      },
+      onkeydown: (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPresentation(p.id);
+        }
+      },
     });
 
     const thumb = h('div', {
@@ -216,126 +269,22 @@ export async function renderList(root, { nav, user } = {}) {
         });
     }
 
-    const hasNl = !!p?.i18n?.hasNl;
-    const hasEnGb = !!p?.i18n?.hasEnGb;
+    const authorEmail = authorEmailForPresentation(p);
+    const authorName = displayNameFromEmail(authorEmail);
+    const initials = initialsForName(authorName);
+    const when = fmtRelativeTime(p?.modified);
 
     const actionsRow = h('div', {
-      class: 'row is-wrap presentation-card-actions',
+      class: 'row presentation-card-actions',
     });
-    const runTranslate = async ({
-      from,
-      to,
-      btn,
-      hint,
-    }) => {
-      const fromLang =
-        from === 'nl' || from === 'en-GB' ? from : null;
-      const toLang =
-        to === 'nl' || to === 'en-GB' ? to : null;
-      if (!fromLang || !toLang || fromLang === toLang)
-        return;
-
-      // UX: show busy state while translation runs
-      const prevText = btn.textContent;
-      btnNl.disabled = true;
-      btnEn.disabled = true;
-      btnDelete.disabled = true;
-      btn.textContent =
-        toLang === 'nl' ? 'Bezig…' : 'Translating…';
-      if (hint)
-        hint.textContent =
-          toLang === 'nl' ? 'Vertalen…' : 'Translating…';
-      toast.info(
-        toLang === 'nl'
-          ? 'Bezig met vertalen…'
-          : 'Translating…',
-        {
-          id: `translate-${p.id}`,
-          durationMs: 5200,
-        }
-      );
-
-      try {
-        await api(`/api/presentations/${p.id}/translate`, {
-          method: 'POST',
-          body: JSON.stringify({
-            from: fromLang,
-            to: toLang,
-            overwrite: false,
-            // Default is fillMissing=true; keep explicit to make intent clear.
-            fillMissing: true,
-          }),
-        });
-        toast.success(
-          toLang === 'nl'
-            ? 'Vertaling klaar.'
-            : 'Translation complete.',
-          {
-            id: `translate-${p.id}`,
-            durationMs: 2400,
-          }
-        );
-        nav?.('/app');
-      } catch (err) {
-        toast.error(String(err?.message || err), {
-          id: `translate-${p.id}`,
-        });
-        btn.textContent = prevText;
-        if (hint) hint.textContent = '';
-        btnNl.disabled = false;
-        btnEn.disabled = false;
-        btnDelete.disabled = false;
-      }
-    };
-
-    const btnNl = h('button', {
-      class: hasNl
-        ? 'btn btn-primary'
-        : 'btn btn-secondary',
-      text: hasNl ? 'Bewerk NL' : 'Vertaal → NL',
-      disabled: !!features.disableAi && !hasNl,
-      onclick: async (e) => {
+    const btnOpen = h('button', {
+      class: 'btn btn-primary',
+      text: 'Open',
+      onclick: (e) => {
         e.stopPropagation();
-        if (features.disableAi) return;
-        if (hasNl) {
-          nav?.(`/app/${p.id}?lang=nl`);
-          return;
-        }
-        // NL missing: translate from EN if available
-        if (!hasEnGb) return;
-        await runTranslate({
-          from: 'en-GB',
-          to: 'nl',
-          btn: btnNl,
-          hint: nlHint,
-        });
+        openPresentation(p.id);
       },
     });
-
-    const btnEn = h('button', {
-      class: hasEnGb
-        ? 'btn btn-primary'
-        : 'btn btn-secondary',
-      text: hasEnGb ? 'Bewerk EN' : 'Translate → EN',
-      disabled: !!features.disableAi && !hasEnGb,
-      onclick: async (e) => {
-        e.stopPropagation();
-        if (features.disableAi) return;
-        if (hasEnGb) {
-          nav?.(`/app/${p.id}?lang=en-GB`);
-          return;
-        }
-        // EN missing: translate from NL if available
-        if (!hasNl) return;
-        await runTranslate({
-          from: 'nl',
-          to: 'en-GB',
-          btn: btnEn,
-          hint: enHint,
-        });
-      },
-    });
-
     const btnDelete = h('button', {
       class: 'btn btn-danger',
       text: 'Verwijder',
@@ -354,7 +303,7 @@ export async function renderList(root, { nav, user } = {}) {
       },
     });
 
-    actionsRow.append(btnNl, btnEn, btnDelete);
+    actionsRow.append(btnOpen, btnDelete);
 
     item.append(
       thumb,
@@ -366,16 +315,146 @@ export async function renderList(root, { nav, user } = {}) {
             class: 'presentation-title',
             text: p.title,
           }),
-          h('div', {
-            class: 'small',
-            text: `Gewijzigd: ${fmtDate(p.modified)}`,
-          }),
+          h('div', { class: 'presentation-author-row' }, [
+            h('div', { class: 'presentation-avatar', text: initials }),
+            h('div', { class: 'presentation-author-info' }, [
+              h('span', { class: 'presentation-author-name', text: authorName }),
+              h('span', { class: 'presentation-author-divider', text: '·' }),
+              h('span', { text: when }),
+            ]),
+            isWorkspace
+              ? h('span', { class: 'presentation-shared-badge', text: '👥 Gedeeld' })
+              : null,
+          ]),
           actionsRow,
         ]
       )
     );
-    listEl.append(item);
-  }
+    return item;
+  };
+
+  const titleEl = h('h2', { class: 'presentation-grid-title', text: 'Presentaties' });
+
+  const tabsEl = h('div', { class: 'presentation-filter-tabs' });
+  const makeTab = ({ key, label, count }) => {
+    const btn = h('button', {
+      class: 'presentation-filter-tab',
+      type: 'button',
+      onclick: () => setFilter(key),
+    });
+    btn.append(
+      document.createTextNode(label + ' '),
+      h('span', { class: 'presentation-filter-count', text: String(count) })
+    );
+    return btn;
+  };
+  const tabAll = makeTab({
+    key: 'all',
+    label: 'Alles',
+    count: workspace.length + priv.length,
+  });
+  const tabWs = makeTab({
+    key: 'workspace',
+    label: 'Workspace',
+    count: workspace.length,
+  });
+  const tabPriv = makeTab({
+    key: 'private',
+    label: 'Privé',
+    count: priv.length,
+  });
+  tabsEl.append(tabAll, tabWs, tabPriv);
+
+  const workspaceListEl = h('div', { class: 'list presentation-grid' });
+  const privateListEl = h('div', { class: 'list presentation-grid' });
+
+  const buildSectionHeader = ({ icon, title, count, onViewAll }) =>
+    h('div', { class: 'presentation-section-header' }, [
+      h('div', { class: 'presentation-section-title' }, [
+        h('span', { class: 'presentation-section-icon', text: icon }),
+        document.createTextNode(title + ' '),
+        h('span', {
+          class: 'presentation-section-badge',
+          text: `${count} presentaties`,
+        }),
+      ]),
+      h('button', {
+        class: 'presentation-section-link',
+        type: 'button',
+        text: 'Bekijk alle →',
+        onclick: () => onViewAll?.(),
+      }),
+    ]);
+
+  const workspaceSectionEl = h('div', {
+    class: 'presentation-section',
+    'data-section': 'workspace',
+  });
+  workspaceSectionEl.append(
+    buildSectionHeader({
+      icon: '👥',
+      title: 'Workspace',
+      count: workspace.length,
+      onViewAll: () => setFilter('workspace'),
+    }),
+    workspace.length
+      ? workspaceListEl
+      : h('div', { class: 'help', text: 'Nog geen workspace presentaties.' })
+  );
+
+  const privateSectionEl = h('div', {
+    class: 'presentation-section',
+    'data-section': 'private',
+  });
+  privateSectionEl.append(
+    buildSectionHeader({
+      icon: '🔒',
+      title: 'Privé',
+      count: priv.length,
+      onViewAll: () => setFilter('private'),
+    }),
+    priv.length
+      ? privateListEl
+      : h('div', { class: 'help', text: 'Nog geen privé presentaties.' })
+  );
+
+  for (const p of workspace)
+    workspaceListEl.append(renderCard(p, { isWorkspace: true }));
+  for (const p of priv)
+    privateListEl.append(renderCard(p, { isWorkspace: false }));
+
+  frame.append(titleEl, tabsEl, workspaceSectionEl, privateSectionEl);
+
+  const applyFilter = () => {
+    tabAll.classList.toggle('is-active', filter === 'all');
+    tabWs.classList.toggle('is-active', filter === 'workspace');
+    tabPriv.classList.toggle('is-active', filter === 'private');
+
+    workspaceSectionEl.style.display = filter === 'private' ? 'none' : 'block';
+    privateSectionEl.style.display = filter === 'workspace' ? 'none' : 'block';
+
+    // Hide "Bekijk alle" links when we're already filtered.
+    const showLinks = filter === 'all';
+    for (const el of frame.querySelectorAll('.presentation-section-link')) {
+      el.style.display = showLinks ? '' : 'none';
+    }
+
+    // Workspace: show as a single horizontal row in "Alles", full grid otherwise.
+    workspaceListEl.classList.toggle('is-row', filter === 'all');
+  };
+
+  const setFilter = (next) => {
+    const n = next === 'workspace' || next === 'private' ? next : 'all';
+    filter = n;
+    try {
+      localStorage.setItem(localStorageKeyFilter, n);
+    } catch {
+      // ignore
+    }
+    applyFilter();
+  };
+
+  applyFilter();
 
   return () => {
     for (const d of detachThumbs) {

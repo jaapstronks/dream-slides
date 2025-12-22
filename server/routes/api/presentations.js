@@ -25,9 +25,25 @@ import {
   pickVersion,
 } from '../../utils/translation-status.js';
 import { translatePresentationStringsFillMissing } from '../../utils/ai.js';
+import {
+  canChangePresentationScope,
+  canDeletePresentation,
+  canReadPresentation,
+  canWritePresentation,
+} from '../../utils/presentation-authz.js';
 
 // In-process translation job lock (prevents double-spending tokens)
 const missingTranslationJobs = new Map();
+
+function parseIfMatchRevision(req) {
+  const raw = String(req?.headers?.['if-match'] || '').trim();
+  if (!raw) return null;
+  // Accept: 12, "12", W/"12"
+  const m = raw.match(/(\d+)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
 
 export async function handlePresentations({
   repoRoot,
@@ -41,14 +57,14 @@ export async function handlePresentations({
   // Presentations
   if (url.pathname === '/api/presentations' && req.method === 'GET') {
     const list = await listPresentations(repoRoot);
-    if (!authedUser?.isAdmin)
+    if (!authedUser?.isAdmin) {
+      const email = String(authedUser?.email || '').toLowerCase();
       return serveJson(
         res,
         200,
-        list.filter(
-          (p) => p.ownerEmail && p.ownerEmail === authedUser?.email
-        )
+        list.filter((p) => p?.scope === 'workspace' || (p.ownerEmail && p.ownerEmail === email))
       );
+    }
     serveJson(res, 200, list);
     return true;
   }
@@ -67,7 +83,7 @@ export async function handlePresentations({
     const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     const from =
@@ -109,7 +125,7 @@ export async function handlePresentations({
     const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     pres.i18n = pres.i18n && typeof pres.i18n === 'object' ? pres.i18n : {};
@@ -173,7 +189,9 @@ export async function handlePresentations({
         updatedAt: new Date().toISOString(),
         missingCount,
       };
-      await updatePresentation(repoRoot, id, pres);
+      await updatePresentation(repoRoot, id, pres, {
+        actorEmail: authedUser?.email || null,
+      });
 
       const filled = await translatePresentationStringsFillMissing(
         {
@@ -210,7 +228,9 @@ export async function handlePresentations({
         missingCount: Number(afterMissing?.missingCount || 0) || 0,
       };
 
-      return await updatePresentation(repoRoot, id, fresh);
+      return await updatePresentation(repoRoot, id, fresh, {
+        actorEmail: authedUser?.email || null,
+      });
     };
 
     if (mode === 'background') {
@@ -253,7 +273,7 @@ export async function handlePresentations({
     const body = await json(req);
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     pres.i18n = pres.i18n && typeof pres.i18n === 'object' ? pres.i18n : {};
@@ -325,7 +345,9 @@ export async function handlePresentations({
     };
 
     // Persist (server-side update will keep top-level aligned to dominant)
-    const updated = await updatePresentation(repoRoot, id, pres);
+    const updated = await updatePresentation(repoRoot, id, pres, {
+      actorEmail: authedUser?.email || null,
+    });
     serveJson(res, 200, {
       ok: true,
       from,
@@ -360,8 +382,45 @@ export async function handlePresentations({
       title: parts.title,
       theme: parts.theme,
       slides: parts.slides,
+    }, {
+      actorEmail: authedUser?.email || null,
     });
     serveJson(res, 201, updated);
+    return true;
+  }
+
+  const scopeMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/scope$/
+  );
+  if (scopeMatch) {
+    const id = scopeMatch[1];
+    if (req.method !== 'PATCH') return methodNotAllowed(res, ['PATCH']);
+    const existing = await getPresentation(repoRoot, id);
+    if (!existing) return notFound(res);
+    if (!authedUser) return unauthorized(res);
+
+    const body = await json(req);
+    const nextScope = body?.scope === 'workspace' ? 'workspace' : body?.scope === 'private' ? 'private' : null;
+    if (!nextScope) return badRequest(res, 'Invalid scope');
+    if (!canChangePresentationScope({ user: authedUser, pres: existing, nextScope }))
+      return unauthorized(res);
+
+    const expectedRevision = authedUser?.isAdmin ? null : parseIfMatchRevision(req);
+    if (!authedUser?.isAdmin && expectedRevision == null)
+      return serveJson(res, 428, { error: 'Missing If-Match revision' });
+
+    const nextPres = { ...existing, scope: nextScope };
+    try {
+      const updated = await updatePresentation(repoRoot, id, nextPres, {
+        expectedRevision,
+        actorEmail: authedUser?.email || null,
+        allowScopeChange: true,
+      });
+      serveJson(res, 200, updated);
+    } catch (e) {
+      if (e?.statusCode) return serveJson(res, e.statusCode, { error: e.message, details: e.details || null });
+      throw e;
+    }
     return true;
   }
 
@@ -371,7 +430,7 @@ export async function handlePresentations({
     if (req.method === 'GET') {
       const pres = await getPresentation(repoRoot, id);
       if (!pres) return notFound(res);
-      if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+      if (!canReadPresentation({ user: authedUser, pres }))
         return unauthorized(res);
       const lang = url.searchParams.get('lang');
       if (
@@ -401,9 +460,21 @@ export async function handlePresentations({
       const body = await json(req);
       const existing = await getPresentation(repoRoot, id);
       if (!existing) return notFound(res);
-      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email)
+      if (!canWritePresentation({ user: authedUser, pres: existing }))
         return unauthorized(res);
-      const updated = await updatePresentation(repoRoot, id, body);
+      const expectedRevision = authedUser?.isAdmin ? null : parseIfMatchRevision(req);
+      if (!authedUser?.isAdmin && expectedRevision == null)
+        return serveJson(res, 428, { error: 'Missing If-Match revision' });
+      let updated = null;
+      try {
+        updated = await updatePresentation(repoRoot, id, body, {
+          expectedRevision,
+          actorEmail: authedUser?.email || null,
+        });
+      } catch (e) {
+        if (e?.statusCode) return serveJson(res, e.statusCode, { error: e.message, details: e.details || null });
+        throw e;
+      }
       if (!updated) return notFound(res);
       serveJson(res, 200, updated);
       return true;
@@ -411,7 +482,7 @@ export async function handlePresentations({
     if (req.method === 'DELETE') {
       const existing = await getPresentation(repoRoot, id);
       if (!existing) return notFound(res);
-      if (!authedUser?.isAdmin && existing?.ownerEmail !== authedUser?.email)
+      if (!canDeletePresentation({ user: authedUser, pres: existing }))
         return unauthorized(res);
       const deleted = await deletePresentation(repoRoot, id);
       if (!deleted) return notFound(res);

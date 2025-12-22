@@ -9,9 +9,46 @@ import {
   readPresentation,
   writePresentation,
 } from './io.js';
+import { normalizePresentationScope } from '../../utils/presentation-authz.js';
+
+function normalizeEmail(e) {
+  const s = String(e || '').trim().toLowerCase();
+  return s || null;
+}
+
+function normalizeMeta(pres) {
+  if (!pres || typeof pres !== 'object') return pres;
+  pres.scope = normalizePresentationScope(pres.scope);
+  const rev = Number(pres.revision);
+  pres.revision = Number.isFinite(rev) && rev > 0 ? Math.floor(rev) : 1;
+
+  // Keep ownerEmail as-is (legacy auth field).
+  const owner = normalizeEmail(pres.ownerEmail);
+  pres.ownerEmail = owner || null;
+
+  const createdBy = normalizeEmail(pres.createdBy) || owner;
+  pres.createdBy = createdBy || null;
+  const updatedBy = normalizeEmail(pres.updatedBy) || createdBy || owner;
+  pres.updatedBy = updatedBy || null;
+
+  return pres;
+}
+
+function conflictError(existing) {
+  const err = new Error('Conflict: presentation was updated by someone else. Reload and try again.');
+  err.statusCode = 409;
+  err.details = {
+    id: existing?.id,
+    revision: existing?.revision,
+    modified: existing?.modified,
+    updatedBy: existing?.updatedBy || null,
+  };
+  return err;
+}
 
 export async function getPresentation(repoRoot, id) {
-  return await readPresentation(repoRoot, id);
+  const pres = await readPresentation(repoRoot, id);
+  return normalizeMeta(pres);
 }
 
 export async function createPresentation(repoRoot, body) {
@@ -44,6 +81,10 @@ export async function createPresentation(repoRoot, body) {
 
   if (typeof body?.ownerEmail === 'string' && body.ownerEmail.trim())
     pres.ownerEmail = body.ownerEmail.trim().toLowerCase();
+  pres.scope = 'private';
+  pres.createdBy = pres.ownerEmail || null;
+  pres.updatedBy = pres.ownerEmail || null;
+  pres.revision = 1;
 
   // Ensure new presentations immediately include i18n scaffolding + follow-invite slide.
   pres.i18n = {
@@ -58,12 +99,24 @@ export async function createPresentation(repoRoot, body) {
   };
   normalizeI18n(pres);
   await writePresentation(repoRoot, pres);
-  return pres;
+  return normalizeMeta(pres);
 }
 
-export async function updatePresentation(repoRoot, id, body) {
+export async function updatePresentation(repoRoot, id, body, opts = {}) {
   const existing = await getPresentation(repoRoot, id);
   if (!existing) return null;
+  normalizeMeta(existing);
+
+  const expectedRevisionRaw = opts?.expectedRevision;
+  const expectedRevision =
+    expectedRevisionRaw == null ? null : Number(expectedRevisionRaw);
+  if (
+    expectedRevision != null &&
+    Number.isFinite(expectedRevision) &&
+    Number(existing.revision) !== expectedRevision
+  ) {
+    throw conflictError(existing);
+  }
 
   // We accept the full document from client, but enforce id + timestamps server-side.
   const now = new Date().toISOString();
@@ -78,6 +131,16 @@ export async function updatePresentation(repoRoot, id, body) {
     theme: existing.theme,
   };
 
+  // Collaboration metadata (Phase 1)
+  const allowScopeChange = !!opts?.allowScopeChange;
+  candidate.scope = allowScopeChange
+    ? normalizePresentationScope(candidate.scope)
+    : normalizePresentationScope(existing.scope);
+  candidate.createdBy = existing.createdBy || existing.ownerEmail || null;
+  candidate.updatedBy = normalizeEmail(opts?.actorEmail) || existing.updatedBy || existing.ownerEmail || null;
+  const prevRev = Number(existing.revision) || 1;
+  candidate.revision = prevRev + 1;
+
   // Normalize slides and i18n versions (if present).
   candidate.slides = normalizeSlides(candidate.slides);
   normalizeI18n(candidate);
@@ -90,7 +153,7 @@ export async function updatePresentation(repoRoot, id, body) {
   }
 
   await writePresentation(repoRoot, candidate);
-  return candidate;
+  return normalizeMeta(candidate);
 }
 
 export async function deletePresentation(repoRoot, id) {

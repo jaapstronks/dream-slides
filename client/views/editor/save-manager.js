@@ -147,6 +147,11 @@ export function createSaveManager({
     if (typeof updated.created === 'string') pres.created = updated.created;
     if (typeof updated.id === 'string') pres.id = updated.id;
     if (typeof updated.theme === 'string') pres.theme = updated.theme;
+    if (typeof updated.revision === 'number') pres.revision = updated.revision;
+    else if (typeof updated.revision === 'string' && updated.revision.trim())
+      pres.revision = Number(updated.revision) || pres.revision;
+    if (typeof updated.updatedBy === 'string') pres.updatedBy = updated.updatedBy;
+    if (typeof updated.scope === 'string') pres.scope = updated.scope;
   };
 
   const markDirty = () => {
@@ -201,6 +206,9 @@ export function createSaveManager({
       const payload = JSON.stringify(pres);
       const updated = await api(`/api/presentations/${id}`, {
         method: 'PUT',
+        headers: {
+          'If-Match': String(Number(pres?.revision) || 1),
+        },
         body: payload,
       });
       applyServerMeta(updated);

@@ -14,6 +14,7 @@ import { getPresentation } from '../../storage/presentations.js';
 import { presentationToDeck } from '../../../shared/slide-types.js';
 import { normalizeLang, projectPresentationForLang } from '../../utils/i18n.js';
 import { loadTheme } from '../../utils/themes.js';
+import { canReadPresentation } from '../../utils/presentation-authz.js';
 
 export async function handleExports({ repoRoot, req, res, url, authedUser }) {
   const exportLang = normalizeLang(url?.searchParams?.get('lang'));
@@ -26,7 +27,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const id = exportJsonMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const deck = presentationToDeck(projected);
@@ -50,7 +51,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const id = exportHtmlMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const theme = await loadTheme(repoRoot, projected?.theme);
@@ -79,7 +80,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const id = exportPdfMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const theme = await loadTheme(repoRoot, projected?.theme);
@@ -103,7 +104,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const id = exportPdfSlidesMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const theme = await loadTheme(repoRoot, projected?.theme);
@@ -127,7 +128,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const id = exportPngSlidesMatch[1];
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
     const theme = await loadTheme(repoRoot, projected?.theme);
@@ -152,7 +153,7 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
     const n = Number(exportPngSlideFileMatch[2] || 0) || 0; // 1-based
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canReadPresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;

@@ -39,12 +39,196 @@
   padding: 0;
 }
 
+.presentation-grid-content {
+  flex: 1;
+  padding: 0 0 var(--ps-space-8);
+}
+
+/* Filter tabs (Lovable) */
+.presentation-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  margin-bottom: var(--ps-space-5);
+  padding-bottom: var(--ps-space-4);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.presentation-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  padding: var(--ps-space-2) var(--ps-space-4);
+  font-family: inherit;
+  font-size: var(--ps-text-sm);
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ps-radius-full);
+  cursor: pointer;
+  color: hsl(var(--app-text-secondary));
+  transition: all var(--ps-transition-fast);
+}
+
+.presentation-filter-tab:hover {
+  color: hsl(var(--app-text-primary));
+  background: hsl(var(--app-bg-hover));
+}
+
+.presentation-filter-tab.is-active {
+  background: hsl(var(--app-accent-soft));
+  color: hsl(var(--app-accent-primary));
+  border-color: hsl(var(--app-accent-primary) / 0.3);
+}
+
+.presentation-filter-tab:focus-visible {
+  outline: 2px solid hsl(var(--app-accent-primary));
+  outline-offset: 2px;
+}
+
+.presentation-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--ps-space-1);
+  font-size: var(--ps-text-xs);
+  font-weight: 600;
+  background: hsl(var(--app-bg-sunken));
+  border-radius: var(--ps-radius-full);
+  color: hsl(var(--app-text-tertiary));
+}
+
+.presentation-filter-tab.is-active .presentation-filter-count {
+  background: hsl(var(--app-accent-primary) / 0.15);
+  color: hsl(var(--app-accent-primary));
+}
+
+/* Sections (Lovable) */
+.presentation-section {
+  margin-bottom: var(--ps-space-8);
+  padding: var(--ps-space-5);
+  border-radius: var(--ps-radius-xl);
+}
+
+.presentation-section[data-section='workspace'] {
+  background: hsl(215 80% 97%);
+  border: 1px solid hsl(215 60% 90%);
+}
+
+:root[data-ui-mode='dark'] .presentation-section[data-section='workspace'] {
+  background: hsl(215 40% 12%);
+  border-color: hsl(215 30% 22%);
+}
+
+.presentation-section[data-section='private'] {
+  background: hsl(40 30% 97%);
+  border: 1px solid hsl(40 20% 90%);
+}
+
+:root[data-ui-mode='dark'] .presentation-section[data-section='private'] {
+  background: hsl(35 15% 11%);
+  border-color: hsl(35 15% 20%);
+}
+
+.presentation-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ps-space-3);
+  margin-bottom: var(--ps-space-4);
+}
+
+.presentation-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  font-size: var(--ps-text-base);
+  font-weight: 600;
+  color: hsl(var(--app-text-primary));
+}
+
+.presentation-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ps-radius-md);
+}
+
+.presentation-section[data-section='workspace'] .presentation-section-icon {
+  background: hsl(215 80% 92%);
+  color: hsl(215 80% 45%);
+}
+
+:root[data-ui-mode='dark'] .presentation-section[data-section='workspace'] .presentation-section-icon {
+  background: hsl(215 50% 25%);
+  color: hsl(215 80% 70%);
+}
+
+.presentation-section[data-section='private'] .presentation-section-icon {
+  background: hsl(35 50% 90%);
+  color: hsl(35 60% 40%);
+}
+
+:root[data-ui-mode='dark'] .presentation-section[data-section='private'] .presentation-section-icon {
+  background: hsl(35 30% 22%);
+  color: hsl(35 60% 65%);
+}
+
+.presentation-section-badge {
+  font-size: var(--ps-text-xs);
+  font-weight: 500;
+  color: hsl(var(--app-text-tertiary));
+  background: hsl(var(--app-bg-elevated));
+  padding: 2px 10px;
+  border-radius: var(--ps-radius-full);
+}
+
+.presentation-section-link {
+  font-size: var(--ps-text-sm);
+  font-weight: 500;
+  color: hsl(var(--app-accent-primary));
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 10px;
+  border-radius: var(--ps-radius-md);
+}
+
+.presentation-section-link:hover {
+  background: hsl(var(--app-accent-soft));
+  text-decoration: underline;
+}
+
+.presentation-section-link:focus-visible {
+  outline: 2px solid hsl(var(--app-accent-primary));
+  outline-offset: 2px;
+}
+
 .list.presentation-grid {
   display: grid;
   /* Slightly wider cards so action buttons stay on one row (Lovable). */
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--ps-space-5);
   padding: var(--ps-space-4) 0 var(--ps-space-6);
+}
+
+/* Workspace strip: a single horizontal row in the "Alles" view */
+.list.presentation-grid.is-row {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(280px, 340px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: var(--ps-space-3);
+  scroll-snap-type: x proximity;
+}
+
+.list.presentation-grid.is-row .presentation-card {
+  scroll-snap-align: start;
 }
 
 .list-item {
@@ -132,6 +316,63 @@
 
 .presentation-card-meta .small {
   color: hsl(var(--app-text-secondary));
+}
+
+.presentation-author-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+}
+
+.presentation-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ps-radius-full);
+  background: hsl(var(--app-accent-soft));
+  color: hsl(var(--app-accent-primary));
+  font-size: 10px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.presentation-author-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ps-text-xs);
+  color: hsl(var(--app-text-tertiary));
+  min-width: 0;
+}
+
+.presentation-author-name {
+  color: hsl(var(--app-text-secondary));
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.presentation-author-divider {
+  color: hsl(var(--app-text-disabled));
+}
+
+.presentation-shared-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  background: hsl(var(--app-accent-soft));
+  color: hsl(var(--app-accent-primary));
+  border-radius: var(--ps-radius-full);
+  flex: 0 0 auto;
 }
 
 .presentation-card-actions .btn {

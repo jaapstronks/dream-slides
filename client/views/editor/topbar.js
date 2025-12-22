@@ -249,6 +249,64 @@ export function createEditorTopbar({
       translateOtherLanguage({ onStatus: toastStatus }).catch((e) => onError?.(e)),
   });
 
+  const btnShareToWorkspace = h('button', {
+    class: 'dropdown-item',
+    type: 'button',
+    text: 'Delen met workspace…',
+    title:
+      'Maak deze presentatie beschikbaar voor iedereen in de workspace (zonder realtime samenwerking).',
+    onclick: async () => {
+      if (String(pres?.scope || 'private') === 'workspace') {
+        toast.info('Deze presentatie is al gedeeld met de workspace.', {
+          id: 'share-workspace',
+          durationMs: 2400,
+        });
+        return;
+      }
+
+      if (isDirty?.()) {
+        toast.info('Eerst opslaan…', { id: 'share-workspace', durationMs: 5200 });
+        await requestSave?.();
+        if (isDirty?.()) {
+          toast.error('Kon niet opslaan; delen afgebroken.', {
+            id: 'share-workspace',
+          });
+          return;
+        }
+      }
+
+      const ok = confirm(
+        `"${pres?.title || 'Deze presentatie'}" delen met de workspace? Iedereen in de workspace kan dit daarna bewerken.`
+      );
+      if (!ok) return;
+
+      try {
+        const updated = await api(`/api/presentations/${id}/scope`, {
+          method: 'PATCH',
+          headers: {
+            'If-Match': String(Number(pres?.revision) || 1),
+          },
+          body: JSON.stringify({ scope: 'workspace' }),
+        });
+        // Keep local in sync without marking dirty (server already persisted).
+        if (updated && typeof updated === 'object') {
+          if (typeof updated.scope === 'string') pres.scope = updated.scope;
+          if (typeof updated.revision === 'number') pres.revision = updated.revision;
+          if (typeof updated.updatedBy === 'string') pres.updatedBy = updated.updatedBy;
+        }
+        toast.success('Gedeeld met workspace.', {
+          id: 'share-workspace',
+          durationMs: 2200,
+        });
+        rerenderSlideList?.();
+        rerenderEditor?.();
+        rerenderPreview?.();
+      } catch (e) {
+        toast.error(String(e?.message || e), { id: 'share-workspace' });
+      }
+    },
+  });
+
   const btnSettings = h('button', {
     class: 'dropdown-item',
     type: 'button',
@@ -292,6 +350,8 @@ export function createEditorTopbar({
   );
   const moreMenu = h('div', { class: 'dropdown-menu dropdown-menu-right' }, [
     btnTranslateOther,
+    // Phase 1: "workspace sharing" is a deck-level action; keep it out of the list UI.
+    btnShareToWorkspace,
     btnSettings,
     h('div', { class: 'dropdown-sep' }),
     btnLogout,
@@ -322,6 +382,7 @@ export function createEditorTopbar({
     };
   };
   closeMoreOnClick(btnTranslateOther);
+  closeMoreOnClick(btnShareToWorkspace);
   closeMoreOnClick(btnSettings);
   closeMoreOnClick(btnLogout);
 
