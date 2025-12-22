@@ -215,6 +215,9 @@ ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
 
+      /* Export/print is a static medium; disable animated gradients to avoid flaky print engines. */
+      .ps-theme { --t-gradient-enabled: 0; }
+
       /* Make browsers preserve colors as much as possible in print/PDF */
       html, body {
         -webkit-print-color-adjust: exact;
@@ -275,7 +278,8 @@ ${stripFontFacesFromCss(slidesCss)}
           box-shadow: none;
         }
         @page {
-          size: A4 landscape;
+          /* Safari is more reliable with explicit dimensions than “A4 landscape”. */
+          size: 297mm 210mm;
           margin: 0;
         }
       }
