@@ -8,6 +8,24 @@ import {
   otherLang,
   pickVersion,
 } from './i18n.js';
+import { normalizePresentationScope } from '../../utils/presentation-authz.js';
+
+function normalizeEmail(e) {
+  const s = String(e || '').trim().toLowerCase();
+  return s || null;
+}
+
+function normalizeMeta(pres) {
+  if (!pres || typeof pres !== 'object') return pres;
+  pres.scope = normalizePresentationScope(pres.scope);
+  const rev = Number(pres.revision);
+  pres.revision = Number.isFinite(rev) && rev > 0 ? Math.floor(rev) : 1;
+  const owner = normalizeEmail(pres.ownerEmail);
+  pres.ownerEmail = owner || null;
+  pres.createdBy = normalizeEmail(pres.createdBy) || owner || null;
+  pres.updatedBy = normalizeEmail(pres.updatedBy) || pres.createdBy || owner || null;
+  return pres;
+}
 
 export async function listPresentations(repoRoot) {
   const dir = presDir(repoRoot);
@@ -19,6 +37,7 @@ export async function listPresentations(repoRoot) {
     const full = path.join(dir, f);
     const pres = await readJsonIfExists(full);
     if (!pres) continue;
+    normalizeMeta(pres);
     const dominant =
       pres?.i18n?.dominant === 'en-GB'
         ? 'en-GB'
@@ -49,6 +68,10 @@ export async function listPresentations(repoRoot) {
       created: pres.created,
       theme: pres.theme,
       ownerEmail: pres.ownerEmail || null,
+      createdBy: pres.createdBy || null,
+      updatedBy: pres.updatedBy || null,
+      scope: pres.scope || 'private',
+      revision: Number(pres.revision) || 1,
       i18n:
         pres?.i18n && typeof pres.i18n === 'object'
           ? {

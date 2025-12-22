@@ -16,10 +16,11 @@ export async function createPresentation(repoRoot, body) {
 export async function updatePresentation(
   repoRoot,
   id,
-  body
+  body,
+  opts
 ) {
   const mod = await import('./presentations/crud.js');
-  return await mod.updatePresentation(repoRoot, id, body);
+  return await mod.updatePresentation(repoRoot, id, body, opts);
 }
 
 export async function deletePresentation(repoRoot, id) {

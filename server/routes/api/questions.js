@@ -20,6 +20,7 @@ import {
 } from '../../storage/presentations.js';
 import { normalizeLang, otherLang } from '../../utils/translation-status.js';
 import { notifyPresentSessionDeckUpdated } from '../../storage/present-sessions.js';
+import { canWritePresentation } from '../../utils/presentation-authz.js';
 
 export async function handleQuestions({ repoRoot, req, res, url, authedUser }) {
   // Moderator actions (auth required by api/index.js).
@@ -63,7 +64,7 @@ export async function handleQuestions({ repoRoot, req, res, url, authedUser }) {
 
     const pres = await getPresentation(repoRoot, presentationId);
     if (!pres) return notFound(res);
-    if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
+    if (!canWritePresentation({ user: authedUser, pres }))
       return unauthorized(res);
 
     const body = await json(req);
@@ -164,7 +165,9 @@ export async function handleQuestions({ repoRoot, req, res, url, authedUser }) {
       };
     }
 
-    const updated = await updatePresentation(repoRoot, presentationId, nextPres);
+    const updated = await updatePresentation(repoRoot, presentationId, nextPres, {
+      actorEmail: authedUser?.email || null,
+    });
     // Lock / mark promoted so audience sees it will be addressed (and voting/removal stops).
     await promoteQuestion(repoRoot, state.sessionId, {
       questionId,
