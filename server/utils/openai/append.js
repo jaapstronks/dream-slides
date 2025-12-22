@@ -4,6 +4,7 @@ import { requestChatCompletionContent } from './client.js';
 import { extractJsonObject } from './json.js';
 import { detectDeckLanguage, normalizeLang } from './lang.js';
 import { summarizeDeckForPrompt } from './prompt.js';
+import { buildSlideTypesPrompt } from './slide-types-prompt.js';
 
 export async function generateSlidesToAppendFromRawContent(
   rawContent,
@@ -53,21 +54,10 @@ export async function generateSlidesToAppendFromRawContent(
     '- Do NOT add a new title-slide unless the user explicitly asks for it.',
     '- Do NOT output follow-invite-slide; the app manages that automatically.',
     '',
-    'Available slide types (use these exact type strings):',
-    '- title-slide: content { title (required), subtitle (optional), background (optional: lime|transparent) }',
-    '- content-slide: content { title (required), layout (optional: two-column|one-column), body (required markdown), background (optional: lime|mist) }',
-    '- image-slide: content { image (required URL), caption (optional), layout (optional: full|centered), title (optional), subtitle (optional) }',
-    '- image-text-slide: content { image (required URL), caption (optional), imageSide (optional: left|right), title (required), body (required markdown), background (optional: lime|mist) }',
-    '- quote-slide: content { quote (required), authorName (required), authorTitle (required) }',
-    '- chapter-title-slide: content { title (required) }',
-    '- split-partner-title-slide: content { logos (required array of 1-5 URLs), bgImage (optional URL), label (optional), title (required), subtitle (optional) }',
-    '- card-stack-slide (4 kaarten): content { title (required), subtitle (optional), cardCount ("1".."4"), card1Label..card4Label (short), card1Body..card4Body (markdown) }',
-    '- icon-card-grid-slide (iconen kaarten, max 6): content { title (required), subtitle (optional), cardCount ("1".."6"), card1Icon..card6Icon (string), card1Title..card6Title (short), card1Body..card6Body (markdown) }',
-    '- lijstje-slide: content { title (required), subtitle (optional), variant (optional: bullets|numbers), items (required array of 2–8 objects { title, text }), background (optional: lime|mist) }',
-    '- chart-slide: content { title (required), subtitle (optional), chartType (required: bar|line|pie), data (required CSV/TSV string), xLabel (optional), yLabel (optional), series1Label (optional), series2Label (optional), showLegend (optional yes|no), showValues (optional yes|no), pieLabelMode (optional none|value|%|both), background (optional lime|mist) }',
+    buildSlideTypesPrompt({ preferredPlaceholderImage }),
     '',
     'Rules:',
-    '- Prefer specialized slide types when they fit (quote-slide, lijstje-slide, card-stack-slide, icon-card-grid-slide, image-text-slide, chart-slide).',
+    '- Prefer specialized slide types when they fit (table-slide, team-cards-slide, logo-wall-slide, poll-slide, likert-slide, likert-slider-slide, quote-slide, lijstje-slide, card-stack-slide, icon-card-grid-slide, image-text-slide, chart-slide, video-slide, feedback-slide).',
     '- Use MORE slides rather than cramming content: prefer splitting into smaller chunks.',
     '- For each NEW major topic/section you introduce, add a chapter-title-slide to announce the topic, THEN immediately follow it with ONE slide that elaborates on that topic.',
     '- Quote slides are IMPORTANT for interviews and narrative source text.',
@@ -78,7 +68,7 @@ export async function generateSlidesToAppendFromRawContent(
     '- content-slide.layout selection:',
     '  - Use layout:"one-column" for light slides (short paragraph, or ~3–7 bullets). Do NOT default to two-column for tiny content.',
     '  - Use layout:"two-column" for dense slides (many bullets / multiple paragraphs).',
-    '  - ALWAYS use layout:"one-column" when the body contains a markdown table.',
+    '  - Do NOT put tables in content-slide.body. Use table-slide (or chart-slide for numeric tables) instead.',
     '- For section headings inside slide bodies, use ONLY "## Heading" (not ###).',
     '- IMPORTANT: after any "## Heading" line, add a blank line before starting a list so bullets render correctly.',
     '',
@@ -94,7 +84,7 @@ export async function generateSlidesToAppendFromRawContent(
     '- Use chart-slide ONLY when the request includes numeric data that benefits from visualization.',
     '- bar: compare categories. pie: parts-of-a-whole (3–8 slices). line: trends over time / ordered x.',
     '- data MUST be valid CSV/TSV as plain text with a header row.',
-    '- STRONG RULE: If the request includes a simple numeric markdown table, you MUST convert it into a chart-slide instead of rendering a table.',
+    '- STRONG RULE: If the request includes a simple numeric table, you MUST convert it into a chart-slide instead of rendering a table (unless the user explicitly asks to keep it as a table).',
     '',
     'Card slides (IMPORTANT):',
     '- Use card slides when the content naturally forms 4–6 items of the SAME kind (phases, goals, challenges, pillars, principles, workstreams).',

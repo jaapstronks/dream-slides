@@ -1,9 +1,17 @@
-import { removeCardAtIndex, removeIconGridCardAtIndex } from './editor-form/cards.js';
+import {
+  removeCardAtIndex,
+  removeIconGridCardAtIndex,
+  removeTeamCardAtIndex,
+  removeLogoWallItemAtIndex,
+} from './editor-form/cards.js';
 import { createRenderField } from './editor-form/render-field.js';
 import { renderFollowInviteForm } from './editor-form/slide-forms/follow-invite.js';
 import { renderCardStackForm } from './editor-form/slide-forms/card-stack.js';
 import { renderIconCardGridForm } from './editor-form/slide-forms/icon-card-grid.js';
 import { renderChartSlideForm } from './editor-form/slide-forms/chart.js';
+import { renderTableSlideForm } from './editor-form/slide-forms/table.js';
+import { renderTeamCardsForm } from './editor-form/slide-forms/team-cards.js';
+import { renderLogoWallForm } from './editor-form/slide-forms/logo-wall.js';
 import { newId } from '../../lib/id.js';
 import { debugLog } from '../../lib/debug.js';
 
@@ -211,6 +219,36 @@ export function createRerenderEditor({
         scheduleUiRefresh,
         removeIconGridCardAtIndex,
       });
+    } else if (slide.type === 'team-cards-slide') {
+      renderTeamCardsForm({
+        h,
+        form,
+        slide,
+        add,
+        used,
+        fieldGrid,
+        fieldText,
+        fieldImage,
+        markDirty,
+        rerenderEditor,
+        scheduleUiRefresh,
+        removeTeamCardAtIndex,
+      });
+    } else if (slide.type === 'logo-wall-slide') {
+      renderLogoWallForm({
+        h,
+        form,
+        slide,
+        add,
+        used,
+        fieldGrid,
+        fieldText,
+        fieldImage,
+        markDirty,
+        rerenderEditor,
+        scheduleUiRefresh,
+        removeLogoWallItemAtIndex,
+      });
     } else if (slide.type === 'title-slide') {
       add('title');
       add('subtitle');
@@ -276,6 +314,20 @@ export function createRerenderEditor({
       add('items');
     } else if (slide.type === 'chart-slide') {
       renderChartSlideForm({
+        h,
+        form,
+        slide,
+        add,
+        used,
+        fieldByKey,
+        renderField,
+        fieldGrid,
+        markDirty,
+        rerenderEditor,
+        scheduleUiRefresh,
+      });
+    } else if (slide.type === 'table-slide') {
+      renderTableSlideForm({
         h,
         form,
         slide,

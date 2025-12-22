@@ -22,6 +22,17 @@
     minmax(320px, var(--ps-editor-content-max-width)) 1fr;
 }
 
+.is-editor.is-preview-collapsed .layout {
+  /* When the preview is collapsed, give the editor column the extra space. */
+  grid-template-columns: var(--ps-slides-expanded-width) minmax(320px, 1fr)
+    var(--ps-preview-collapsed-width);
+}
+
+.is-editor.is-slides-collapsed.is-preview-collapsed .layout {
+  grid-template-columns: var(--ps-slides-collapsed-width) minmax(320px, 1fr)
+    var(--ps-preview-collapsed-width);
+}
+
 /* Editor panels (columns) */
 .is-editor .panel {
   display: flex;
@@ -62,6 +73,13 @@
 }
 
 .is-editor .slides-collapse-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--ps-text-xs);
+}
+
+.is-editor .preview-collapse-btn {
   width: 28px;
   height: 28px;
   padding: 0;
@@ -147,6 +165,12 @@
 /* Responsive: stack on narrow screens */
 @media (max-width: 820px) {
   .is-editor .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .is-editor.is-preview-collapsed .layout,
+  .is-editor.is-slides-collapsed.is-preview-collapsed .layout {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr auto;
   }

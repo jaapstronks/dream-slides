@@ -1,10 +1,13 @@
 /* Shared slide rendering (used by preview, presenter, and exports) */
 @import url('./03-components/00-icon-card-grid.css');
 @import url('./03-components/15-follow-invite.css');
+@import url('./03-components/16-feedback.css');
 @import url('./03-components/10-poll.css');
 @import url('./03-components/20-chart.css');
 @import url('./03-components/30-chapter-title.css');
 @import url('./03-components/40-stock-team.css');
+@import url('./03-components/45-team-cards.css');
+@import url('./03-components/46-logo-wall.css');
 @import url('./03-components/50-presenter-layout.css');
 @import url('./03-components/60-accessibility.css');
 @import url('./03-components/70-step-reveal.css');

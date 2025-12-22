@@ -35,6 +35,43 @@ export function createSlidesCollapsedPreference({
   return { loadInitial, set, clearClass };
 }
 
+export function createPreviewCollapsedPreference({
+  storageKey = 'ps:preview-collapsed',
+  rootEl = document.documentElement,
+  className = 'is-preview-collapsed',
+} = {}) {
+  const apply = (collapsed) => {
+    rootEl.classList.toggle(className, Boolean(collapsed));
+  };
+
+  const loadInitial = () => {
+    try {
+      apply(localStorage.getItem(storageKey) === '1');
+    } catch {
+      // ignore storage failures
+    }
+  };
+
+  const set = (collapsed) => {
+    try {
+      localStorage.setItem(storageKey, collapsed ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    apply(collapsed);
+  };
+
+  const clearClass = () => {
+    try {
+      rootEl.classList.remove(className);
+    } catch {
+      // ignore
+    }
+  };
+
+  return { loadInitial, set, clearClass };
+}
+
 export function initNewDeckTitlePromptFlag({ startUrl, id } = {}) {
   const newTitleKey = `ps:new-title:${id}`;
   const newFlag = startUrl?.searchParams?.get?.('new') === '1';

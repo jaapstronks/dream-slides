@@ -1,0 +1,186 @@
+/* Team cards slide */
+.slide-team-cards {
+  background: var(--slide-bg-mist);
+  color: #0b0b0b;
+  padding: 48px 64px 56px;
+
+  /* Layout knobs (derived from card count via data-attrs) */
+  --team-cols: 4;
+  --team-rows: 2;
+  --team-gap-x: 20px;
+  --team-gap-y: 18px;
+
+  /*
+    Photo size: bumped ~35% vs the earlier defaults.
+    We size by card-count bucket so we keep max 2 rows without feeling cramped.
+  */
+  --team-card-photo: clamp(220px, 24vh, 300px);
+}
+
+/* Center small groups so the slide never feels "empty top-left". */
+.slide-team-cards[data-card-count='1'] {
+  --team-cols: 1;
+  --team-rows: 1;
+  --team-card-photo: clamp(280px, 34vh, 420px);
+}
+.slide-team-cards[data-card-count='2'] {
+  --team-cols: 2;
+  --team-rows: 1;
+  --team-card-photo: clamp(260px, 32vh, 380px);
+}
+.slide-team-cards[data-card-count='3'] {
+  --team-cols: 3;
+  --team-rows: 1;
+  --team-card-photo: clamp(240px, 30vh, 340px);
+}
+.slide-team-cards[data-card-count='4'] {
+  --team-cols: 4;
+  --team-rows: 1;
+  --team-card-photo: clamp(230px, 28vh, 320px);
+}
+
+/* 5–6 cards => 3 columns × 2 rows */
+.slide-team-cards[data-card-count='5'],
+.slide-team-cards[data-card-count='6'] {
+  --team-cols: 3;
+  --team-rows: 2;
+  --team-card-photo: clamp(240px, 26vh, 340px);
+}
+
+/* 7–8 cards => 4 columns × 2 rows */
+.slide-team-cards[data-card-count='7'],
+.slide-team-cards[data-card-count='8'] {
+  --team-cols: 4;
+  --team-rows: 2;
+  --team-card-photo: clamp(220px, 24vh, 300px);
+}
+
+/* 9–10 cards => 5 columns × 2 rows */
+.slide-team-cards[data-card-count='9'],
+.slide-team-cards[data-card-count='10'] {
+  --team-cols: 5;
+  --team-rows: 2;
+  /* Wider layout: size primarily by width so 5 columns feel substantial */
+  --team-card-photo: clamp(200px, 12.5vw, 245px);
+  --team-gap-x: 18px;
+}
+
+/* 11–12 cards => 6 columns × 2 rows */
+.slide-team-cards[data-card-count='11'],
+.slide-team-cards[data-card-count='12'] {
+  --team-cols: 6;
+  --team-rows: 2;
+  /* Wider layout: keep cards bigger than before while fitting 6 columns */
+  --team-card-photo: clamp(180px, 10.5vw, 220px);
+  --team-gap-x: 16px;
+}
+
+.slide-team-cards[data-card-count='9'],
+.slide-team-cards[data-card-count='10'],
+.slide-team-cards[data-card-count='11'],
+.slide-team-cards[data-card-count='12'] {
+  /* Reclaim horizontal real estate for dense grids */
+  padding: 44px 48px 52px;
+}
+
+.slide-team-cards .slide-inner {
+  justify-content: flex-start;
+  gap: 18px;
+}
+
+.slide-team-cards:not(.has-header) .slide-inner {
+  justify-content: center;
+}
+
+.slide-team-cards .header .title {
+  font-family: var(--font-heading);
+  font-size: 48px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+
+.slide-team-cards .header .subtitle {
+  margin: 10px 0 0;
+  font-size: 24px;
+  line-height: 1.2;
+  color: rgba(11, 11, 11, 0.75);
+  max-width: 75ch;
+}
+
+.slide-team-cards .team-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--team-cols), var(--team-card-photo));
+  grid-template-rows: repeat(var(--team-rows), auto);
+  column-gap: var(--team-gap-x);
+  row-gap: var(--team-gap-y);
+  justify-content: center;
+  align-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.slide-team-cards .team-card {
+  width: var(--team-card-photo);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.slide-team-cards .team-card-photo {
+  width: var(--team-card-photo);
+  height: var(--team-card-photo);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  margin-bottom: 10px;
+}
+
+.slide-team-cards .team-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* crop so all photos align */
+  object-position: center;
+  display: block;
+}
+
+.slide-team-cards .team-card-photo.is-empty {
+  border-style: dashed;
+  border-color: rgba(0, 0, 0, 0.28);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.slide-team-cards .team-card-name {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 1.18;
+  font-weight: 400;
+  font-synthesis: none;
+  margin-bottom: 4px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.slide-team-cards .team-card-byline {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.slide-team-cards .team-cards-empty {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.3;
+  color: rgba(11, 11, 11, 0.6);
+  text-align: center;
+  margin-top: 10px;
+}
+
+

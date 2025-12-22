@@ -144,12 +144,16 @@ export function mountSlideInto(container, slide, { mode, theme } = {}) {
   return el;
 }
 
-export function renderSlideElement(slide, { mode, theme, followCodes } = {}) {
+export function renderSlideElement(
+  slide,
+  { mode, theme, followCodes, presentationId } = {}
+) {
   const wrap = document.createElement('div');
   wrap.innerHTML = renderSlideHtml(slide, {
     mode,
     theme,
     followCodes,
+    presentationId,
   }).trim();
   const el = wrap.firstElementChild;
   if (!el)

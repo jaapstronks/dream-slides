@@ -287,3 +287,84 @@
   box-sizing: border-box;
 }
 
+/* Table editor (custom slide form) */
+.table-editor-actions {
+  gap: var(--ps-space-2);
+}
+
+.table-editor-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid hsl(var(--app-border-default));
+  border-radius: var(--ps-radius-lg);
+  overflow: hidden;
+  background: hsl(var(--app-bg-elevated));
+}
+
+.table-editor-grid th,
+.table-editor-grid td {
+  border-bottom: 1px solid hsl(var(--app-border-default));
+  border-right: 1px solid hsl(var(--app-border-default));
+  padding: 6px;
+  vertical-align: top;
+}
+
+.table-editor-grid tr:last-child > * {
+  border-bottom: 0;
+}
+.table-editor-grid tr > *:last-child {
+  border-right: 0;
+}
+
+.table-editor-corner {
+  width: 70px;
+  background: hsl(var(--app-bg-sunken));
+}
+
+.table-editor-colhead {
+  font-size: var(--ps-text-xs);
+  font-weight: 600;
+  text-align: left;
+  background: hsl(var(--app-bg-sunken));
+  color: hsl(var(--app-text-secondary));
+  user-select: none;
+}
+
+.table-editor-rowhead {
+  width: 70px;
+  font-size: var(--ps-text-xs);
+  font-weight: 600;
+  text-align: left;
+  background: hsl(var(--app-bg-sunken));
+  color: hsl(var(--app-text-secondary));
+  user-select: none;
+}
+
+.table-editor-grid tr.is-header-row .table-editor-rowhead {
+  color: hsl(var(--app-text-primary));
+}
+
+.table-editor-td {
+  padding: 6px;
+}
+
+.table-editor-cell {
+  padding: 8px 10px;
+  font-size: var(--ps-text-sm);
+}
+
+.table-editor-actions-td {
+  width: 44px;
+  text-align: center;
+  background: hsl(var(--app-bg-sunken));
+}
+
+.table-editor-import summary {
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--ps-text-sm);
+  opacity: 0.9;
+}
+
+

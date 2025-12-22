@@ -9,6 +9,8 @@ import payoffSlide from './types/payoff-slide.js';
 import quoteSlide from './types/quote-slide.js';
 import splitPartnerTitleSlide from './types/split-partner-title-slide.js';
 import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
+import teamCardsSlide from './types/team-cards-slide.js';
+import logoWallSlide from './types/logo-wall-slide.js';
 import titleSlide from './types/title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
@@ -16,16 +18,21 @@ import likertSlide from './types/likert-slide.js';
 import likertSliderSlide from './types/likert-slider-slide.js';
 import followInviteSlide from './types/follow-invite-slide.js';
 import chartSlide from './types/chart-slide.js';
+import feedbackSlide from './types/feedback-slide.js';
+import tableSlide from './types/table-slide.js';
 
 export const SLIDE_TYPES = {
   'title-slide': titleSlide,
   'chapter-title-slide': chapterTitleSlide,
   'content-slide': contentSlide,
+  'table-slide': tableSlide,
   'lijstje-slide': lijstjeSlide,
   'split-partner-title-slide': splitPartnerTitleSlide,
   'image-text-slide': imageTextSlide,
   'video-slide': videoSlide,
   'stock-team-overview-slide': stockTeamOverviewSlide,
+  'team-cards-slide': teamCardsSlide,
+  'logo-wall-slide': logoWallSlide,
   'card-stack-slide': cardStackSlide,
   'icon-card-grid-slide': iconCardGridSlide,
   'payoff-slide': payoffSlide,
@@ -34,6 +41,7 @@ export const SLIDE_TYPES = {
   'poll-slide': pollSlide,
   'likert-slide': likertSlide,
   'likert-slider-slide': likertSliderSlide,
+  'feedback-slide': feedbackSlide,
   'follow-invite-slide': followInviteSlide,
   'chart-slide': chartSlide,
 };

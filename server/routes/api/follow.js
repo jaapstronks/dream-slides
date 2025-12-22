@@ -11,6 +11,7 @@ import {
   handleFollowInteractionsCurrent,
   handleFollowInteractionState,
   handleFollowInteractionVote,
+  handleFollowInteractionFeedback,
 } from './follow/interactions.js';
 
 export async function handleFollowPublic({ repoRoot, req, res, url }) {
@@ -44,6 +45,16 @@ export async function handleFollowPublic({ repoRoot, req, res, url }) {
       { repoRoot, req, res, url },
       interactionVoteMatch[1],
       interactionVoteMatch[2]
+    );
+
+  const interactionFeedbackMatch = url.pathname.match(
+    /^\/api\/follow\/([^/]+)\/interactions\/([^/]+)\/feedback$/
+  );
+  if (interactionFeedbackMatch)
+    return handleFollowInteractionFeedback(
+      { repoRoot, req, res, url },
+      interactionFeedbackMatch[1],
+      interactionFeedbackMatch[2]
     );
 
   const questionsMatch = url.pathname.match(
