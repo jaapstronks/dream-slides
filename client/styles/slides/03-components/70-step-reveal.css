@@ -5,8 +5,10 @@
   pointer-events: none;
 }
 .slide-card-stack .card-stack-row,
+.slide-kpi-metrics .kpi-metric,
 .slide-icon-card-grid .icon-card,
-.slide-lijstje .lijst-item {
+.slide-lijstje .lijst-item,
+.slide-agenda-timeline .timeline-item {
   transition: opacity 180ms ease, transform 180ms ease;
 }
 
@@ -30,8 +32,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .slide-card-stack .card-stack-row,
+  .slide-kpi-metrics .kpi-metric,
   .slide-icon-card-grid .icon-card,
-  .slide-lijstje .lijst-item {
+  .slide-lijstje .lijst-item,
+  .slide-agenda-timeline .timeline-item {
     transition: none;
   }
   .sb-step-hidden {

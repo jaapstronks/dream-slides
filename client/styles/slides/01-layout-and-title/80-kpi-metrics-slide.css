@@ -1,0 +1,158 @@
+/* KPI / big-number metrics slide (1–4 tiles) */
+
+.slide-kpi-metrics .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-kpi-metrics[data-metric-count='2'] .slide-inner,
+.slide-kpi-metrics[data-metric-count='3'] .slide-inner {
+  /* For 2–3 metrics, center the whole block vertically to avoid a “top heavy” slide. */
+  justify-content: center;
+}
+
+.slide-kpi-metrics .heading {
+  font-family: var(--font-heading);
+  font-size: calc(var(--font-size-heading) + 6px);
+  line-height: 1.1;
+  margin: 0 0 28px;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+}
+
+.slide-kpi-metrics .kpi-grid {
+  display: grid;
+  gap: 26px;
+  align-content: center;
+  justify-items: stretch;
+}
+
+.slide-kpi-metrics .kpi-grid[data-metric-count='1'] {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='2'] {
+  grid-template-columns: 1fr 1fr;
+  justify-items: stretch;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='3'] {
+  /* 3-up: avoid overly tall tiles by keeping a single row that sizes to content */
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='4'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  flex: 1;
+  min-height: 0;
+  align-content: stretch;
+}
+
+.slide-kpi-metrics .kpi-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 12px;
+  border-radius: 26px;
+  padding: 32px 34px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.slide-kpi-metrics .kpi-grid[data-metric-count='1'] .kpi-metric {
+  width: min(980px, 70%);
+  min-height: 560px;
+  padding: 54px 60px;
+  align-items: center;
+  text-align: center;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='2'] .kpi-metric {
+  min-height: 320px;
+  padding: 30px 32px;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='3'] .kpi-metric {
+  min-height: 300px;
+  padding: 28px 30px;
+}
+
+.slide-kpi-metrics .kpi-value {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+.slide-kpi-metrics .kpi-value-num {
+  font-size: 108px;
+  line-height: 1;
+}
+.slide-kpi-metrics .kpi-unit {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.slide-kpi-metrics .kpi-grid[data-metric-count='1'] .kpi-value-num {
+  font-size: 156px;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='1'] .kpi-unit {
+  font-size: 54px;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='4'] .kpi-value-num {
+  font-size: 96px;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='3'] .kpi-value-num {
+  font-size: 98px;
+}
+
+.slide-kpi-metrics .kpi-label {
+  font-family: var(--font-body);
+  font-size: calc(var(--font-size-body) + 6px);
+  line-height: 1.18;
+  color: var(--color-text);
+  margin-top: 2px;
+}
+
+.slide-kpi-metrics .kpi-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--color-text-muted);
+  margin-top: 6px;
+}
+.slide-kpi-metrics .kpi-grid[data-metric-count='1'] .kpi-meta {
+  justify-content: center;
+}
+
+.slide-kpi-metrics .kpi-delta {
+  color: var(--color-text);
+}
+.slide-kpi-metrics .kpi-delta.is-positive {
+  color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text));
+}
+.slide-kpi-metrics .kpi-delta.is-negative {
+  color: color-mix(in srgb, #b00020 80%, var(--color-text));
+}
+
+/* Accent: highlight first metric tile */
+.slide-kpi-metrics.is-accent-best .kpi-metric.is-primary {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, rgba(0, 0, 0, 0.16));
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--color-accent) 18%, transparent),
+    0 18px 48px rgba(0, 0, 0, 0.12);
+}
+.slide-kpi-metrics.is-accent-risk .kpi-metric.is-primary {
+  border-color: color-mix(in srgb, #b00020 55%, rgba(0, 0, 0, 0.16));
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, #b00020 16%, transparent),
+    0 18px 48px rgba(0, 0, 0, 0.12);
+}
+
+

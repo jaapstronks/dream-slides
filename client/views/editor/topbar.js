@@ -1,6 +1,7 @@
 import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
 import { createUiModeSwitcher } from '../ui-mode-switcher.js';
 import { logout } from '../../lib/auth.js';
+import { installDismissOnOutside } from '../../lib/dom.js';
 
 export function createEditorTopbar({
   h,
@@ -297,21 +298,16 @@ export function createEditorTopbar({
   ]);
   moreDetails.append(moreSummary, moreMenu);
 
-  // Close the "more" menu on outside click / Escape (consistent with other dropdowns).
-  const onMoreDocClick = (e) => {
-    if (!moreDetails.open) return;
-    if (moreDetails.contains(e.target)) return;
-    moreDetails.open = false;
-  };
-  const onMoreDocKey = (e) => {
-    if (e.key === 'Escape' && moreDetails.open) moreDetails.open = false;
-  };
-  document.addEventListener('click', onMoreDocClick);
-  document.addEventListener('keydown', onMoreDocKey);
-  detachers.push(() => {
-    document.removeEventListener('click', onMoreDocClick);
-    document.removeEventListener('keydown', onMoreDocKey);
-  });
+  // Close the "more" menu on outside click / Escape (capture-phase; robust against stopPropagation()).
+  detachers.push(
+    installDismissOnOutside({
+      rootEl: moreDetails,
+      isOpen: () => !!moreDetails.open,
+      close: () => {
+        moreDetails.open = false;
+      },
+    })
+  );
 
   // Ensure menu items close the dropdown before executing actions.
   const closeMoreOnClick = (btn) => {

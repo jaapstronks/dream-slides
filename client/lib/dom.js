@@ -64,3 +64,49 @@ export function h(tag, attrs = {}, children = []) {
   }
   return el;
 }
+
+// Install a robust "dismiss on outside click + Escape" handler.
+// Uses capture-phase pointerdown so it still works even if other handlers call
+// stopPropagation() on click events.
+export function installDismissOnOutside({
+  rootEl,
+  isOpen = () => false,
+  close = () => {},
+  returnFocusEl = null,
+} = {}) {
+  if (!rootEl || typeof rootEl.contains !== 'function') return () => {};
+
+  const onDocPointerDown = (ev) => {
+    try {
+      if (!isOpen()) return;
+      const t = ev?.target;
+      if (t && rootEl.contains(t)) return;
+      close();
+    } catch {
+      // ignore
+    }
+  };
+
+  const onDocKeyDown = (ev) => {
+    try {
+      if (ev?.key !== 'Escape') return;
+      if (!isOpen()) return;
+      close();
+      try {
+        returnFocusEl?.focus?.();
+      } catch {
+        // ignore
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  document.addEventListener('pointerdown', onDocPointerDown, true);
+  document.addEventListener('keydown', onDocKeyDown, true);
+
+  return () => {
+    document.removeEventListener('pointerdown', onDocPointerDown, true);
+    document.removeEventListener('keydown', onDocKeyDown, true);
+  };
+}

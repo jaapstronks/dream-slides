@@ -11,7 +11,7 @@ export function openAiWizard({
   const title = h('h2', { text: 'AI-presentatiewizard' });
   const help = h('div', {
     class: 'help modal-hint',
-    text: 'Plak ruwe notities of een brief. De wizard maakt een nieuwe presentatie op basis van onze diatypen (begint met een titeldia, daarna inhoud-/citaatdia’s). Tip: als je 4 of 6 dingen van hetzelfde type hebt (bijv. fases, pijlers, doelen), kan de wizard ook “4 kaarten” of “Iconen kaarten” gebruiken.',
+    text: 'Plak ruwe notities of een document. De wizard maakt een nieuwe presentatie op basis van onze diatypen (start met een titeldia, daarna secties + detaildia’s). Richtlijnen: een echte tijdlijn/roadmap met fases (verleden→heden→toekomst, Q1/Q2/Q3) wordt bij voorkeur “Roadmap”. Een meeting-agenda is meestal beter als “Lijstje” of bullets. Sets van 4–6 parallelle items (pijlers, doelen, principes) worden vaak “Iconen kaarten”. Publieksvragen horen als interactiedia (Poll / Likert / Slider / Feedback) — niet als gewone inhouddia. Een lijst met mensen (naam + rol) wordt meestal “Team cards”; een lijst met organisaties vaak “Logo wall”.',
   });
   const ta = h('textarea', {
     class: 'form-input form-textarea-lg',

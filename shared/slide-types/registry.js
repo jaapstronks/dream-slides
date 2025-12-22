@@ -20,6 +20,8 @@ import followInviteSlide from './types/follow-invite-slide.js';
 import chartSlide from './types/chart-slide.js';
 import feedbackSlide from './types/feedback-slide.js';
 import tableSlide from './types/table-slide.js';
+import agendaTimelineSlide from './types/agenda-timeline-slide.js';
+import kpiMetricsSlide from './types/kpi-metrics-slide.js';
 
 export const SLIDE_TYPES = {
   'title-slide': titleSlide,
@@ -27,6 +29,8 @@ export const SLIDE_TYPES = {
   'content-slide': contentSlide,
   'table-slide': tableSlide,
   'lijstje-slide': lijstjeSlide,
+  'agenda-timeline-slide': agendaTimelineSlide,
+  'kpi-metrics-slide': kpiMetricsSlide,
   'split-partner-title-slide': splitPartnerTitleSlide,
   'image-text-slide': imageTextSlide,
   'video-slide': videoSlide,

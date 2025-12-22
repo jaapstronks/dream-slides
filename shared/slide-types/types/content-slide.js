@@ -35,7 +35,9 @@ export default {
   ],
   defaults: {
     title: 'Nieuwe slide',
-    layout: 'two-column',
+    // Default to a simple, readable layout. The AI wizard (and users) can opt into
+    // two-column for dense content.
+    layout: 'one-column',
     body: '- Eerste punt\n- Tweede punt',
     background: 'lime',
   },

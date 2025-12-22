@@ -141,6 +141,13 @@ function normalizeDeckSlide(raw) {
     const bgImage = typeof content.bgImage === 'string' ? content.bgImage.trim() : '';
     if (!bgImage) content.bgImage = pickRandom(TITLE_BG_PRESETS);
   }
+  if (type === 'poll-slide') {
+    // pollId is required at runtime for interaction state. Deck imports (including AI output)
+    // may omit it, so we ensure it exists here (mirrors newSlide()).
+    const pollId =
+      typeof content.pollId === 'string' ? content.pollId.trim() : '';
+    if (!pollId) content.pollId = cryptoUuid();
+  }
 
   return { id: cryptoUuid(), type, content };
 }
