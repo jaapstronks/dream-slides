@@ -1,6 +1,7 @@
 export function attachSlideListKeyNavigation({
   slideListEl,
   pres,
+  getSlides,
   getSelectedSlideId,
   setSelectedSlideId,
   rerenderSlideList,
@@ -8,7 +9,8 @@ export function attachSlideListKeyNavigation({
   rerenderPreview,
 } = {}) {
   const selectSlideByIndex = (idx, { scroll = true } = {}) => {
-    const slides = pres?.slides || [];
+    const slides =
+      typeof getSlides === 'function' ? getSlides() : pres?.slides || [];
     if (!slides.length) return;
     const nextIdx = Math.max(0, Math.min(slides.length - 1, idx));
     const next = slides[nextIdx];
@@ -49,7 +51,8 @@ export function attachSlideListKeyNavigation({
     if (!inList) {
       if (shouldIgnoreKeyEvent(e)) return;
       e.preventDefault();
-      const slides = pres?.slides || [];
+      const slides =
+        typeof getSlides === 'function' ? getSlides() : pres?.slides || [];
       const curIdx = slides.findIndex(
         (s) => s.id === getSelectedSlideId?.()
       );
@@ -92,9 +95,10 @@ export function attachSlideListKeyNavigation({
     if (nextEl.classList.contains('slide-item')) {
       const sid = String(nextEl.dataset.slideId || '').trim();
       if (!sid) return;
-      const slides = pres?.slides || [];
-      const idx = slides.findIndex((s) => String(s?.id || '') === sid);
-      if (idx < 0) return;
+      const slides =
+        typeof getSlides === 'function' ? getSlides() : pres?.slides || [];
+      const exists = slides.some((s) => String(s?.id || '') === sid);
+      if (!exists) return;
       setSelectedSlideId?.(sid);
       rerenderSlideList?.();
       rerenderEditor?.();

@@ -47,4 +47,7 @@ Add notes here when we introduce changes that operators need to know about, e.g.
 - storage structure changes
 - changes that affect published URLs
 
+#### 2025-12 — Workspace collaboration foundations
 
+- Added new persisted storage dir: `server/data/presentation-versions/` (bounded snapshot history for restore).
+- Added in-memory advisory edit presence/locks (no persistent storage; expires automatically).

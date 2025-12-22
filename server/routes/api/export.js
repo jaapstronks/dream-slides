@@ -2,6 +2,9 @@ import { buildStandaloneHtml } from '../../utils/export-html.js';
 import { buildPrintHtml } from '../../utils/export-print.js';
 import { buildSlidesPdfHtml } from '../../utils/export-pdf-slides.js';
 import { buildSlidesPngExportHtml } from '../../utils/export-png-slides.js';
+import { buildPptxBuffer } from '../../utils/export-pptx.js';
+import { buildHandoffZipBuffer } from '../../utils/export-handoff-zip.js';
+import { buildNotesDocxBuffer, buildNotesMarkdown } from '../../utils/export-notes.js';
 import { renderSlideToPngBuffer } from '../../utils/render-png.js';
 import { safeFilename } from '../../utils/filename.js';
 import { stripLiveOnlySlidesFromPresentation } from '../../utils/public-output.js';
@@ -181,6 +184,147 @@ export async function handleExports({ repoRoot, req, res, url, authedUser }) {
       'Content-Disposition': `attachment; filename="${safeFilename(
         (projected.title || 'presentation') + langSuffix
       )}-slide-${String(n).padStart(2, '0')}.png"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(buf);
+    return true;
+  }
+
+  const exportPptxMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/pptx$/
+  );
+  if (exportPptxMatch && req.method === 'GET') {
+    const id = exportPptxMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const theme = await loadTheme(repoRoot, projected?.theme);
+
+    const scaleParam = url.searchParams.get('scale');
+    const scale = Math.max(1, Math.min(3, Number(scaleParam) || 2));
+
+    let buf;
+    try {
+      buf = await buildPptxBuffer(repoRoot, filteredPres, { scale, theme });
+    } catch (e) {
+      return badRequest(res, String(e?.message || e));
+    }
+
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
+    res.writeHead(200, {
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        (projected.title || 'presentation') + langSuffix
+      )}.pptx"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(buf);
+    return true;
+  }
+
+  const exportHandoffZipMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/handoff\.zip$/
+  );
+  if (exportHandoffZipMatch && req.method === 'GET') {
+    const id = exportHandoffZipMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const theme = await loadTheme(repoRoot, projected?.theme);
+
+    const scaleParam = url.searchParams.get('scale');
+    const scale = Math.max(1, Math.min(3, Number(scaleParam) || 2));
+
+    let buf;
+    try {
+      buf = await buildHandoffZipBuffer(repoRoot, filteredPres, {
+        scale,
+        theme,
+        lang: exportLang || '',
+      });
+    } catch (e) {
+      return badRequest(res, String(e?.message || e));
+    }
+
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
+    res.writeHead(200, {
+      'Content-Type': 'application/zip',
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        (projected.title || 'presentation') + langSuffix
+      )}-handoff.zip"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(buf);
+    return true;
+  }
+
+  const exportNotesMdMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/notes\.md$/
+  );
+  if (exportNotesMdMatch && req.method === 'GET') {
+    const id = exportNotesMdMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const md = buildNotesMarkdown(filteredPres, { includeEmpty: true });
+
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
+    res.writeHead(200, {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        (projected.title || 'presentation') + langSuffix
+      )}-notes.md"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(md);
+    return true;
+  }
+
+  const exportNotesDocxMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/export\/notes\.docx$/
+  );
+  if (exportNotesDocxMatch && req.method === 'GET') {
+    const id = exportNotesDocxMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
+    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
+    const md = buildNotesMarkdown(filteredPres, { includeEmpty: true });
+
+    let buf;
+    try {
+      buf = await buildNotesDocxBuffer(md);
+    } catch (e) {
+      return badRequest(res, String(e?.message || e));
+    }
+
+    const langSuffix =
+      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
+    res.writeHead(200, {
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'Content-Disposition': `attachment; filename="${safeFilename(
+        (projected.title || 'presentation') + langSuffix
+      )}-notes.docx"`,
       'Cache-Control': 'no-store',
     });
     res.end(buf);

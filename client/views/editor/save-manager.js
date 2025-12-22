@@ -6,6 +6,7 @@ export function createSaveManager({
   SLIDE_TYPES,
   normalizeLang,
   otherLang,
+  onConflict,
 } = {}) {
   let dirty = false;
   let saving = false;
@@ -13,6 +14,7 @@ export function createSaveManager({
   let lastErrorToast = '';
   let dirtyToastShown = false;
   let autosaveTimer = null;
+  let blockedByConflict = false;
 
   let editVersion = 0;
   let savedVersion = 0;
@@ -166,11 +168,13 @@ export function createSaveManager({
       dirtyToastShown = true;
     }
     updatePills();
-    scheduleAutosave();
+    // If we're blocked by a conflict, don't keep retrying. User must reload.
+    if (!blockedByConflict) scheduleAutosave();
   };
 
   const requestSave = async () => {
     if (!dirty) return;
+    if (blockedByConflict) return;
     if (saveInFlight) {
       saveQueued = true;
       return;
@@ -219,11 +223,24 @@ export function createSaveManager({
       await saveInFlight;
       savedVersion = Math.max(savedVersion, savingVersion);
     } catch (e) {
+      // Conflict: someone else saved a newer version. Stop autosave spam and ask user to reload.
+      if (Number(e?.statusCode) === 409) {
+        blockedByConflict = true;
+        lastError =
+          'Conflict: deze presentatie is tussendoor gewijzigd. Herlaad om door te gaan.';
+        toast.error(lastError, { id: 'save-status', durationMs: 12000 });
+        try {
+          onConflict?.(e);
+        } catch {
+          // ignore
+        }
+      } else {
       lastError = String(e.message || e);
       toast.error(`Opslaan mislukt: ${lastError}`, {
         id: 'save-status',
         durationMs: 8000,
       });
+      }
     } finally {
       saveInFlight = null;
       saving = false;
@@ -244,7 +261,7 @@ export function createSaveManager({
       // The next user edit will schedule another autosave attempt.
       if (saveQueued) {
         saveQueued = false;
-        requestSave();
+        if (!blockedByConflict) requestSave();
       }
     }
   };
@@ -263,6 +280,7 @@ export function createSaveManager({
     isDirty: () => dirty,
     isSaving: () => saving,
     getLastError: () => lastError,
+    isBlockedByConflict: () => blockedByConflict,
   };
 }
 

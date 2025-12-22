@@ -86,19 +86,54 @@ Client behavior (first iteration):
 ### UI changes (Phase 1)
 
 - List screen:
-  - “Workspace presentaties”
-  - “Mijn privé presentaties”
-  - On private cards: action “Delen met workspace…”
-  - On workspace cards: show a small “Workspace” label (readability)
+  - Tabs: “Alles / Workspace / Privé” with counts
+  - Workspace shown as a single-row strip in “Alles”
+  - Cards show: thumbnail, title, author, last edit, “Open” + “Verwijder”
+- Editor:
+  - “Delen met workspace…” lives in the topbar “Meer opties” menu
 
 ---
 
 ### Phasing (ties to roadmap)
 
 - **Phase 1 (now)**: scope + list separation + move-to-workspace + optimistic concurrency
-- **Phase 2 (later)**: soft locks / edit presence (TTL) to reduce collisions for small teams
-- **Phase 3 (roadmap Project G)**: bounded snapshots + restore/download
+- **Phase 2 (next)**: soft locks / edit presence (TTL) to reduce collisions for small teams
+- **Phase 3 (next, roadmap Project G)**: bounded snapshots + restore/download (lightweight version history)
 - **Phase 4 (roadmap Project D)**: proper ACL (owner/editors/viewers) + share UI
+
+---
+
+### Next steps (implementing now)
+
+#### A) Lightweight version history (snapshots) + restore (Project G foundation)
+
+- **Storage**: keep bounded snapshots per presentation (e.g. last 50) in a separate data dir (no bloat in the main presentation JSON).
+- **Auto snapshots**: snapshot on successful updates, but throttle (avoid writing a snapshot on every autosave tick).
+- **Manual snapshot**: explicit “Save point” from the editor.
+- **Restore**: always create a “pre-restore” snapshot, then restore via the normal update pipeline, guarded by `If-Match`.
+
+API:
+
+- `GET /api/presentations/:id/versions`
+- `POST /api/presentations/:id/versions` (manual snapshot)
+- `POST /api/presentations/:id/versions/:versionId/restore`
+
+UI:
+
+- Editor topbar menu: “Versies…” modal → list snapshots → “Herstel”
+
+#### B) Presence / soft locking (advisory, TTL-based)
+
+- **Goal**: reduce collisions by showing “Edited by X” when someone else has the editor open.
+- **Advisory only**: do not hard-block edits; optimistic concurrency remains the backstop.
+- **TTL lock**: acquire + refresh periodically; server expires stale locks; editor releases on detach/beforeunload.
+
+API:
+
+- `GET /api/presentations/:id/lock`
+- `POST /api/presentations/:id/lock/acquire`
+- `POST /api/presentations/:id/lock/refresh`
+- `POST /api/presentations/:id/lock/release`
 
 ---
 
@@ -114,7 +149,8 @@ Client behavior (first iteration):
   - [x] Smoke-tested:
     - `/api/presentations` returns `scope`, `revision`, `createdBy`, `updatedBy`
     - storage-layer conflict behavior: mismatch → 409, match → revision increments
-  - [ ] Follow-up: add a small UI affordance on 409 (“Reload” button / auto-reload prompt) in the editor
+  - [x] Follow-up: add a small UI affordance on 409 (“Reload” button / auto-reload prompt) in the editor
   - [x] UX tweak: moved “Delen met workspace” from list cards into the editor topbar (Meer opties menu)
-
-
+  - [x] Next: implement snapshot version history + restore UI
+  - [x] Next: implement advisory presence/soft-lock (TTL)
+  - [x] Added: bounded snapshot storage + restore endpoints + editor “Versies…” modal + advisory presence pill (TTL locks)

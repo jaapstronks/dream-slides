@@ -33,6 +33,19 @@
   min-width: 0;
 }
 
+.topbar-presence {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
+  font-size: var(--ps-text-xs);
+  color: hsl(var(--app-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .topbar-pres-title {
   appearance: none;
   display: flex;

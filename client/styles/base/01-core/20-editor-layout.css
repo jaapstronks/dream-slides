@@ -61,6 +61,40 @@
   border-bottom: 1px solid hsl(var(--app-border-subtle));
 }
 
+.is-editor .slides-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  padding: var(--ps-space-2) var(--ps-space-3);
+  border-bottom: 1px solid hsl(var(--app-border-subtle));
+}
+
+.is-editor .slides-search-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.is-editor .slides-search-clear {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: var(--ps-text-base);
+  line-height: 1;
+}
+
+.is-editor .slides-search-stats {
+  flex-shrink: 0;
+  min-width: 52px;
+  text-align: right;
+  font-size: var(--ps-text-xs);
+  color: hsl(var(--app-text-tertiary));
+  font-variant-numeric: tabular-nums;
+}
+
+.is-editor.is-slides-collapsed .slides-search-row {
+  display: none;
+}
+
 .is-editor .slides-panel-header h2 {
   margin: 0;
   padding: 0;

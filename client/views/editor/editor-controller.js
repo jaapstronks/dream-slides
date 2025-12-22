@@ -24,6 +24,7 @@ import { createSaveManager } from './save-manager.js';
 import { openTitleModal as openTitleModalImpl } from './modals/title-modal.js';
 import { openTranslateSlideModal as openTranslateSlideModalImpl } from './modals/translate-slide-modal.js';
 import { openTranslateFieldModal as openTranslateFieldModalImpl } from './modals/translate-field-modal.js';
+import { openConflictModal as openConflictModalImpl } from './modals/conflict-modal.js';
 import { normalizeLang, otherLang } from '../../lib/i18n.js';
 import { phosphorIconUrl } from '../../../shared/phosphor-icons.js';
 import {
@@ -34,6 +35,7 @@ import {
 import { loadEditorModel } from './load-editor-model.js';
 import { attachEditorLifecycle } from './editor-lifecycle.js';
 import { getFeatures } from '../../lib/features.js';
+import { attachPresentationPresenceLock } from './presence-lock.js';
 
 export async function createEditorController({
   root,
@@ -74,9 +76,12 @@ export async function createEditorController({
   let detachTopbar = () => {};
   let detachSlideListKeys = () => {};
   let detachLifecycle = () => {};
+  let detachPresenceLock = () => {};
+  let detachFindShortcut = () => {};
 
   // Open overlays register a close() here so cleanup can safely close them.
   const openOverlayClosers = new Set();
+  let conflictModalShown = false;
 
   const saveManager = createSaveManager({
     api,
@@ -86,6 +91,17 @@ export async function createEditorController({
     SLIDE_TYPES,
     normalizeLang,
     otherLang,
+    onConflict: (err) => {
+      if (conflictModalShown) return;
+      conflictModalShown = true;
+      openConflictModalImpl({
+        h,
+        root,
+        pres,
+        conflictDetails: err?.details || null,
+        openOverlayClosers,
+      });
+    },
   });
   const markDirty = saveManager.markDirty;
   const requestSave = saveManager.requestSave;
@@ -203,6 +219,14 @@ export async function createEditorController({
     syncPublishUi,
     openOverlayClosers,
     markDirty,
+    setPresenceText: (setter) => {
+      // Wire editor runtime presence updates into the topbar slot.
+      detachPresenceLock = attachPresentationPresenceLock({
+        api,
+        id,
+        onPresenceText: (t) => setter?.(t),
+      });
+    },
   });
   topbarTitle = topbarApi.topbarTitleEl;
   detachTopbar = topbarApi.detach || (() => {});
@@ -277,6 +301,30 @@ export async function createEditorController({
   shell.append(layout);
   root.append(shell);
 
+  // In-editor shortcut: Cmd/Ctrl+F focuses the slide search (without clobbering
+  // the browser find while typing inside a text field).
+  try {
+    const onFindKey = (e) => {
+      try {
+        const key = String(e?.key || '').toLowerCase();
+        const isFind = key === 'f' && (e?.metaKey || e?.ctrlKey);
+        if (!isFind) return;
+        const t = e?.target;
+        const tag = String(t?.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (t?.isContentEditable) return;
+        e.preventDefault();
+        slidesPanel?.focusSearch?.();
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('keydown', onFindKey);
+    detachFindShortcut = () => window.removeEventListener('keydown', onFindKey);
+  } catch {
+    // ignore
+  }
+
   // If this was created via "Nieuw maken", prompt once to set a title.
   try {
     const shouldPrompt =
@@ -303,8 +351,60 @@ export async function createEditorController({
     rerenderPreview: () => rerenderPreview(),
     onRequestInsert: ({ afterSlideId } = {}) =>
       openSlideTypeModal({ afterSlideId }),
+    getSearchQuery: () => slidesPanel?.getSearchQuery?.() || '',
+    onAfterSelectSlide: ({ slideId, query } = {}) => {
+      const q = String(query || '').trim();
+      if (!q) return;
+      const slide = (pres?.slides || []).find((s) => s?.id === slideId);
+      if (!slide) return;
+
+      const qLower = q.toLowerCase();
+      const notes = String(slide?.notes || '');
+      const notesIdx = notes.toLowerCase().indexOf(qLower);
+      if (notesIdx >= 0) {
+        try {
+          previewNotesTa?.focus?.();
+          previewNotesTa?.setSelectionRange?.(notesIdx, notesIdx + q.length);
+          previewNotesTa?.scrollIntoView?.({ block: 'nearest' });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      // Generic fallback: find the first matching input/textarea in the edit pane.
+      try {
+        const fields = Array.from(
+          editorMount.querySelectorAll('input.form-input, textarea.form-input')
+        );
+        for (const el of fields) {
+          const val = String(el?.value || '');
+          const idx = val.toLowerCase().indexOf(qLower);
+          if (idx < 0) continue;
+          el.focus?.();
+          try {
+            el.setSelectionRange?.(idx, idx + q.length);
+          } catch {
+            // Some inputs don't support selectionRange.
+          }
+          el.scrollIntoView?.({ block: 'nearest' });
+          return;
+        }
+      } catch {
+        // ignore
+      }
+    },
   });
-  rerenderSlideList = slideListApi.rerenderSlideList;
+  const rawRerenderSlideList = slideListApi.rerenderSlideList;
+  rerenderSlideList = () => {
+    const stats = rawRerenderSlideList?.();
+    try {
+      slidesPanel?.setSearchStats?.(stats);
+    } catch {
+      // ignore
+    }
+    return stats;
+  };
   updateSelectedSlideListItem = slideListApi.updateSelectedSlideListItem;
   detachSlideListKeys = slideListApi.detach;
 
@@ -424,6 +524,11 @@ export async function createEditorController({
   const detach = () => {
     try {
       detachLifecycle();
+      try {
+        detachPresenceLock();
+      } catch {
+        // ignore
+      }
       for (const close of Array.from(openOverlayClosers)) {
         try {
           close();
@@ -439,6 +544,7 @@ export async function createEditorController({
       detachTopbar();
       detachTopbarDropdown();
       detachSlideListKeys();
+      detachFindShortcut();
       // Keep the collapsed preference persisted, but don't leak the class outside the editor.
       slidesCollapsedPref.clearClass();
       previewCollapsedPref.clearClass();

@@ -162,6 +162,62 @@ export function setupPublishExportDropdown({
     h('button', {
       class: 'dropdown-item',
       type: 'button',
+      text: 'PPTX',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/pptx`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'Handoff ZIP',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/handoff.zip`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'Notes (MD)',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/notes.md`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
+      text: 'Notes (DOCX)',
+      onclick: () => {
+        publishDetails.open = false;
+        const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+        window.open(
+          buildExportUrl(`/api/presentations/${id}/export/notes.docx`, lang),
+          '_blank',
+          'noopener,noreferrer'
+        );
+      },
+    }),
+    h('button', {
+      class: 'dropdown-item',
+      type: 'button',
       text: 'HTML',
       onclick: () => {
         publishDetails.open = false;
@@ -226,6 +282,58 @@ export function setupPublishExportDropdown({
           publishDetails.open = false;
           window.open(
             buildExportUrl(`/api/presentations/${id}/export/png`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'PPTX',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/pptx`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Handoff ZIP',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/handoff.zip`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Notes (MD)',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/notes.md`, other),
+            '_blank',
+            'noopener,noreferrer'
+          );
+        },
+      }),
+      h('button', {
+        class: 'dropdown-item',
+        type: 'button',
+        text: 'Notes (DOCX)',
+        onclick: () => {
+          publishDetails.open = false;
+          window.open(
+            buildExportUrl(`/api/presentations/${id}/export/notes.docx`, other),
             '_blank',
             'noopener,noreferrer'
           );

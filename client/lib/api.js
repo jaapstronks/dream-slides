@@ -6,21 +6,29 @@ export async function api(path, opts = {}) {
   if (!res.ok) {
     const ct = res.headers.get('content-type') || '';
     if (ct.includes('application/json')) {
+      let obj = null;
       try {
-        const obj = await res.json();
-        const msg =
-          (obj && typeof obj === 'object' && (obj.details || obj.error)) ||
-          null;
-        throw new Error(
+        obj = await res.json();
+      } catch {
+        obj = null;
+      }
+      if (obj && typeof obj === 'object') {
+        const msg = (obj.error || obj.details) ?? null;
+        const err = new Error(
           (typeof msg === 'string' && msg.trim()) ||
             `Request failed (${res.status})`
         );
-      } catch (e) {
-        // If parsing fails, fall back to plain text
+        err.statusCode = res.status;
+        err.details = obj.details || null;
+        throw err;
       }
     }
     const body = await res.text();
-    throw new Error((body && body.trim()) || `Request failed (${res.status})`);
+    const err = new Error(
+      (body && body.trim()) || `Request failed (${res.status})`
+    );
+    err.statusCode = res.status;
+    throw err;
   }
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) return await res.json();

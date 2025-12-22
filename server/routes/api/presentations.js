@@ -31,6 +31,17 @@ import {
   canReadPresentation,
   canWritePresentation,
 } from '../../utils/presentation-authz.js';
+import {
+  createPresentationVersion,
+  getPresentationVersion,
+  listPresentationVersions,
+} from '../../storage/presentations/versions.js';
+import {
+  acquirePresentationLock,
+  getPresentationLock,
+  refreshPresentationLock,
+  releasePresentationLock,
+} from '../../utils/presentation-locks.js';
 
 // In-process translation job lock (prevents double-spending tokens)
 const missingTranslationJobs = new Map();
@@ -490,6 +501,172 @@ export async function handlePresentations({
       return true;
     }
     return methodNotAllowed(res, ['GET', 'PUT', 'DELETE']);
+  }
+
+  // Version history (snapshots)
+  const versionsMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/versions$/
+  );
+  if (versionsMatch) {
+    const id = versionsMatch[1];
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    if (req.method === 'GET') {
+      const versions = await listPresentationVersions(repoRoot, id);
+      serveJson(res, 200, versions);
+      return true;
+    }
+
+    if (req.method === 'POST') {
+      if (!canWritePresentation({ user: authedUser, pres }))
+        return unauthorized(res);
+      const body = await json(req);
+      const label =
+        typeof body?.label === 'string' ? body.label.trim() : '';
+      const snap = await createPresentationVersion(repoRoot, id, pres, {
+        actorEmail: authedUser?.email || null,
+        reason: 'manual',
+        label,
+      });
+      serveJson(res, 201, {
+        ok: true,
+        version: snap
+          ? {
+              id: snap.id,
+              created: snap.created,
+              createdBy: snap.createdBy || null,
+              reason: snap.reason || 'manual',
+              revision: snap.revision || null,
+              title: snap.title || '',
+            }
+          : null,
+      });
+      return true;
+    }
+
+    return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  const restoreMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/versions\/([^/]+)\/restore$/
+  );
+  if (restoreMatch) {
+    const id = restoreMatch[1];
+    const versionId = restoreMatch[2];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canWritePresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+
+    const expectedRevision = authedUser?.isAdmin ? null : parseIfMatchRevision(req);
+    if (!authedUser?.isAdmin && expectedRevision == null)
+      return serveJson(res, 428, { error: 'Missing If-Match revision' });
+
+    const v = await getPresentationVersion(repoRoot, id, versionId);
+    const snapPres = v?.presentation;
+    if (!v || !snapPres) return notFound(res);
+
+    // Safety net: snapshot current state before restoring.
+    try {
+      await createPresentationVersion(repoRoot, id, pres, {
+        actorEmail: authedUser?.email || null,
+        reason: 'pre_restore',
+        label: `before restore ${versionId}`,
+      });
+    } catch {
+      // best-effort
+    }
+
+    try {
+      const updated = await updatePresentation(repoRoot, id, snapPres, {
+        expectedRevision,
+        actorEmail: authedUser?.email || null,
+        restoreFromVersionId: versionId,
+        reason: 'restore',
+      });
+      serveJson(res, 200, { ok: true, presentation: updated });
+    } catch (e) {
+      if (e?.statusCode)
+        return serveJson(res, e.statusCode, {
+          error: e.message,
+          details: e.details || null,
+        });
+      throw e;
+    }
+    return true;
+  }
+
+  // Presence / soft locks (advisory)
+  const lockStatusMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/lock$/
+  );
+  if (lockStatusMatch) {
+    const id = lockStatusMatch[1];
+    if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canReadPresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+    const lock = getPresentationLock(id);
+    serveJson(res, 200, { ok: true, lock });
+    return true;
+  }
+
+  const lockAcquireMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/lock\/acquire$/
+  );
+  if (lockAcquireMatch) {
+    const id = lockAcquireMatch[1];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canWritePresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+    const result = acquirePresentationLock(id, {
+      email: authedUser?.email,
+      name: authedUser?.name,
+    });
+    serveJson(res, result.ok ? 200 : 409, result);
+    return true;
+  }
+
+  const lockRefreshMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/lock\/refresh$/
+  );
+  if (lockRefreshMatch) {
+    const id = lockRefreshMatch[1];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canWritePresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+    const result = refreshPresentationLock(id, {
+      email: authedUser?.email,
+    });
+    serveJson(res, result.ok ? 200 : 409, result);
+    return true;
+  }
+
+  const lockReleaseMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/lock\/release$/
+  );
+  if (lockReleaseMatch) {
+    const id = lockReleaseMatch[1];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    const pres = await getPresentation(repoRoot, id);
+    if (!pres) return notFound(res);
+    if (!canWritePresentation({ user: authedUser, pres }))
+      return unauthorized(res);
+    const result = releasePresentationLock(id, {
+      email: authedUser?.email,
+    });
+    serveJson(res, result.ok ? 200 : 409, result);
+    return true;
   }
 
   // This module purposely does NOT handle export/publish routes.

@@ -25,6 +25,7 @@ export function createSlidesPanel({
   const flags = features && typeof features === 'object' ? features : {};
   let slideDrawerOpen = false;
   let slideDrawerAfterId = null;
+  let searchQuery = '';
 
   const left = h('div', { class: 'panel slides-panel' });
   const leftHeader = h('div', {
@@ -43,6 +44,79 @@ export function createSlidesPanel({
   const drawerBody = h('div', { class: 'slide-add' });
 
   const slideListEl = h('div', { class: 'list' });
+
+  const searchInput = h('input', {
+    class: 'form-input slides-search-input',
+    type: 'search',
+    placeholder: 'Zoek in slides…',
+    value: '',
+    'aria-label': 'Zoek in slides',
+  });
+  const searchClearBtn = h('button', {
+    class: 'btn btn-secondary is-compact slides-search-clear',
+    type: 'button',
+    text: '×',
+    title: 'Zoekveld leegmaken',
+  });
+  const searchStatsEl = h('div', {
+    class: 'slides-search-stats',
+    text: '',
+  });
+  const searchRow = h('div', { class: 'slides-search-row' }, [
+    searchInput,
+    searchClearBtn,
+    searchStatsEl,
+  ]);
+
+  const setSearchStats = (stats) => {
+    const q = String(stats?.query ?? searchQuery ?? '').trim();
+    const total = Number(stats?.total ?? (pres?.slides || []).length) || 0;
+    const shown =
+      typeof stats?.shown === 'number'
+        ? stats.shown
+        : q
+        ? 0
+        : total;
+    if (!q) searchStatsEl.textContent = `${total}`;
+    else searchStatsEl.textContent = `${shown}/${total}`;
+  };
+
+  const applySearch = (q, { autoSelect = true } = {}) => {
+    searchQuery = String(q ?? '').trim();
+    searchInput.value = searchQuery;
+    const stats = rerenderSlideList?.() || null;
+    setSearchStats(stats);
+
+    // If the current selection is hidden by the filter, auto-select the first match.
+    const qNow = String(stats?.query ?? searchQuery ?? '').trim();
+    const matchedIds = Array.isArray(stats?.matchedIds) ? stats.matchedIds : [];
+    if (autoSelect && qNow && matchedIds.length) {
+      const cur = getSelectedSlideId?.();
+      if (!matchedIds.includes(cur)) {
+        setSelectedSlideId?.(matchedIds[0]);
+        rerenderSlideList?.();
+        rerenderEditor?.();
+        rerenderPreview?.();
+      }
+    }
+  };
+
+  searchInput.addEventListener('input', () => applySearch(searchInput.value));
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      applySearch('', { autoSelect: false });
+      try {
+        searchInput.blur();
+      } catch {
+        // ignore
+      }
+    }
+  });
+  searchClearBtn.addEventListener('click', () => {
+    applySearch('', { autoSelect: false });
+    searchInput.focus?.();
+  });
 
   const closeDrawer = () => {
     slideDrawerOpen = false;
@@ -196,6 +270,7 @@ export function createSlidesPanel({
   );
 
   left.append(leftHeader);
+  left.append(searchRow);
   left.append(drawerEl);
   leftScroll.append(slideListEl);
   left.append(leftScroll);
@@ -206,6 +281,17 @@ export function createSlidesPanel({
     openSlideTypeModal,
     openSlideDrawer,
     closeDrawer,
+    getSearchQuery: () => searchQuery,
+    setSearchQuery: (q, opts) => applySearch(q, opts),
+    setSearchStats,
+    focusSearch: () => {
+      try {
+        searchInput.focus();
+        searchInput.select?.();
+      } catch {
+        // ignore
+      }
+    },
     get slideDrawerOpen() {
       return slideDrawerOpen;
     },

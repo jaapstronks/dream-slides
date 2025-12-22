@@ -2,6 +2,11 @@ import { oneLine, slideLabel, slidePrimaryLabel } from './editor-utils.js';
 import { attachSlideListKeyNavigation } from './slide-list/keyboard-nav.js';
 import { makeDragGhost } from './slide-list/drag-ghost.js';
 import { createInsertRow } from './slide-list/insert-row.js';
+import {
+  findFirstMatchInSlide,
+  normalizeQuery,
+  renderHighlightedText,
+} from './slide-list/search.js';
 
 export function setupSlideList({
   h,
@@ -15,6 +20,8 @@ export function setupSlideList({
   rerenderEditor,
   rerenderPreview,
   onRequestInsert,
+  getSearchQuery,
+  onAfterSelectSlide,
 } = {}) {
   let draggingSlideId = null;
   let dropTargetId = null;
@@ -89,8 +96,31 @@ export function setupSlideList({
 
   const rerenderSlideList = () => {
     slideListEl.innerHTML = '';
-    const slides = pres.slides || [];
+    const allSlides = pres.slides || [];
     const selectedSlideId = getSelectedSlideId?.();
+    const q = normalizeQuery(getSearchQuery?.());
+    const searchActive = !!q;
+
+    const indexById = new Map();
+    for (let i = 0; i < allSlides.length; i += 1) {
+      const sid = allSlides[i]?.id;
+      if (sid != null) indexById.set(sid, i);
+    }
+
+    const matches = [];
+    for (let i = 0; i < allSlides.length; i += 1) {
+      const s = allSlides[i];
+      if (!s) continue;
+      if (!searchActive) {
+        matches.push({ slide: s, match: null });
+        continue;
+      }
+      const m = findFirstMatchInSlide(s, q);
+      if (m) matches.push({ slide: s, match: m });
+    }
+
+    const slides = matches.map((x) => x.slide);
+    const matchedIds = slides.map((s) => s.id);
 
     const insertRow = (afterSlideId) =>
       createInsertRow({
@@ -106,11 +136,36 @@ export function setupSlideList({
         moveSlide,
       });
 
-    // Insert at the very start (before slide 1)
-    slideListEl.append(insertRow(null));
+    if (searchActive) {
+      slideListEl.append(
+        h('div', {
+          class: 'help slides-search-hint',
+          text: 'Zoekresultaten — leeg het zoekveld om te herschikken of slides toe te voegen.',
+        })
+      );
+    } else {
+      // Insert at the very start (before slide 1)
+      slideListEl.append(insertRow(null));
+    }
+
+    if (searchActive && !slides.length) {
+      slideListEl.append(
+        h('div', {
+          class: 'help slides-search-empty',
+          text: 'Geen slides gevonden.',
+        })
+      );
+      return {
+        total: allSlides.length,
+        shown: 0,
+        query: q,
+        matchedIds: [],
+      };
+    }
 
     for (let idx = 0; idx < slides.length; idx += 1) {
       const s = slides[idx];
+      const match = matches[idx]?.match || null;
       const item = h('div', { class: 'list-item slide-item' });
       item.dataset.slideId = s.id;
       if (s.id === selectedSlideId) item.classList.add('is-active');
@@ -118,7 +173,8 @@ export function setupSlideList({
       // without adding them to the tab order.
       item.tabIndex = -1;
       item.setAttribute('role', 'button');
-      item.setAttribute('aria-label', `Selecteer slide ${idx + 1}`);
+      const originalIdx = indexById.has(s.id) ? indexById.get(s.id) : idx;
+      item.setAttribute('aria-label', `Selecteer slide ${Number(originalIdx) + 1}`);
       const isDisabled =
         s?.type === 'follow-invite-slide' &&
         s?.content &&
@@ -128,29 +184,35 @@ export function setupSlideList({
 
       const fullTitle = slideLabel(s, SLIDE_TYPES);
       const primary = slidePrimaryLabel(s, SLIDE_TYPES);
-      const num = h('div', { class: 'slide-num', text: String(idx + 1) });
+      const num = h('div', {
+        class: 'slide-num',
+        text: String(Number(originalIdx) + 1),
+      });
       const isCollapsed = document.documentElement.classList.contains(
         'is-slides-collapsed'
       );
       const leftCol = h('div', {
         class: 'slide-left',
         'data-drag-tip': (() => {
+          if (searchActive) return '';
           if (!isCollapsed) return 'Sleep om te herschikken';
           const t = String(primary || '').trim();
           // Keep it short-ish; this is a hover tooltip in collapsed rail mode.
           const label = t.length > 70 ? `${t.slice(0, 67).trim()}…` : t;
           return label
-            ? `${idx + 1}. ${label} • Sleep om te herschikken`
-            : `${idx + 1}. Slide • Sleep om te herschikken`;
+            ? `${Number(originalIdx) + 1}. ${label} • Sleep om te herschikken`
+            : `${Number(originalIdx) + 1}. Slide • Sleep om te herschikken`;
         })(),
       });
       leftCol.append(
         num,
-        h('div', {
-          class: 'drag-handle slide-drag-hint',
-          'aria-hidden': 'true',
-          title: 'Sleep om te herschikken',
-        })
+        searchActive
+          ? null
+          : h('div', {
+              class: 'drag-handle slide-drag-hint',
+              'aria-hidden': 'true',
+              title: 'Sleep om te herschikken',
+            })
       );
 
       const thumbMini = h('div', { class: 'thumb thumb-mini' });
@@ -159,12 +221,37 @@ export function setupSlideList({
       } catch {
         // ignore render errors in list
       }
-      const meta = h('div', { class: 'slide-meta' }, [
-        h('div', {
+      const titleLine = h(
+        'div',
+        {
           class: 'slide-title-line',
-          text: primary,
           title: oneLine(fullTitle),
-        }),
+        },
+        searchActive
+          ? renderHighlightedText(h, primary, q)
+          : [String(primary ?? '')]
+      );
+
+      const snippetLine =
+        searchActive && match?.snippet
+          ? h(
+              'div',
+              {
+                class: 'slide-search-snippet',
+                title: oneLine(match.snippet),
+              },
+              [
+                h('span', {
+                  class: 'slide-search-src',
+                  text: match.source === 'notes' ? 'Notes: ' : 'Tekst: ',
+                }),
+                ...renderHighlightedText(h, match.snippet, q),
+              ]
+            )
+          : null;
+
+      const meta = h('div', { class: 'slide-meta' }, [
+        titleLine,
         h('div', { class: 'slide-subline' }, [
           h('div', {
             class: 'slide-type-pill',
@@ -178,25 +265,34 @@ export function setupSlideList({
               })
             : null,
         ]),
+        snippetLine,
       ]);
 
       item.append(leftCol, thumbMini, meta);
       item.addEventListener('click', () => {
+        const qNow = normalizeQuery(getSearchQuery?.());
+        const searchNow = !!qNow;
         setSelectedSlideId?.(s.id);
         rerenderSlideList();
         rerenderEditor?.();
         rerenderPreview?.();
-        // Keep keyboard navigation anchored in the list.
-        requestAnimationFrame(() => {
-          const el = slideListEl.querySelector(
-            `.list-item.slide-item[data-slide-id="${s.id}"]`
-          );
-          el?.focus?.();
-        });
+        if (searchNow) {
+          requestAnimationFrame(() => {
+            onAfterSelectSlide?.({ slideId: s.id, query: qNow });
+          });
+        } else {
+          // Keep keyboard navigation anchored in the list.
+          requestAnimationFrame(() => {
+            const el = slideListEl.querySelector(
+              `.list-item.slide-item[data-slide-id="${s.id}"]`
+            );
+            el?.focus?.();
+          });
+        }
       });
 
-      item.setAttribute('draggable', 'true');
-      item.addEventListener('dragstart', (e) => {
+      if (!searchActive) item.setAttribute('draggable', 'true');
+      if (!searchActive) item.addEventListener('dragstart', (e) => {
         e.dataTransfer.setData('text/plain', s.id);
         e.dataTransfer.effectAllowed = 'move';
         draggingSlideId = s.id;
@@ -217,7 +313,7 @@ export function setupSlideList({
         }
         setTimeout(() => ghost.remove(), 0);
       });
-      item.addEventListener('dragover', (e) => {
+      if (!searchActive) item.addEventListener('dragover', (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         if (!draggingSlideId) return;
@@ -230,11 +326,11 @@ export function setupSlideList({
         const pos = e.clientY < mid ? 'before' : 'after';
         setDropIndicator(item, pos);
       });
-      item.addEventListener('dragleave', (e) => {
+      if (!searchActive) item.addEventListener('dragleave', (e) => {
         if (e.currentTarget?.contains?.(e.relatedTarget)) return;
         if (dropTargetId === item.dataset.slideId) clearDropIndicators();
       });
-      item.addEventListener('drop', (e) => {
+      if (!searchActive) item.addEventListener('drop', (e) => {
         e.preventDefault();
         const fromId = e.dataTransfer.getData('text/plain') || draggingSlideId;
         const toId = s.id;
@@ -244,7 +340,7 @@ export function setupSlideList({
         clearDraggingVisuals();
         moveSlide({ fromId, toId, pos });
       });
-      item.addEventListener('dragend', () => {
+      if (!searchActive) item.addEventListener('dragend', () => {
         draggingSlideId = null;
         clearDropIndicators();
         clearDraggingVisuals();
@@ -252,8 +348,15 @@ export function setupSlideList({
 
       slideListEl.append(item);
       // Insert after this slide (between idx and idx+1, and also after the last slide)
-      slideListEl.append(insertRow(s.id));
+      if (!searchActive) slideListEl.append(insertRow(s.id));
     }
+
+    return {
+      total: allSlides.length,
+      shown: slides.length,
+      query: q,
+      matchedIds,
+    };
   };
 
   const updateSelectedSlideListItem = () => {
@@ -270,9 +373,16 @@ export function setupSlideList({
     }
   };
 
+  const getSlidesForNav = () => {
+    const q = normalizeQuery(getSearchQuery?.());
+    if (!q) return pres?.slides || [];
+    return (pres?.slides || []).filter((s) => !!findFirstMatchInSlide(s, q));
+  };
+
   const { selectSlideByIndex, detach } = attachSlideListKeyNavigation({
     slideListEl,
     pres,
+    getSlides: () => getSlidesForNav(),
     getSelectedSlideId,
     setSelectedSlideId,
     rerenderSlideList,

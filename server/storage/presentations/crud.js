@@ -10,6 +10,11 @@ import {
   writePresentation,
 } from './io.js';
 import { normalizePresentationScope } from '../../utils/presentation-authz.js';
+import {
+  createPresentationVersion,
+  listPresentationVersions,
+  prunePresentationVersions,
+} from './versions.js';
 
 function normalizeEmail(e) {
   const s = String(e || '').trim().toLowerCase();
@@ -44,6 +49,26 @@ function conflictError(existing) {
     updatedBy: existing?.updatedBy || null,
   };
   return err;
+}
+
+async function maybeAutoSnapshot(repoRoot, pres, { actorEmail = null, reason = 'autosave' } = {}) {
+  // Keep snapshots light and bounded. Throttle so we don't snapshot on every autosave tick.
+  // Heuristic: at most 1 snapshot per 2 minutes per presentation.
+  try {
+    const pid = String(pres?.id || '').trim();
+    if (!pid) return;
+    const existing = await listPresentationVersions(repoRoot, pid);
+    const last = existing?.[0] || null;
+    const lastCreated = last?.created ? new Date(last.created).getTime() : 0;
+    if (lastCreated && Date.now() - lastCreated < 2 * 60 * 1000) return;
+    await createPresentationVersion(repoRoot, pid, pres, {
+      actorEmail,
+      reason,
+    });
+    await prunePresentationVersions(repoRoot, pid, { keep: 50 });
+  } catch {
+    // snapshots are best-effort; never fail saves because versioning failed
+  }
 }
 
 export async function getPresentation(repoRoot, id) {
@@ -153,6 +178,10 @@ export async function updatePresentation(repoRoot, id, body, opts = {}) {
   }
 
   await writePresentation(repoRoot, candidate);
+  await maybeAutoSnapshot(repoRoot, candidate, {
+    actorEmail: normalizeEmail(opts?.actorEmail),
+    reason: opts?.reason || (opts?.restoreFromVersionId ? 'restore' : 'autosave'),
+  });
   return normalizeMeta(candidate);
 }
 

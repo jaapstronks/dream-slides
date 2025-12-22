@@ -1,4 +1,5 @@
 import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
+import { openVersionsModal as openVersionsModalImpl } from './modals/versions-modal.js';
 import { createUiModeSwitcher } from '../ui-mode-switcher.js';
 import { logout } from '../../lib/auth.js';
 import { installDismissOnOutside } from '../../lib/dom.js';
@@ -28,7 +29,28 @@ export function createEditorTopbar({
   syncPublishUi,
   openOverlayClosers,
   markDirty,
+  setPresenceText,
 } = {}) {
+  // Optional presence pill (filled by editor controller runtime)
+  const presenceEl = h('div', {
+    class: 'topbar-presence',
+    text: '',
+  });
+  const setPresence = (t) => {
+    const s = String(t || '').trim();
+    presenceEl.textContent = s;
+    presenceEl.style.display = s ? '' : 'none';
+  };
+  // allow controller injection as well
+  if (typeof setPresenceText === 'function') {
+    try {
+      setPresenceText(setPresence);
+    } catch {
+      // ignore
+    }
+  }
+  setPresence('');
+
   let translateBusy = false;
   const detachers = [];
 
@@ -249,6 +271,23 @@ export function createEditorTopbar({
       translateOtherLanguage({ onStatus: toastStatus }).catch((e) => onError?.(e)),
   });
 
+  const btnVersions = h('button', {
+    class: 'dropdown-item',
+    type: 'button',
+    text: 'Versies…',
+    onclick: () =>
+      openVersionsModalImpl({
+        h,
+        api,
+        root,
+        pres,
+        id,
+        requestSave,
+        isDirty,
+        openOverlayClosers,
+      }),
+  });
+
   const btnShareToWorkspace = h('button', {
     class: 'dropdown-item',
     type: 'button',
@@ -350,6 +389,7 @@ export function createEditorTopbar({
   );
   const moreMenu = h('div', { class: 'dropdown-menu dropdown-menu-right' }, [
     btnTranslateOther,
+    btnVersions,
     // Phase 1: "workspace sharing" is a deck-level action; keep it out of the list UI.
     btnShareToWorkspace,
     btnSettings,
@@ -382,6 +422,7 @@ export function createEditorTopbar({
     };
   };
   closeMoreOnClick(btnTranslateOther);
+  closeMoreOnClick(btnVersions);
   closeMoreOnClick(btnShareToWorkspace);
   closeMoreOnClick(btnSettings);
   closeMoreOnClick(btnLogout);
@@ -397,7 +438,7 @@ export function createEditorTopbar({
     topbarTitleEl,
     langSeg,
     uiMode.el,
-    h('div', { class: 'title-input' }),
+    h('div', { class: 'title-input' }, [presenceEl]),
     topbarPublishEl,
     h('button', {
       class: 'btn btn-primary',
