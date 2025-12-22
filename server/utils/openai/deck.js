@@ -3,6 +3,7 @@ import { requireEnv } from './env.js';
 import { requestChatCompletionContent } from './client.js';
 import { extractJsonObject } from './json.js';
 import { detectDeckLanguage, normalizeLang } from './lang.js';
+import { buildSlideTypesPrompt } from './slide-types-prompt.js';
 
 export async function generateDeckJsonFromRawContent(
   rawContent,
@@ -50,18 +51,10 @@ export async function generateDeckJsonFromRawContent(
     '  ]',
     '}',
     '',
-    'Available slide types (use these exact type strings):',
-    '- title-slide: content { title (required), subtitle (optional), background (optional: lime|transparent) }',
-    '- content-slide: content { title (required), layout (optional: two-column|one-column), body (required markdown), background (optional: lime|mist) }',
-    '- image-slide: content { image (required URL), caption (optional), layout (optional: full|centered), title (optional), subtitle (optional) }',
-    '- image-text-slide: content { image (required URL), caption (optional), imageSide (optional: left|right), title (required), body (required markdown), background (optional: lime|mist) }',
-    '- quote-slide: content { quote (required), authorName (required), authorTitle (required) }',
-    '- chapter-title-slide: content { title (required) }',
-    '- lijstje-slide: content { title (required), subtitle (optional), variant (optional: bullets|numbers), items (required array of 2–8 objects { title, text }), background (optional: lime|mist) }',
-    '- split-partner-title-slide: content { logos (required array of 1-5 URLs), bgImage (optional URL), label (optional), title (required), subtitle (optional) }',
-    '- card-stack-slide (4 kaarten): content { title (required), subtitle (optional), cardCount ("1".."4"), card1Label..card4Label (short), card1Body..card4Body (markdown) }',
-    '- icon-card-grid-slide (iconen kaarten, max 6): content { title (required), subtitle (optional), cardCount ("1".."6"), card1Icon..card6Icon (string), card1Title..card6Title (short), card1Body..card6Body (markdown) }',
-    '- chart-slide: content { title (required), subtitle (optional), chartType (required: bar|line|pie), data (required CSV/TSV string), xLabel (optional), yLabel (optional), series1Label (optional), series2Label (optional), showLegend (optional yes|no), showValues (optional yes|no), pieLabelMode (optional none|value|%|both), background (optional lime|mist) }',
+    buildSlideTypesPrompt({
+      preferredPlaceholderImage:
+        '/assets/images/backgrounds/backgroundpic-1.jpg',
+    }),
     '',
     'Rules:',
     ...(requestedLabel
@@ -83,7 +76,7 @@ export async function generateDeckJsonFromRawContent(
     ...(userName
       ? [`- The title-slide.subtitle MUST be exactly: "${userName}"`]
       : []),
-    '- After that, content-slide is the default, BUT you MUST prefer specialized slide types when they fit (quote-slide, lijstje-slide, card-stack-slide, icon-card-grid-slide, image-text-slide, chart-slide).',
+    '- After that, content-slide is the default, BUT you MUST prefer specialized slide types when they fit (table-slide, team-cards-slide, logo-wall-slide, poll-slide, likert-slide, likert-slider-slide, quote-slide, lijstje-slide, card-stack-slide, icon-card-grid-slide, image-text-slide, chart-slide, video-slide, feedback-slide).',
     '- Use MORE slides rather than cramming content: prefer splitting into smaller chunks.',
     '- For each major topic/section, add a chapter-title-slide to announce the topic, THEN immediately follow it with ONE slide that elaborates on that topic.',
     '  - The elaboration slide can be a content-slide OR a card-stack-slide OR an icon-card-grid-slide OR an image-text-slide (pick the best fit).',
@@ -168,14 +161,7 @@ export async function generateDeckJsonFromRawContent(
     '  - Default to "one-column" for light slides (a short paragraph, or ~3–7 bullets).',
     '  - Use "two-column" only for dense slides (many bullets and/or multiple paragraphs).',
     '  - IMPORTANT: If the slide has only ~3–7 bullets or one short paragraph, you SHOULD set layout:"one-column" (do not default to two-column for tiny content).',
-    '  - ALWAYS use "one-column" when the slide body contains a markdown table.',
-    '- Markdown pipe tables are supported inside content-slide.body.',
-    '- If you include a table, put ONLY the table (or at most a very short intro line) in that slide body, then continue text on a separate slide.',
-    '- When you include a table, use content-slide with layout:"one-column" and put a valid markdown pipe table in content-slide.body (header row + separator row + rows).',
-    '  Example table body:',
-    '  | Column | Value |',
-    '  | --- | --- |',
-    '  | Item A | 123 |',
+    '  - Do NOT put tables in content-slide.body. Use table-slide (or chart-slide for numeric tables) instead.',
     '- For section headings inside slide bodies, use ONLY "## Heading" (not ###).',
     '- IMPORTANT: after any "## Heading" line, add a blank line before starting a list so bullets render correctly.',
     '- Target ~10–18 slides by default (more if the input is very long).',
@@ -199,7 +185,7 @@ export async function generateDeckJsonFromRawContent(
     '  - line: trends over time or ordered x-axis (X,Series1[,Series2]) — use header row for series names when possible.',
     '- data MUST be valid CSV/TSV as plain text. Include a header row.',
     '- Use xLabel/yLabel when it improves clarity. Use showValues:"yes" when values are important; otherwise keep "no".',
-    '- STRONG RULE: If the raw content contains a simple numeric markdown table (e.g. Month + Revenue, Product + Share), you MUST convert it into a chart-slide instead of rendering it as a markdown table.',
+    '- STRONG RULE: If the raw content contains a simple numeric table (e.g. Month + Revenue, Product + Share), you MUST convert it into a chart-slide instead of rendering it as a table (unless the user explicitly asks to keep it as a table).',
     '  - Month/Revenue over time -> chartType:"line" (or "bar" if clearly preferred).',
     '  - Category/Share (%) -> chartType:"pie".',
   ].join('\n');

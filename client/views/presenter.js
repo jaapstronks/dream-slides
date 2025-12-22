@@ -319,6 +319,29 @@ export async function renderPresenter(
     text: '',
     title: 'Interactie status',
   });
+  const feedbackDownloadBtn = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Download',
+    disabled: true,
+    title: 'Download feedback (CSV) voor deze slide',
+    onclick: () => {
+      const cur = deckCtl?.getState?.()?.current || null;
+      if (
+        !sessionId ||
+        !cur ||
+        cur.type !== 'feedback-slide'
+      )
+        return;
+      try {
+        const url = `/api/present-sessions/${encodeURIComponent(
+          sessionId
+        )}/feedback/${encodeURIComponent(cur.id)}.csv`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } catch {
+        // ignore
+      }
+    },
+  });
   const pollOpenBtn = h('button', {
     class: 'btn btn-secondary',
     text: 'Open',
@@ -330,7 +353,8 @@ export async function renderPresenter(
         !cur ||
         (cur.type !== 'poll-slide' &&
           cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide')
+          cur.type !== 'likert-slider-slide' &&
+          cur.type !== 'feedback-slide')
       )
         return;
       try {
@@ -358,7 +382,8 @@ export async function renderPresenter(
         !cur ||
         (cur.type !== 'poll-slide' &&
           cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide')
+          cur.type !== 'likert-slider-slide' &&
+          cur.type !== 'feedback-slide')
       )
         return;
       try {
@@ -386,7 +411,8 @@ export async function renderPresenter(
         !cur ||
         (cur.type !== 'poll-slide' &&
           cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide')
+          cur.type !== 'likert-slider-slide' &&
+          cur.type !== 'feedback-slide')
       )
         return;
       if (!confirm('Reset resultaten?')) return;
@@ -406,6 +432,7 @@ export async function renderPresenter(
   });
   interactionPill.append(
     interactionText,
+    feedbackDownloadBtn,
     pollOpenBtn,
     pollCloseBtn,
     pollResetBtn
@@ -701,10 +728,13 @@ export async function renderPresenter(
       !!cur &&
       (cur.type === 'poll-slide' ||
         cur.type === 'likert-slide' ||
-        cur.type === 'likert-slider-slide')
+        cur.type === 'likert-slider-slide' ||
+        cur.type === 'feedback-slide')
         ? cur.type === 'likert-slide' ||
           cur.type === 'likert-slider-slide'
           ? 'likert'
+          : cur.type === 'feedback-slide'
+          ? 'feedback'
           : 'poll'
         : null;
     const isInteractive = !!interactionType;
@@ -712,6 +742,9 @@ export async function renderPresenter(
     pollOpenBtn.disabled = !(sessionId && isInteractive);
     pollCloseBtn.disabled = !(sessionId && isInteractive);
     pollResetBtn.disabled = !(sessionId && isInteractive);
+    feedbackDownloadBtn.disabled = !(
+      sessionId && interactionType === 'feedback'
+    );
     if (!sessionId || !isInteractive) {
       interactionText.textContent = '';
       return;
@@ -722,9 +755,16 @@ export async function renderPresenter(
         ? !!st.open
         : String(st?.status || '') !== 'closed';
     const total = Math.max(0, Number(st?.total || 0) || 0);
-    interactionText.textContent = `${
-      interactionType === 'likert' ? 'Likert' : 'Poll'
-    }: ${open ? 'open' : 'gesloten'} · ${total} stemmen`;
+    interactionText.textContent =
+      interactionType === 'feedback'
+        ? `Feedback: ${
+            open ? 'open' : 'gesloten'
+          } · ${total} reacties`
+        : `${
+            interactionType === 'likert' ? 'Likert' : 'Poll'
+          }: ${
+            open ? 'open' : 'gesloten'
+          } · ${total} stemmen`;
   };
 
   const startSlideId =
@@ -793,7 +833,9 @@ export async function renderPresenter(
         lastInteractionBySlideId.set(slideId, data);
         if (String(data?.type || '') === 'likert')
           applyLikertInteractionStateToStage(stage, data);
-        else applyPollInteractionStateToStage(stage, data);
+        else if (String(data?.type || '') === 'poll')
+          applyPollInteractionStateToStage(stage, data);
+        // feedback: no stage UI updates (not displayed on slide)
         syncInteractionUi();
       },
     });

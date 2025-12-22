@@ -59,6 +59,7 @@ export function createSlideTypePicker({
     { type: 'poll-slide', icon: '✓', label: 'Poll' },
     { type: 'likert-slide', icon: '≋', label: 'Likert' },
     { type: 'likert-slider-slide', icon: '⎯', label: 'Slider 1–10' },
+    { type: 'feedback-slide', icon: '✎', label: 'Feedback' },
   ];
 
   const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
@@ -108,6 +109,8 @@ export function createSlideTypePicker({
     const pinnedTopDefs = [
       { type: 'card-stack-slide', icon: '▤', label: '4 kaarten' },
       { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
+      { type: 'team-cards-slide', icon: '👥', label: 'Team cards' },
+      { type: 'logo-wall-slide', icon: '▦', label: 'Logo wall' },
     ].filter((d) => SLIDE_TYPES[d.type]);
 
     const pinnedTailDefs = [

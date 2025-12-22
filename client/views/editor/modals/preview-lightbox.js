@@ -5,6 +5,7 @@ export function createPreviewLightbox({
   theme,
   lockDocumentScroll,
   attachThumbScale,
+  attachThumbScaleContain,
   renderSlideElement,
   openOverlayClosers,
   getSelectedSlideId,
@@ -61,14 +62,21 @@ export function createPreviewLightbox({
     header.append(title, closeBtn);
 
     const body = h('div', { class: 'ps-modal-body preview-lightbox-body' });
+    const stage = h('div', { class: 'preview-lightbox-stage' });
     const bigThumb = h('div', {
       class: 'thumb preview-lightbox-thumb',
     });
-    body.append(bigThumb);
+    stage.append(bigThumb);
+    body.append(stage);
 
-    const detachBigThumbScale = attachThumbScale(bigThumb, {
-      virtualWidth: 1600,
-    });
+    const detachBigThumbScale =
+      typeof attachThumbScaleContain === 'function'
+        ? attachThumbScaleContain(bigThumb, {
+            virtualWidth: 1600,
+            virtualHeight: 900,
+            containerEl: stage,
+          })
+        : attachThumbScale(bigThumb, { virtualWidth: 1600 });
 
     const rerender = () => {
       const sid = getSelectedSlideId?.();

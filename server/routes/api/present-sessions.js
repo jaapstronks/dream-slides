@@ -16,6 +16,12 @@ import {
   setLikertInteractionStatus,
 } from '../../storage/interactions.js';
 import {
+  ensureFeedbackForSlide,
+  resetFeedback,
+  setFeedbackStatus,
+  listFeedbackEntries,
+} from '../../storage/feedback.js';
+import {
   badRequest,
   json,
   methodNotAllowed,
@@ -58,6 +64,13 @@ function findSlideById(pres, slideId) {
   if (!sid) return null;
   const slides = Array.isArray(pres?.slides) ? pres.slides : [];
   return slides.find((s) => String(s?.id || '') === sid) || null;
+}
+
+function csvEscapeCell(v) {
+  const s = String(v ?? '');
+  if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r'))
+    return `"${s.replace(/"/g, '""')}"`;
+  return s;
 }
 
 export async function handlePresentSessions({ repoRoot, req, res, url }) {
@@ -134,39 +147,47 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
         if (
           (slideType === 'poll-slide' ||
             slideType === 'likert-slide' ||
-            slideType === 'likert-slider-slide') &&
+            slideType === 'likert-slider-slide' ||
+            slideType === 'feedback-slide') &&
           slideId
         ) {
           const pres = await getPresentation(repoRoot, presentationId);
           const slide = pres ? findSlideById(pres, slideId) : null;
-          const optionCount =
-            slideType === 'likert-slide'
-              ? slide
-                ? likertOptionCountFromSlide(slide)
-                : 0
-              : slideType === 'likert-slider-slide'
+          if (slideType === 'feedback-slide') {
+            await ensureFeedbackForSlide(repoRoot, sessionId, {
+              presentationId,
+              slideId,
+            });
+          } else {
+            const optionCount =
+              slideType === 'likert-slide'
                 ? slide
-                  ? likertSliderOptionCountFromSlide(slide)
+                  ? likertOptionCountFromSlide(slide)
                   : 0
-              : slide
-                ? pollOptionCountFromSlide(slide)
-                : 0;
-          if (optionCount > 0) {
-            if (
-              slideType === 'likert-slide' ||
-              slideType === 'likert-slider-slide'
-            ) {
-              await ensureLikertInteractionForSlide(repoRoot, sessionId, {
-                presentationId,
-                slideId,
-                optionCount,
-              });
-            } else {
-              await ensurePollInteractionForSlide(repoRoot, sessionId, {
-                presentationId,
-                slideId,
-                optionCount,
-              });
+                : slideType === 'likert-slider-slide'
+                  ? slide
+                    ? likertSliderOptionCountFromSlide(slide)
+                    : 0
+                : slide
+                  ? pollOptionCountFromSlide(slide)
+                  : 0;
+            if (optionCount > 0) {
+              if (
+                slideType === 'likert-slide' ||
+                slideType === 'likert-slider-slide'
+              ) {
+                await ensureLikertInteractionForSlide(repoRoot, sessionId, {
+                  presentationId,
+                  slideId,
+                  optionCount,
+                });
+              } else {
+                await ensurePollInteractionForSlide(repoRoot, sessionId, {
+                  presentationId,
+                  slideId,
+                  optionCount,
+                });
+              }
             }
           }
         }
@@ -197,16 +218,19 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
     if (
       slideType !== 'poll-slide' &&
       slideType !== 'likert-slide' &&
-      slideType !== 'likert-slider-slide'
+      slideType !== 'likert-slider-slide' &&
+      slideType !== 'feedback-slide'
     )
       return badRequest(res, 'slide is not interactive');
     const optionCount =
-      slideType === 'likert-slide'
-        ? likertOptionCountFromSlide(slide)
-        : slideType === 'likert-slider-slide'
-          ? likertSliderOptionCountFromSlide(slide)
-        : pollOptionCountFromSlide(slide);
-    if (!optionCount)
+      slideType === 'feedback-slide'
+        ? 0
+        : slideType === 'likert-slide'
+          ? likertOptionCountFromSlide(slide)
+          : slideType === 'likert-slider-slide'
+            ? likertSliderOptionCountFromSlide(slide)
+          : pollOptionCountFromSlide(slide);
+    if (slideType !== 'feedback-slide' && !optionCount)
       return badRequest(
         res,
         slideType === 'likert-slide' || slideType === 'likert-slider-slide'
@@ -215,7 +239,12 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       );
 
     // Ensure interaction exists first.
-    if (
+    if (slideType === 'feedback-slide') {
+      await ensureFeedbackForSlide(repoRoot, sessionId, {
+        presentationId: s.presentationId,
+        slideId,
+      });
+    } else if (
       slideType === 'likert-slide' ||
       slideType === 'likert-slider-slide'
     ) {
@@ -234,32 +263,95 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
 
     if (action === 'reset') {
       const agg =
-        slideType === 'likert-slide' || slideType === 'likert-slider-slide'
-          ? await resetLikertInteraction(repoRoot, sessionId, {
-              slideId,
-              optionCount,
-            })
-          : await resetPollInteraction(repoRoot, sessionId, {
-              slideId,
-              optionCount,
-            });
+        slideType === 'feedback-slide'
+          ? await resetFeedback(repoRoot, sessionId, { slideId })
+          : slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+            ? await resetLikertInteraction(repoRoot, sessionId, {
+                slideId,
+                optionCount,
+              })
+            : await resetPollInteraction(repoRoot, sessionId, {
+                slideId,
+                optionCount,
+              });
       serveJson(res, 200, { ok: true, interactionState: agg });
       return true;
     }
 
     const agg =
-      slideType === 'likert-slide' || slideType === 'likert-slider-slide'
-        ? await setLikertInteractionStatus(repoRoot, sessionId, {
+      slideType === 'feedback-slide'
+        ? await setFeedbackStatus(repoRoot, sessionId, {
             slideId,
             status: action === 'close' ? 'closed' : 'open',
-            optionCount,
           })
-        : await setPollInteractionStatus(repoRoot, sessionId, {
-            slideId,
-            status: action === 'close' ? 'closed' : 'open',
-            optionCount,
-          });
+        : slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+          ? await setLikertInteractionStatus(repoRoot, sessionId, {
+              slideId,
+              status: action === 'close' ? 'closed' : 'open',
+              optionCount,
+            })
+          : await setPollInteractionStatus(repoRoot, sessionId, {
+              slideId,
+              status: action === 'close' ? 'closed' : 'open',
+              optionCount,
+            });
     serveJson(res, 200, { ok: true, interactionState: agg });
+    return true;
+  }
+
+  const feedbackExportMatch = url.pathname.match(
+    /^\/api\/present-sessions\/([^/]+)\/feedback\/([^/]+)\.(csv|json)$/
+  );
+  if (feedbackExportMatch && req.method === 'GET') {
+    const sessionId = feedbackExportMatch[1];
+    const slideId = feedbackExportMatch[2];
+    const fmt = feedbackExportMatch[3];
+    const s = await getPresentSession(repoRoot, sessionId);
+    if (!s) return notFound(res);
+    const pres = await getPresentation(repoRoot, s.presentationId);
+    if (!pres) return badRequest(res, 'presentation not found');
+    const slide = findSlideById(pres, slideId);
+    if (!slide) return badRequest(res, 'slide not found');
+    if (String(slide?.type || '') !== 'feedback-slide')
+      return badRequest(res, 'slide is not a feedback slide');
+
+    const entries = await listFeedbackEntries(repoRoot, sessionId, { slideId });
+    if (fmt === 'json') {
+      serveJson(res, 200, {
+        ok: true,
+        sessionId,
+        presentationId: s.presentationId,
+        slideId,
+        count: entries.length,
+        entries,
+      });
+      return true;
+    }
+
+    const header = [
+      'slideId',
+      'deviceId',
+      'createdAt',
+      'updatedAt',
+      'text',
+    ].join(',');
+    const lines = entries.map((e) =>
+      [
+        csvEscapeCell(e.slideId),
+        csvEscapeCell(e.deviceId),
+        csvEscapeCell(new Date(Number(e.createdAt || 0) || 0).toISOString()),
+        csvEscapeCell(new Date(Number(e.updatedAt || 0) || 0).toISOString()),
+        csvEscapeCell(e.text),
+      ].join(',')
+    );
+    const body = `${header}\n${lines.join('\n')}\n`;
+    const filename = `feedback-${slideId}.csv`;
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    });
+    res.end(body);
     return true;
   }
 

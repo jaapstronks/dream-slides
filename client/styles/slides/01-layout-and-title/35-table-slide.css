@@ -1,0 +1,32 @@
+/* Table slide (structured table) */
+.slide-table .slide-inner {
+  justify-content: flex-start;
+}
+
+.slide-table .heading {
+  font-family: var(--font-heading);
+  font-size: calc(var(--font-size-heading) + 6px);
+  line-height: 1.1;
+  margin: 0 0 18px;
+  font-weight: var(--heading-weight, 400);
+  text-transform: var(--heading-transform, none);
+  font-synthesis: none;
+}
+
+/* Reuse markdown table styles via .md-table-wrap / .md-table */
+.slide-table .md-table-wrap {
+  margin-top: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.slide-table .table-caption {
+  margin-top: 14px;
+  font-family: var(--font-body);
+  font-size: calc(var(--font-size-body) - 2px);
+  line-height: 1.35;
+  opacity: 0.9;
+  max-width: 80%;
+}
+
+

@@ -1,7 +1,7 @@
 import { api } from '../../lib/api.js';
 import { toast } from '../../lib/toast.js';
 import { h } from '../../lib/dom.js';
-import { attachThumbScale } from '../../lib/thumb-scale.js';
+import { attachThumbScale, attachThumbScaleContain } from '../../lib/thumb-scale.js';
 import {
   cleanupSlideRuntimes,
   mountSlideInto,
@@ -29,6 +29,7 @@ import { phosphorIconUrl } from '../../../shared/phosphor-icons.js';
 import {
   createNotesSessionEnsurer,
   createSlidesCollapsedPreference,
+  createPreviewCollapsedPreference,
 } from './bootstrap.js';
 import { loadEditorModel } from './load-editor-model.js';
 import { attachEditorLifecycle } from './editor-lifecycle.js';
@@ -47,6 +48,12 @@ export async function createEditorController({
     storageKey: 'ps:slides-collapsed',
   });
   slidesCollapsedPref.loadInitial();
+
+  // UI preference: allow collapsing the preview pane for more editor space.
+  const previewCollapsedPref = createPreviewCollapsedPreference({
+    storageKey: 'ps:preview-collapsed',
+  });
+  previewCollapsedPref.loadInitial();
 
   const {
     startUrl,
@@ -248,11 +255,15 @@ export async function createEditorController({
     phosphorIconUrl,
     lockDocumentScroll,
     attachThumbScale,
+    attachThumbScaleContain,
     renderSlideElement,
     openOverlayClosers,
     getSelectedSlideId: () => selectedSlideId,
     markDirty,
     nav,
+    isPreviewCollapsed: () =>
+      document.documentElement.classList.contains('is-preview-collapsed'),
+    setPreviewCollapsed: (collapsed) => previewCollapsedPref.set(collapsed),
   });
   const preview = previewPanel.previewEl;
   const thumb = previewPanel.thumbEl;
@@ -425,6 +436,7 @@ export async function createEditorController({
       detachSlideListKeys();
       // Keep the collapsed preference persisted, but don't leak the class outside the editor.
       slidesCollapsedPref.clearClass();
+      previewCollapsedPref.clearClass();
     } catch {
       // ignore
     }

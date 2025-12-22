@@ -30,6 +30,11 @@ function inlineFormat(s) {
   return out;
 }
 
+// Exported so slide types / editor UIs can reuse the exact same safe inline formatting.
+export function inlineMarkdownToSafeHtml(s) {
+  return inlineFormat(s);
+}
+
 function splitTableRow(line) {
   let s = String(line || '').trim();
   if (s.startsWith('|')) s = s.slice(1);
@@ -198,4 +203,41 @@ export function markdownToSafeHtml(markdown) {
   }
 
   return blocks.join('\n');
+}
+
+export function parseMarkdownTable(markdown) {
+  // Parse the *first* pipe table found in the input.
+  // Returns { header: string[], rows: string[][], colCount: number } or null.
+  const lines = String(markdown || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
+
+  for (let i = 0; i < lines.length - 1; i += 1) {
+    if (
+      isTableHeaderLine(lines[i]) &&
+      isTableSeparatorLine(lines[i + 1] || '')
+    ) {
+      const header = splitTableRow(lines[i]);
+      const colCount = Math.max(1, header.length);
+      i += 2; // skip header + separator
+
+      const rows = [];
+      while (
+        i < lines.length &&
+        String(lines[i] || '').trim() &&
+        String(lines[i] || '').includes('|')
+      ) {
+        const cells = splitTableRow(lines[i]);
+        const normalized = Array.from(
+          { length: colCount },
+          (_v, idx) => (cells[idx] == null ? '' : String(cells[idx]))
+        );
+        rows.push(normalized);
+        i += 1;
+      }
+
+      return { header, rows, colCount };
+    }
+  }
+  return null;
 }

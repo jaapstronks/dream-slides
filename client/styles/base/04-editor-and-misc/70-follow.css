@@ -119,6 +119,22 @@
   margin-top: 10px;
 }
 
+/* Feedback (textarea) */
+.follow-interaction-feedback-wrap {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.follow-interaction-feedback-input {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  /* iOS: ensure taps are treated as direct manipulation */
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Likert slider (1–10) */
 .follow-interaction-slider-wrap {
   margin-top: 10px;

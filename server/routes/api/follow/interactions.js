@@ -21,6 +21,11 @@ import {
   getLikertInteractionAggregate,
   voteLikertInteraction,
 } from '../../../storage/interactions.js';
+import {
+  ensureFeedbackForSlide,
+  getFeedbackAggregate,
+  submitFeedback,
+} from '../../../storage/feedback.js';
 
 function nonEmpty(s) {
   const t = String(s || '').trim();
@@ -67,6 +72,15 @@ function slider10InteractionFromSlide(slide) {
   return { question, options, minLabel, maxLabel };
 }
 
+function feedbackInteractionFromSlide(slide) {
+  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
+  return {
+    question: nonEmpty(c.question),
+    placeholder: nonEmpty(c.placeholder),
+    maxLength: 4000,
+  };
+}
+
 function findSlideById(pres, slideId) {
   const sid = String(slideId || '').trim();
   if (!sid) return null;
@@ -101,7 +115,8 @@ export async function handleFollowInteractionsCurrent(
     !slide ||
     (slideType !== 'poll-slide' &&
       slideType !== 'likert-slide' &&
-      slideType !== 'likert-slider-slide')
+      slideType !== 'likert-slider-slide' &&
+      slideType !== 'feedback-slide')
   ) {
     serveJson(
       res,
@@ -117,13 +132,17 @@ export async function handleFollowInteractionsCurrent(
   }
 
   const type =
-    slideType === 'likert-slide' || slideType === 'likert-slider-slide'
-      ? 'likert'
-      : 'poll';
+    slideType === 'feedback-slide'
+      ? 'feedback'
+      : slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+        ? 'likert'
+        : 'poll';
   const slider =
     slideType === 'likert-slider-slide'
       ? slider10InteractionFromSlide(slide)
       : null;
+  const feedback =
+    slideType === 'feedback-slide' ? feedbackInteractionFromSlide(slide) : null;
   const options = slider
     ? slider.options
     : type === 'likert'
@@ -131,13 +150,20 @@ export async function handleFollowInteractionsCurrent(
       : pollOptionsFromSlide(slide);
   const question = slider
     ? slider.question
-    : type === 'likert'
+    : feedback
+      ? feedback.question
+      : type === 'likert'
       ? likertQuestionFromSlide(slide)
       : pollQuestionFromSlide(slide);
-  const optionCount = options.length;
+  const optionCount = type === 'feedback' ? 0 : options.length;
 
   // Ensure a session-scoped interaction exists even before the first vote.
-  if (type === 'likert') {
+  if (type === 'feedback') {
+    await ensureFeedbackForSlide(repoRoot, state.sessionId, {
+      presentationId,
+      slideId,
+    });
+  } else if (type === 'likert') {
     await ensureLikertInteractionForSlide(repoRoot, state.sessionId, {
       presentationId,
       slideId,
@@ -152,17 +178,22 @@ export async function handleFollowInteractionsCurrent(
   }
 
   const agg =
-    type === 'likert'
-      ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+    type === 'feedback'
+      ? await getFeedbackAggregate(repoRoot, state.sessionId, {
           slideId,
           deviceId: dev.id,
-          optionCount,
         })
-      : await getPollInteractionAggregate(repoRoot, state.sessionId, {
-          slideId,
-          deviceId: dev.id,
-          optionCount,
-        });
+      : type === 'likert'
+        ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+            slideId,
+            deviceId: dev.id,
+            optionCount,
+          })
+        : await getPollInteractionAggregate(repoRoot, state.sessionId, {
+            slideId,
+            deviceId: dev.id,
+            optionCount,
+          });
 
   serveJson(
     res,
@@ -174,7 +205,13 @@ export async function handleFollowInteractionsCurrent(
         type,
         slideId,
         question,
-        options,
+        ...(type === 'feedback'
+          ? {
+              ui: 'textarea',
+              placeholder: feedback?.placeholder || '',
+              maxLength: feedback?.maxLength || 4000,
+            }
+          : { options }),
         ...(slider
           ? {
               ui: 'slider-1-10',
@@ -222,32 +259,42 @@ export async function handleFollowInteractionState(
     !slide ||
     (slideType !== 'poll-slide' &&
       slideType !== 'likert-slide' &&
-      slideType !== 'likert-slider-slide')
+      slideType !== 'likert-slider-slide' &&
+      slideType !== 'feedback-slide')
   )
     return badRequest(res, 'current slide is not interactive');
 
   const type =
-    slideType === 'likert-slide' || slideType === 'likert-slider-slide'
-      ? 'likert'
-      : 'poll';
+    slideType === 'feedback-slide'
+      ? 'feedback'
+      : slideType === 'likert-slide' || slideType === 'likert-slider-slide'
+        ? 'likert'
+        : 'poll';
   const optionCount =
-    type === 'likert'
-      ? slideType === 'likert-slider-slide'
-        ? 10
-        : likertOptionsFromSlide(slide).length
-      : pollOptionsFromSlide(slide).length;
+    type === 'feedback'
+      ? 0
+      : type === 'likert'
+        ? slideType === 'likert-slider-slide'
+          ? 10
+          : likertOptionsFromSlide(slide).length
+        : pollOptionsFromSlide(slide).length;
   const agg =
-    type === 'likert'
-      ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+    type === 'feedback'
+      ? await getFeedbackAggregate(repoRoot, state.sessionId, {
           slideId: requested,
           deviceId: dev.id,
-          optionCount,
         })
-      : await getPollInteractionAggregate(repoRoot, state.sessionId, {
-          slideId: requested,
-          deviceId: dev.id,
-          optionCount,
-        });
+      : type === 'likert'
+        ? await getLikertInteractionAggregate(repoRoot, state.sessionId, {
+            slideId: requested,
+            deviceId: dev.id,
+            optionCount,
+          })
+        : await getPollInteractionAggregate(repoRoot, state.sessionId, {
+            slideId: requested,
+            deviceId: dev.id,
+            optionCount,
+          });
 
   serveJson(
     res,
@@ -332,6 +379,58 @@ export async function handleFollowInteractionVote(
     return true;
   }
 
+  serveJson(
+    res,
+    200,
+    {
+      ok: true,
+      capabilities: caps,
+      interactionState: result.aggregate,
+    },
+    extraHeaders
+  );
+  return true;
+}
+
+export async function handleFollowInteractionFeedback(
+  { repoRoot, req, res },
+  presentationId,
+  slideId
+) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const state = await getFollowStateForPresentation(repoRoot, presentationId);
+  if (state.status !== 'live' || !state.sessionId)
+    return badRequest(res, 'Presentation is not live');
+
+  const pres = await getPresentation(repoRoot, presentationId);
+  const caps = computeAudienceCapabilitiesFromState(state, pres);
+  if (!pres) return notFound(res);
+
+  const dev = ensureInteractionDeviceCookie(req);
+  const extraHeaders = dev.setCookie ? { 'Set-Cookie': dev.setCookie } : {};
+
+  const currentSlideId = String(state.slideId || '').trim();
+  const requested = String(slideId || '').trim();
+  if (!requested || requested !== currentSlideId)
+    return badRequest(res, 'you can only submit feedback on the current slide');
+
+  const slideType = String(state.slideType || '');
+  if (slideType !== 'feedback-slide')
+    return badRequest(res, 'current slide is not a feedback slide');
+
+  const body = await json(req);
+  const text = typeof body?.text === 'string' ? body.text : '';
+  const result = await submitFeedback(repoRoot, state.sessionId, {
+    presentationId,
+    slideId: requested,
+    deviceId: dev.id,
+    text,
+  });
+  if (!result.ok) {
+    const status = result.reason === 'closed' ? 409 : 400;
+    serveJson(res, status, { error: result.reason }, extraHeaders);
+    return true;
+  }
   serveJson(
     res,
     200,

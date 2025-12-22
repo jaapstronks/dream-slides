@@ -59,7 +59,13 @@ export function createPresenterDeckController({
       
       // Pass follow codes for follow-invite slides during presentations
       const renderOptions = { theme };
-      if (s?.type === 'follow-invite-slide' || s?.type === 'poll-slide') {
+      // Also pass `presentationId` so slides can render follow URLs/QR codes.
+      renderOptions.presentationId = presentationId;
+      if (
+        s?.type === 'follow-invite-slide' ||
+        s?.type === 'poll-slide' ||
+        s?.type === 'feedback-slide'
+      ) {
         const followCodes = getFollowCodes?.();
         if (followCodes) {
           renderOptions.followCodes = followCodes;
