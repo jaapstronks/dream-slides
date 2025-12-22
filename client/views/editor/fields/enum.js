@@ -129,7 +129,9 @@ export function createEnumFields({ h, fieldSelect } = {}) {
       btn.append(enumButtonContent(field, opt.value, opt.label));
       group.append(btn);
     }
-    return h('div', { class: 'stack' }, [
+    // Use `stack is-field` so label/control spacing matches other editor fields
+    // (e.g. background picker) and doesn't inherit the larger default stack gap.
+    return h('div', { class: 'stack is-field' }, [
       h('div', { class: 'field-label', text: field?.label || '' }),
       group,
     ]);

@@ -58,7 +58,7 @@ export function createPresenterDeckController({
       });
       
       // Pass follow codes for follow-invite slides during presentations
-      const renderOptions = { theme };
+      const renderOptions = { theme, mode: 'present' };
       // Also pass `presentationId` so slides can render follow URLs/QR codes.
       renderOptions.presentationId = presentationId;
       if (

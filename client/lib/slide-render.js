@@ -1,5 +1,6 @@
 import { renderSlideHtml } from '../../shared/slide-types.js';
 import { initFollowInviteSlides } from './follow-invite-runtime.js';
+import { initKpiMetricsSlides } from './kpi-metrics-runtime.js';
 import { applyThemeVarsToElement } from './theme.js';
 
 let bunnyPlayerJsPromise = null;
@@ -180,6 +181,8 @@ export function renderSlideElement(
   if (theme) applyThemeVarsToElement(el, theme);
   // Thumbnails should never spin up video SDKs (and should never autoplay).
   if (mode !== 'thumb') initVideoEmbeds(el);
+  if (mode === 'present' || mode === 'follow')
+    cleanups.push(initKpiMetricsSlides(el));
   if (slide?.type === 'follow-invite-slide') {
     // Follow-invite slides look blank without QR rendering. For thumbnails we render once
     // without resize/copy handlers to avoid leaking listeners across many thumbnails.

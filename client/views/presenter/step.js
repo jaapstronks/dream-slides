@@ -13,6 +13,12 @@ export const collectCardsForSlide = (section) => {
     )
   );
   if (stack.length) return stack;
+  const kpis = Array.from(
+    section.querySelectorAll(
+      '.slide-kpi-metrics .kpi-metric:not(.is-empty)'
+    )
+  );
+  if (kpis.length) return kpis;
   const iconCards = Array.from(
     section.querySelectorAll(
       '.slide-icon-card-grid .icon-card:not(.is-empty)'
@@ -25,6 +31,12 @@ export const collectCardsForSlide = (section) => {
     section.querySelectorAll('.slide-lijstje .lijst-item')
   );
   if (lijstItems.length) return lijstItems;
+  const agendaItems = Array.from(
+    section.querySelectorAll(
+      '.slide-agenda-timeline .timeline-item'
+    )
+  );
+  if (agendaItems.length) return agendaItems;
   return [];
 };
 

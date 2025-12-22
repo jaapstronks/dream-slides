@@ -173,10 +173,14 @@ export function createRenderField({
         h('div', { class: 'field-label', text: field.label || field.key })
       );
 
+      const getCurrentArr = () =>
+        Array.isArray(slide.content?.[field.key])
+          ? slide.content[field.key]
+          : arr;
+
       const setArr = (next) => {
         slide.content[field.key] = next;
         markDirty?.();
-        rerenderEditor?.(); // easier than diffing DOM for add/remove
         scheduleUiRefresh?.();
       };
 
@@ -194,70 +198,111 @@ export function createRenderField({
       };
 
       const list = h('div', { class: 'stack is-gap-lg' });
-      for (let i = 0; i < arr.length; i += 1) {
-        const item = arr[i] && typeof arr[i] === 'object' ? arr[i] : {};
-        const group = h('div', { class: 'stack card-group' });
-        const header = h('div', {
-          class: 'row spread card-group-header',
-        });
-        header.append(
-          h('div', { class: 'card-group-title', text: `Item ${i + 1}` })
-        );
-        header.append(
-          h('button', {
-            class: 'btn btn-danger',
-            text: 'Verwijderen',
-            disabled: arr.length <= minItems,
-            onclick: () => {
-              if (arr.length <= minItems) return;
-              const next = arr.slice();
-              next.splice(i, 1);
-              setArr(next);
-            },
-          })
-        );
-        group.append(header);
+      const cols =
+        slide.type === 'lijstje-slide' && field.key === 'items' ? 1 : 2;
+      const isKpiMetrics =
+        slide.type === 'kpi-metrics-slide' && field.key === 'metrics';
 
-        const rowFields = [];
-        for (const f of itemFields) {
-          if (!f || f.type !== 'string') continue;
-          const key = String(f.key || '');
-          rowFields.push(
-            makeInput(
+      const btnAdd = h('button', {
+        class: 'btn btn-secondary',
+        text: '+ Item toevoegen',
+      });
+
+      const renderList = () => {
+        const current = getCurrentArr();
+        list.innerHTML = '';
+
+        for (let i = 0; i < current.length; i += 1) {
+          const item =
+            current[i] && typeof current[i] === 'object' ? current[i] : {};
+          const group = h('div', { class: 'stack card-group' });
+          const header = h('div', {
+            class: 'row spread card-group-header',
+          });
+          header.append(
+            h('div', {
+              class: 'card-group-title',
+              text: `Item ${i + 1}`,
+            })
+          );
+          header.append(
+            h('button', {
+              class: 'btn btn-danger',
+              text: 'Verwijderen',
+              disabled: current.length <= minItems,
+              onclick: () => {
+                const now = getCurrentArr();
+                if (now.length <= minItems) return;
+                const next = now.slice();
+                next.splice(i, 1);
+                setArr(next);
+                renderList();
+              },
+            })
+          );
+          group.append(header);
+
+          const setItemKey = (key, v) => {
+            const now = getCurrentArr();
+            const next = now.slice();
+            const nextItem =
+              next[i] && typeof next[i] === 'object' ? { ...next[i] } : {};
+            nextItem[key] = v;
+            next[i] = nextItem;
+            slide.content[field.key] = next;
+            markDirty?.();
+            scheduleUiRefresh?.();
+          };
+
+          const fieldByItemKey = new Map(
+            itemFields
+              .filter((f) => f && f.type === 'string')
+              .map((f) => [String(f.key || ''), f])
+          );
+
+          const makeByKey = (key) => {
+            const f = fieldByItemKey.get(key);
+            if (!f) return null;
+            return makeInput(
               f.label || key,
               item?.[key] || '',
               { maxLength: f.maxLength },
-              (v) => {
-                const next = arr.slice();
-                const nextItem =
-                  next[i] && typeof next[i] === 'object' ? { ...next[i] } : {};
-                nextItem[key] = v;
-                next[i] = nextItem;
-                slide.content[field.key] = next;
-                markDirty?.();
-                scheduleUiRefresh?.();
-              }
-            )
-          );
-        }
-        const cols =
-          slide.type === 'lijstje-slide' && field.key === 'items' ? 1 : 2;
-        group.append(fieldGrid(rowFields, cols));
-        list.append(group);
-      }
-      wrap.append(list);
+              (v) => setItemKey(key, v)
+            );
+          };
 
-      wrap.append(
-        h('button', {
-          class: 'btn btn-secondary',
-          text: '+ Item toevoegen',
-          disabled: arr.length >= maxItems,
-          onclick: () => {
-            if (arr.length >= maxItems) return;
-            setArr([...arr, structuredClone(itemDefaults)]);
-          },
-        })
-      );
+          if (isKpiMetrics) {
+            // KPI metrics UX: label on its own line; delta + note side-by-side.
+            const row1 = fieldGrid([makeByKey('value'), makeByKey('unit')], 2);
+            const row2 = fieldGrid([makeByKey('label')], 1);
+            const row3 = fieldGrid([makeByKey('delta'), makeByKey('note')], 2);
+            if (row1) group.append(row1);
+            if (row2) group.append(row2);
+            if (row3) group.append(row3);
+          } else {
+            const rowFields = [];
+            for (const f of itemFields) {
+              if (!f || f.type !== 'string') continue;
+              const key = String(f.key || '');
+              rowFields.push(makeByKey(key));
+            }
+            group.append(fieldGrid(rowFields, cols));
+          }
+          list.append(group);
+        }
+
+        btnAdd.disabled = current.length >= maxItems;
+      };
+
+      btnAdd.addEventListener('click', () => {
+        const current = getCurrentArr();
+        if (current.length >= maxItems) return;
+        setArr([...current, structuredClone(itemDefaults)]);
+        renderList();
+      });
+
+      wrap.append(list, btnAdd);
+      renderList();
 
       return wrap;
     }

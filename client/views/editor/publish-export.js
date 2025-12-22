@@ -4,6 +4,7 @@ import { buildExportUrl } from './publish-export/urls.js';
 import { copyToClipboard } from './publish-export/clipboard.js';
 import { openPublishModal } from './publish-export/publish-modal.js';
 import { doPublish } from './publish-export/publish.js';
+import { installDismissOnOutside } from '../../lib/dom.js';
 
 export function setupPublishExportDropdown({
   h,
@@ -291,21 +292,13 @@ export function setupPublishExportDropdown({
   };
   syncPublishUi();
 
-  const onDocClick = (e) => {
-    if (!publishDetails.open) return;
-    if (publishDetails.contains(e.target)) return;
-    publishDetails.open = false;
-  };
-  const onDocKey = (e) => {
-    if (e.key === 'Escape' && publishDetails.open) publishDetails.open = false;
-  };
-  document.addEventListener('click', onDocClick);
-  document.addEventListener('keydown', onDocKey);
-
-  const detach = () => {
-    document.removeEventListener('click', onDocClick);
-    document.removeEventListener('keydown', onDocKey);
-  };
+  const detach = installDismissOnOutside({
+    rootEl: publishDetails,
+    isOpen: () => !!publishDetails.open,
+    close: () => {
+      publishDetails.open = false;
+    },
+  });
 
   return { publishEl: publishDetails, syncPublishUi, detach };
 }

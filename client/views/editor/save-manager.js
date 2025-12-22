@@ -231,7 +231,10 @@ export function createSaveManager({
         dirtyToastShown = false;
       }
 
-      if (saveQueued || dirty) {
+      // Only retry immediately if edits happened WHILE we were saving.
+      // If the save failed (e.g. validation error), do NOT loop forever.
+      // The next user edit will schedule another autosave attempt.
+      if (saveQueued) {
         saveQueued = false;
         requestSave();
       }
