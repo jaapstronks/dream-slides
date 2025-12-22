@@ -10,7 +10,8 @@ import {
 import {
   generateDeckJsonFromRawContent,
   generateSlidesToAppendFromRawContent,
-} from '../../utils/openai.js';
+} from '../../utils/ai.js';
+import { getLlmStatus } from '../../utils/llm/config.js';
 
 const NAME_BY_EMAIL_FALLBACK = {
   'jaap@ciiic.nl': 'Jaap Stronks',
@@ -24,11 +25,18 @@ const NAME_BY_EMAIL_FALLBACK = {
 };
 
 export async function handleAi({ repoRoot, req, res, url, authedUser }) {
+  // LLM vendor discovery for UI configuration.
+  if (url.pathname === '/api/ai/vendors' && req.method === 'GET') {
+    serveJson(res, 200, getLlmStatus());
+    return true;
+  }
+
   // AI Wizard: generate a deck from raw input and create a new presentation.
   if (url.pathname === '/api/ai/wizard' && req.method === 'POST') {
     const body = await json(req);
     const raw = typeof body?.raw === 'string' ? body.raw : '';
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const lang =
       body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : null;
     const themeFromRequest =
@@ -43,6 +51,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const deck = await generateDeckJsonFromRawContent(raw, {
       userName,
       targetLang: lang,
+      vendor,
     });
     const parts = deckToPresentationParts(deck);
 
@@ -67,6 +76,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const body = await json(req);
     const raw = typeof body?.raw === 'string' ? body.raw : '';
     if (!raw.trim()) return badRequest(res, 'Expected { raw: "..." }');
+    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const lang =
       body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : null;
 
@@ -80,6 +90,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const slidesDeck = await generateSlidesToAppendFromRawContent(raw, {
       existingDeck,
       targetLang: lang,
+      vendor,
     });
 
     // Normalize into internal slide format so validation is stable and ids exist.

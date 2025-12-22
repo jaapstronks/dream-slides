@@ -6,10 +6,13 @@ export function createImageFields({
   BACKGROUNDS,
   openImageLibraryPicker,
   readFileAsDataUrl,
+  features,
   markDirty,
   scheduleUiRefresh,
   rerenderEditor,
 } = {}) {
+  const flags = features && typeof features === 'object' ? features : {};
+  const uploadsDisabled = !!flags.disableUploads;
   const fieldImage = (slide, field, onUploadedUrl) => {
     const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
@@ -39,26 +42,6 @@ export function createImageFields({
         })
       );
     }
-
-    const uploadInput = h('input', {
-      type: 'file',
-      accept: 'image/*,.svg',
-      hidden: true,
-    });
-    uploadInput.addEventListener('change', async () => {
-      const file = uploadInput.files?.[0];
-      if (!file) return;
-      const dataUrl = await readFileAsDataUrl(file);
-      const saved = await api('/api/uploads', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataUrl,
-          originalName: file.name,
-        }),
-      });
-      uploadInput.value = '';
-      onUploadedUrl(saved.url);
-    });
 
     row.append(
       h('button', {
@@ -95,12 +78,36 @@ export function createImageFields({
           });
         },
       }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'Upload eigen afbeelding…',
-        onclick: () => uploadInput.click(),
-      }),
-      uploadInput
+      uploadsDisabled
+        ? null
+        : (() => {
+            const uploadInput = h('input', {
+              type: 'file',
+              accept: 'image/*,.svg',
+              hidden: true,
+            });
+            uploadInput.addEventListener('change', async () => {
+              const file = uploadInput.files?.[0];
+              if (!file) return;
+              const dataUrl = await readFileAsDataUrl(file);
+              const saved = await api('/api/uploads', {
+                method: 'POST',
+                body: JSON.stringify({
+                  dataUrl,
+                  originalName: file.name,
+                }),
+              });
+              uploadInput.value = '';
+              onUploadedUrl(saved.url);
+            });
+
+            const btn = h('button', {
+              class: 'btn btn-secondary',
+              text: 'Upload eigen afbeelding…',
+              onclick: () => uploadInput.click(),
+            });
+            return h('div', {}, [btn, uploadInput]);
+          })()
     );
     wrap.append(row);
 
@@ -137,12 +144,16 @@ export function createImageFields({
     wrap.append(
       h('div', {
         class: 'help',
-        text: 'Kies uit de beeldbank (aanbevolen) of upload een eigen afbeelding (custom).',
+        text: uploadsDisabled
+          ? 'Kies uit de beeldbank (aanbevolen). Uploads zijn uitgeschakeld.'
+          : 'Kies uit de beeldbank (aanbevolen) of upload een eigen afbeelding (custom).',
       }),
-      h('div', {
-        class: 'help',
-        text: 'Afbeeldingen worden lokaal opgeslagen in /server/uploads en via URL gebruikt.',
-      })
+      uploadsDisabled
+        ? null
+        : h('div', {
+            class: 'help',
+            text: 'Afbeeldingen worden lokaal opgeslagen in /server/uploads en via URL gebruikt.',
+          })
     );
 
     return wrap;
@@ -172,26 +183,6 @@ export function createImageFields({
         })
       );
     }
-    const uploadInput = h('input', {
-      type: 'file',
-      accept: 'image/*,.svg',
-      hidden: true,
-    });
-    uploadInput.addEventListener('change', async () => {
-      const file = uploadInput.files?.[0];
-      if (!file) return;
-      const dataUrl = await readFileAsDataUrl(file);
-      const saved = await api('/api/uploads', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataUrl,
-          originalName: file.name,
-        }),
-      });
-      uploadInput.value = '';
-      onUploadedUrl(saved.url);
-    });
-
     controls.append(
       h('button', {
         class: 'btn btn-secondary',
@@ -204,17 +195,43 @@ export function createImageFields({
           });
         },
       }),
-      h('button', {
-        class: 'btn btn-secondary',
-        text: 'Upload',
-        onclick: () => uploadInput.click(),
-      })
+      uploadsDisabled
+        ? null
+        : (() => {
+            const uploadInput = h('input', {
+              type: 'file',
+              accept: 'image/*,.svg',
+              hidden: true,
+            });
+            uploadInput.addEventListener('change', async () => {
+              const file = uploadInput.files?.[0];
+              if (!file) return;
+              const dataUrl = await readFileAsDataUrl(file);
+              const saved = await api('/api/uploads', {
+                method: 'POST',
+                body: JSON.stringify({
+                  dataUrl,
+                  originalName: file.name,
+                }),
+              });
+              uploadInput.value = '';
+              onUploadedUrl(saved.url);
+            });
+            controls.append(uploadInput);
+            return h('button', {
+              class: 'btn btn-secondary',
+              text: 'Upload',
+              onclick: () => uploadInput.click(),
+            });
+          })()
     );
-    wrap.append(controls, uploadInput);
+    wrap.append(controls);
     wrap.append(
       h('div', {
         class: 'help',
-        text: 'Kies een bestaande afbeelding uit de beeldbank, of upload een eigen afbeelding voor alleen deze slide.',
+        text: uploadsDisabled
+          ? 'Kies een bestaande afbeelding uit de beeldbank. Uploads zijn uitgeschakeld.'
+          : 'Kies een bestaande afbeelding uit de beeldbank, of upload een eigen afbeelding voor alleen deze slide.',
       })
     );
 
@@ -353,39 +370,43 @@ export function createImageFields({
     up.append(
       h('div', {
         class: 'help',
-        text: "Aangepaste logo's uploaden (worden toegevoegd aan de selectie)",
+        text: uploadsDisabled
+          ? "Aangepaste logo's uploaden is uitgeschakeld."
+          : "Aangepaste logo's uploaden (worden toegevoegd aan de selectie)",
       })
     );
-    const input = h('input', {
-      type: 'file',
-      class: 'form-input',
-      accept: 'image/*,.svg',
-      multiple: true,
-    });
-    input.addEventListener('change', async () => {
-      const files = Array.from(input.files || []);
-      if (!files.length) return;
-      const next = Array.isArray(slide.content?.[field.key])
-        ? slide.content[field.key].slice()
-        : [];
-      for (const file of files) {
-        const dataUrl = await readFileAsDataUrl(file);
-        const saved = await api('/api/uploads', {
-          method: 'POST',
-          body: JSON.stringify({
-            dataUrl,
-            originalName: file.name,
-          }),
-        });
-        next.push(saved.url);
-      }
-      const deduped = Array.from(
-        new Set(next.filter((u) => typeof u === 'string' && u.trim()))
-      );
-      onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
-      input.value = '';
-    });
-    up.append(input);
+    if (!uploadsDisabled) {
+      const input = h('input', {
+        type: 'file',
+        class: 'form-input',
+        accept: 'image/*,.svg',
+        multiple: true,
+      });
+      input.addEventListener('change', async () => {
+        const files = Array.from(input.files || []);
+        if (!files.length) return;
+        const next = Array.isArray(slide.content?.[field.key])
+          ? slide.content[field.key].slice()
+          : [];
+        for (const file of files) {
+          const dataUrl = await readFileAsDataUrl(file);
+          const saved = await api('/api/uploads', {
+            method: 'POST',
+            body: JSON.stringify({
+              dataUrl,
+              originalName: file.name,
+            }),
+          });
+          next.push(saved.url);
+        }
+        const deduped = Array.from(
+          new Set(next.filter((u) => typeof u === 'string' && u.trim()))
+        );
+        onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
+        input.value = '';
+      });
+      up.append(input);
+    }
     if (maxItems)
       up.append(
         h('div', { class: 'help', text: `Max ${maxItems} logos.` })

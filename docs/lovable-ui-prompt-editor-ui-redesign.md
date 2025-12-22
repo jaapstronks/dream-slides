@@ -159,3 +159,5 @@ Remember: DO NOT redesign slide visuals. Only redesign the app chrome around it.
 
 - The editor’s grid + collapsed mode is driven by `.layout`, `.is-editor`, and `.is-slides-collapsed` (root class). Don’t remove these; build on them.
 - The app already contains app-only tokens in `client/styles/shared/ui-tokens.css` and component primitives in `client/styles/app/components.css`.
+
+

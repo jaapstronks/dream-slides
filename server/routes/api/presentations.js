@@ -14,8 +14,9 @@ import {
   unauthorized,
 } from '../../utils/http.js';
 import { deckToPresentationParts } from '../../../shared/slide-types.js';
-import { translatePresentationStrings } from '../../utils/openai.js';
-import { translateFieldMap } from '../../utils/openai.js';
+import { translatePresentationStrings } from '../../utils/ai.js';
+import { translateFieldMap } from '../../utils/ai.js';
+import { getFeatureFlags } from '../../config/feature-flags.js';
 import {
   buildBlankTargetFromSource,
   computeMissingTranslation,
@@ -23,7 +24,7 @@ import {
   otherLang,
   pickVersion,
 } from '../../utils/translation-status.js';
-import { translatePresentationStringsFillMissing } from '../../utils/openai.js';
+import { translatePresentationStringsFillMissing } from '../../utils/ai.js';
 
 // In-process translation job lock (prevents double-spending tokens)
 const missingTranslationJobs = new Map();
@@ -35,6 +36,8 @@ export async function handlePresentations({
   url,
   authedUser,
 }) {
+  const flags = getFeatureFlags();
+
   // Presentations
   if (url.pathname === '/api/presentations' && req.method === 'GET') {
     const list = await listPresentations(repoRoot);
@@ -58,8 +61,10 @@ export async function handlePresentations({
     const id = translateFieldsMatch[1];
     if (req.method !== 'POST')
       return methodNotAllowed(res, ['POST']);
+    if (flags.disableAi) return notFound(res);
 
     const body = await json(req);
+    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
@@ -79,6 +84,7 @@ export async function handlePresentations({
     const translations = await translateFieldMap(fields, {
       from,
       to,
+      vendor,
     });
     serveJson(res, 200, {
       ok: true,
@@ -97,8 +103,10 @@ export async function handlePresentations({
     const id = translateMissingMatch[1];
     if (req.method !== 'POST')
       return methodNotAllowed(res, ['POST']);
+    if (flags.disableAi) return notFound(res);
 
     const body = await json(req);
+    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
     const pres = await getPresentation(repoRoot, id);
     if (!pres) return notFound(res);
     if (!authedUser?.isAdmin && pres?.ownerEmail !== authedUser?.email)
@@ -173,7 +181,7 @@ export async function handlePresentations({
           targetPresentation: tgt,
           missing: missingInfo.missing,
         },
-        { from, to }
+        { from, to, vendor }
       );
 
       const fresh = await getPresentation(repoRoot, id);
@@ -240,6 +248,7 @@ export async function handlePresentations({
     const id = translateMatch[1];
     if (req.method !== 'POST')
       return methodNotAllowed(res, ['POST']);
+    if (flags.disableAi) return notFound(res);
 
     const body = await json(req);
     const pres = await getPresentation(repoRoot, id);

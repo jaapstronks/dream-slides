@@ -1,6 +1,6 @@
 import { PHOSPHOR_ICON_NAMES } from '../../../shared/phosphor-icons.js';
-import { requireEnv } from './env.js';
-import { requestChatCompletionContent } from './client.js';
+import { getLlmConfig } from '../llm/config.js';
+import { requestChatCompletionContent } from '../llm/index.js';
 import { extractJsonObject } from './json.js';
 import { detectDeckLanguage, normalizeLang } from './lang.js';
 import { summarizeDeckForPrompt } from './prompt.js';
@@ -12,10 +12,10 @@ export async function generateSlidesToAppendFromRawContent(
     existingDeck = null,
     preferredPlaceholderImage = '/assets/images/backgrounds/backgroundpic-1.jpg',
     targetLang = null,
+    vendor = null,
   } = {}
 ) {
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
 
   const detectedLang = detectDeckLanguage(rawContent);
   const requestedLang = normalizeLang(targetLang);
@@ -148,10 +148,12 @@ export async function generateSlidesToAppendFromRawContent(
   ].join('\n');
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.2,
     responseFormat: { type: 'json_object' },
+    maxTokens: 8192,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -162,7 +164,7 @@ export async function generateSlidesToAppendFromRawContent(
   const slides = obj?.slides;
   if (!Array.isArray(slides)) {
     const err = new Error(
-      'OpenAI did not return a valid { slides: [...] } JSON object.'
+      `${resolvedVendor} did not return a valid { slides: [...] } JSON object.`
     );
     err.statusCode = 502;
     err.details = String(content || '').slice(0, 5000);

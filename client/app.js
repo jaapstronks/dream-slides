@@ -5,7 +5,8 @@ import {
   setRenderer,
   startRouter,
 } from './lib/router.js';
-import { me } from './lib/auth.js';
+import { meWithMeta } from './lib/auth.js';
+import { setFeatures } from './lib/features.js';
 import { renderList } from './views/list.js';
 import { renderEditor } from './views/editor.js';
 import { renderPresenter } from './views/presenter.js';
@@ -24,10 +25,11 @@ async function getMeCached() {
   // Avoid spamming /me on every rerender; 10s is plenty.
   if (cachedMe && now - cachedMeAt < 10_000)
     return cachedMe;
-  const u = await me();
-  cachedMe = u;
+  const { user, features } = await meWithMeta();
+  setFeatures(features);
+  cachedMe = user;
   cachedMeAt = now;
-  return u;
+  return user;
 }
 
 function renderFatal(root, err) {

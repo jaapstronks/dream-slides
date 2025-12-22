@@ -33,6 +33,7 @@ import {
 } from './bootstrap.js';
 import { loadEditorModel } from './load-editor-model.js';
 import { attachEditorLifecycle } from './editor-lifecycle.js';
+import { getFeatures } from '../../lib/features.js';
 
 export async function createEditorController({
   root,
@@ -42,6 +43,7 @@ export async function createEditorController({
 } = {}) {
   if (!root) throw new Error('createEditorController: root is required');
   if (!id) throw new Error('createEditorController: id is required');
+  const features = getFeatures() || {};
 
   // UI preference: allow collapsing the slide list for more editor space.
   const slidesCollapsedPref = createSlidesCollapsedPreference({
@@ -212,6 +214,7 @@ export async function createEditorController({
     pres,
     user,
     api,
+    features,
     theme,
     SLIDE_TYPES,
     markDirty,
@@ -313,12 +316,14 @@ export async function createEditorController({
       h,
       root,
       openOverlayClosers,
+      features,
     });
 
   const fieldRenderers = createFieldRenderers({
     h,
     api,
     user,
+    features,
     BACKGROUNDS,
     theme,
     openImageLibraryPicker: openImageLibrary,

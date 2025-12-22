@@ -59,3 +59,5 @@ Build the feature **now** if:
 - Add a **minimal test harness** for pure logic hotspots (translation picking, OpenAI JSON extraction, chart parsing) if you start seeing regressions.
 
 
+
+

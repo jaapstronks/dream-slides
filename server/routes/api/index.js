@@ -1,5 +1,6 @@
 import { notFound, unauthorized } from '../../utils/http.js';
 import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
+import { getFeatureFlags } from '../../config/feature-flags.js';
 
 import { handleAuth } from './auth.js';
 import { handleFollowPublic } from './follow.js';
@@ -28,6 +29,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (authEnabled() && !authedUser) return unauthorized(res);
 
   const ctx = { repoRoot, req, res, url, authedUser };
+  const flags = getFeatureFlags();
 
   if (await handlePresentSessions(ctx)) return;
   if (await handleAssets(ctx)) return;
@@ -35,8 +37,8 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handleThemes(ctx)) return;
   if (await handleImageLibrary(ctx)) return;
   if (await handlePresentations(ctx)) return;
-  if (await handleAi(ctx)) return;
-  if (await handleUploads(ctx)) return;
+  if (!flags.disableAi && (await handleAi(ctx))) return;
+  if (!flags.disableUploads && (await handleUploads(ctx))) return;
   if (await handleExports(ctx)) return;
   if (await handlePublish(ctx)) return;
   if (await handleQuestions(ctx)) return;

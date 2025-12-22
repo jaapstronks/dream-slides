@@ -1,0 +1,18 @@
+function truthy(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return s === '1' || s === 'true' || s === 'yes' || s === 'on';
+}
+
+export function getFeatureFlags() {
+  const demoMode = truthy(process.env.DEMO_MODE);
+  const disableAi = demoMode || truthy(process.env.DISABLE_AI);
+  const disableUploads = demoMode || truthy(process.env.DISABLE_UPLOADS);
+
+  return {
+    demoMode,
+    disableAi,
+    disableUploads,
+  };
+}
+
+

@@ -9,6 +9,8 @@ import {
 import { loadDotEnv } from './config/env.js';
 import { handleApi } from './routes/api.js';
 import { handleStatic } from './routes/static.js';
+import { getFeatureFlags } from './config/feature-flags.js';
+import { allowRequest, getClientIp } from './utils/rate-limit.js';
 
 function getUrl(req) {
   const host = req.headers.host || 'localhost';
@@ -35,6 +37,48 @@ async function ensureDirs() {
 const server = http.createServer(async (req, res) => {
   try {
     const url = getUrl(req);
+
+    // Demo guardrails (best-effort): rate limit sensitive endpoints.
+    const flags = getFeatureFlags();
+    if (flags.demoMode) {
+      const ip = getClientIp(req);
+      const method = String(req.method || 'GET').toUpperCase();
+      const p = url.pathname || '/';
+
+      // Group by risk/cost.
+      let group = null;
+      if (p.startsWith('/api/presentations/') && p.includes('/export/'))
+        group = 'export';
+      else if (p === '/api/presentations' && method === 'POST')
+        group = 'create';
+      else if (p.startsWith('/api/presentations/') && method === 'PUT')
+        group = 'update';
+      else if (p.startsWith('/api/presentations/') && p.endsWith('/publish'))
+        group = 'publish';
+      else if (p.startsWith('/api/follow/') && method === 'POST')
+        group = 'follow_post';
+
+      const LIMITS = {
+        export: { capacity: 8, refillPerSec: 0.25 }, // ~15/min
+        publish: { capacity: 6, refillPerSec: 0.2 }, // ~12/min
+        create: { capacity: 6, refillPerSec: 0.2 }, // ~12/min
+        update: { capacity: 30, refillPerSec: 1 }, // ~60/min
+        follow_post: { capacity: 20, refillPerSec: 1 }, // ~60/min
+      };
+
+      if (group && LIMITS[group]) {
+        const ok = allowRequest(`${ip}:${group}`, LIMITS[group]);
+        if (!ok) {
+          res.writeHead(429, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+          });
+          res.end(JSON.stringify({ error: 'Rate limit exceeded' }));
+          return;
+        }
+      }
+    }
+
     if (url.pathname.startsWith('/api/'))
       return await handleApi({ repoRoot, req, res, url });
     return await handleStatic({

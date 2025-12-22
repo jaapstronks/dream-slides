@@ -60,6 +60,8 @@ export async function openTranslateFieldModal({
 
   let translated = '';
   try {
+    const { readPreferredLlmVendor } = await import('../../../lib/llm-vendor.js');
+    const vendor = readPreferredLlmVendor?.() || null;
     const resp = await api?.(
       `/api/presentations/${id}/translate/fields`,
       {
@@ -68,6 +70,7 @@ export async function openTranslateFieldModal({
           from: sourceLang,
           to: targetLang,
           fields: { [k]: srcText },
+          ...(vendor ? { vendor } : {}),
         }),
       }
     );
