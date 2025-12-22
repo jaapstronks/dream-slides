@@ -6,6 +6,8 @@ export function openAiWizard({
   readLangMode,
   writeLangMode,
 } = {}) {
+  let llmVendor = null;
+  let llmStatus = null;
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal' });
   const title = h('h2', { text: 'AI-presentatiewizard' });
@@ -22,6 +24,23 @@ export function openAiWizard({
   const actions = h('div', {
     class: 'row is-end modal-actions',
   });
+
+  // LLM vendor selection (persisted in localStorage).
+  const llmWrap = h('div', { class: 'stack modal-field-narrow' });
+  const llmLabel = h('div', { class: 'field-label', text: 'LLM' });
+  const llmSelect = h('select', { class: 'form-input is-compact' });
+  llmSelect.append(h('option', { value: '', text: '—' }));
+  llmSelect.value = '';
+  llmSelect.addEventListener('change', () => {
+    llmVendor = String(llmSelect.value || '').trim() || null;
+    try {
+      // Dynamically imported to keep this file dependency-light.
+      import('../../../lib/llm-vendor.js').then((m) =>
+        m.writePreferredLlmVendor(llmVendor)
+      );
+    } catch {}
+  });
+  llmWrap.append(llmLabel, llmSelect);
 
   // Theme is chosen at creation time (no theme switching later).
   let themeId = 'ciiic';
@@ -135,6 +154,7 @@ export function openAiWizard({
     btnCancel.disabled = busy;
     ta.disabled = busy;
     themeSelect.disabled = busy;
+    llmSelect.disabled = busy;
     btnNl.disabled = busy;
     btnEn.disabled = busy;
   };
@@ -162,6 +182,7 @@ export function openAiWizard({
             raw,
             lang: langMode,
             theme: themeId,
+            ...(llmVendor ? { vendor: llmVendor } : {}),
           }),
         });
         close();
@@ -178,6 +199,7 @@ export function openAiWizard({
   modal.append(
     title,
     help,
+    llmWrap,
     themeWrap,
     langSeg,
     langHelp,
@@ -195,6 +217,39 @@ export function openAiWizard({
   window.addEventListener('keydown', onKey);
   root.append(backdrop);
   ta.focus();
+
+  // Populate LLM dropdown from server, with localStorage default.
+  try {
+    import('../../../lib/llm-vendor.js')
+      .then(async (m) => {
+        llmStatus = await m.fetchLlmStatus(api);
+        const configured = Array.isArray(llmStatus?.configuredVendors)
+          ? llmStatus.configuredVendors
+          : [];
+        const initial = m.pickInitialVendor(llmStatus);
+        llmSelect.innerHTML = '';
+        for (const v of configured) {
+          const norm = m.normalizeLlmVendor(v);
+          if (!norm) continue;
+          llmSelect.append(
+            h('option', { value: norm, text: m.labelForVendor(norm) })
+          );
+        }
+        llmVendor = initial;
+        if (llmVendor) {
+          llmSelect.value = llmVendor;
+          m.writePreferredLlmVendor(llmVendor);
+        } else {
+          llmSelect.append(h('option', { value: '', text: '—' }));
+          llmSelect.value = '';
+        }
+        // If only one vendor is configured, keep it visible but non-distracting.
+        llmSelect.disabled = busy || configured.length <= 1;
+      })
+      .catch(() => {});
+  } catch {
+    // ignore
+  }
 }
 
 

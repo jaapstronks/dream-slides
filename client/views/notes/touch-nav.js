@@ -30,3 +30,5 @@ export function attachSwipeNavigation(el, { onPrev, onNext } = {}) {
 }
 
 
+
+

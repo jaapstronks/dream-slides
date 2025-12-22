@@ -12,8 +12,11 @@ import {
   serveJson,
   unauthorized,
 } from '../../utils/http.js';
+import { getFeatureFlags } from '../../config/feature-flags.js';
 
 export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }) {
+  const flags = getFeatureFlags();
+
   // Shared image library (shared across users)
   if (url.pathname === '/api/image-library') {
     if (req.method === 'GET') {
@@ -22,6 +25,8 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       return true;
     }
     if (req.method === 'POST') {
+      // Demo stance: keep the library read-only (curated) to avoid abuse.
+      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
       const body = await json(req);
       const created = await createImageLibraryItem(repoRoot, body);
@@ -41,6 +46,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       return true;
     }
     if (req.method === 'PUT') {
+      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
       const body = await json(req);
       const updated = await updateImageLibraryItem(repoRoot, imageId, body);
@@ -49,6 +55,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       return true;
     }
     if (req.method === 'DELETE') {
+      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
       const ok = await deleteImageLibraryItem(repoRoot, imageId);
       if (!ok) return notFound(res);
@@ -60,6 +67,8 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
 
   return false;
 }
+
+
 
 
 

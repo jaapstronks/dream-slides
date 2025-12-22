@@ -8,6 +8,7 @@ export function createSlidesPanel({
   pres,
   user,
   api,
+  features,
   theme,
   SLIDE_TYPES,
   markDirty,
@@ -21,6 +22,7 @@ export function createSlidesPanel({
   isSlidesCollapsed,
   setSlidesCollapsed,
 } = {}) {
+  const flags = features && typeof features === 'object' ? features : {};
   let slideDrawerOpen = false;
   let slideDrawerAfterId = null;
 
@@ -133,8 +135,9 @@ export function createSlidesPanel({
       renderSlideTypePicker,
     });
 
-  const openAiAppendWizard = () =>
-    openAiAppendWizardModal({
+  const openAiAppendWizard = () => {
+    if (flags.disableAi) return;
+    return openAiAppendWizardModal({
       root,
       pres,
       getSelectedSlideId,
@@ -147,6 +150,7 @@ export function createSlidesPanel({
       h,
       user,
     });
+  };
 
   const updateCollapseBtn = (btn) => {
     const collapsed = isSlidesCollapsed?.() ?? false;

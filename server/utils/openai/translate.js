@@ -1,6 +1,6 @@
 import { SLIDE_TYPES } from '../../../shared/slide-types.js';
-import { requireEnv } from './env.js';
-import { requestChatCompletionContent } from './client.js';
+import { getLlmConfig } from '../llm/config.js';
+import { requestChatCompletionContent } from '../llm/index.js';
 import { extractJsonObject } from './json.js';
 import { labelForLang, normalizeLang } from './lang.js';
 
@@ -15,7 +15,7 @@ function translateKeysForSlideType(type) {
 
 export async function translatePresentationStrings(
   presentation,
-  { from, to, existingTarget = null, fillMissing = false } = {}
+  { from, to, existingTarget = null, fillMissing = false, vendor = null } = {}
 ) {
   const fromLang = normalizeLang(from);
   const toLang = normalizeLang(to);
@@ -25,8 +25,7 @@ export async function translatePresentationStrings(
     throw err;
   }
 
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
 
   const srcTitle =
     typeof presentation?.title === 'string' ? presentation.title : '';
@@ -114,10 +113,12 @@ export async function translatePresentationStrings(
   ].join('\n');
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.1,
     responseFormat: { type: 'json_object' },
+    maxTokens: 8192,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -126,7 +127,9 @@ export async function translatePresentationStrings(
 
   const obj = extractJsonObject(content);
   if (!obj || typeof obj !== 'object') {
-    const err = new Error('OpenAI did not return valid translation JSON.');
+    const err = new Error(
+      `${resolvedVendor} did not return valid translation JSON.`
+    );
     err.statusCode = 502;
     err.details = String(content || '').slice(0, 5000);
     throw err;
@@ -186,7 +189,7 @@ export async function translatePresentationStrings(
   return { title: outTitle, slides: mergedSlides };
 }
 
-export async function translateShortText(text, { from, to } = {}) {
+export async function translateShortText(text, { from, to, vendor = null } = {}) {
   const fromLang = normalizeLang(from);
   const toLang = normalizeLang(to);
   if (!fromLang || !toLang || fromLang === toLang) {
@@ -195,8 +198,7 @@ export async function translateShortText(text, { from, to } = {}) {
     throw err;
   }
 
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
   const src = String(text || '').trim();
   if (!src) return '';
 
@@ -220,9 +222,11 @@ export async function translateShortText(text, { from, to } = {}) {
   ].join('\n');
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.1,
+    maxTokens: 2048,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: src },
@@ -234,7 +238,7 @@ export async function translateShortText(text, { from, to } = {}) {
   return String(out || '').trim();
 }
 
-export async function translateFieldMap(fields, { from, to } = {}) {
+export async function translateFieldMap(fields, { from, to, vendor = null } = {}) {
   const fromLang = normalizeLang(from);
   const toLang = normalizeLang(to);
   if (!fromLang || !toLang || fromLang === toLang) {
@@ -250,8 +254,7 @@ export async function translateFieldMap(fields, { from, to } = {}) {
   });
   if (!keys.length) return {};
 
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
 
   const system = [
     'You are a careful, professional translation engine.',
@@ -285,10 +288,12 @@ export async function translateFieldMap(fields, { from, to } = {}) {
   );
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.1,
     responseFormat: { type: 'json_object' },
+    maxTokens: 4096,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -308,7 +313,7 @@ export async function translateFieldMap(fields, { from, to } = {}) {
 
 export async function translatePresentationStringsFillMissing(
   { sourcePresentation, targetPresentation, missing = [] } = {},
-  { from, to } = {}
+  { from, to, vendor = null } = {}
 ) {
   const fromLang = normalizeLang(from);
   const toLang = normalizeLang(to);
@@ -325,8 +330,7 @@ export async function translatePresentationStringsFillMissing(
   const tgtTitle = typeof tgt?.title === 'string' ? tgt.title : '';
   const tgtSlides = Array.isArray(tgt?.slides) ? tgt.slides : [];
 
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
 
   const slideMeta = srcSlides.map((s) => ({
     id: typeof s?.id === 'string' ? s.id : '',
@@ -419,10 +423,12 @@ export async function translatePresentationStringsFillMissing(
   ].join('\n');
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.1,
     responseFormat: { type: 'json_object' },
+    maxTokens: 8192,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -431,7 +437,9 @@ export async function translatePresentationStringsFillMissing(
 
   const obj = extractJsonObject(content);
   if (!obj || typeof obj !== 'object') {
-    const err = new Error('OpenAI did not return valid translation JSON.');
+    const err = new Error(
+      `${resolvedVendor} did not return valid translation JSON.`
+    );
     err.statusCode = 502;
     err.details = String(content || '').slice(0, 5000);
     throw err;
@@ -474,5 +482,7 @@ export async function translatePresentationStringsFillMissing(
 
   return { title: outTitle, slides: mergedSlides };
 }
+
+
 
 

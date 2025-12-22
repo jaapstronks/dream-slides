@@ -8,6 +8,7 @@ import {
   verifyLogin,
 } from '../../auth/auth.js';
 import { json, serveJson, unauthorized } from '../../utils/http.js';
+import { getFeatureFlags } from '../../config/feature-flags.js';
 
 export async function handleAuth({ req, res, url }) {
   if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
@@ -49,12 +50,14 @@ export async function handleAuth({ req, res, url }) {
   if (url.pathname === '/api/auth/me' && req.method === 'GET') {
     const u = getUserFromRequest(req);
     if (!u && authEnabled()) return unauthorized(res);
-    serveJson(res, 200, { user: u });
+    serveJson(res, 200, { user: u, features: getFeatureFlags() });
     return true;
   }
 
   return false;
 }
+
+
 
 
 

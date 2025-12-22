@@ -1,9 +1,18 @@
-export async function me() {
+export async function meWithMeta() {
   const res = await fetch('/api/auth/me', { headers: { 'Content-Type': 'application/json' } });
-  if (res.status === 401) return null;
+  if (res.status === 401) return { user: null, features: null };
   if (!res.ok) throw new Error((await res.text()) || `Request failed (${res.status})`);
   const body = await res.json();
-  return body?.user || null;
+  return {
+    user: body?.user || null,
+    features: body?.features || null,
+  };
+}
+
+// Back-compat convenience: most call sites only need the user.
+export async function me() {
+  const { user } = await meWithMeta();
+  return user || null;
 }
 
 export async function login(email, password) {

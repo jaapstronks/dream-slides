@@ -57,6 +57,8 @@ export async function openTranslateSlideModal({
 
   let translations = {};
   try {
+    const { readPreferredLlmVendor } = await import('../../../lib/llm-vendor.js');
+    const vendor = readPreferredLlmVendor?.() || null;
     const resp = await api?.(
       `/api/presentations/${id}/translate/fields`,
       {
@@ -65,6 +67,7 @@ export async function openTranslateSlideModal({
           from: sourceLang,
           to: targetLang,
           fields,
+          ...(vendor ? { vendor } : {}),
         }),
       }
     );

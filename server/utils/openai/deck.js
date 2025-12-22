@@ -1,16 +1,15 @@
 import { PHOSPHOR_ICON_NAMES } from '../../../shared/phosphor-icons.js';
-import { requireEnv } from './env.js';
-import { requestChatCompletionContent } from './client.js';
+import { getLlmConfig } from '../llm/config.js';
+import { requestChatCompletionContent } from '../llm/index.js';
 import { extractJsonObject } from './json.js';
 import { detectDeckLanguage, normalizeLang } from './lang.js';
 import { buildSlideTypesPrompt } from './slide-types-prompt.js';
 
 export async function generateDeckJsonFromRawContent(
   rawContent,
-  { userName = '', targetLang = null } = {}
+  { userName = '', targetLang = null, vendor = null } = {}
 ) {
-  const apiKey = requireEnv('OPENAI_API');
-  const model = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const { vendor: resolvedVendor, apiKey, model } = getLlmConfig({ vendor });
   userName = String(userName || '').trim();
 
   const detectedLang = detectDeckLanguage(rawContent);
@@ -215,10 +214,13 @@ export async function generateDeckJsonFromRawContent(
   ].join('\n');
 
   const content = await requestChatCompletionContent({
+    vendor: resolvedVendor,
     apiKey,
     model,
     temperature: 0.2,
     responseFormat: { type: 'json_object' },
+    // Claude requires max_tokens; OpenAI ignores it.
+    maxTokens: 8192,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -227,7 +229,9 @@ export async function generateDeckJsonFromRawContent(
 
   const deck = extractJsonObject(content);
   if (!deck) {
-    const err = new Error('OpenAI did not return valid deck JSON.');
+    const err = new Error(
+      `${resolvedVendor} did not return valid deck JSON.`
+    );
     err.statusCode = 502;
     err.details = String(content || '').slice(0, 5000);
     throw err;

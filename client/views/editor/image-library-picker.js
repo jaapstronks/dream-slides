@@ -17,7 +17,10 @@ export function openImageLibraryPicker({
   h,
   root,
   openOverlayClosers,
+  features,
 } = {}) {
+  const flags = features && typeof features === 'object' ? features : {};
+  const uploadsDisabled = !!flags.disableUploads;
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', {
     class: 'modal image-library-modal',
@@ -160,7 +163,7 @@ export function openImageLibraryPicker({
   const addWrap = h('div', {
     class: 'stack image-lib-admin-add',
   });
-  if (user?.isAdmin) {
+  if (user?.isAdmin && !uploadsDisabled) {
     addWrap.append(
       h('div', { class: 'field-label', text: 'Nieuw toevoegen' }),
       h('div', {
@@ -268,6 +271,15 @@ export function openImageLibraryPicker({
       inAltNl,
       inAltEn,
       btnCreate
+    );
+  }
+  if (user?.isAdmin && uploadsDisabled) {
+    addWrap.append(
+      h('div', { class: 'field-label', text: 'Nieuw toevoegen' }),
+      h('div', {
+        class: 'help',
+        text: 'Uploads zijn uitgeschakeld (bijv. demo mode). De beeldbank is alleen-lezen.',
+      })
     );
   }
 

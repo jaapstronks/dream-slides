@@ -13,8 +13,10 @@ import {
 import { createUiModeSwitcher } from './ui-mode-switcher.js';
 import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
+import { getFeatures } from '../lib/features.js';
 
 export async function renderList(root, { nav, user } = {}) {
+  const features = getFeatures() || {};
   const shell = h('div', { class: 'app-shell' });
   const detachThumbs = [];
   const aborters = [];
@@ -87,11 +89,13 @@ export async function renderList(root, { nav, user } = {}) {
   detachers.push(uiMode.detach);
   topbarActions.append(
     uiMode.el,
-    h('button', {
-      class: 'btn btn-secondary',
-      text: 'AI-wizard',
-      onclick: () => openAiWizardModal(),
-    }),
+    features.disableAi
+      ? null
+      : h('button', {
+          class: 'btn btn-secondary',
+          text: 'AI-wizard',
+          onclick: () => openAiWizardModal(),
+        }),
     h('button', {
       class: 'btn btn-secondary',
       text: 'JSON importeren',
@@ -289,8 +293,10 @@ export async function renderList(root, { nav, user } = {}) {
         ? 'btn btn-primary'
         : 'btn btn-secondary',
       text: hasNl ? 'Bewerk NL' : 'Vertaal → NL',
+      disabled: !!features.disableAi && !hasNl,
       onclick: async (e) => {
         e.stopPropagation();
+        if (features.disableAi) return;
         if (hasNl) {
           nav?.(`/app/${p.id}?lang=nl`);
           return;
@@ -311,8 +317,10 @@ export async function renderList(root, { nav, user } = {}) {
         ? 'btn btn-primary'
         : 'btn btn-secondary',
       text: hasEnGb ? 'Bewerk EN' : 'Translate → EN',
+      disabled: !!features.disableAi && !hasEnGb,
       onclick: async (e) => {
         e.stopPropagation();
+        if (features.disableAi) return;
         if (hasEnGb) {
           nav?.(`/app/${p.id}?lang=en-GB`);
           return;

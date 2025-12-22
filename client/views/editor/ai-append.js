@@ -1,4 +1,12 @@
 import { normalizeLang } from '../../lib/i18n.js';
+import {
+  fetchLlmStatus,
+  labelForVendor,
+  normalizeLlmVendor,
+  pickInitialVendor,
+  readPreferredLlmVendor,
+  writePreferredLlmVendor,
+} from '../../lib/llm-vendor.js';
 
 export function openAiAppendWizard({
   root,
@@ -39,6 +47,19 @@ export function openAiAppendWizard({
     class: 'row is-end modal-actions',
   });
 
+  // LLM vendor selection (persisted, shared with AI wizard + translations).
+  let llmVendor = readPreferredLlmVendor();
+  const llmWrap = h('div', { class: 'stack modal-field-narrow' });
+  const llmLabel = h('div', { class: 'field-label', text: 'LLM' });
+  const llmSelect = h('select', { class: 'form-input is-compact' });
+  llmSelect.append(h('option', { value: '', text: '—' }));
+  llmSelect.value = llmVendor || '';
+  llmSelect.addEventListener('change', () => {
+    llmVendor = String(llmSelect.value || '').trim() || null;
+    writePreferredLlmVendor(llmVendor);
+  });
+  llmWrap.append(llmLabel, llmSelect);
+
   let busy = false;
   let onKey = null;
   const close = () => {
@@ -68,6 +89,7 @@ export function openAiAppendWizard({
     btnAdd.disabled = busy;
     btnCancel.disabled = busy;
     ta.disabled = busy;
+    llmSelect.disabled = busy || llmSelect.options.length <= 1;
   };
 
   const btnCancel = h('button', {
@@ -98,7 +120,12 @@ export function openAiAppendWizard({
         };
         const resp = await api('/api/ai/append-slides', {
           method: 'POST',
-          body: JSON.stringify({ raw, deck, lang: langMode }),
+          body: JSON.stringify({
+            raw,
+            deck,
+            lang: langMode,
+            ...(llmVendor ? { vendor: llmVendor } : {}),
+          }),
         });
         const newSlides = Array.isArray(resp?.slides) ? resp.slides : [];
         if (!newSlides.length) {
@@ -127,7 +154,7 @@ export function openAiAppendWizard({
   });
 
   actions.append(btnCancel, btnAdd);
-  modal.append(title, langHint, help, ta, status, actions);
+  modal.append(title, llmWrap, langHint, help, ta, status, actions);
   backdrop.append(modal);
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) requestClose();
@@ -138,6 +165,33 @@ export function openAiAppendWizard({
   window.addEventListener('keydown', onKey);
   root.append(backdrop);
   ta.focus();
+
+  // Populate LLM dropdown from server; default to server defaultVendor or stored value.
+  fetchLlmStatus(api)
+    .then((st) => {
+      const configured = Array.isArray(st?.configuredVendors)
+        ? st.configuredVendors
+        : [];
+      const initial = pickInitialVendor(st);
+      llmSelect.innerHTML = '';
+      for (const v of configured) {
+        const norm = normalizeLlmVendor(v);
+        if (!norm) continue;
+        llmSelect.append(
+          h('option', { value: norm, text: labelForVendor(norm) })
+        );
+      }
+      llmVendor = initial;
+      if (llmVendor) {
+        llmSelect.value = llmVendor;
+        writePreferredLlmVendor(llmVendor);
+      } else {
+        llmSelect.append(h('option', { value: '', text: '—' }));
+        llmSelect.value = '';
+      }
+      llmSelect.disabled = busy || configured.length <= 1;
+    })
+    .catch(() => {});
 }
 
 

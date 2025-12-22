@@ -49,7 +49,9 @@ You **do not** need auth env vars locally unless you want to test login.
 - **No auth configured** → app runs “open” (no login)
 - **Auth configured** → app requires login at `/login`
 
-Create a local `.env` (never commit) to enable auth:
+Create a local `.env` (never commit) to enable auth.
+
+Tip: copy `env.example` to `.env` as a starting point.
 
 ```bash
 AUTH_ADMIN_EMAIL=jaap@ciiic.nl
