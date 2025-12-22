@@ -148,4 +148,11 @@
   }
 }
 
+@media print {
+  /* Safari/print engines can be flaky with transformed images; keep the title bg reliable. */
+  .slide-title .slide-bg {
+    transform: none !important;
+  }
+}
+
 

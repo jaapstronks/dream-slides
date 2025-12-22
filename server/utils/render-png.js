@@ -190,6 +190,8 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
+      /* Rendered PNGs are static; keep gradients deterministic and avoid animation timing. */
+      .ps-theme { --t-gradient-enabled: 0; }
       html, body { margin: 0; padding: 0; }
       body { width: 1600px; height: 900px; overflow: hidden; }
       .slide { width: 1600px !important; height: 900px !important; }

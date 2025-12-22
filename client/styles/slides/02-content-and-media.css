@@ -199,7 +199,9 @@
   --g3y: 92%;
   position: relative;
   overflow: hidden;
-  background: var(--color-background);
+  /* CIIIC fallback: if the gradient layer isn’t rendered (print/export quirks),
+     keep white text readable by using the theme’s dark base background. */
+  background: var(--t-slide-bg-dark, var(--color-background));
 }
 .slide-quote::before {
   content: '';
@@ -244,6 +246,13 @@
 .slide-quote .quote-author .role {
   font-size: 28px;
   opacity: 0.92;
+}
+
+@media print {
+  /* Print/export: avoid animated gradients (and Safari print oddities). */
+  .slide-quote::before {
+    animation: none !important;
+  }
 }
 
 /* 4 cards / card stack slide */

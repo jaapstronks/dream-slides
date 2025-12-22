@@ -21,6 +21,7 @@
   "cssVars": {
     "--t-slide-bg-lime": "#e2fe52",
     "--t-slide-bg-mist": "#e0e6e2",
+    "--t-slide-bg-dark": "#385c5c",
     "--t-color-background": "#e2fe52",
     "--t-color-text": "#0b0b0b",
     "--t-color-text-muted": "rgba(11, 11, 11, 0.65)",

@@ -9,7 +9,9 @@
   --g3y: 90%;
   position: relative;
   overflow: hidden;
-  background: var(--color-background);
+  /* CIIIC fallback: when gradient layer fails to render (e.g. some print/export paths),
+     keep contrast by using the theme’s dark base background. */
+  background: var(--t-slide-bg-dark, var(--color-background));
 }
 .slide-chapter-title::before {
   content: '';
@@ -74,6 +76,13 @@
   .slide-chapter-title::before,
   .slide-icon-card-grid::before {
     animation: none;
+  }
+}
+
+@media print {
+  /* Print/export: avoid animated gradients (and Safari print oddities). */
+  .slide-chapter-title::before {
+    animation: none !important;
   }
 }
 

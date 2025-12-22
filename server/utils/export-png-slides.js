@@ -218,6 +218,8 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
+      /* PNG export is static; disable animated gradients so the result is deterministic. */
+      .ps-theme { --t-gradient-enabled: 0; }
     </style>
     <style>
       body { margin: 0; background: #0f1413; color: #fff; }
