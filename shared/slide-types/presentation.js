@@ -32,6 +32,14 @@ export function newPresentation({
     theme,
     settings: {
       qaEnabled: true,
+      // Presenter stepping ("Tekst stap voor stap"): hide/reveal fragments while presenting.
+      // Default to off; user can opt in via deck settings.
+      stepParagraphs: false,
+      transitions: {
+        // Presenter slide-to-slide transitions (polish). Default to none so edits feel stable
+        // and users explicitly opt into motion.
+        preset: 'none', // 'none' | 'fade'
+      },
     },
     slides: [newSlide({ type: 'title-slide' })],
   };

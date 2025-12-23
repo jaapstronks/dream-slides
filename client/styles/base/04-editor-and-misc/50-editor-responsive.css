@@ -1,8 +1,9 @@
 /* Editor preview notes + responsive layout */
 .preview-notes {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid hsl(var(--app-border-subtle));
+  /* Spacing/border is handled by `.preview-notes-wrap` (so notes can scroll). */
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .preview-notes-input {

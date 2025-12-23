@@ -46,6 +46,9 @@
   --ps-slides-expanded-width: 280px;
   --ps-preview-collapsed-width: 92px;
   --ps-editor-content-max-width: 640px;
+  /* Editor: preview column max width (expanded). Keep this modest so extra space
+     benefits the edit pane once the slide preview is already "full size". */
+  --ps-editor-preview-max-width: 780px;
 
   /* App UI Tokens (Light Mode) */
   color-scheme: light;
