@@ -1,4 +1,7 @@
 import { debugLog } from '../../lib/debug.js';
+import { createFollowInteractionStorage } from './interactions/storage.js';
+import { createFollowInteractionLocalCache } from './interactions/local-cache.js';
+import { renderLikertSliderUi } from './interactions/likert-slider-ui.js';
 
 function safeObj(v) {
   return v && typeof v === 'object' ? v : null;
@@ -17,10 +20,6 @@ export function createFollowInteractionController({
   getCopy,
   onCapabilities,
 } = {}) {
-  const VOTE_STORAGE_PREFIX = 'ps.follow.vote.v1';
-  const FEEDBACK_STORAGE_PREFIX = 'ps.follow.feedback.v1';
-  const FEEDBACK_DRAFT_PREFIX = 'ps.follow.feedback.draft.v1';
-
   let capabilities = null;
   let currentSlideId = '';
   let currentSlideType = '';
@@ -36,171 +35,21 @@ export function createFollowInteractionController({
   // the feedback textarea is focused, then flush once it blurs/submits.
   let feedbackEditActive = false;
   let pendingRenderAfterFeedbackEdit = false;
-  // Local per-device vote cache.
-  // Reason: some refresh/SSE payloads are aggregate-only and may omit per-device fields like `myVote`.
-  // If we fully trust those payloads, the UI can "flip" between voted/unvoted.
-  const myVoteBySlideId = new Map(); // slideId -> optionIndex
-  const myFeedbackBySlideId = new Map(); // slideId -> submitted text
-
-  const voteStorageKey = (slideId) => {
-    const pid = String(presentationId || '').trim();
-    const sid = String(slideId || '').trim();
-    if (!pid || !sid) return '';
-    return `${VOTE_STORAGE_PREFIX}.${pid}.${sid}`;
-  };
-
-  const feedbackStorageKey = (slideId) => {
-    const pid = String(presentationId || '').trim();
-    const sid = String(slideId || '').trim();
-    if (!pid || !sid) return '';
-    return `${FEEDBACK_STORAGE_PREFIX}.${pid}.${sid}`;
-  };
-
-  const feedbackDraftKey = (slideId) => {
-    const pid = String(presentationId || '').trim();
-    const sid = String(slideId || '').trim();
-    if (!pid || !sid) return '';
-    return `${FEEDBACK_DRAFT_PREFIX}.${pid}.${sid}`;
-  };
-
-  const readStoredVote = (slideId) => {
-    const key = voteStorageKey(slideId);
-    if (!key) return null;
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw == null) return null;
-      const n = Number(raw);
-      if (!Number.isFinite(n)) return null;
-      return clamp0(n);
-    } catch {
-      return null;
-    }
-  };
-
-  const writeStoredVote = (slideId, v) => {
-    const key = voteStorageKey(slideId);
-    if (!key) return;
-    try {
-      if (v == null) localStorage.removeItem(key);
-      else localStorage.setItem(key, String(clamp0(v)));
-    } catch {
-      // ignore storage failures (private mode / quota / disabled)
-    }
-  };
-
-  const readStoredFeedback = (slideId) => {
-    const key = feedbackStorageKey(slideId);
-    if (!key) return null;
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw == null) return null;
-      const t = String(raw || '').trim();
-      return t ? t : null;
-    } catch {
-      return null;
-    }
-  };
-
-  const writeStoredFeedback = (slideId, text) => {
-    const key = feedbackStorageKey(slideId);
-    if (!key) return;
-    try {
-      const t = typeof text === 'string' ? text.trim() : '';
-      if (!t) localStorage.removeItem(key);
-      else localStorage.setItem(key, t);
-    } catch {
-      // ignore
-    }
-  };
-
-  const readDraftFeedback = (slideId) => {
-    const key = feedbackDraftKey(slideId);
-    if (!key) return '';
-    try {
-      const raw = sessionStorage.getItem(key);
-      return typeof raw === 'string' ? raw : '';
-    } catch {
-      return '';
-    }
-  };
-
-  const writeDraftFeedback = (slideId, text) => {
-    const key = feedbackDraftKey(slideId);
-    if (!key) return;
-    try {
-      const t = typeof text === 'string' ? text : '';
-      if (!t) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, t);
-    } catch {
-      // ignore
-    }
-  };
+  const storage = createFollowInteractionStorage({ presentationId });
+  const { readDraftFeedback, writeDraftFeedback } = storage;
+  const localCache = createFollowInteractionLocalCache(storage);
+  const {
+    getLocalVote,
+    setLocalVote,
+    getLocalFeedback,
+    setLocalFeedback,
+    applyLocalVoteToState,
+    applyLocalFeedbackToState,
+  } = localCache;
 
   const isActive = () => !!capabilities?.interaction;
 
-  const getLocalVote = (slideId) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return null;
-    const v = myVoteBySlideId.get(sid);
-    if (v != null) return clamp0(v);
-    const stored = readStoredVote(sid);
-    if (stored != null) myVoteBySlideId.set(sid, stored);
-    return stored != null ? clamp0(stored) : null;
-  };
-  const setLocalVote = (slideId, v) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return;
-    if (v == null) {
-      myVoteBySlideId.delete(sid);
-      writeStoredVote(sid, null);
-      return;
-    }
-    const vv = clamp0(v);
-    myVoteBySlideId.set(sid, vv);
-    writeStoredVote(sid, vv);
-  };
-
-  const getLocalFeedback = (slideId) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return null;
-    const v = myFeedbackBySlideId.get(sid);
-    if (typeof v === 'string' && v.trim()) return v.trim();
-    const stored = readStoredFeedback(sid);
-    if (stored != null) myFeedbackBySlideId.set(sid, stored);
-    return stored;
-  };
-
-  const setLocalFeedback = (slideId, text) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return;
-    const t = typeof text === 'string' ? text.trim() : '';
-    if (!t) {
-      myFeedbackBySlideId.delete(sid);
-      writeStoredFeedback(sid, '');
-      return;
-    }
-    myFeedbackBySlideId.set(sid, t);
-    writeStoredFeedback(sid, t);
-  };
-
-  const applyLocalVoteToState = (slideId, st) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return st;
-    const local = getLocalVote(sid);
-    if (local == null) return st;
-    const base = safeObj(st) || {};
-    return { ...base, myVote: local };
-  };
-
-  const applyLocalFeedbackToState = (slideId, st) => {
-    const sid = String(slideId || '').trim();
-    if (!sid) return st;
-    const local = getLocalFeedback(sid);
-    if (!local) return st;
-    const base = safeObj(st) || {};
-    if (typeof base?.myText === 'string' && base.myText.trim()) return base;
-    return { ...base, myText: local };
-  };
+  // Local cache helpers extracted to `./interactions/local-cache.js`
 
   const render = () => {
     if (!mountEl) return;
@@ -351,115 +200,37 @@ export function createFollowInteractionController({
       }
     };
 
+    const sliderDrag = {
+      start: () => {
+        sliderDragActive = true;
+      },
+      end: () => {
+        sliderDragActive = false;
+        if (pendingRenderAfterDrag) {
+          pendingRenderAfterDrag = false;
+          render();
+        }
+      },
+      cancel: () => {
+        sliderDragActive = false;
+        if (pendingRenderAfterDrag) {
+          pendingRenderAfterDrag = false;
+          render();
+        }
+      },
+    };
+
     const sliderUi = isSliderLikert
-      ? (() => {
-          const min = 1;
-          const max = 10;
-          const currentVal = myVote != null ? clamp0(myVote) + 1 : 5;
-          const minLabel = String(interaction?.minLabel || '').trim();
-          const maxLabel = String(interaction?.maxLabel || '').trim();
-
-          const valueText = h('div', {
-            class: 'follow-interaction-slider-value',
-            text:
-              myVote != null
-                ? `Jouw score: ${currentVal}`
-                : `Kies een score: ${currentVal}`,
-          });
-
-          const input = h('input', {
-            class: 'follow-interaction-slider',
-            type: 'range',
-            min: String(min),
-            max: String(max),
-            step: '1',
-            value: String(currentVal),
-            disabled: !open || busy,
-          });
-
-          let pointerUsed = false;
-          const submitCurrent = () => {
-            const v = Number(input.value ?? NaN);
-            if (!Number.isFinite(v)) return;
-            vote(clamp0(v - 1));
-          };
-
-          input.addEventListener('input', () => {
-            const v = Number(input.value ?? NaN);
-            const shown = Number.isFinite(v) ? v : currentVal;
-            valueText.textContent =
-              myVote != null
-                ? `Jouw score: ${shown}`
-                : `Kies een score: ${shown}`;
-          });
-          // Mobile quirk: some browsers fire `change` while dragging, which would trigger a re-render
-          // and "drop" the thumb. So we submit on pointer/touch release instead.
-          input.addEventListener('pointerdown', () => {
-            pointerUsed = true;
-            sliderDragActive = true;
-          });
-          input.addEventListener('pointerup', () => {
-            if (!open || busy) return;
-            sliderDragActive = false;
-            submitCurrent();
-            if (pendingRenderAfterDrag) {
-              pendingRenderAfterDrag = false;
-              render();
-            }
-          });
-          input.addEventListener('pointercancel', () => {
-            pointerUsed = false;
-            sliderDragActive = false;
-            if (pendingRenderAfterDrag) {
-              pendingRenderAfterDrag = false;
-              render();
-            }
-          });
-          input.addEventListener('touchstart', () => {
-            sliderDragActive = true;
-          });
-          input.addEventListener('touchend', () => {
-            if (!open || busy) return;
-            pointerUsed = true;
-            sliderDragActive = false;
-            submitCurrent();
-            if (pendingRenderAfterDrag) {
-              pendingRenderAfterDrag = false;
-              render();
-            }
-          });
-          // Keyboard / non-pointer fallback.
-          input.addEventListener('change', () => {
-            if (pointerUsed) {
-              // Pointer/touch already handled submission on release.
-              pointerUsed = false;
-              return;
-            }
-            if (!open || busy) return;
-            submitCurrent();
-          });
-
-          const labels = h('div', { class: 'follow-interaction-slider-labels' }, [
-            h('div', { class: 'follow-interaction-slider-label' }, [
-              h('span', { class: 'follow-interaction-slider-num', text: '1' }),
-              minLabel
-                ? h('span', { class: 'follow-interaction-slider-text', text: minLabel })
-                : null,
-            ]),
-            h('div', { class: 'follow-interaction-slider-label is-right' }, [
-              h('span', { class: 'follow-interaction-slider-num', text: '10' }),
-              maxLabel
-                ? h('span', { class: 'follow-interaction-slider-text', text: maxLabel })
-                : null,
-            ]),
-          ]);
-
-          return h('div', { class: 'follow-interaction-slider-wrap' }, [
-            valueText,
-            input,
-            labels,
-          ]);
-        })()
+      ? renderLikertSliderUi({
+          h,
+          interaction,
+          myVote,
+          open,
+          busy,
+          vote,
+          clamp0,
+          sliderDrag,
+        })
       : null;
 
     const feedbackUi = isFeedback

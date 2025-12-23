@@ -2,9 +2,7 @@ import { api } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { attachThumbScale } from '../lib/thumb-scale.js';
 import {
-  activateVideoEmbeds,
   cleanupSlideRuntimes,
-  mountSlideInto,
 } from '../lib/slide-render.js';
 import { normalizeLang } from '../lib/i18n.js';
 import {
@@ -24,13 +22,15 @@ import {
   getStepMode,
 } from './presenter/step.js';
 import { loadThemeById } from '../lib/theme.js';
-import { slideByIdOrIndex } from './follow/slides.js';
 import { createFollowQaController } from './follow/qa.js';
 import { createFollowSse } from './follow/sse.js';
 import { renderFollowLangButtons } from './follow/lang.js';
 import { createFollowInteractionController } from './follow/interactions.js';
 import { COPY } from './follow/copy.js';
 import { createUiModeSwitcher } from './ui-mode-switcher.js';
+import { createTranslatingPoll } from './follow/translating-poll.js';
+import { applyCapabilitiesToStage, showFollowMessage } from './follow/stage-ui.js';
+import { renderFollowSlide } from './follow/render-slide.js';
 
 export async function renderFollow(root, presentationId) {
   const startUrl = new URL(location.href);
@@ -134,35 +134,12 @@ export async function renderFollow(root, presentationId) {
   let lastStepIdx = 0;
   let lastStepParagraphs = false;
   let stateRefreshTid = null;
-  let translatingPollTid = null;
-  let translatingPollBusy = false;
+  let translatingPoll = null;
   let qa = null;
   let interactions = null;
 
-  const stopTranslatingPoll = () => {
-    if (!translatingPollTid) return;
-    try {
-      clearInterval(translatingPollTid);
-    } catch {}
-    translatingPollTid = null;
-    translatingPollBusy = false;
-  };
-  const ensureTranslatingPoll = () => {
-    if (translatingPollTid) return;
-    translatingPollTid = setInterval(async () => {
-      if (translatingPollBusy) return;
-      translatingPollBusy = true;
-      try {
-        const ok = await refreshPresentationIfLive();
-        if (ok) renderSlide();
-      } catch {
-        // ignore
-      } finally {
-        translatingPollBusy = false;
-      }
-    }, 1500);
-    translatingPollTid.unref?.();
-  };
+  const stopTranslatingPoll = () => translatingPoll?.stop?.();
+  const ensureTranslatingPoll = () => translatingPoll?.ensure?.();
 
   const renderLangButtons = () => {
     const avail = Array.isArray(meta?.availableLangs) ? meta.availableLangs : [];
@@ -199,134 +176,35 @@ export async function renderFollow(root, presentationId) {
     });
   };
 
-  const renderSlide = () => {
-    if (!pres) return;
-    const { slide, idx } = slideByIdOrIndex(pres, {
-      slideId: lastSlideId,
-      slideIndex: lastSlideIndex,
+  const renderSlide = () =>
+    renderFollowSlide({
+      pres,
+      theme,
+      slideWrap,
+      interactionWrap,
+      capabilities,
+      statusEl: status,
+      lastSlideId,
+      lastSlideIndex,
+      lastStepIdx,
+      lastStepParagraphs,
     });
-
-    // Always show a stable "slide counter" in the top-right, even when the slide
-    // itself is replaced by an interaction UI.
-    status.textContent = `${idx + 1} / ${(pres.slides || []).length}`;
-
-    // When a dominant interaction is active, hide the slide and show the interaction UI.
-    if (capabilities?.interaction) {
-      slideWrap.style.display = 'none';
-      interactionWrap.style.display = '';
-      return;
-    }
-    slideWrap.style.display = '';
-    interactionWrap.style.display = 'none';
-
-    if (slide) {
-      const el = mountSlideInto(slideWrap, slide, {
-        mode: 'follow',
-        theme,
-      });
-
-      // Apply presenter step state (if enabled) so follow-along matches "Tekst stap voor stap".
-      try {
-        if (!lastStepParagraphs) {
-          applyFragmentsVisibility(
-            el,
-            Number.POSITIVE_INFINITY
-          );
-          applyCardsVisibility(
-            el,
-            Number.POSITIVE_INFINITY
-          );
-          applyChartVisibility(
-            el,
-            Number.POSITIVE_INFINITY
-          );
-        } else {
-          const mode = getStepMode(el);
-          if (!mode) {
-            applyFragmentsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyCardsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyChartVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-          } else if (mode === 'body') {
-            applyCardsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyChartVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyFragmentsVisibility(
-              el,
-              Math.max(0, Number(lastStepIdx || 0) || 0)
-            );
-          } else if (mode === 'cards') {
-            applyFragmentsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyChartVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyCardsVisibility(
-              el,
-              Math.max(0, Number(lastStepIdx || 0) || 0)
-            );
-          } else if (mode === 'chart') {
-            applyFragmentsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyCardsVisibility(
-              el,
-              Number.POSITIVE_INFINITY
-            );
-            applyChartVisibility(
-              el,
-              Math.max(0, Number(lastStepIdx || 0) || 0)
-            );
-          }
-        }
-      } catch {
-        // ignore
-      }
-      // The follow-along view renders only the current slide, so it's safe to
-      // enable autoplay when the slide becomes visible.
-      activateVideoEmbeds(slideWrap);
-    }
-  };
 
   const applyCapabilities = (next) => {
     capabilities = next && typeof next === 'object' ? next : null;
     qa?.setCapabilities?.(capabilities);
     interactions?.setCapabilities?.(capabilities);
-    // Ensure stage mode is consistent immediately.
-    interactionWrap.style.display = capabilities?.interaction ? '' : 'none';
-    slideWrap.style.display = capabilities?.interaction ? 'none' : '';
+    applyCapabilitiesToStage({ capabilities, slideWrap, interactionWrap });
   };
 
   const showMessage = (msg) => {
-    cleanupSlideRuntimes(slideWrap);
-    slideWrap.innerHTML = '';
-    interactionWrap.style.display = 'none';
-    slideWrap.style.display = '';
-    // Render a "muted slide" placeholder so the follow stage keeps the familiar 16:9 look.
-    slideWrap.append(
-      h('div', { class: 'slide follow-message-slide' }, [
-        h('div', { class: 'slide-inner' }, [
-          h('div', { class: 'follow-message-box', text: msg }),
-        ]),
-      ])
-    );
+    showFollowMessage({
+      h,
+      slideWrap,
+      interactionWrap,
+      cleanupSlideRuntimes,
+      msg,
+    });
   };
 
   const renderQuestions = () => qa?.renderQuestions?.();
@@ -379,6 +257,12 @@ export async function renderFollow(root, presentationId) {
     renderLangButtons();
     return true;
   };
+
+  translatingPoll = createTranslatingPoll({
+    refreshPresentationIfLive,
+    onUpdated: () => renderSlide(),
+    intervalMs: 1500,
+  });
 
   const refreshStateIfLive = async () => {
     try {
