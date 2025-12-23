@@ -7,11 +7,13 @@ export function getFeatureFlags() {
   const demoMode = truthy(process.env.DEMO_MODE);
   const disableAi = demoMode || truthy(process.env.DISABLE_AI);
   const disableUploads = demoMode || truthy(process.env.DISABLE_UPLOADS);
+  const enableNotion = !demoMode && truthy(process.env.NOTION_FEATURE);
 
   return {
     demoMode,
     disableAi,
     disableUploads,
+    enableNotion,
   };
 }
 

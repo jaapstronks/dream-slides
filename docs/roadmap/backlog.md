@@ -1,16 +1,37 @@
-## Product roadmap / interoperability ideas (with rough effort)
+## Backlog (feature ideas + statuses)
+
+Note: this is the **canonical** “big list”. The roadmap index is `docs/roadmap/roadmap.md`.
 
 Effort scale: **S** (1–2 days), **M** (3–10 days), **L** (2–6 weeks), **XL** (multi-month / ongoing).
 Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 
+Accessibility has its own focused roadmap for public/shared presentations:
+
+- See `docs/roadmap/accessibility-roadmap.md`
+
+Slide design/UX backlog (new slide types, patterns, and interaction ideas):
+
+- See `docs/roadmap/new-slide-ideas.md`
+
 ### Exports & compatibility
 
 - **MP4 video export (record slide timings / animate to video)**: **L**
+- **PPTX export**: **DONE** (see export menu)
+- **PNG slides export**: **DONE**
+- **Handoff ZIP (PPTX + PNG + assets)**: **DONE**
+- **PDF export (print + per-slide)**: **DONE**
+- **Export resolution / 4K support (plan)**: **M**
+  - Today: design stage is **1920×1080** and PNG exports already support a `scale` parameter (e.g. 2/3) which yields higher-res images; PPTX is effectively resolution-independent.
+  - Next: make resolution an explicit concept in export UX:
+    - add preset options (1080p / 1440p / 4K) that map to output scale
+    - keep slide CSS/layout expressed in variables so higher output resolution doesn’t change typography rhythm
+    - consider a “4K mode” toggle for presenter-only canvas scaling (optional; exports are the priority)
+  - Guardrail: keep defaults as-is for speed; only increase render scale when requested (puppeteer cost).
 
 ### Collaboration / sharing
 
 - **Share presentation with other users (ACL: owner + editors + viewers)**: **M–L**
-- **Change history / version restore**: **M–L** (some of this is in place)
+- **Change history / version restore**: **PARTIAL** (versions exist; could improve UX)
 - **Presence (who’s editing) + soft-lock per slide** (avoid conflicts): **L**
 - **True real-time collaborative editing (CRDT/OT)**: **XL**
 
@@ -19,6 +40,7 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 - **Presenter timer, slide timers, run-of-show checklist**: **S**
 - **“Rehearsal mode” + per-slide duration analytics**: **M**
 - **Confidence monitor view** (slide + next slide + notes): **M**
+- **Speaker notes + mobile companion (follow sync + optional remote control)**: **DONE**
 
 ### Visual polish
 
@@ -28,10 +50,10 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 
 ### Embedding / CMS (Craft + Nuxt)
 
-- **Embed SDK (small JS loader + events API)**: **M**
+- **Embed SDK (small JS loader + events API)**: **DONE**
   - let Nuxt listen for `slidechange`, control navigation, etc.
 - **oEmbed support** (auto-embed when pasting URL): **M**
-- **SSR-friendly “static export”** (pre-render HTML per slide for SEO/print): **L**
+- **SSR-friendly “static export”** (pre-render HTML per slide for SEO/print): **L** (standalone HTML export exists; SEO-focused per-slide output is still open)
 
 ### Bunny integration (images/videos)
 
@@ -45,33 +67,52 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 - **Slack “publish deck” shortcut** (posts link + thumbnail): **M**
 - **Notion embed helper** (copy/paste embed snippet, or link unfurl): **S–M**
 - **Import outline from Notion page** (turn headings into slides): **M–L**
+- **Notion → AI wizard “suggest / search & generate”**: **WIP** (behind feature flag `NOTION_FEATURE`; not enabled by default)
 - **Zapier/webhook events** (published, updated, exported): **M**
 
 ### Audience interactivity (web-native)
 
-- **Live Q&A + upvoting**: **M**
-- **Polls/quizzes per slide** (audience joins with short code): **L**
+- **Live Q&A + upvoting**: **DONE**
+- **Polls/quizzes per slide** (audience joins with short code): **DONE**
 - **Live reactions** (lightweight, anonymous) with rate limiting: **M**
 - **“Ask a question” moderation queue for host**: **M**
-- **Second-screen audience mode** (follows slides, shows links/resources): **L**
+- **Second-screen audience mode** (follows slides, shows links/resources): **DONE**
 - **Post-talk “resources” page** (links, downloads, contact CTA): **S–M**
+- **Follow-along foundation + interactivity plan (poll/likert/trivia/captions/zoom)**: see `docs/roadmap/follow-along-improvement-plan.md`
 
 ### Platform / quality-of-life
 
 - **Search across slides**: **S**
 - **Asset library (logos/backgrounds/icons) with tagging**: **M**
 - **Accessibility checks (contrast, alt text reminders)**: **M**
+- **Public share accessibility roadmap (screen readers, keyboard, alt text, etc.)**: see `docs/roadmap/accessibility-roadmap.md`
+- **Multilingual app + deck authoring (two layers)**: **M–L**
+  - **Layer 1 — App UI language (user setting)**:
+    - Add a **user settings panel** (no always-visible language toggle):
+      - display name
+      - profile image/avatar
+      - preferred UI language
+      - **default language for new presentations**
+    - UI strings live in a small per-view copy map (like follow-along); keep it modular.
+  - **Layer 2 — Slide/presentation languages (admin-controlled)**:
+    - Admin chooses which **slide languages** are supported (e.g. `nl`, `en-GB`, later more).
+    - Presentation language picker becomes a **dropdown** when >2 languages are enabled.
+    - Requires translating default copy strings + enabling the language as an option.
+    - AI prompts must request output in the chosen slide language (when AI is enabled).
+  - **Note**: UI language and slide authoring language are intentionally independent.
 - **Multi-tenant org/workspace support**: **L–XL**
 - **Backups/export/import admin tooling**: **S–M**
 
 ### Suggested priorities (highest leverage)
 
-- **PPTX+PNG export + handoff ZIP** (unblocks conferences)
-- **Speaker notes + mobile companion** (better presenting)
+- **PPTX+PNG export + handoff ZIP** (unblocks conferences) **DONE**
+- **Speaker notes + mobile companion** (better presenting) **DONE**
 - **Embed mode + Nuxt-friendly SDK** (turn decks into CMS content)
 - **Per-slide comments + share with editors** (team workflow)
 
 ## Saved implementation prompt: Mobile Speaker Notes + Follow Sync (Mode B)
+
+Status: **Implemented** (present sessions + `/notes/:sessionId` exist). Keeping this prompt as a spec/reference for future iterations.
 
 You are working in the repo `presentation-system` (Node HTTP server in `server/`, vanilla JS client in `client/`). Implement **Speaker Notes** plus a **mobile notes companion** that can **follow the presenter’s slide changes** and can optionally **remote-control** the desktop presentation when explicitly enabled.
 

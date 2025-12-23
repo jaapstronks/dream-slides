@@ -1,5 +1,7 @@
 # New slide ideas
 
+Roadmap note: the roadmap index is `docs/roadmap/roadmap.md`.
+
 ## What slide types we already have (today)
 
 Canonical source: `shared/slide-types/types/*` (registered in `shared/slide-types/registry.js`).
@@ -96,6 +98,7 @@ Common derived sizes used by existing slide layouts (good guidance for new desig
   - `accent` enum: `none | highlight-best | highlight-risk`
 - **Follow-along option**: audience predicts a number, then reveal actual (works nicely with stepping).
 - **Presentation option** for when presenting on a screen or published on the web: have an animate-in effect for numbers using a 'rapid count-up' effect where the number counts up from 0 to the actual number in a couple of seconds, for dramatic effect.
+- **Status**: **DONE** (`kpi-metrics-slide` in `shared/slide-types/types/kpi-metrics-slide.js`; optional count-up runtime via `data-kpi-countup`)
 
 ### Process / flow (simple nodes/arrows) OR “steps” slide variant
 

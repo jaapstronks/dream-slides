@@ -74,7 +74,16 @@ export async function createEditorController({
     newTitleKey,
   } = await loadEditorModel({ id, api });
 
+  const initialSlideId =
+    startUrl?.searchParams?.get?.('slideId') ||
+    startUrl?.searchParams?.get?.('s') ||
+    '';
+  const shouldScrollSelectionOnLoad = !!initialSlideId;
   let selectedSlideId = pres.slides?.[0]?.id || null;
+  if (initialSlideId && Array.isArray(pres?.slides)) {
+    const exists = pres.slides.some((s) => s?.id === initialSlideId);
+    if (exists) selectedSlideId = initialSlideId;
+  }
   let uiRefreshTimer = null;
   let detachThumbScale = () => {};
   let detachTopbarDropdown = () => {};
@@ -441,6 +450,16 @@ export async function createEditorController({
   rerenderSlideList();
   rerenderEditor();
   rerenderPreview();
+  if (shouldScrollSelectionOnLoad) {
+    requestAnimationFrame(() => {
+      try {
+        const active = slideListEl?.querySelector?.('.list-item.is-active');
+        active?.scrollIntoView?.({ block: 'nearest' });
+      } catch {
+        // ignore
+      }
+    });
+  }
   updatePills();
 
   detachLifecycle = attachEditorLifecycle({

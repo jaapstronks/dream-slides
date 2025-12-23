@@ -34,10 +34,15 @@ export function openSettingsModal({
   const presetRaw = String(
     pres.settings.transitions.preset || ''
   ).trim();
+  const allowedTransitionPresets = new Set([
+    'none',
+    'fade',
+    'slide',
+    'push',
+    'cube',
+  ]);
   const preset =
-    presetRaw === 'fade' || presetRaw === 'none'
-      ? presetRaw
-      : 'none';
+    allowedTransitionPresets.has(presetRaw) ? presetRaw : 'none';
   pres.settings.transitions.preset = preset;
 
   const qaRow = h('label', {
@@ -95,13 +100,17 @@ export function openSettingsModal({
   const transSel = h('select', { class: 'form-input' });
   transSel.append(
     h('option', { value: 'none', text: 'Geen' }),
-    h('option', { value: 'fade', text: 'Fade' })
+    h('option', { value: 'fade', text: 'Fade' }),
+    h('option', { value: 'slide', text: 'Slide' }),
+    h('option', { value: 'push', text: 'Push' }),
+    h('option', { value: 'cube', text: '3D (Cube)' })
   );
   transSel.value = preset;
   transSel.addEventListener('change', () => {
     const v = String(transSel.value || '').trim();
-    pres.settings.transitions.preset =
-      v === 'fade' ? 'fade' : 'none';
+    pres.settings.transitions.preset = allowedTransitionPresets.has(v)
+      ? v
+      : 'none';
     markDirty?.();
     requestSave?.();
   });

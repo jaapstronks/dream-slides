@@ -2,7 +2,9 @@
 
 Status: **in progress** (Dec 2025)
 
-This repo is intentionally simple (plain Node + vanilla ESM, file-based JSON persistence). The goal is to add **workspace sharing** for a small set of configured users, without real-time co-editing, while staying compatible with the OSS roadmap in `docs/product-development-roadmap.md` (Projects **D** and **G**).
+Roadmap note: the roadmap index is `docs/roadmap/roadmap.md`.
+
+This repo is intentionally simple (plain Node + vanilla ESM, file-based JSON persistence). The goal is to add **workspace sharing** for a small set of configured users, without real-time co-editing, while staying compatible with the OSS roadmap in `docs/roadmap/product-development-roadmap.md` (Projects **D** and **G**).
 
 ---
 

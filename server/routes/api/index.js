@@ -12,6 +12,7 @@ import { handleThemes } from './themes.js';
 import { handleImageLibrary } from './image-library.js';
 import { handlePresentations } from './presentations.js';
 import { handleAi } from './ai.js';
+import { handleNotion } from './notion.js';
 import { handleUploads } from './uploads.js';
 import { handleExports } from './export.js';
 import { handlePublish } from './publish.js';
@@ -37,6 +38,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handleThemes(ctx)) return;
   if (await handleImageLibrary(ctx)) return;
   if (await handlePresentations(ctx)) return;
+  if (await handleNotion(ctx)) return;
   if (!flags.disableAi && (await handleAi(ctx))) return;
   if (!flags.disableUploads && (await handleUploads(ctx))) return;
   if (await handleExports(ctx)) return;

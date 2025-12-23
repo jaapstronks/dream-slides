@@ -1,5 +1,7 @@
 ## Security & privacy notes (operator-facing)
 
+Roadmap note: this doc is part of the ops set; the canonical roadmap index is `docs/roadmap/roadmap.md`.
+
 This project is designed to be **self-hosted** with **minimal dependencies** and a **data-minimizing** posture.
 
 This doc is intentionally practical: it answers “what data exists”, “where it lives”, and “how to run it safely”.

@@ -153,13 +153,14 @@ export async function renderPresenter(
   const animator = createPresenterAnimator();
   const goToEditor = () => {
     const lang = startUrl.searchParams.get('lang');
-    const qs =
-      lang === 'nl' || lang === 'en-GB'
-        ? `?lang=${encodeURIComponent(lang)}`
-        : '';
+    const slideId = deckCtl?.getState?.()?.current?.id || '';
+    const u = new URL(`/app/${id}`, location.origin);
+    if (lang === 'nl' || lang === 'en-GB') u.searchParams.set('lang', lang);
+    if (slideId) u.searchParams.set('slideId', slideId);
+    const dest = u.pathname + u.search;
     // Prefer SPA navigation; fallback to hard navigation (works even in a fresh tab).
-    if (typeof nav === 'function') nav(`/app/${id}${qs}`);
-    else location.href = `/app/${id}${qs}`;
+    if (typeof nav === 'function') nav(dest);
+    else location.href = dest;
   };
   const fullscreenCtl = createPresenterFullscreenController({ shell });
   const syncFullscreenClass = fullscreenCtl.syncFullscreenClass;

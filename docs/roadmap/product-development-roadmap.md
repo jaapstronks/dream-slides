@@ -8,10 +8,11 @@ This roadmap is for taking the current self-hosted slide creator and evolving it
 
 This doc intentionally focuses on **projects and TODOs**. It links to existing deeper docs where useful:
 
-- Existing ideas backlog: `docs/general-roadmap.md`
+- Roadmap index (start here): `docs/roadmap/roadmap.md`
+- Existing ideas backlog: `docs/roadmap/backlog.md`
 - “Productized services” approach: `docs/option-a-open-source-and-productized-services-plan.md`
-- Accessibility work: `docs/accessibility-roadmap.md`
-- Follow-along improvements: `docs/follow-along-improvement-plan.md`
+- Accessibility work: `docs/roadmap/accessibility-roadmap.md`
+- Follow-along improvements: `docs/roadmap/follow-along-improvement-plan.md`
 
 ---
 
@@ -64,7 +65,7 @@ Goal: outsiders can run it, trust it, and upgrade it without you answering quest
 
 - [ ] **Project B — “Trust surface” docs (privacy/security/ops)** (**S–M**)
 
-  - [ ] `docs/security-and-privacy.md`:
+  - [ ] `docs/ops/security-and-privacy.md`:
     - auth model, cookies, what is stored, logs, data deletion
     - “no analytics by default” stance (and how to add privacy-preserving analytics if desired)
   - [ ] `docs/deployment.md`:
@@ -88,6 +89,19 @@ Goal: outsiders can run it, trust it, and upgrade it without you answering quest
 
 Goal: credible “team workflow” and “conference handoff” story.
 
+- [ ] **Project D0 — User settings + admin settings foundation (language + profile)** (**M**)
+  - User settings (application-wide; no always-visible language toggle):
+    - display name
+    - profile image/avatar
+    - UI language preference
+    - default slide language for new presentations
+  - Admin settings (GUI):
+    - configure which **slide/presentation languages** are supported
+    - when >2 languages are enabled, use a **dropdown** in the presentation language picker
+  - Notes:
+    - UI language and slide authoring language are independent
+    - This is mostly “copy + configuration + plumbing”; slide content generation/translation already has a base
+
 - [ ] **Project D — Share presentations with team members (ACL)** (**M–L**)
 
   - [ ] Presentation-level permissions: **owner / editors / viewers**
@@ -106,7 +120,7 @@ Goal: credible “team workflow” and “conference handoff” story.
   - [ ] Quotas: per instance (and per org if/when multi-tenant)
   - [ ] Export behavior: ensure offline HTML embeds required assets
 
-- [ ] **Project F — Handoff bundle export (ZIP)** (**M**) (from `docs/general-roadmap.md`)
+- [ ] **Project F — Handoff bundle export (ZIP)** (**M**) (see `docs/roadmap/backlog.md`)
 
   - [ ] Export a single ZIP containing:
     - PDF (print)
@@ -199,6 +213,6 @@ Keep it simple so it doesn’t become admin work:
 
 - [ ] Add issue templates + PR template
 - [ ] Add `.env.example` (if missing) + “deploy in 15 minutes” doc
-- [ ] Add `SECURITY.md` + `docs/security-and-privacy.md`
+- [ ] Add `SECURITY.md` + `docs/ops/security-and-privacy.md`
 - [ ] Add “handoff bundle export” as a single flagship feature (ZIP)
 - [ ] Add a small “About this project” page that states the public-values stance (no tracking, self-host-first, open formats)

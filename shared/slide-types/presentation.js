@@ -38,7 +38,7 @@ export function newPresentation({
       transitions: {
         // Presenter slide-to-slide transitions (polish). Default to none so edits feel stable
         // and users explicitly opt into motion.
-        preset: 'none', // 'none' | 'fade'
+        preset: 'none', // 'none' | 'fade' | 'slide' | 'push' | 'cube'
       },
     },
     slides: [newSlide({ type: 'title-slide' })],

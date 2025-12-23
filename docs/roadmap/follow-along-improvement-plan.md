@@ -1,5 +1,7 @@
 # Follow-along foundation + interactivity plan (polls, likert surveys, trivia)
 
+Roadmap note: the roadmap index is `docs/roadmap/roadmap.md`.
+
 Date: 2025-12-20  
 Repo: `presentation-system`  
 Goal: make `/follow/:presentationId` the **single audience surface** where people can (a) follow the current slide and (b) participate in **polls/surveys/trivia**, with **results appearing live on screen** (presenter view), without destabilizing presenter/editor.
@@ -8,7 +10,7 @@ This doc started as a “remove polls to harden foundation” plan. That foundat
 
 ## Progress (implementation notes)
 
-Last updated: 2025-12-20
+Last updated: 2025-12-23
 
 - **Phase 0 — lifecycle discipline**: ✅ done
 
@@ -36,7 +38,7 @@ Last updated: 2025-12-20
   - Follow client now **hides Q&A completely** when `capabilities.canUseQa === false` and stops Q&A SSE/polling:
     - `client/views/follow.js`
 
-- **Phase 2/3/4 — follow-native poll interactions (v1)**: ✅ done (poll-only MVP)
+- **Phase 2/3/4 — follow-native poll interactions (v1)**: ✅ done
 
   - New session-scoped interaction storage + persistence:
     - `server/storage/interactions.js`
@@ -60,7 +62,7 @@ Last updated: 2025-12-20
     - `client/views/presenter/interactions.js`
     - `client/views/presenter.js`
 
-- **Phase 2/3/4 — follow-native likert interactions (v1)**: ✅ done (Likert MVP)
+- **Phase 2/3/4 — follow-native likert interactions (v1)**: ✅ done (includes `likert-slider-slide`)
 
   - Interaction engine now supports `type: 'likert'` (same session-scoped model as poll):
     - `server/storage/interactions.js`
@@ -77,6 +79,15 @@ Last updated: 2025-12-20
     - `client/styles/base/04-editor-and-misc/70-follow.css`
   - Likert slide styling (shared slide CSS):
     - `client/styles/slides/03-components/10-poll.css`
+
+- **Phase 2/3/4 — follow-native feedback interactions (v1)**: ✅ done
+
+  - Follow endpoints serve feedback definition + accept submissions:
+    - `server/routes/api/follow/interactions.js`
+    - `server/storage/feedback.js`
+  - Follow interaction UI supports feedback textarea + stable local draft caching:
+    - `client/views/follow/interactions.js`
+    - `client/views/follow/interactions/*`
 
 - **Phase 4 — remove old poll feature (product + code)**: ✅ done (feature removed), 🟡 cleanup remaining
   - Standalone poll audience route removed:
@@ -111,6 +122,63 @@ Last updated: 2025-12-20
 - **Interaction reset**: **manual reset** only, with a **warning** on presenter start when existing interaction results are present (reset or continue).
 - **Captions**: template-based per slide type, with **presenter overrides**, and **automatic translation** (existing i18n approach).
 - **Q&A visibility**: when a dominant interaction mode is active (poll/likert/trivia), **hide Q&A** completely; it returns when the dominant mode ends (no drawer/tab UI).
+
+## Current state (what’s implemented today)
+
+Audience entrypoint:
+
+- `/follow/:presentationId` is the only audience route.
+- It shows either:
+  - **stage: slide** (thumb-scaled slide preview), or
+  - **stage: dominant interaction** (poll/likert/feedback), hiding Q&A entirely while active.
+
+Core public APIs in use (no auth required):
+
+- **Follow state + SSE**
+  - `GET /api/follow/:presentationId/state`
+  - `GET /api/follow/:presentationId/events` (SSE; includes `status` with `capabilities`)
+- **Q&A**
+  - `GET /api/follow/:presentationId/questions`
+  - `POST /api/follow/:presentationId/questions`
+  - `POST /api/follow/:presentationId/questions/:questionId/upvote`
+- **Interactions (poll/likert/feedback)**
+  - `GET  /api/follow/:presentationId/interactions/current`
+  - `GET  /api/follow/:presentationId/interactions/:slideId/state`
+  - `POST /api/follow/:presentationId/interactions/:slideId/vote`
+  - `POST /api/follow/:presentationId/interactions/:slideId/feedback`
+
+Presenter/control APIs (auth required in production environments):
+
+- `POST /api/present-sessions`
+- `GET/POST /api/present-sessions/:sessionId/state`
+- `GET /api/present-sessions/:sessionId/events` (SSE; includes `interactionState` events)
+- `POST /api/present-sessions/:sessionId/interactions/:slideId/open|close|reset` (poll/likert/feedback)
+
+## Remaining improvements (updated)
+
+### P0 — hardening / cleanup
+
+- **Confirm / finish “existing results” warning on presenter start** (if not already wired in UX).
+- **Doc + code consistency pass**: remove any remaining unused poll-era artifacts and keep this doc aligned.
+
+### P1 — trivia (not implemented yet)
+
+- **Add `trivia-slide`** (slide type + follow UI + presenter results + reveal)
+  - Server: extend interaction storage to support `type: 'trivia'` (including correct answer + reveal)
+  - Follow: render trivia voting UI
+  - Presenter: reveal/hide and live results
+
+### P2 — audience captions / text-only (not implemented yet)
+
+- Deterministic, template-based captions per slide type + presenter override + translation (see “Optional later” section below).
+
+### P3 — zoom/focus mode (not implemented yet)
+
+- Mobile zoom/pan UI + optional author-defined focus regions (see “Optional later” section below).
+
+### P4 — reactions (not implemented yet)
+
+- Lightweight “live reactions” stream with rate limiting (separate from polls/likert).
 
 ## Principles (non-negotiable)
 
@@ -191,6 +259,8 @@ This ensures poll-like features don’t “fight” with Q&A for screen space or
 - **Types (v1)**:
   - `poll`: multiple-choice (A/B/C/D…)
   - `likert`: scale / rating (2–10 labels)
+  - `feedback`: free-text prompt (textarea)
+- **Types (next)**:
   - `trivia`: multiple-choice + correct answer + optional points/scoring
 - **Audience device identity**:
   - Use a lightweight per-device cookie (similar to Q&A’s `sb_qa`) so we can enforce “one vote per device” and allow “change my answer”.
@@ -200,7 +270,7 @@ This ensures poll-like features don’t “fight” with Q&A for screen space or
 Create a dedicated storage module (separate from Q&A) and keep it session-scoped:
 
 - **New module**: `server/storage/interactions.js`
-- **Persistence**: `server/data/interactions/` (format TBD; keep it simple and append-safe)
+- **Persistence**: `server/data/interactions/` (implemented; JSON per session)
 
 Audience endpoints (resolve `presentationId → live sessionId`):
 
@@ -211,6 +281,8 @@ Audience endpoints (resolve `presentationId → live sessionId`):
 - `POST /api/follow/:presentationId/interactions/:slideId/vote`
   - `poll`/`trivia`: `{ optionIndex }`
   - `likert`: `{ optionIndex }` (keep consistent with other types)
+- `POST /api/follow/:presentationId/interactions/:slideId/feedback`
+  - `feedback`: `{ text }`
 
 Presenter/control endpoints (session-scoped; same auth model as other presenter controls):
 

@@ -10,7 +10,8 @@ export function createPresenterStageScaffold({ h, pres } = {}) {
   // Keep defaults conservative: no motion unless the deck explicitly opts in.
   try {
     const presetRaw = String(pres?.settings?.transitions?.preset || '').trim();
-    const preset = presetRaw === 'fade' || presetRaw === 'none' ? presetRaw : 'none';
+    const allowed = new Set(['none', 'fade', 'slide', 'push', 'cube']);
+    const preset = allowed.has(presetRaw) ? presetRaw : 'none';
     stageWrap.dataset.slideTransition = preset;
   } catch {
     stageWrap.dataset.slideTransition = 'none';

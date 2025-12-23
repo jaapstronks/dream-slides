@@ -12,17 +12,7 @@ import {
   generateSlidesToAppendFromRawContent,
 } from '../../utils/ai.js';
 import { getLlmStatus } from '../../utils/llm/config.js';
-
-const NAME_BY_EMAIL_FALLBACK = {
-  'jaap@ciiic.nl': 'Jaap Stronks',
-  'annemaryn@ciiic.nl': 'Annemaryn Koedood',
-  'heleen@ciiic.nl': 'Heleen Rouw',
-  'dominique@ciiic.nl': 'Dominique van Ratingen',
-  'christel@ciiic.nl': 'Christel van Grinsven',
-  'ferry@ciiic.nl': 'Ferry Hogenboom',
-  'joram.nauta@tno.nl': 'Joram Nauta',
-  'gjalt.loots@tno.nl': 'Gjalt Loots',
-};
+import { getDisplayNameForUser } from '../../utils/user-name.js';
 
 export async function handleAi({ repoRoot, req, res, url, authedUser }) {
   // LLM vendor discovery for UI configuration.
@@ -44,10 +34,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
         ? body.theme.trim()
         : null;
 
-    const email = String(authedUser?.email || '').toLowerCase();
-    const userName = String(
-      authedUser?.name || NAME_BY_EMAIL_FALLBACK[email] || ''
-    ).trim();
+    const userName = getDisplayNameForUser(authedUser);
     const deck = await generateDeckJsonFromRawContent(raw, {
       userName,
       targetLang: lang,

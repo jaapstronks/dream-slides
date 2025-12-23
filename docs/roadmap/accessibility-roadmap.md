@@ -1,5 +1,7 @@
 # Accessibility roadmap (public shared presentations)
 
+Roadmap note: the roadmap index is `docs/roadmap/roadmap.md`.
+
 This project now supports publicly shareable URLs (`/p/<publishId>-<slug>`). Treat those pages as **standalone websites**: semantic HTML, usable keyboard navigation, and screen-reader compatibility are key.
 
 ## What we already improved (baseline)

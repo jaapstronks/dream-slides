@@ -1,25 +1,19 @@
 # Missing features (most important)
 
-Last updated: 2025-12-22  
+Last updated: 2025-12-23  
 Scope: product-facing “what we still can’t do yet” (not refactors).  
-Primary source: `docs/general-roadmap.md` (this file is a curated, prioritized subset).
+Primary source: `docs/roadmap/backlog.md` (this file is a curated, prioritized subset).
 
 ## Top priorities (highest leverage)
-
-- **Handoff exports bundle (ZIP)**  
-  Export a single ZIP containing **PDF + PPTX + PNGs + HTML + README** so people can hand off to conference AV teams and other tooling.
-
-- **Speaker notes (authoring + export) + mobile companion**  
-  Notes per slide, a mobile view that follows the presenter, and export notes as **Markdown/DOCX**. (Mobile companion is explicitly called out in `docs/general-roadmap.md`.)
 
 - **Collaboration & sharing (ACL + history)**  
   Share a deck with other users with **owner/editor/viewer** permissions, plus **change history + restore** (and eventually presence/soft-locking).
 
-- **Embed SDK + CMS-friendly integration**  
-  A small embed loader + **events API** (`slidechange`, etc.) and integration patterns that play well with Nuxt/Craft, plus **oEmbed**.
-
 - **Template system / “slide master”**  
   Reusable layout presets + locked brand elements to reduce per-deck styling work and keep decks consistent.
+
+- **oEmbed support**  
+  Auto-embed when pasting a public URL (CMS-friendly), with clear expectations.
 
 ## Presenter experience upgrades
 
@@ -30,11 +24,11 @@ Primary source: `docs/general-roadmap.md` (this file is a curated, prioritized s
   Time the deck, learn where the pacing breaks, and iterate.
 
 - **Confidence monitor view**  
-  Slide + next slide + notes in one place (great for multi-display setups).
+  Slide + next slide + notes in one place (great for multi-display setups). (Speaker notes companion exists; this is a distinct presenter multi-display view.)
 
 ## Audience / follow-along (beyond current)
 
-_(Poll/Likert are in place; “trivia” and richer modes are still missing.)_
+_(Poll/Likert/Feedback + Q&A are in place; “trivia” and richer modes are still missing.)_
 
 - **Trivia interaction slide type + scoring**  
   A `trivia-slide` with correct answer reveal + optional scoreboard.
@@ -53,6 +47,9 @@ _(Poll/Likert are in place; “trivia” and richer modes are still missing.)_
 - **SSR-friendly static export (SEO/print)**  
   Pre-render HTML per slide for better embedding and archival.
 
+- **Export resolution presets (1080p/1440p/4K)**  
+  Exports already support scaling; make it explicit and easy in the UI.
+
 ## Media / assets
 
 - **Asset library with tagging**  
@@ -63,11 +60,14 @@ _(Poll/Likert are in place; “trivia” and richer modes are still missing.)_
 
 ## Platform / quality-of-life
 
-- **Search across slides**  
-  Global search (titles, bodies, notes, etc.) to make large decks manageable.
+- **Search across slides (global)**  
+  Current search is “within the deck list/slide list”; add a true cross-slide content search (titles, bodies, notes, etc.).
 
 - **Accessibility checks**  
   Contrast warnings, alt-text reminders, and a11y affordances in the editor.
+
+- **User settings + admin settings foundation (profile + UI language + supported slide languages)**  
+  User settings (display name, avatar, UI language, default language for new presentations) + admin-controlled supported slide languages.
 
 - **Multi-tenant workspaces / org support**  
   True workspaces/teams, not just a single-user world.
@@ -77,6 +77,6 @@ _(Poll/Likert are in place; “trivia” and richer modes are still missing.)_
 
 ## Notes / references
 
-- Canonical “big list”: `docs/general-roadmap.md`
-- Follow-along foundation status: `docs/follow-along-improvement-plan.md`
+- Canonical “big list”: `docs/roadmap/backlog.md`
+- Follow-along foundation status: `docs/roadmap/follow-along-improvement-plan.md`
 - Refactor posture: `docs/refactoring-priorities.md`

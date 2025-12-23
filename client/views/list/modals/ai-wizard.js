@@ -8,6 +8,8 @@ export function openAiWizard({
 } = {}) {
   let llmVendor = null;
   let llmStatus = null;
+  let notionEnabled = false;
+  let notionKeyword = '';
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal' });
   const title = h('h2', { text: 'AI-presentatiewizard' });
@@ -18,6 +20,49 @@ export function openAiWizard({
   const ta = h('textarea', {
     class: 'form-input form-textarea-lg',
   });
+  const suggestWrap = h('div', {
+    class: 'stack is-hidden',
+  });
+  const suggestTitle = h('div', {
+    class: 'field-label',
+    text: 'Notion',
+  });
+  const suggestSubjectsLabel = h('div', {
+    class: 'help',
+    text: 'Recente onderwerpen (of zoek hieronder op trefwoord).',
+  });
+  const suggestSearchRow = h('div', { class: 'row is-wrap' });
+  const suggestKeywordInput = h('input', {
+    class: 'form-input is-compact',
+    type: 'text',
+    placeholder: 'Zoekterm (optioneel)',
+  });
+  const btnKeywordSearch = h('button', {
+    class: 'btn btn-secondary',
+    type: 'button',
+    text: 'Zoek',
+  });
+  const btnKeywordGenerate = h('button', {
+    class: 'btn btn-secondary',
+    type: 'button',
+    text: 'Zoek & genereer',
+    title:
+      'Zoek meerdere Notion-pagina’s over deze term en maak direct een presentatie.',
+  });
+  suggestSearchRow.append(
+    suggestKeywordInput,
+    btnKeywordSearch,
+    btnKeywordGenerate
+  );
+  const suggestBtns = h('div', {
+    class: 'row is-wrap',
+  });
+  suggestWrap.append(
+    suggestTitle,
+    suggestSearchRow,
+    suggestSubjectsLabel,
+    suggestBtns
+  );
   const status = h('div', {
     class: 'help modal-status',
   });
@@ -151,18 +196,112 @@ export function openAiWizard({
   const setBusy = (v) => {
     busy = v;
     btnCreate.disabled = busy;
+    btnSuggest.disabled = busy || !notionEnabled;
     btnCancel.disabled = busy;
     ta.disabled = busy;
     themeSelect.disabled = busy;
     llmSelect.disabled = busy;
     btnNl.disabled = busy;
     btnEn.disabled = busy;
+    suggestKeywordInput.disabled = busy;
+    btnKeywordSearch.disabled = busy || !notionEnabled;
+    btnKeywordGenerate.disabled = busy || !notionEnabled;
+    for (const el of Array.from(suggestBtns.querySelectorAll('button'))) {
+      el.disabled = busy;
+    }
+  };
+
+  const runWizardFromRaw = async (raw) => {
+    const created = await api('/api/ai/wizard', {
+      method: 'POST',
+      body: JSON.stringify({
+        raw,
+        lang: langMode,
+        theme: themeId,
+        ...(llmVendor ? { vendor: llmVendor } : {}),
+      }),
+    });
+    close();
+    nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+  };
+
+  const loadSubjects = async ({ keyword = '' } = {}) => {
+    const kw = String(keyword || '').trim();
+    notionKeyword = kw;
+    const resp = await api('/api/notion/subjects', {
+      method: 'POST',
+      body: JSON.stringify(kw ? { keyword: kw } : {}),
+    });
+    const subjects = Array.isArray(resp?.subjects) ? resp.subjects : [];
+    suggestBtns.innerHTML = '';
+    if (!subjects.length) return [];
+    for (const s of subjects) {
+      const pageId = String(s?.pageId || '').trim();
+      const subjTitle = String(s?.title || '').trim();
+      const subjKeyword = String(s?.keyword || '').trim();
+      if (!pageId) continue;
+      const b = h('button', {
+        class: 'btn btn-secondary',
+        type: 'button',
+        text: subjTitle || 'Onderwerp',
+        onclick: async () => {
+          if (busy) return;
+          status.textContent = 'Bezig met genereren…';
+          setBusy(true);
+          try {
+            const chosenKeyword =
+              String(suggestKeywordInput.value || '').trim() || subjKeyword;
+            const composed = await api('/api/notion/compose', {
+              method: 'POST',
+              body: JSON.stringify({
+                pageId,
+                ...(chosenKeyword ? { keyword: chosenKeyword } : {}),
+              }),
+            });
+            const raw = String(composed?.raw || '').trim();
+            if (!raw) throw new Error('Geen Notion-inhoud gevonden.');
+            await runWizardFromRaw(raw);
+          } catch (e) {
+            status.textContent = String(e.message || e);
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      suggestBtns.append(b);
+    }
+    return subjects;
   };
 
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
     text: 'Annuleren',
     onclick: requestClose,
+  });
+  const btnSuggest = h('button', {
+    class: 'btn btn-secondary',
+    text: 'Doe een suggestie',
+    title:
+      'Haal een recente Notion-pagina op (optioneel; vereist NOTION_SECRET op de server).',
+    onclick: async () => {
+      if (busy) return;
+      status.textContent = 'Onderwerpen ophalen…';
+      setBusy(true);
+      try {
+        suggestKeywordInput.value = '';
+        notionKeyword = '';
+        const subjects = await loadSubjects({ keyword: '' });
+        if (!subjects.length) {
+          status.textContent = 'Geen onderwerpen gevonden.';
+          return;
+        }
+        status.textContent = 'Kies een onderwerp…';
+      } catch (e) {
+        status.textContent = String(e.message || e);
+      } finally {
+        setBusy(false);
+      }
+    },
   });
   const btnCreate = h('button', {
     class: 'btn btn-primary',
@@ -176,17 +315,7 @@ export function openAiWizard({
       status.textContent = 'Bezig met genereren…';
       setBusy(true);
       try {
-        const created = await api('/api/ai/wizard', {
-          method: 'POST',
-          body: JSON.stringify({
-            raw,
-            lang: langMode,
-            theme: themeId,
-            ...(llmVendor ? { vendor: llmVendor } : {}),
-          }),
-        });
-        close();
-        nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+        await runWizardFromRaw(raw);
       } catch (e) {
         status.textContent = String(e.message || e);
       } finally {
@@ -195,7 +324,7 @@ export function openAiWizard({
     },
   });
 
-  actions.append(btnCancel, btnCreate);
+  actions.append(btnSuggest, btnCancel, btnCreate);
   modal.append(
     title,
     help,
@@ -203,6 +332,7 @@ export function openAiWizard({
     themeWrap,
     langSeg,
     langHelp,
+    suggestWrap,
     ta,
     status,
     actions
@@ -217,6 +347,78 @@ export function openAiWizard({
   window.addEventListener('keydown', onKey);
   root.append(backdrop);
   ta.focus();
+
+  suggestKeywordInput.addEventListener('input', () => {
+    notionKeyword = String(suggestKeywordInput.value || '').trim();
+  });
+  btnKeywordSearch.addEventListener('click', async () => {
+    if (busy || !notionEnabled) return;
+    const kw = String(suggestKeywordInput.value || '').trim();
+    if (!kw) {
+      status.textContent = 'Vul een zoekterm in.';
+      suggestKeywordInput.focus();
+      return;
+    }
+    status.textContent = 'Zoeken…';
+    setBusy(true);
+    try {
+      const subjects = await loadSubjects({ keyword: kw });
+      if (!subjects.length) {
+        status.textContent = 'Geen onderwerpen gevonden voor deze zoekterm.';
+        return;
+      }
+      suggestWrap.classList.remove('is-hidden');
+      status.textContent = 'Kies een onderwerp…';
+    } catch (e) {
+      status.textContent = String(e.message || e);
+    } finally {
+      setBusy(false);
+    }
+  });
+  btnKeywordGenerate.addEventListener('click', async () => {
+    if (busy || !notionEnabled) return;
+    const kw = String(suggestKeywordInput.value || '').trim();
+    if (kw.length < 3) {
+      status.textContent = 'Zoekterm is te kort.';
+      suggestKeywordInput.focus();
+      return;
+    }
+    status.textContent = 'Bezig met genereren…';
+    setBusy(true);
+    try {
+      const composed = await api('/api/notion/compose', {
+        method: 'POST',
+        body: JSON.stringify({ keyword: kw }),
+      });
+      const raw = String(composed?.raw || '').trim();
+      if (!raw) throw new Error('Geen Notion-inhoud gevonden.');
+      await runWizardFromRaw(raw);
+    } catch (e) {
+      status.textContent = String(e.message || e);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  // Enable Notion suggestions when the server is configured.
+  api('/api/notion/status')
+    .then((resp) => {
+      notionEnabled = !!resp?.enabled;
+      btnSuggest.disabled = busy || !notionEnabled;
+      btnSuggest.classList.toggle('is-hidden', !notionEnabled);
+      // Show the Notion search UI immediately when enabled.
+      suggestWrap.classList.toggle('is-hidden', !notionEnabled);
+      btnKeywordSearch.disabled = busy || !notionEnabled;
+      btnKeywordGenerate.disabled = busy || !notionEnabled;
+    })
+    .catch(() => {
+      notionEnabled = false;
+      btnSuggest.disabled = true;
+      btnSuggest.classList.add('is-hidden');
+      suggestWrap.classList.add('is-hidden');
+      btnKeywordSearch.disabled = true;
+      btnKeywordGenerate.disabled = true;
+    });
 
   // Populate LLM dropdown from server, with localStorage default.
   try {

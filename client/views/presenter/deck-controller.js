@@ -45,8 +45,28 @@ export function createPresenterDeckController({
   let slides = [];
   let idx = 0;
   let stepIdx = 0;
+  let cubeTransitionCancel = null;
 
   const clamp = (n) => Math.max(0, Math.min(slides.length - 1, n));
+
+  const getStageWrap = () => {
+    try {
+      return stage?.closest?.('.deck-stage') || null;
+    } catch {
+      return null;
+    }
+  };
+
+  const syncSlidePositionClasses = (activeIdx) => {
+    slides.forEach((s, j) => {
+      s.classList.toggle('is-active', j === activeIdx);
+      s.classList.toggle('is-prev', j === activeIdx - 1);
+      s.classList.toggle('is-next', j === activeIdx + 1);
+      s.classList.toggle('is-before', j < activeIdx);
+      s.classList.toggle('is-after', j > activeIdx);
+      s.classList.toggle('is-far', Math.abs(j - activeIdx) > 1);
+    });
+  };
 
   const mountSlides = () => {
     cleanupSlideRuntimes(stage);
@@ -127,8 +147,99 @@ export function createPresenterDeckController({
 
   const show = (i) => {
     const prevSection = slides?.[idx] || null;
-    idx = clamp(i);
-    slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
+    const nextIdx = clamp(i);
+    const stageWrap = getStageWrap();
+    const preset = String(stageWrap?.dataset?.slideTransition || '').trim();
+
+    // Special case: cube transition needs a two-phase state so faces align like a cube,
+    // instead of instantly switching which slide is "active".
+    if (preset === 'cube' && nextIdx !== idx && stageWrap) {
+      // Cancel any in-flight cube transition.
+      if (typeof cubeTransitionCancel === 'function') {
+        try {
+          cubeTransitionCancel();
+        } catch {
+          // ignore
+        }
+      }
+      cubeTransitionCancel = null;
+
+      const dir = nextIdx > idx ? 'next' : 'prev';
+      stageWrap.dataset.cubeDir = dir;
+      stageWrap.dataset.cubePhase = 'prep';
+      stageWrap.classList.add('is-cube-animating');
+
+      // Prep classes based on the current slide index (outgoing is active; incoming is neighbor).
+      syncSlidePositionClasses(idx);
+
+      const incoming =
+        dir === 'next' ? slides[idx + 1] : slides[idx - 1];
+      const outgoing = slides[idx] || null;
+
+      // Force style flush so moving to "go" reliably triggers transitions.
+      // eslint-disable-next-line no-unused-expressions
+      stageWrap.offsetWidth;
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        stageWrap.classList.remove('is-cube-animating');
+        delete stageWrap.dataset.cubePhase;
+        delete stageWrap.dataset.cubeDir;
+        idx = nextIdx;
+        syncSlidePositionClasses(idx);
+        syncProgressUi();
+
+        // Reset stepping when a new slide is shown.
+        stepIdx = 0;
+        const section = slides[idx];
+        applyStepToSection(section);
+        animator.runSlideAnimations(section);
+
+        if (prevSection && prevSection !== section)
+          pauseVideoEmbeds(prevSection);
+        activateVideoEmbeds(section);
+
+        post();
+      };
+
+      const onEnd = (e) => {
+        // Only care about the main transform transition on either incoming/outgoing slide section.
+        if (e?.propertyName !== 'transform') return;
+        if (e?.target !== incoming && e?.target !== outgoing) return;
+        finish();
+      };
+
+      stageWrap.addEventListener('transitionend', onEnd);
+      const tid = setTimeout(() => finish(), 900);
+      cubeTransitionCancel = () => {
+        try {
+          clearTimeout(tid);
+        } catch {}
+        try {
+          stageWrap.removeEventListener('transitionend', onEnd);
+        } catch {}
+        try {
+          stageWrap.classList.remove('is-cube-animating');
+          delete stageWrap.dataset.cubePhase;
+          delete stageWrap.dataset.cubeDir;
+        } catch {}
+      };
+
+      requestAnimationFrame(() => {
+        try {
+          stageWrap.dataset.cubePhase = 'go';
+        } catch {
+          // ignore
+        }
+      });
+
+      return;
+    }
+
+    idx = nextIdx;
+    syncSlidePositionClasses(idx);
     syncProgressUi();
 
     // Reset stepping when a new slide is shown.
