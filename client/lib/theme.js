@@ -128,8 +128,6 @@ function normalizeTheme(theme) {
     dark: darkText,
   });
   theme.cssVars['--t-color-accent-contrast'] = accentContrast;
-  theme.cssVars['--t-icon-card-grid-icon-filter'] =
-    accentContrast === lightText ? 'brightness(0) invert(1)' : 'none';
 
   // Icon card grid defaults.
   theme.cssVars['--t-icon-card-grid-text-color'] = enabled
@@ -141,9 +139,28 @@ function normalizeTheme(theme) {
         theme.cssVars['--t-color-text-muted'] ||
           'rgba(11, 11, 11, 0.65)'
       );
-  theme.cssVars['--t-icon-card-grid-icon-bg'] = String(
-    theme.cssVars['--t-color-accent'] || '#385c5c'
-  );
+
+  // Icon-card-grid (Iconen kaarten) icon block:
+  // Theme can override via `--t-icon-card-grid-icon-bg`. If not set, prefer the theme's
+  // bright slide "lime" when it's a real color (and not white), otherwise fall back to accent.
+  if (!theme.cssVars['--t-icon-card-grid-icon-bg']) {
+    const limeHex = String(theme.cssVars['--t-slide-bg-lime'] || '').trim();
+    const accentHex2 = String(theme.cssVars['--t-color-accent'] || '#385c5c').trim();
+    const limeLower = limeHex.toLowerCase();
+    const useLime =
+      !!hexToRgb(limeHex) && limeLower !== '#fff' && limeLower !== '#ffffff';
+    theme.cssVars['--t-icon-card-grid-icon-bg'] = useLime ? limeHex : accentHex2;
+  }
+
+  const iconBgHex = String(theme.cssVars['--t-icon-card-grid-icon-bg'] || '').trim();
+  const iconFg = pickTextColorForBg(iconBgHex, {
+    light: lightText,
+    dark: darkText,
+  });
+  theme.cssVars['--t-icon-card-grid-icon-fg'] = iconFg;
+  // Best-effort: recolor monochrome SVG <img> icons on icon-block backgrounds.
+  theme.cssVars['--t-icon-card-grid-icon-filter'] =
+    iconFg === lightText ? 'brightness(0) invert(1)' : 'none';
 
   return theme;
 }

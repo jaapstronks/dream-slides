@@ -20,7 +20,7 @@ function deltaTone(deltaRaw) {
 }
 
 export default {
-  label: 'KPI / big numbers',
+  label: 'KPI',
   fields: [
     {
       key: 'title',

@@ -72,6 +72,8 @@ export function slideLabel(slide, slideTypes) {
       def?.label ||
       'Afbeelding slide'
     );
+  const title = String(slide?.content?.title || '').trim();
+  if (title) return title;
   return def?.label || slide.type;
 }
 
@@ -110,6 +112,8 @@ export function slidePrimaryLabel(slide, slideTypes) {
     if (title) return truncate(title, 52);
     return def?.label || 'Afbeelding slide';
   }
+  const title = String(slide?.content?.title || '').trim();
+  if (title) return truncate(title, 52);
   if (slide?.type === 'title-slide')
     return truncate(
       slide?.content?.title || def?.label || 'Ttiel',

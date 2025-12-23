@@ -108,16 +108,13 @@ export function openNewPresentationModal({
     class: 'field-label',
     text: 'Presenter overgang',
   });
-  const transitionsHelp = h('div', {
-    class: 'help',
-    text: 'Alleen voor presenteren (niet voor editor/follow-along).',
-  });
   const transitionsSelect = h('select', { class: 'form-input is-compact' });
   // Lazy import so this modal stays dependency-light (no bundler).
   // Falls back to conservative defaults if import fails.
   const initTransitions = async () => {
     try {
-      const m = await import('../../lib/presenter-transitions.js');
+      // `new-presentation.js` lives under `views/list/modals/`, so we need to go up 3 levels.
+      const m = await import('../../../lib/presenter-transitions.js');
       transitionsSelect.innerHTML = '';
       for (const opt of m.PRESENTER_TRANSITION_PRESETS) {
         transitionsSelect.append(h('option', { value: opt.value, text: opt.label }));
@@ -132,19 +129,25 @@ export function openNewPresentationModal({
       transitionsSelect.innerHTML = '';
       transitionsSelect.append(
         h('option', { value: 'none', text: 'Geen' }),
-        h('option', { value: 'fade', text: 'Fade' })
+        h('option', { value: 'fade', text: 'Fade' }),
+        h('option', { value: 'slide', text: 'Slide' }),
+        h('option', { value: 'push', text: 'Push' }),
+        h('option', { value: 'cube', text: '3D (Cube)' })
       );
       transitionsPreset = 'none';
       transitionsSelect.value = transitionsPreset;
       transitionsSelect.addEventListener('change', () => {
         const v = String(transitionsSelect.value || '').trim();
-        transitionsPreset = v === 'fade' ? 'fade' : 'none';
+        transitionsPreset =
+          v === 'fade' || v === 'slide' || v === 'push' || v === 'cube'
+            ? v
+            : 'none';
         transitionsSelect.value = transitionsPreset;
       });
     }
   };
   initTransitions();
-  transitionsWrap.append(transitionsLabel, transitionsSelect, transitionsHelp);
+  transitionsWrap.append(transitionsLabel, transitionsSelect);
 
   // Step mode (deck-level). Default ON for new presentations.
   let stepParagraphs = true;

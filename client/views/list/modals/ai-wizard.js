@@ -182,10 +182,6 @@ export function openAiWizard({
     text: 'Presenter overgang',
   });
   const transitionsSelect = h('select', { class: 'form-input is-compact' });
-  const transitionsHelp = h('div', {
-    class: 'help',
-    text: 'Alleen voor presenteren (niet voor editor/follow-along).',
-  });
   const initTransitions = async () => {
     try {
       const m = await import('../../../lib/presenter-transitions.js');
@@ -203,19 +199,25 @@ export function openAiWizard({
       transitionsSelect.innerHTML = '';
       transitionsSelect.append(
         h('option', { value: 'none', text: 'Geen' }),
-        h('option', { value: 'fade', text: 'Fade' })
+        h('option', { value: 'fade', text: 'Fade' }),
+        h('option', { value: 'slide', text: 'Slide' }),
+        h('option', { value: 'push', text: 'Push' }),
+        h('option', { value: 'cube', text: '3D (Cube)' })
       );
       transitionsPreset = 'none';
       transitionsSelect.value = transitionsPreset;
       transitionsSelect.addEventListener('change', () => {
         const v = String(transitionsSelect.value || '').trim();
-        transitionsPreset = v === 'fade' ? 'fade' : 'none';
+        transitionsPreset =
+          v === 'fade' || v === 'slide' || v === 'push' || v === 'cube'
+            ? v
+            : 'none';
         transitionsSelect.value = transitionsPreset;
       });
     }
   };
   initTransitions();
-  transitionsWrap.append(transitionsLabel, transitionsSelect, transitionsHelp);
+  transitionsWrap.append(transitionsLabel, transitionsSelect);
 
   // Step mode (deck-level). Default ON for new presentations.
   let stepParagraphs = true;
