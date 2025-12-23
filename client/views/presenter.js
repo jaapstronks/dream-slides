@@ -33,6 +33,12 @@ import {
   applyLikertInteractionStateToStage,
   applyPollInteractionStateToStage,
 } from './presenter/interactions.js';
+import { createPresenterToolsMenu } from './presenter/tools-menu.js';
+import { createPresenterLangSeg } from './presenter/lang-seg.js';
+import { createPresenterInteractionControls } from './presenter/interaction-controls.js';
+import { createPresenterControlToggle } from './presenter/control-toggle.js';
+import { createPresenterStageScaffold } from './presenter/stage-scaffold.js';
+import { createPresenterFullscreenController } from './presenter/fullscreen.js';
 
 export async function renderPresenter(
   root,
@@ -117,384 +123,34 @@ export async function renderPresenter(
     text: '',
   });
 
-  // Presenter tools menu (keeps topbar uncluttered).
-  let detachToolsUi = () => {};
-  const toolsWrap = h('div', { class: 'presenter-tools' });
-  const toolsBtn = h('button', {
-    class: 'btn btn-secondary presenter-tools-btn',
-    text: 'Tools',
-    title:
-      'Sessietools (notes / kopieer link / follow code)',
-    type: 'button',
+  const toolsMenu = createPresenterToolsMenu({
+    h,
+    modeLang,
+    getSessionId: () => sessionId,
+    getSessionPresentationId: () => sessionPresId,
+    copyText,
+    followCodesPill,
+    followCodesCopyBtn,
   });
-  const toolsPopover = h('div', {
-    class: 'presenter-tools-popover',
-    role: 'menu',
+  const toolsWrap = toolsMenu.el;
+  const interactionCtl = createPresenterInteractionControls({
+    h,
+    api,
+    getSessionId: () => sessionId,
+    getCurrentSlide: () => deckCtl?.getState?.()?.current || null,
+    getInteractionStateBySlideId: (slideId) =>
+      lastInteractionBySlideId.get(slideId) || null,
   });
-  toolsBtn.setAttribute('aria-haspopup', 'true');
-  toolsBtn.setAttribute('aria-expanded', 'false');
-  const closeTools = () => {
-    toolsWrap.classList.remove('is-open');
-    toolsBtn.setAttribute('aria-expanded', 'false');
-    toolsBtn.classList.remove('is-active');
-  };
-  const openTools = () => {
-    toolsWrap.classList.add('is-open');
-    toolsBtn.setAttribute('aria-expanded', 'true');
-    toolsBtn.classList.add('is-active');
-  };
-  const toggleTools = () => {
-    const isOpen = toolsWrap.classList.toggle('is-open');
-    toolsBtn.setAttribute(
-      'aria-expanded',
-      isOpen ? 'true' : 'false'
-    );
-    toolsBtn.classList.toggle('is-active', isOpen);
-  };
-  toolsBtn.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    toggleTools();
-  });
+  const interactionPill = interactionCtl.el;
 
-  // Tools popover: two companion sections (convention).
-  const presenterSectionTitle = h('div', {
-    class: 'presenter-tools-title',
-    text: 'Presenter companion',
+  const langCtl = createPresenterLangSeg({
+    h,
+    modeLang,
+    getCurrentSlideId: () => deckCtl?.getState?.()?.current?.id || '',
   });
-  const presenterSectionHint = h('div', {
-    class: 'help presenter-tools-hint',
-    text: 'Speaker notes view (for the presenter). Share this link with yourself on another device.',
-  });
-  const presenterOpenBtn = h('button', {
-    class: 'btn btn-secondary presenter-tools-item',
-    role: 'menuitem',
-    type: 'button',
-    disabled: true,
-    text: 'Open ↗',
-    onclick: () => {
-      if (!sessionId) return;
-      closeTools();
-      const u = new URL(
-        `/notes/${sessionId}`,
-        location.origin
-      );
-      window.open(u.toString(), '_blank');
-    },
-  });
-  const presenterCopyBtn = h('button', {
-    class: 'btn btn-secondary presenter-tools-item',
-    role: 'menuitem',
-    type: 'button',
-    disabled: true,
-    text: 'Copy link',
-    onclick: async () => {
-      if (!sessionId) return;
-      closeTools();
-      const u = new URL(
-        `/notes/${sessionId}`,
-        location.origin
-      );
-      await copyText(
-        'Copy presenter companion link:',
-        u.toString()
-      );
-    },
-  });
-  const presenterSectionActions = h('div', {
-    class: 'presenter-tools-actions',
-  });
-  presenterSectionActions.append(
-    presenterOpenBtn,
-    presenterCopyBtn
-  );
-
-  const audienceSectionTitle = h('div', {
-    class: 'presenter-tools-title',
-    text: 'Audience companion',
-  });
-  const audienceSectionHint = h('div', {
-    class: 'help presenter-tools-hint',
-    text: 'Public follow-along view (slides + Q&A + interactions). Share this link with your audience.',
-  });
-  const audienceOpenBtn = h('button', {
-    class: 'btn btn-secondary presenter-tools-item',
-    role: 'menuitem',
-    type: 'button',
-    disabled: true,
-    text: 'Open ↗',
-    onclick: () => {
-      if (!sessionPresId) return;
-      closeTools();
-      const u = new URL(
-        `/follow/${sessionPresId}`,
-        location.origin
-      );
-      u.searchParams.set(
-        'lang',
-        modeLang === 'en-GB' ? 'en-GB' : 'nl'
-      );
-      window.open(u.toString(), '_blank');
-    },
-  });
-  const audienceCopyBtn = h('button', {
-    class: 'btn btn-secondary presenter-tools-item',
-    role: 'menuitem',
-    type: 'button',
-    disabled: true,
-    text: 'Copy link',
-    onclick: async () => {
-      if (!sessionPresId) return;
-      closeTools();
-      const u = new URL(
-        `/follow/${sessionPresId}`,
-        location.origin
-      );
-      u.searchParams.set(
-        'lang',
-        modeLang === 'en-GB' ? 'en-GB' : 'nl'
-      );
-      await copyText(
-        'Copy audience companion link:',
-        u.toString()
-      );
-    },
-  });
-  const audienceSectionActions = h('div', {
-    class: 'presenter-tools-actions',
-  });
-  audienceSectionActions.append(
-    audienceOpenBtn,
-    audienceCopyBtn
-  );
-
-  followCodesCopyBtn.textContent = 'Copy';
-  followCodesCopyBtn.addEventListener(
-    'click',
-    () => closeTools(),
-    { capture: true }
-  );
-
-  toolsPopover.append(
-    presenterSectionTitle,
-    presenterSectionHint,
-    presenterSectionActions,
-    audienceSectionTitle,
-    audienceSectionHint,
-    audienceSectionActions,
-    followCodesPill
-  );
-  toolsWrap.append(toolsBtn, toolsPopover);
-
-  // Dismiss on outside click + Escape (keeps UX crisp).
-  const onDocClick = (ev) => {
-    if (!toolsWrap.classList.contains('is-open')) return;
-    const t = ev?.target;
-    if (!t) return;
-    if (toolsWrap.contains(t)) return;
-    closeTools();
-  };
-  const onDocKeyDown = (ev) => {
-    if (ev?.key !== 'Escape') return;
-    if (!toolsWrap.classList.contains('is-open')) return;
-    closeTools();
-    try {
-      toolsBtn.focus();
-    } catch {}
-  };
-  document.addEventListener('click', onDocClick);
-  document.addEventListener('keydown', onDocKeyDown);
-  detachToolsUi = () => {
-    document.removeEventListener('click', onDocClick);
-    document.removeEventListener('keydown', onDocKeyDown);
-  };
-
-  const interactionPill = h('div', {
-    class: 'row',
-    hidden: true,
-  });
-  const interactionText = h('div', {
-    class: 'pill',
-    text: '',
-    title: 'Interactie status',
-  });
-  const feedbackDownloadBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Download',
-    disabled: true,
-    title: 'Download feedback (CSV) voor deze slide',
-    onclick: () => {
-      const cur = deckCtl?.getState?.()?.current || null;
-      if (
-        !sessionId ||
-        !cur ||
-        cur.type !== 'feedback-slide'
-      )
-        return;
-      try {
-        const url = `/api/present-sessions/${encodeURIComponent(
-          sessionId
-        )}/feedback/${encodeURIComponent(cur.id)}.csv`;
-        window.open(url, '_blank', 'noopener,noreferrer');
-      } catch {
-        // ignore
-      }
-    },
-  });
-  const pollOpenBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Open',
-    disabled: true,
-    onclick: async () => {
-      const cur = deckCtl?.getState?.()?.current || null;
-      if (
-        !sessionId ||
-        !cur ||
-        (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide' &&
-          cur.type !== 'feedback-slide')
-      )
-        return;
-      try {
-        await api(
-          `/api/present-sessions/${encodeURIComponent(
-            sessionId
-          )}/interactions/${encodeURIComponent(
-            cur.id
-          )}/open`,
-          { method: 'POST', body: '{}' }
-        );
-      } catch {
-        // ignore
-      }
-    },
-  });
-  const pollCloseBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Sluit',
-    disabled: true,
-    onclick: async () => {
-      const cur = deckCtl?.getState?.()?.current || null;
-      if (
-        !sessionId ||
-        !cur ||
-        (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide' &&
-          cur.type !== 'feedback-slide')
-      )
-        return;
-      try {
-        await api(
-          `/api/present-sessions/${encodeURIComponent(
-            sessionId
-          )}/interactions/${encodeURIComponent(
-            cur.id
-          )}/close`,
-          { method: 'POST', body: '{}' }
-        );
-      } catch {
-        // ignore
-      }
-    },
-  });
-  const pollResetBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: 'Reset',
-    disabled: true,
-    onclick: async () => {
-      const cur = deckCtl?.getState?.()?.current || null;
-      if (
-        !sessionId ||
-        !cur ||
-        (cur.type !== 'poll-slide' &&
-          cur.type !== 'likert-slide' &&
-          cur.type !== 'likert-slider-slide' &&
-          cur.type !== 'feedback-slide')
-      )
-        return;
-      if (!confirm('Reset resultaten?')) return;
-      try {
-        await api(
-          `/api/present-sessions/${encodeURIComponent(
-            sessionId
-          )}/interactions/${encodeURIComponent(
-            cur.id
-          )}/reset`,
-          { method: 'POST', body: '{}' }
-        );
-      } catch {
-        // ignore
-      }
-    },
-  });
-  interactionPill.append(
-    interactionText,
-    feedbackDownloadBtn,
-    pollOpenBtn,
-    pollCloseBtn,
-    pollResetBtn
-  );
-
-  const langSeg = h('div', {
-    class: 'sb-segmented presenter-lang-seg',
-    title: 'Taalmodus (presenteren)',
-  });
-  const btnNl = h('button', {
-    class: 'sb-segmented-btn',
-    type: 'button',
-    text: 'NL',
-    onclick: () => {
-      if (modeLang === 'nl') return;
-      const currentId =
-        deckCtl?.getState?.()?.current?.id || '';
-      const u = new URL(location.href);
-      u.searchParams.set('lang', 'nl');
-      if (currentId)
-        u.searchParams.set('slideId', currentId);
-      else u.searchParams.delete('slideId');
-      location.href = `${
-        u.pathname
-      }?${u.searchParams.toString()}`;
-    },
-  });
-  const btnEn = h('button', {
-    class: 'sb-segmented-btn',
-    type: 'button',
-    text: 'EN',
-    onclick: () => {
-      if (modeLang === 'en-GB') return;
-      const currentId =
-        deckCtl?.getState?.()?.current?.id || '';
-      const u = new URL(location.href);
-      u.searchParams.set('lang', 'en-GB');
-      if (currentId)
-        u.searchParams.set('slideId', currentId);
-      else u.searchParams.delete('slideId');
-      location.href = `${
-        u.pathname
-      }?${u.searchParams.toString()}`;
-    },
-  });
-  langSeg.append(btnNl, btnEn);
-  const syncLangUi = () => {
-    btnNl.classList.toggle('is-active', modeLang === 'nl');
-    btnEn.classList.toggle(
-      'is-active',
-      modeLang === 'en-GB'
-    );
-  };
-  syncLangUi();
+  const langSeg = langCtl.el;
 
   const animator = createPresenterAnimator();
-  const syncFullscreenClass = () => {
-    // Use a class as a reliable cross-browser hook for fullscreen styling.
-    document.documentElement.classList.toggle(
-      'is-fullscreen',
-      !!document.fullscreenElement
-    );
-  };
   const goToEditor = () => {
     const lang = startUrl.searchParams.get('lang');
     const qs =
@@ -505,22 +161,9 @@ export async function renderPresenter(
     if (typeof nav === 'function') nav(`/app/${id}${qs}`);
     else location.href = `/app/${id}${qs}`;
   };
-  const toggleFullscreen = () => {
-    // Prefer fullscreening the presenter container (more reliable than fullscreening <html> in some browsers).
-    if (!document.fullscreenElement) {
-      const p =
-        (shell.requestFullscreen &&
-          shell.requestFullscreen()) ||
-        (document.documentElement.requestFullscreen &&
-          document.documentElement.requestFullscreen());
-      if (p?.catch) p.catch(() => {});
-    } else {
-      const p =
-        document.exitFullscreen &&
-        document.exitFullscreen();
-      if (p?.catch) p.catch(() => {});
-    }
-  };
+  const fullscreenCtl = createPresenterFullscreenController({ shell });
+  const syncFullscreenClass = fullscreenCtl.syncFullscreenClass;
+  const toggleFullscreen = fullscreenCtl.toggleFullscreen;
 
   let closeSessionEvents = null;
   let keepAliveTid = null;
@@ -536,44 +179,14 @@ export async function renderPresenter(
     translatePill,
     interactionPill,
     toolsWrap,
-    (() => {
-      const label = h('label', {
-        class: 'presenter-toggle',
-      });
-      const input = h('input', {
-        type: 'checkbox',
-        checked: false,
-      });
-      const text = h('span', {
-        text: 'AB',
-        title: 'Afstandsbediening (remote control)',
-      });
-      label.append(input, text);
-      input.addEventListener('change', async () => {
-        if (!sessionId) {
-          input.checked = false;
-          return;
-        }
-        const on = !!input.checked;
-        try {
-          await api(
-            `/api/present-sessions/${sessionId}/control/${
-              on ? 'enable' : 'disable'
-            }`,
-            { method: 'POST', body: '{}' }
-          );
-          controlEnabled = on;
-          label.classList.toggle('is-active', on);
-        } catch (e) {
-          input.checked = false;
-          controlEnabled = false;
-          label.classList.remove('is-active');
-          // eslint-disable-next-line no-alert
-          alert(String(e?.message || e));
-        }
-      });
-      return label;
-    })(),
+    createPresenterControlToggle({
+      h,
+      api,
+      getSessionId: () => sessionId,
+      setControlEnabled: (enabled) => {
+        controlEnabled = !!enabled;
+      },
+    }).el,
     h('button', {
       class: 'btn btn-secondary',
       text: 'Bewerken',
@@ -598,52 +211,16 @@ export async function renderPresenter(
     actions
   );
 
-  const deck = h('div', {
-    id: 'deck',
-    class: 'deck',
-    'aria-live': 'polite',
-  });
-  const stageWrap = h('div', { class: 'deck-stage' });
-  // Presenter-only slide-to-slide transitions (deck-level setting).
-  // Keep defaults conservative: no motion unless the deck explicitly opts in.
-  try {
-    const presetRaw = String(
-      pres?.settings?.transitions?.preset || ''
-    ).trim();
-    const preset =
-      presetRaw === 'fade' || presetRaw === 'none'
-        ? presetRaw
-        : 'none';
-    stageWrap.dataset.slideTransition = preset;
-  } catch {
-    stageWrap.dataset.slideTransition = 'none';
-  }
-  // Slides are designed at a fixed px layout (1600×900). In non-fullscreen mode
-  // the available stage area can be smaller, so we scale the whole stage to fit
-  // (like embeds/exports) instead of cropping slide content.
-  const stage = h('div', { class: 'deck-stage-inner' });
-  stageWrap.append(stage);
-  const progress = h('div', {
-    class: 'presenter-progress',
-  });
-  const progressText = h('div', {
-    class: 'presenter-progress-text',
-  });
-  const progressBar = h('div', {
-    class: 'presenter-progress-bar',
-  });
-  const progressFill = h('div', {
-    class: 'presenter-progress-fill',
-  });
-  progressBar.append(progressFill);
-  const edgeHint = h('div', {
-    class: 'presenter-edge-hint',
-    text: '',
-  });
+  const {
+    deck,
+    stageWrap,
+    stage,
+    progress,
+    progressText,
+    progressFill,
+    edgeHint,
+  } = createPresenterStageScaffold({ h, pres });
   const edgeHintCtl = createEdgeHint(edgeHint);
-  progress.append(progressText, progressBar);
-
-  deck.append(stageWrap, edgeHint);
   shell.append(top, deck, progress);
   root.append(shell);
 
@@ -693,7 +270,7 @@ export async function renderPresenter(
       } catch {
         // ignore
       }
-      syncInteractionUi();
+      interactionCtl.sync();
     },
     getSessionReady: () => !!(sessionId && sessionPresId),
     getFollowCodes: () => sessionFollowCodes,
@@ -717,50 +294,7 @@ export async function renderPresenter(
   postSessionState = (partial) =>
     statePoster.postSessionState(partial);
 
-  const syncInteractionUi = () => {
-    const cur = deckCtl?.getState?.()?.current || null;
-    const interactionType =
-      !!cur &&
-      (cur.type === 'poll-slide' ||
-        cur.type === 'likert-slide' ||
-        cur.type === 'likert-slider-slide' ||
-        cur.type === 'feedback-slide')
-        ? cur.type === 'likert-slide' ||
-          cur.type === 'likert-slider-slide'
-          ? 'likert'
-          : cur.type === 'feedback-slide'
-          ? 'feedback'
-          : 'poll'
-        : null;
-    const isInteractive = !!interactionType;
-    interactionPill.hidden = !(sessionId && isInteractive);
-    pollOpenBtn.disabled = !(sessionId && isInteractive);
-    pollCloseBtn.disabled = !(sessionId && isInteractive);
-    pollResetBtn.disabled = !(sessionId && isInteractive);
-    feedbackDownloadBtn.disabled = !(
-      sessionId && interactionType === 'feedback'
-    );
-    if (!sessionId || !isInteractive) {
-      interactionText.textContent = '';
-      return;
-    }
-    const st = lastInteractionBySlideId.get(cur.id) || null;
-    const open =
-      st?.open != null
-        ? !!st.open
-        : String(st?.status || '') !== 'closed';
-    const total = Math.max(0, Number(st?.total || 0) || 0);
-    interactionText.textContent =
-      interactionType === 'feedback'
-        ? `Feedback: ${
-            open ? 'open' : 'gesloten'
-          } · ${total} reacties`
-        : `${
-            interactionType === 'likert' ? 'Likert' : 'Poll'
-          }: ${
-            open ? 'open' : 'gesloten'
-          } · ${total} stemmen`;
-  };
+  const syncInteractionUi = () => interactionCtl.sync();
 
   const startSlideId =
     startUrl.searchParams.get('slideId') ||
@@ -874,14 +408,7 @@ export async function renderPresenter(
         // ignore
       }
     }
-    if (sessionId) {
-      presenterOpenBtn.disabled = false;
-      presenterCopyBtn.disabled = false;
-    }
-    if (sessionPresId) {
-      audienceOpenBtn.disabled = false;
-      audienceCopyBtn.disabled = false;
-    }
+    toolsMenu.syncEnabled();
     // Keep the session "live" while the presenter is talking (even if no slide/step changes happen).
     if (sessionId) {
       try {
@@ -943,10 +470,7 @@ export async function renderPresenter(
     if (typeof closeSessionEvents === 'function')
       closeSessionEvents();
     closeSessionEvents = null;
-    try {
-      detachToolsUi?.();
-    } catch {}
-    detachToolsUi = () => {};
+    toolsMenu.cleanup();
     try {
       detachStageScale?.();
     } catch {}

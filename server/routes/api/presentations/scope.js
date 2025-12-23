@@ -1,0 +1,56 @@
+import { getPresentation, updatePresentation } from '../../../storage/presentations.js';
+import {
+  badRequest,
+  json,
+  methodNotAllowed,
+  notFound,
+  serveJson,
+  unauthorized,
+} from '../../../utils/http.js';
+import { canChangePresentationScope } from '../../../utils/presentation-authz.js';
+import { parseIfMatchRevision } from './helpers.js';
+
+export async function handlePresentationScope(
+  { repoRoot, req, res, authedUser } = {},
+  id
+) {
+  if (req.method !== 'PATCH') return methodNotAllowed(res, ['PATCH']);
+  const existing = await getPresentation(repoRoot, id);
+  if (!existing) return notFound(res);
+  if (!authedUser) return unauthorized(res);
+
+  const body = await json(req);
+  const nextScope =
+    body?.scope === 'workspace'
+      ? 'workspace'
+      : body?.scope === 'private'
+      ? 'private'
+      : null;
+  if (!nextScope) return badRequest(res, 'Invalid scope');
+  if (!canChangePresentationScope({ user: authedUser, pres: existing, nextScope }))
+    return unauthorized(res);
+
+  const expectedRevision = authedUser?.isAdmin ? null : parseIfMatchRevision(req);
+  if (!authedUser?.isAdmin && expectedRevision == null)
+    return serveJson(res, 428, { error: 'Missing If-Match revision' });
+
+  const nextPres = { ...existing, scope: nextScope };
+  try {
+    const updated = await updatePresentation(repoRoot, id, nextPres, {
+      expectedRevision,
+      actorEmail: authedUser?.email || null,
+      allowScopeChange: true,
+    });
+    serveJson(res, 200, updated);
+  } catch (e) {
+    if (e?.statusCode)
+      return serveJson(res, e.statusCode, {
+        error: e.message,
+        details: e.details || null,
+      });
+    throw e;
+  }
+  return true;
+}
+
+

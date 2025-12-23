@@ -36,6 +36,11 @@ import { loadEditorModel } from './load-editor-model.js';
 import { attachEditorLifecycle } from './editor-lifecycle.js';
 import { getFeatures } from '../../lib/features.js';
 import { attachPresentationPresenceLock } from './presence-lock.js';
+import { createEditorTitleController } from './title-controller.js';
+import { attachEditorFindShortcut } from './find-shortcut.js';
+import { translatableKeysForType } from './translatable.js';
+import { focusSearchHitInEditor } from './search-focus.js';
+import { createOverlayRegistry } from './overlays.js';
 
 export async function createEditorController({
   root,
@@ -79,8 +84,7 @@ export async function createEditorController({
   let detachPresenceLock = () => {};
   let detachFindShortcut = () => {};
 
-  // Open overlays register a close() here so cleanup can safely close them.
-  const openOverlayClosers = new Set();
+  const { openOverlayClosers, closeAll: closeAllOverlays } = createOverlayRegistry();
   let conflictModalShown = false;
 
   const saveManager = createSaveManager({
@@ -117,26 +121,17 @@ export async function createEditorController({
   });
   let topbarTitle = null;
 
-  const setTitle = (nextTitle) => {
-    const next = String(nextTitle || '').trim();
-    if (!next) return false;
-    pres.title = next;
-    if (
-      pres?.i18n?.active &&
-      pres?.i18n?.versions &&
-      pres.i18n.versions[pres.i18n.active]
-    ) {
-      pres.i18n.versions[pres.i18n.active].title = next;
-    }
-    if (topbarTitle) {
+  const titleCtl = createEditorTitleController({
+    pres,
+    markDirty,
+    requestSave,
+    onTitleChanged: (next) => {
+      if (!topbarTitle) return;
       topbarTitle.textContent = next;
       topbarTitle.title = next;
-    }
-    markDirty();
-    // Nudge an immediate save so the title is persisted quickly.
-    requestSave();
-    return true;
-  };
+    },
+  });
+  const setTitle = titleCtl.setTitle;
 
   const openTitleModal = ({ mode = 'edit' } = {}) =>
     openTitleModalImpl({
@@ -158,16 +153,8 @@ export async function createEditorController({
     }, 120);
   };
 
-  const translatableKeysForType = (type) => {
-    const def = SLIDE_TYPES?.[type];
-    const fields = Array.isArray(def?.fields) ? def.fields : [];
-    return fields
-      .filter(
-        (f) => f && (f.type === 'string' || f.type === 'markdown')
-      )
-      .map((f) => String(f.key || '').trim())
-      .filter(Boolean);
-  };
+  const translatableKeysForSlideType = (type) =>
+    translatableKeysForType({ SLIDE_TYPES, type });
 
   // Placeholders filled in after view setup.
   let rerenderSlideList = () => {};
@@ -301,39 +288,12 @@ export async function createEditorController({
   shell.append(layout);
   root.append(shell);
 
-  // In-editor shortcut: Cmd/Ctrl+F focuses the slide search (without clobbering
-  // the browser find while typing inside a text field).
-  try {
-    const onFindKey = (e) => {
-      try {
-        const key = String(e?.key || '').toLowerCase();
-        const isFind = key === 'f' && (e?.metaKey || e?.ctrlKey);
-        if (!isFind) return;
-        const t = e?.target;
-        const tag = String(t?.tagName || '').toUpperCase();
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (t?.isContentEditable) return;
-        e.preventDefault();
-        slidesPanel?.focusSearch?.();
-      } catch {
-        // ignore
-      }
-    };
-    window.addEventListener('keydown', onFindKey);
-    detachFindShortcut = () => window.removeEventListener('keydown', onFindKey);
-  } catch {
-    // ignore
-  }
+  detachFindShortcut = attachEditorFindShortcut({
+    focusSearch: () => slidesPanel?.focusSearch?.(),
+  });
 
   // If this was created via "Nieuw maken", prompt once to set a title.
-  try {
-    const shouldPrompt =
-      sessionStorage.getItem(newTitleKey) === '1' &&
-      String(pres.title || '').trim() === 'Untitled presentation';
-    if (shouldPrompt) openTitleModal({ mode: 'new' });
-  } catch {
-    // ignore
-  }
+  titleCtl.maybePromptNewTitle({ newTitleKey, openTitleModal });
 
   const slideListApi = setupSlideList({
     h,
@@ -353,46 +313,13 @@ export async function createEditorController({
       openSlideTypeModal({ afterSlideId }),
     getSearchQuery: () => slidesPanel?.getSearchQuery?.() || '',
     onAfterSelectSlide: ({ slideId, query } = {}) => {
-      const q = String(query || '').trim();
-      if (!q) return;
-      const slide = (pres?.slides || []).find((s) => s?.id === slideId);
-      if (!slide) return;
-
-      const qLower = q.toLowerCase();
-      const notes = String(slide?.notes || '');
-      const notesIdx = notes.toLowerCase().indexOf(qLower);
-      if (notesIdx >= 0) {
-        try {
-          previewNotesTa?.focus?.();
-          previewNotesTa?.setSelectionRange?.(notesIdx, notesIdx + q.length);
-          previewNotesTa?.scrollIntoView?.({ block: 'nearest' });
-        } catch {
-          // ignore
-        }
-        return;
-      }
-
-      // Generic fallback: find the first matching input/textarea in the edit pane.
-      try {
-        const fields = Array.from(
-          editorMount.querySelectorAll('input.form-input, textarea.form-input')
-        );
-        for (const el of fields) {
-          const val = String(el?.value || '');
-          const idx = val.toLowerCase().indexOf(qLower);
-          if (idx < 0) continue;
-          el.focus?.();
-          try {
-            el.setSelectionRange?.(idx, idx + q.length);
-          } catch {
-            // Some inputs don't support selectionRange.
-          }
-          el.scrollIntoView?.({ block: 'nearest' });
-          return;
-        }
-      } catch {
-        // ignore
-      }
+      focusSearchHitInEditor({
+        query,
+        slideId,
+        pres,
+        editorMount,
+        previewNotesTa,
+      });
     },
   });
   const rawRerenderSlideList = slideListApi.rerenderSlideList;
@@ -448,7 +375,7 @@ export async function createEditorController({
       openOverlayClosers,
       normalizeLang,
       otherLang,
-      translatableKeysForType,
+      translatableKeysForType: translatableKeysForSlideType,
       markDirty,
       rerenderEditor,
       rerenderPreview,
@@ -529,14 +456,7 @@ export async function createEditorController({
       } catch {
         // ignore
       }
-      for (const close of Array.from(openOverlayClosers)) {
-        try {
-          close();
-        } catch {
-          // ignore
-        }
-      }
-      openOverlayClosers.clear();
+      closeAllOverlays();
       cleanupSlideRuntimes(thumb);
       saveManager.cancelAutosave();
       if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
