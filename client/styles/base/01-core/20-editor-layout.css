@@ -1,9 +1,10 @@
 /* 3-column editor layout (editor route only) */
 .is-editor .layout {
   display: grid;
-  /* Give the preview column the extra space on wide screens */
-  grid-template-columns: var(--ps-slides-expanded-width)
-    minmax(320px, var(--ps-editor-content-max-width)) 1fr;
+  /* Give extra space to the edit pane; cap preview width so it doesn't grow when
+     the slide itself is already height-constrained. */
+  grid-template-columns: var(--ps-slides-expanded-width) minmax(320px, 1fr)
+    minmax(320px, var(--ps-editor-preview-max-width));
   height: calc(100vh - var(--ps-topbar-height));
   height: calc(100dvh - var(--ps-topbar-height));
   gap: 0;
@@ -18,8 +19,8 @@
 }
 
 .is-editor.is-slides-collapsed .layout {
-  grid-template-columns: var(--ps-slides-collapsed-width)
-    minmax(320px, var(--ps-editor-content-max-width)) 1fr;
+  grid-template-columns: var(--ps-slides-collapsed-width) minmax(320px, 1fr)
+    minmax(320px, var(--ps-editor-preview-max-width));
 }
 
 .is-editor.is-preview-collapsed .layout {

@@ -5,14 +5,12 @@ Assumes current stack (vanilla JS client, Node HTTP server, file storage).
 
 ### Exports & compatibility
 
-- **Export “handoff bundle” ZIP (PDF + PPTX + PNGs + HTML + README)**: **M**
 - **MP4 video export (record slide timings / animate to video)**: **L**
-- **Speaker notes export (Markdown/DOCX)**: **S–M**
 
 ### Collaboration / sharing
 
 - **Share presentation with other users (ACL: owner + editors + viewers)**: **M–L**
-- **Change history / version restore**: **M–L**
+- **Change history / version restore**: **M–L** (some of this is in place)
 - **Presence (who’s editing) + soft-lock per slide** (avoid conflicts): **L**
 - **True real-time collaborative editing (CRDT/OT)**: **XL**
 

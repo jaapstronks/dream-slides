@@ -1,4 +1,4 @@
-# Refactoring audit (2025-12-20)
+# Refactoring audit (2025-12-23)
 
 This doc captures a quick “is refactoring needed?” scan and turns it into trackable work.
 
@@ -12,9 +12,18 @@ npm run audit
 
 Current hotspots (500+ LOC, excluding `node_modules/`, `server/data/`, uploads, lockfiles):
 
-As of this refactor pass, the **only remaining 500+ LOC file is a vendored library**:
+As of this audit run, there are **multiple 500+ LOC files** (hand-written focus) plus one vendored library:
 
+- `client/views/presenter.js` (~989)
+- `client/styles/base/02-lists-and-thumbs.css` (~917)
+- `client/views/follow/interactions.js` (~728)
+- `server/routes/api/presentations.js` (~686)
 - `client/vendor/qrcode-generator.js` (~642) _(vendored; typically not worth refactoring)_
+- `client/views/editor/editor-controller.js` (~560)
+- `client/views/follow.js` (~558)
+- `client/views/editor/topbar.js` (~528)
+- `server/routes/static.js` (~527)
+- `server/storage/present-sessions.js` (~526)
 
 ✅ All previous CSS hotspots are now split into partials and imported via small wrappers:
 
@@ -22,18 +31,20 @@ As of this refactor pass, the **only remaining 500+ LOC file is a vendored libra
 - `client/styles/base/04-editor-and-misc.css` → `client/styles/base/04-editor-and-misc/*`
 - `client/styles/slides/03-components.css` → `client/styles/slides/03-components/*`
 
-Notable near-threshold files (useful to keep an eye on, but no longer “hotspots”):
+Notable near-threshold files (useful to keep an eye on):
 
 _(From `npm run audit`, top 25 largest; these are the biggest remaining hand-written modules and tend to be the “pressure points” for future refactors.)_
 
-- `client/styles/base/02-lists-and-thumbs.css` (~496)
 - `server/storage/questions.js` (~491)
-- `client/views/follow.js` (~488)
-- `client/views/presenter.js` (~486)
-- `server/storage/present-sessions.js` (~486)
-- `client/views/editor/editor-controller.js` (~438)
-- `server/routes/api/presentations.js` (~429)
-- `client/views/editor/fields/images.js` (~402)
+- `server/utils/openai/translate.js` (~489)
+- `client/views/list.js` (~483)
+- `client/styles/slides/02-content-and-media.css` (~475)
+- `server/utils/embed-html/template.js` (~467)
+- `client/styles/slides/03-components/10-poll.css` (~463)
+- `client/styles/base/01-core/30-login-and-list.css` (~453)
+- `server/routes/api/follow/interactions.js` (~448)
+- `server/routes/api/present-sessions.js` (~427)
+- `client/views/editor/fields/images.js` (~423)
 
 ## What looks good already
 

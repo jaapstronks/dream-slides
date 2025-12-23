@@ -49,6 +49,27 @@
 .preview-panel-scroll {
   display: flex;
   flex-direction: column;
+  /* The slide preview should always be fully visible; notes can scroll independently. */
+  overflow: hidden;
+}
+
+.preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-notes-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: clamp(160px, 38%, 360px);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid hsl(var(--app-border-subtle));
 }
 
 .preview-icon-btn {
@@ -111,6 +132,10 @@
 }
 
 .is-editor.is-preview-collapsed .preview-notes {
+  display: none;
+}
+
+.is-editor.is-preview-collapsed .preview-notes-wrap {
   display: none;
 }
 

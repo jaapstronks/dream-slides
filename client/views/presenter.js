@@ -58,7 +58,6 @@ export async function renderPresenter(
   const shell = h('div', { class: 'presenter-shell' });
   const top = h('div', { class: 'presenter-topbar' });
   const actions = h('div', { class: 'presenter-actions' });
-  const LS_STEP_KEY = 'presenter.stepParagraphs';
   let sessionId = null;
   let sessionPresId = null;
   let sessionFollowCodes = null;
@@ -526,28 +525,10 @@ export async function renderPresenter(
   let closeSessionEvents = null;
   let keepAliveTid = null;
 
-  let stepParagraphs =
-    (localStorage.getItem(LS_STEP_KEY) ?? '1') !== '0';
+  // Deck-level presenter stepping ("Stappen"). Controlled from the editor settings modal
+  // and persisted with the presentation (single source of truth).
+  let stepParagraphs = !!pres?.settings?.stepParagraphs;
   let deckCtl = null;
-  const stepToggle = h('label', {
-    class: 'presenter-toggle',
-  });
-  const stepInput = h('input', {
-    type: 'checkbox',
-    checked: stepParagraphs,
-  });
-  const stepText = h('span', {
-    text: 'Stappen',
-  });
-  stepToggle.append(stepInput, stepText);
-  stepInput.addEventListener('change', () => {
-    stepParagraphs = !!stepInput.checked;
-    localStorage.setItem(
-      LS_STEP_KEY,
-      stepParagraphs ? '1' : '0'
-    );
-    deckCtl?.setStepModeEnabled?.(stepParagraphs);
-  });
 
   actions.append(
     // Notes companion + remote control
@@ -603,7 +584,6 @@ export async function renderPresenter(
       text: 'Volledig scherm',
       onclick: () => toggleFullscreen(),
     }),
-    stepToggle,
     h('div', {
       class: 'presenter-help',
       text: '←/→ of Spatie · F volledig scherm · Esc bewerken/afsluiten',
@@ -624,6 +604,20 @@ export async function renderPresenter(
     'aria-live': 'polite',
   });
   const stageWrap = h('div', { class: 'deck-stage' });
+  // Presenter-only slide-to-slide transitions (deck-level setting).
+  // Keep defaults conservative: no motion unless the deck explicitly opts in.
+  try {
+    const presetRaw = String(
+      pres?.settings?.transitions?.preset || ''
+    ).trim();
+    const preset =
+      presetRaw === 'fade' || presetRaw === 'none'
+        ? presetRaw
+        : 'none';
+    stageWrap.dataset.slideTransition = preset;
+  } catch {
+    stageWrap.dataset.slideTransition = 'none';
+  }
   // Slides are designed at a fixed px layout (1600×900). In non-fullscreen mode
   // the available stage area can be smaller, so we scale the whole stage to fit
   // (like embeds/exports) instead of cropping slide content.
@@ -706,9 +700,10 @@ export async function renderPresenter(
     getStepParagraphs: () => stepParagraphs,
     setStepParagraphs: (v) => {
       stepParagraphs = !!v;
-      stepInput.checked = stepParagraphs;
     },
   });
+  // Ensure initial step mode is applied to the current slide.
+  deckCtl?.setStepModeEnabled?.(stepParagraphs);
 
   const statePoster = createSessionStatePoster({
     api,

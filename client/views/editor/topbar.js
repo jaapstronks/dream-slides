@@ -54,6 +54,16 @@ export function createEditorTopbar({
   let translateBusy = false;
   const detachers = [];
 
+  const openSettings = () =>
+    openSettingsModalImpl({
+      h,
+      root,
+      pres,
+      openOverlayClosers,
+      markDirty,
+      requestSave,
+    });
+
   const ensureVersionBuffers = (lang) => {
     pres.i18n.versions =
       pres.i18n.versions && typeof pres.i18n.versions === 'object'
@@ -350,15 +360,18 @@ export function createEditorTopbar({
     class: 'dropdown-item',
     type: 'button',
     text: 'Instellingen',
-    onclick: () =>
-      openSettingsModalImpl({
-        h,
-        root,
-        pres,
-        openOverlayClosers,
-        markDirty,
-        requestSave,
-      }),
+    onclick: () => openSettings(),
+  });
+
+  // Quick access: deck settings are used often while iterating (e.g. presenter transitions),
+  // so keep them one click away.
+  const btnSettingsQuick = h('button', {
+    class: 'btn btn-secondary btn-icon',
+    type: 'button',
+    text: '⚙',
+    title: 'Instellingen',
+    'aria-label': 'Instellingen',
+    onclick: () => openSettings(),
   });
 
   const btnLogout = h('button', {
@@ -440,10 +453,28 @@ export function createEditorTopbar({
     uiMode.el,
     h('div', { class: 'title-input' }, [presenceEl]),
     topbarPublishEl,
+    btnSettingsQuick,
     h('button', {
       class: 'btn btn-primary',
       text: 'Presenteren',
-      onclick: () => {
+      onclick: async () => {
+        // Ensure presenter opens with the latest deck-level settings (like transitions),
+        // otherwise users can toggle a setting and immediately open a presenter tab that
+        // still reflects the previous saved state.
+        if (isDirty?.()) {
+          toast.info('Eerst opslaan…', {
+            id: 'editor-present',
+            durationMs: 5200,
+          });
+          await requestSave?.();
+          if (isDirty?.()) {
+            toast.error('Kon niet opslaan; presenteren afgebroken.', {
+              id: 'editor-present',
+            });
+            return;
+          }
+        }
+
         const sid = getSelectedSlideId?.();
         const idx = (pres.slides || []).findIndex((s) => s.id === sid);
         const slideId = idx >= 0 ? pres.slides[idx].id : null;

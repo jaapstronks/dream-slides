@@ -88,6 +88,7 @@ export function createPreviewPanel({
   preview.append(previewHeader);
 
   const previewScroll = h('div', { class: 'panel-scroll preview-panel-scroll' });
+  const previewStage = h('div', { class: 'preview-stage' });
   const thumb = h('div', {
     class: 'thumb is-clickable-preview',
     title: 'Klik om het voorbeeld groter te bekijken',
@@ -97,6 +98,7 @@ export function createPreviewPanel({
     if (e.defaultPrevented) return;
     openPreviewLightbox();
   });
+  previewStage.append(thumb);
 
   const previewNotes = h('div', { class: 'preview-notes stack' });
   const previewNotesHeader = h('div', {
@@ -141,17 +143,27 @@ export function createPreviewPanel({
   });
   openNotesModal = () => notesModal.open();
 
-  previewScroll.append(
-    thumb,
+  const previewNotesWrap = h('div', { class: 'preview-notes-wrap' });
+  previewNotesWrap.append(
     h('div', {
       class: 'help',
       text: 'Het voorbeeld werkt live terwijl je typt.',
     }),
     previewNotes
   );
+
+  previewScroll.append(
+    previewStage,
+    previewNotesWrap
+  );
   preview.append(previewScroll);
 
-  const detachThumbScale = attachThumbScale(thumb, { virtualWidth: 1600 });
+  const detachThumbScale = attachThumbScaleContain(thumb, {
+    virtualWidth: 1600,
+    virtualHeight: 900,
+    containerEl: previewStage,
+    padding: 0,
+  });
 
   return {
     previewEl: preview,

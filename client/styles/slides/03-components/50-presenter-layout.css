@@ -221,21 +221,34 @@ html.is-fullscreen .presenter-topbar {
   max-width: none;
   max-height: none;
 }
+.deck-stage {
+  /* Presenter-only slide transition controls (set by presenter view).
+     Defaults are conservative; the deck can opt into motion. */
+  /* Slightly longer than typical UI micro-interactions so it's noticeable on a big screen. */
+  --sb-slide-trans-dur: 420ms;
+  --sb-slide-trans-ease: ease-in-out;
+}
 .deck-slide {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: translateX(20px);
-  transition: opacity 220ms ease, transform 220ms ease;
+  /* Default to "none" behavior unless enabled via data attribute. */
+  transform: none;
+  transition: none;
 }
 .deck-slide.is-active {
   opacity: 1;
-  transform: translateX(0);
+  transform: none;
+}
+.deck-stage[data-slide-transition='fade'] .deck-slide {
+  transition:
+    opacity var(--sb-slide-trans-dur) var(--sb-slide-trans-ease);
+  will-change: opacity;
 }
 @media (prefers-reduced-motion: reduce) {
   .deck-slide {
-    transition: none;
-    transform: none;
+    transition: none !important;
+    transform: none !important;
   }
 }
 
