@@ -6,6 +6,11 @@ export function openAiWizard({
   readLangMode,
   writeLangMode,
 } = {}) {
+  const readTransitionsPreset = (v) => {
+    // Default conservative; we normalize later via the shared helper module.
+    const s = String(v || '').trim();
+    return s || 'none';
+  };
   let llmVendor = null;
   let llmStatus = null;
   let notionEnabled = false;
@@ -169,6 +174,86 @@ export function openAiWizard({
   };
   syncLangUi();
 
+  // Presenter transition preset (deck-level; presenter-only).
+  let transitionsPreset = readTransitionsPreset('none');
+  const transitionsWrap = h('div', { class: 'stack modal-field-narrow' });
+  const transitionsLabel = h('div', {
+    class: 'field-label',
+    text: 'Presenter overgang',
+  });
+  const transitionsSelect = h('select', { class: 'form-input is-compact' });
+  const transitionsHelp = h('div', {
+    class: 'help',
+    text: 'Alleen voor presenteren (niet voor editor/follow-along).',
+  });
+  const initTransitions = async () => {
+    try {
+      const m = await import('../../../lib/presenter-transitions.js');
+      transitionsSelect.innerHTML = '';
+      for (const opt of m.PRESENTER_TRANSITION_PRESETS) {
+        transitionsSelect.append(h('option', { value: opt.value, text: opt.label }));
+      }
+      transitionsPreset = m.normalizePresenterTransitionPreset(transitionsPreset);
+      transitionsSelect.value = transitionsPreset;
+      transitionsSelect.addEventListener('change', () => {
+        transitionsPreset = m.normalizePresenterTransitionPreset(transitionsSelect.value);
+        transitionsSelect.value = transitionsPreset;
+      });
+    } catch {
+      transitionsSelect.innerHTML = '';
+      transitionsSelect.append(
+        h('option', { value: 'none', text: 'Geen' }),
+        h('option', { value: 'fade', text: 'Fade' })
+      );
+      transitionsPreset = 'none';
+      transitionsSelect.value = transitionsPreset;
+      transitionsSelect.addEventListener('change', () => {
+        const v = String(transitionsSelect.value || '').trim();
+        transitionsPreset = v === 'fade' ? 'fade' : 'none';
+        transitionsSelect.value = transitionsPreset;
+      });
+    }
+  };
+  initTransitions();
+  transitionsWrap.append(transitionsLabel, transitionsSelect, transitionsHelp);
+
+  // Step mode (deck-level). Default ON for new presentations.
+  let stepParagraphs = true;
+  const stepsWrap = h('div', { class: 'stack modal-field-narrow' });
+  const stepsLabel = h('div', { class: 'field-label', text: 'Stappen' });
+  const stepsSeg = h('div', { class: 'sb-segmented is-toggle' });
+  const btnStepsOff = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'Uit',
+    onclick: () => {
+      stepParagraphs = false;
+      syncStepsUi();
+    },
+  });
+  const btnStepsOn = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'Aan',
+    onclick: () => {
+      stepParagraphs = true;
+      syncStepsUi();
+    },
+  });
+  stepsSeg.append(btnStepsOff, btnStepsOn);
+  const stepsHelp = h('div', {
+    class: 'help',
+    text: 'Tekst/elementen stap voor stap tijdens presenteren (←/→ of spatie).',
+  });
+  const syncStepsUi = () => {
+    btnStepsOff.classList.toggle('is-active', !stepParagraphs);
+    btnStepsOn.classList.toggle('is-active', !!stepParagraphs);
+    btnStepsOff.setAttribute('aria-pressed', stepParagraphs ? 'false' : 'true');
+    btnStepsOn.setAttribute('aria-pressed', stepParagraphs ? 'true' : 'false');
+  };
+  syncStepsUi();
+  stepsWrap.append(stepsLabel, stepsSeg, stepsHelp);
+
   let busy = false;
   let onKey = null;
   const close = () => {
@@ -200,6 +285,9 @@ export function openAiWizard({
     btnCancel.disabled = busy;
     ta.disabled = busy;
     themeSelect.disabled = busy;
+    transitionsSelect.disabled = busy;
+    btnStepsOff.disabled = busy;
+    btnStepsOn.disabled = busy;
     llmSelect.disabled = busy;
     btnNl.disabled = busy;
     btnEn.disabled = busy;
@@ -218,6 +306,10 @@ export function openAiWizard({
         raw,
         lang: langMode,
         theme: themeId,
+        settings: {
+          stepParagraphs: !!stepParagraphs,
+          transitions: { preset: transitionsPreset },
+        },
         ...(llmVendor ? { vendor: llmVendor } : {}),
       }),
     });
@@ -330,6 +422,8 @@ export function openAiWizard({
     help,
     llmWrap,
     themeWrap,
+    transitionsWrap,
+    stepsWrap,
     langSeg,
     langHelp,
     suggestWrap,

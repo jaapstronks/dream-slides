@@ -99,6 +99,95 @@ export function openNewPresentationModal({
   };
   syncLangUi();
 
+  // Presenter transition preset (deck-level).
+  let transitionsPreset = 'none';
+  const transitionsWrap = h('div', {
+    class: 'stack is-field modal-field-narrow',
+  });
+  const transitionsLabel = h('div', {
+    class: 'field-label',
+    text: 'Presenter overgang',
+  });
+  const transitionsHelp = h('div', {
+    class: 'help',
+    text: 'Alleen voor presenteren (niet voor editor/follow-along).',
+  });
+  const transitionsSelect = h('select', { class: 'form-input is-compact' });
+  // Lazy import so this modal stays dependency-light (no bundler).
+  // Falls back to conservative defaults if import fails.
+  const initTransitions = async () => {
+    try {
+      const m = await import('../../lib/presenter-transitions.js');
+      transitionsSelect.innerHTML = '';
+      for (const opt of m.PRESENTER_TRANSITION_PRESETS) {
+        transitionsSelect.append(h('option', { value: opt.value, text: opt.label }));
+      }
+      transitionsPreset = m.normalizePresenterTransitionPreset(transitionsPreset);
+      transitionsSelect.value = transitionsPreset;
+      transitionsSelect.addEventListener('change', () => {
+        transitionsPreset = m.normalizePresenterTransitionPreset(transitionsSelect.value);
+        transitionsSelect.value = transitionsPreset;
+      });
+    } catch {
+      transitionsSelect.innerHTML = '';
+      transitionsSelect.append(
+        h('option', { value: 'none', text: 'Geen' }),
+        h('option', { value: 'fade', text: 'Fade' })
+      );
+      transitionsPreset = 'none';
+      transitionsSelect.value = transitionsPreset;
+      transitionsSelect.addEventListener('change', () => {
+        const v = String(transitionsSelect.value || '').trim();
+        transitionsPreset = v === 'fade' ? 'fade' : 'none';
+        transitionsSelect.value = transitionsPreset;
+      });
+    }
+  };
+  initTransitions();
+  transitionsWrap.append(transitionsLabel, transitionsSelect, transitionsHelp);
+
+  // Step mode (deck-level). Default ON for new presentations.
+  let stepParagraphs = true;
+  const stepsWrap = h('div', {
+    class: 'stack is-field modal-field-narrow',
+  });
+  const stepsLabel = h('div', {
+    class: 'field-label',
+    text: 'Stappen',
+  });
+  const stepsHelp = h('div', {
+    class: 'help',
+    text: 'Tekst/elementen stap voor stap tijdens presenteren (←/→ of spatie).',
+  });
+  const stepsSeg = h('div', { class: 'sb-segmented is-toggle' });
+  const btnStepsOff = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'Uit',
+    onclick: () => {
+      stepParagraphs = false;
+      syncStepsUi();
+    },
+  });
+  const btnStepsOn = h('button', {
+    class: 'sb-segmented-btn',
+    type: 'button',
+    text: 'Aan',
+    onclick: () => {
+      stepParagraphs = true;
+      syncStepsUi();
+    },
+  });
+  stepsSeg.append(btnStepsOff, btnStepsOn);
+  const syncStepsUi = () => {
+    btnStepsOff.classList.toggle('is-active', !stepParagraphs);
+    btnStepsOn.classList.toggle('is-active', !!stepParagraphs);
+    btnStepsOff.setAttribute('aria-pressed', stepParagraphs ? 'false' : 'true');
+    btnStepsOn.setAttribute('aria-pressed', stepParagraphs ? 'true' : 'false');
+  };
+  syncStepsUi();
+  stepsWrap.append(stepsLabel, stepsSeg, stepsHelp);
+
   const status = h('div', {
     class: 'help modal-status',
     text: '',
@@ -123,6 +212,9 @@ export function openNewPresentationModal({
     btnCreate.disabled = busy;
     input.disabled = busy;
     themeSelect.disabled = busy;
+    transitionsSelect.disabled = busy;
+    btnStepsOff.disabled = busy;
+    btnStepsOn.disabled = busy;
     btnNl.disabled = busy;
     btnEn.disabled = busy;
   };
@@ -151,7 +243,15 @@ export function openNewPresentationModal({
       try {
         const created = await api('/api/presentations', {
           method: 'POST',
-          body: JSON.stringify({ title: t, lang, theme: themeId }),
+          body: JSON.stringify({
+            title: t,
+            lang,
+            theme: themeId,
+            settings: {
+              stepParagraphs: !!stepParagraphs,
+              transitions: { preset: transitionsPreset },
+            },
+          }),
         });
         close();
         nav?.(`/app/${created.id}?lang=${encodeURIComponent(lang)}`);
@@ -163,7 +263,17 @@ export function openNewPresentationModal({
   });
   actions.append(btnCancel, btnCreate);
 
-  modal.append(title, help, titleWrap, themeWrap, langWrap, status, actions);
+  modal.append(
+    title,
+    help,
+    titleWrap,
+    themeWrap,
+    transitionsWrap,
+    stepsWrap,
+    langWrap,
+    status,
+    actions
+  );
   backdrop.append(modal);
   // Intentionally do NOT close on backdrop click: it's too easy to lose progress by accident.
   onKey = (e) => {

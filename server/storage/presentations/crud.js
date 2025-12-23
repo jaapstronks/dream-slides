@@ -87,6 +87,31 @@ export async function createPresentation(repoRoot, body) {
     theme: body?.theme || 'default',
   });
 
+  // Allow a small set of safe deck-level settings at creation time.
+  // (Keep this allowlisted; do not accept arbitrary settings blobs from clients.)
+  try {
+    if (typeof body?.settings?.stepParagraphs === 'boolean') {
+      pres.settings = pres.settings && typeof pres.settings === 'object' ? pres.settings : {};
+      pres.settings.stepParagraphs = body.settings.stepParagraphs;
+    }
+    const presetRaw =
+      typeof body?.settings?.transitions?.preset === 'string'
+        ? body.settings.transitions.preset
+        : '';
+    const preset = String(presetRaw || '').trim();
+    const allowed = new Set(['none', 'fade', 'slide', 'push', 'cube']);
+    if (allowed.has(preset)) {
+      pres.settings = pres.settings && typeof pres.settings === 'object' ? pres.settings : {};
+      pres.settings.transitions =
+        pres.settings.transitions && typeof pres.settings.transitions === 'object'
+          ? pres.settings.transitions
+          : {};
+      pres.settings.transitions.preset = preset;
+    }
+  } catch {
+    // ignore
+  }
+
   // New presentation UX: make the first title slide read naturally.
   // Keep the presentation title itself as the concise name, but use a friendlier
   // slide title like "Presentatie over <name>" / "Presentation about <name>".

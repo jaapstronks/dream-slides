@@ -27,6 +27,7 @@ This section is intentionally short; the detailed project breakdown lives in `do
   - OSS readiness checklist (licenses/assets/demo data)
   - Security/privacy + deployment/architecture docs
   - Lightweight CI + templates + release checklist
+  - Protect `main` branch (required reviews + required CI checks)
 
 - **Next (team workflow + media library + interoperability story)**:
   - Sharing/ACL (owner/editor/viewer)

@@ -103,6 +103,31 @@ Slide design/UX backlog (new slide types, patterns, and interaction ideas):
 - **Multi-tenant org/workspace support**: **L–XL**
 - **Backups/export/import admin tooling**: **S–M**
 
+### Engineering (dev pipeline + architecture hardening)
+
+- **Protect `main` branch + basic release hygiene**: **S**
+  - Require PRs (no direct pushes), require at least 1 review
+  - Require status checks to pass (CI smoke)
+  - Prefer squash merges + linear history (optional)
+
+- **CI “smoke” workflow (fast, deterministic)**: **S**
+  - `npm ci`
+  - run a lightweight smoke script (start server, hit `/`, `/api/slide-types`, maybe one export endpoint, then stop)
+  - keep it < 2 minutes; no browsers needed
+
+- **Issue/PR templates + release checklist**: **S**
+  - Nudge maintainers to update `docs/roadmap/backlog.md` when shipping features
+  - Ensure PRs include “docs updated / screenshots / cleanup” checkboxes
+
+- **Architecture docs (short, enforce boundaries)**: **S–M**
+  - Add `docs/architecture.md` (or extend an existing doc): server/client/shared boundaries, slide-type pipeline, runtime cleanup contract
+  - Add `docs/deployment.md` (if missing): reverse proxy, backups/restore, upgrades
+
+- **Quality gates (incremental, low-dependency)**: **M**
+  - Add a minimal test harness for key pure modules (shared slide rendering, validation)
+  - Add lint/format consistency checks (keep it lightweight; no bundler)
+
+
 ### Suggested priorities (highest leverage)
 
 - **PPTX+PNG export + handoff ZIP** (unblocks conferences) **DONE**

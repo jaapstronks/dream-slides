@@ -55,6 +55,15 @@ Effort scale: **S** (≤2 days), **M** (3–10 days), **L** (2–6 weeks), **XL*
 
 Goal: outsiders can run it, trust it, and upgrade it without you answering questions all day.
 
+- [ ] **Project 0 — Protect `main` + minimal CI smoke** (**S**)
+  - Enable branch protection rules for `main`:
+    - require PRs (no direct pushes)
+    - require at least 1 approval
+    - require CI status checks (below)
+  - Add a fast CI workflow:
+    - `npm ci`
+    - run a deterministic “smoke” script (start server, hit a few endpoints, stop)
+
 - [ ] **Project A — OSS readiness checklist** (**M**)
 
   - [ ] Replace/verify redistributable fonts + assets (remove proprietary ones)

@@ -33,6 +33,8 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
       typeof body?.theme === 'string' && body.theme.trim()
         ? body.theme.trim()
         : null;
+    const settingsFromRequest =
+      body?.settings && typeof body.settings === 'object' ? body.settings : null;
 
     const userName = getDisplayNameForUser(authedUser);
     const deck = await generateDeckJsonFromRawContent(raw, {
@@ -48,6 +50,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
       theme: themeFromRequest || parts.theme,
       ownerEmail: authedUser?.email || null,
       lang: lang || undefined,
+      ...(settingsFromRequest ? { settings: settingsFromRequest } : {}),
     });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
