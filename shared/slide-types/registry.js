@@ -22,8 +22,40 @@ import feedbackSlide from './types/feedback-slide.js';
 import tableSlide from './types/table-slide.js';
 import agendaTimelineSlide from './types/agenda-timeline-slide.js';
 import kpiMetricsSlide from './types/kpi-metrics-slide.js';
+import { addUiI18nKeysToSlideType } from '../ui-i18n-keys.js';
 
-export const SLIDE_TYPES = {
+function withGlobalA11yFields(def) {
+  const d = def && typeof def === 'object' ? def : {};
+  const fields = Array.isArray(d.fields) ? d.fields : [];
+  const has = new Set(fields.map((f) => String(f?.key || '')));
+  const extra = [];
+  if (!has.has('a11yTitle')) {
+    extra.push({
+      key: 'a11yTitle',
+      type: 'string',
+      label: 'Accessibility title',
+      placeholder: 'Optional',
+      helpText:
+        'Optional. Screen readers announce this when the slide becomes active. Prefer a short, descriptive phrase.',
+      maxLength: 140,
+    });
+  }
+  if (!has.has('a11ySummary')) {
+    extra.push({
+      key: 'a11ySummary',
+      type: 'string',
+      label: 'Accessibility summary',
+      placeholder: 'Optional',
+      helpText:
+        'Optional extra context for screen readers (announced after the title). Keep it brief.',
+      maxLength: 280,
+    });
+  }
+  if (!extra.length) return d;
+  return { ...d, fields: [...fields, ...extra] };
+}
+
+const RAW_SLIDE_TYPES = {
   'title-slide': titleSlide,
   'chapter-title-slide': chapterTitleSlide,
   'content-slide': contentSlide,
@@ -49,6 +81,13 @@ export const SLIDE_TYPES = {
   'follow-invite-slide': followInviteSlide,
   'chart-slide': chartSlide,
 };
+
+export const SLIDE_TYPES = Object.fromEntries(
+  Object.entries(RAW_SLIDE_TYPES).map(([type, def]) => [
+    type,
+    addUiI18nKeysToSlideType(type, withGlobalA11yFields(def)),
+  ])
+);
 
 // Back-compat: "default" historically meant the (CIIIC) default look.
 // New themes are resolved at runtime (server/client) from `/themes/*.json`.

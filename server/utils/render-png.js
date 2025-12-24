@@ -9,6 +9,7 @@ import {
 import { readCssWithImports } from './read-css-with-imports.js';
 import { themeVarsCssText } from './themes.js';
 import { getPuppeteerBrowser } from './puppeteer-browser.js';
+import { resolveDocLangFromPresentation } from './doc-lang.js';
 
 async function readTextIfExists(p) {
   try {
@@ -179,9 +180,10 @@ async function buildSlidePngHtml(repoRoot, slide, { theme = null } = {}) {
       ? renderVideoSlidePngHtml(cloned)
       : renderSlideHtml(cloned, { theme });
   slideHtml = await embedImgSrcDataUrls(repoRoot, slideHtml);
+  const docLang = resolveDocLangFromPresentation({ slides: [cloned] });
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(docLang)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

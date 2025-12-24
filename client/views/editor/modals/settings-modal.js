@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openSettingsModal({
   h,
   root,
@@ -12,10 +14,12 @@ export function openSettingsModal({
   const header = h('div', {
     class: 'row spread',
   });
-  const title = h('h2', { text: 'Instellingen' });
+  const title = h('h2', {
+    text: t('editor.deckSettings.title', 'Deck settings'),
+  });
   const closeBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluiten',
+    text: t('common.close', 'Close'),
     onclick: () => close(),
   });
   header.append(title, closeBtn);
@@ -45,16 +49,30 @@ export function openSettingsModal({
     allowedTransitionPresets.has(presetRaw) ? presetRaw : 'none';
   pres.settings.transitions.preset = preset;
 
+  // Deck-level language hint (used for public/export `<html lang>`).
+  const allowedLangs = new Set(['nl', 'en-GB']);
+  const presLang =
+    allowedLangs.has(String(pres?.lang || '').trim())
+      ? String(pres.lang).trim()
+      : 'nl';
+  pres.lang = presLang;
+
   const qaRow = h('label', {
     class: 'row is-start editor-callout',
   });
   const qaCb = h('input', { type: 'checkbox' });
   qaCb.checked = pres.settings.qaEnabled !== false;
   const qaText = h('div', { class: 'stack is-gap-xs' }, [
-    h('div', { class: 'field-label', text: 'Q&A inschakelen' }),
+    h('div', {
+      class: 'field-label',
+      text: t('editor.deckSettings.qa.title', 'Enable Q&A'),
+    }),
     h('div', {
       class: 'help',
-      text: 'Als dit uit staat wordt Q&A verborgen in follow-along (en kunnen deelnemers geen vragen stellen).',
+      text: t(
+        'editor.deckSettings.qa.help',
+        'When disabled, Q&A is hidden in follow-along (participants can’t ask questions).'
+      ),
     }),
   ]);
   qaRow.append(qaCb, qaText);
@@ -74,11 +92,17 @@ export function openSettingsModal({
   const stepText = h('div', { class: 'stack is-gap-xs' }, [
     h('div', {
       class: 'field-label',
-      text: 'Stappen (tekst stap voor stap)',
+      text: t(
+        'editor.deckSettings.steps.title',
+        'Steps (reveal content step-by-step)'
+      ),
     }),
     h('div', {
       class: 'help',
-      text: 'Bij presenteren kun je met ←/→ of spatie door tekst/elementen heen stappen voordat je naar de volgende slide gaat.',
+      text: t(
+        'editor.deckSettings.steps.help',
+        'While presenting you can use ←/→ or space to step through content before going to the next slide.'
+      ),
     }),
   ]);
   stepRow.append(stepCb, stepText);
@@ -91,19 +115,25 @@ export function openSettingsModal({
   const transWrap = h('div', { class: 'stack editor-callout' });
   const transLabel = h('div', {
     class: 'field-label',
-    text: 'Presenter overgang (slide → slide)',
+    text: t(
+      'editor.deckSettings.transitions.title',
+      'Presenter transition (slide → slide)'
+    ),
   });
   const transHelp = h('div', {
     class: 'help',
-    text: 'Alleen voor presenteren. Editor en follow-along blijven standaard statisch.',
+    text: t(
+      'editor.deckSettings.transitions.help',
+      'Presenter only. Editor and follow-along remain static by default.'
+    ),
   });
   const transSel = h('select', { class: 'form-input' });
   transSel.append(
-    h('option', { value: 'none', text: 'Geen' }),
-    h('option', { value: 'fade', text: 'Fade' }),
-    h('option', { value: 'slide', text: 'Slide' }),
-    h('option', { value: 'push', text: 'Push' }),
-    h('option', { value: 'cube', text: '3D (Cube)' })
+    h('option', { value: 'none', text: t('common.none', 'None') }),
+    h('option', { value: 'fade', text: t('editor.transitions.fade', 'Fade') }),
+    h('option', { value: 'slide', text: t('editor.transitions.slide', 'Slide') }),
+    h('option', { value: 'push', text: t('editor.transitions.push', 'Push') }),
+    h('option', { value: 'cube', text: t('editor.transitions.cube', '3D (Cube)') })
   );
   transSel.value = preset;
   transSel.addEventListener('change', () => {
@@ -115,6 +145,35 @@ export function openSettingsModal({
     requestSave?.();
   });
   transWrap.append(transLabel, transSel, transHelp);
+
+  const langWrap = h('div', { class: 'stack editor-callout' });
+  const langLabel = h('div', {
+    class: 'field-label',
+    text: t(
+      'editor.deckSettings.lang.title',
+      'Document language'
+    ),
+  });
+  const langHelp = h('div', {
+    class: 'help',
+    text: t(
+      'editor.deckSettings.lang.help',
+      'Used for public sharing and exports (HTML lang attribute).'
+    ),
+  });
+  const langSel = h('select', { class: 'form-input' });
+  langSel.append(
+    h('option', { value: 'nl', text: 'Nederlands (nl)' }),
+    h('option', { value: 'en-GB', text: 'English (en-GB)' })
+  );
+  langSel.value = presLang;
+  langSel.addEventListener('change', () => {
+    const v = String(langSel.value || '').trim();
+    pres.lang = allowedLangs.has(v) ? v : 'nl';
+    markDirty?.();
+    requestSave?.();
+  });
+  langWrap.append(langLabel, langSel, langHelp);
 
   const onKey = (e) => {
     if (e.key === 'Escape') close();
@@ -133,7 +192,7 @@ export function openSettingsModal({
     if (e.target === backdrop) close();
   });
 
-  modal.append(header, qaRow, stepRow, transWrap);
+  modal.append(header, qaRow, stepRow, transWrap, langWrap);
   backdrop.append(modal);
   root.append(backdrop);
   openOverlayClosers?.add(close);

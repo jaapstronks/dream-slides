@@ -22,6 +22,7 @@ function enumOptionValues(field) {
 export function newPresentation({
   title = 'Untitled presentation',
   theme = 'default',
+  lang = 'nl',
 } = {}) {
   const now = new Date().toISOString();
   return {
@@ -30,6 +31,7 @@ export function newPresentation({
     created: now,
     modified: now,
     theme,
+    lang: lang === 'en-GB' ? 'en-GB' : 'nl',
     settings: {
       qaEnabled: true,
       // Presenter stepping ("Tekst stap voor stap"): hide/reveal fragments while presenting.
@@ -101,6 +103,12 @@ export function validatePresentation(pres) {
     errors.push('Presentation.created must be ISO-8601');
   if (!isIsoString(pres.modified))
     errors.push('Presentation.modified must be ISO-8601');
+  if (
+    pres.lang != null &&
+    pres.lang !== 'nl' &&
+    pres.lang !== 'en-GB'
+  )
+    errors.push('Presentation.lang must be "nl" or "en-GB"');
   if (pres.theme && !THEMES.includes(pres.theme))
     errors.push(
       `Presentation.theme must be one of: ${THEMES.join(

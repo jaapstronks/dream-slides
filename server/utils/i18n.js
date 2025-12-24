@@ -19,6 +19,8 @@ export function resolveLangModeFromPresOrUrl(pres, url) {
   if (a) return a;
   const d = normalizeLang(pres?.i18n?.dominant);
   if (d) return d;
+  const p = normalizeLang(pres?.lang);
+  if (p) return p;
   return 'nl';
 }
 
@@ -28,6 +30,7 @@ export function projectPresentationForLang(pres, lang) {
   const v = pickVersion(pres, l);
   return {
     ...pres,
+    lang: l,
     title: v.title || pres.title,
     slides:
       Array.isArray(v.slides) && v.slides.length ? v.slides : pres.slides,
@@ -38,6 +41,9 @@ export function projectPresentationForLang(pres, lang) {
     },
   };
 }
+
+
+
 
 
 
