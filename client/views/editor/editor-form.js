@@ -166,6 +166,7 @@ export function createRerenderEditor({
     const used = new Set();
 
     // Accessibility fields (global) are intentionally tucked behind a toggle.
+    // (We append the toggle at the bottom of the form, after all other fields.)
     const hasA11yValue =
       Boolean(String(slide?.content?.a11yTitle || '').trim()) ||
       Boolean(String(slide?.content?.a11ySummary || '').trim());
@@ -181,8 +182,6 @@ export function createRerenderEditor({
     });
     const a11yBody = h('div', { class: 'editor-advanced-body' });
     a11yDetails.append(a11ySummary, a11yBody);
-    // Put this near the top so it’s discoverable even on “busy” slide forms.
-    form.append(a11yDetails);
 
     const renderField = createRenderField({
       h,
@@ -504,7 +503,8 @@ export function createRerenderEditor({
     }
 
     // If a slide type ever omits the global fields, don’t show an empty toggle.
-    if (!a11yBody.childNodes?.length) a11yDetails.remove();
+    // Otherwise, append at the bottom of the form.
+    if (a11yBody.childNodes?.length) form.append(a11yDetails);
 
     editorMount.append(form);
   };
