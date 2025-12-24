@@ -9,8 +9,9 @@ import {
 } from '../../auth/auth.js';
 import { json, serveJson, unauthorized } from '../../utils/http.js';
 import { getFeatureFlags } from '../../config/feature-flags.js';
+import { readUserSettings } from '../../storage/settings.js';
 
-export async function handleAuth({ req, res, url }) {
+export async function handleAuth({ repoRoot, req, res, url }) {
   if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
     if (!devAuthBypassEnabled())
       return unauthorized(res, 'Dev bypass disabled');
@@ -50,7 +51,17 @@ export async function handleAuth({ req, res, url }) {
   if (url.pathname === '/api/auth/me' && req.method === 'GET') {
     const u = getUserFromRequest(req);
     if (!u && authEnabled()) return unauthorized(res);
-    serveJson(res, 200, { user: u, features: getFeatureFlags() });
+    let outUser = u;
+    try {
+      if (u?.email) {
+        const s = await readUserSettings(repoRoot, u.email);
+        const name = String(s?.profile?.name || '').trim();
+        if (name) outUser = { ...u, name };
+      }
+    } catch {
+      // ignore settings load failures; /me should stay reliable
+    }
+    serveJson(res, 200, { user: outUser, features: getFeatureFlags() });
     return true;
   }
 

@@ -10,29 +10,42 @@ export default {
   fields: [
     {
       key: 'question',
-      label: 'Vraag',
+      label: 'Question',
       type: 'string',
       required: true,
       maxLength: 200,
     },
     {
       key: 'placeholder',
-      label: 'Placeholder (optioneel)',
+      label: 'Placeholder (optional)',
       type: 'string',
       required: false,
       maxLength: 120,
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      question: 'Wat wil je ons meegeven?',
+      placeholder: 'Typ je feedback…',
+      background: 'lime',
+    },
+    'en-GB': {
+      question: 'Any feedback for us?',
+      placeholder: 'Type your feedback…',
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    question: 'Wat wil je ons meegeven?',
-    placeholder: 'Typ je feedback…',
+    question: 'Any feedback for us?',
+    placeholder: 'Type your feedback…',
     background: 'lime',
   },
   renderHtml: (content, _slide, ctx = {}) => {

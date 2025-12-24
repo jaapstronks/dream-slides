@@ -2,43 +2,62 @@ import { bgClass, esc } from '../helpers.js';
 import { markdownToSafeHtml } from '../../markdown.js';
 
 export default {
-  label: 'Inhouddia',
+  label: 'Content slide',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'layout',
-      label: 'Indeling',
+      label: 'Layout',
       type: 'enum',
       required: false,
       options: ['two-column', 'one-column'],
     },
     {
       key: 'body',
-      label: 'Tekst (Markdown)',
+      label: 'Body (Markdown)',
       type: 'markdown',
       required: true,
       maxLength: 3000,
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Nieuwe slide',
+      // Default to a simple, readable layout. The AI wizard (and users) can opt into
+      // two-column for dense content.
+      layout: 'one-column',
+      body: '- Eerste punt\n- Tweede punt',
+      background: 'lime',
+    },
+    'en-GB': {
+      title: 'New slide',
+      // Default to a simple, readable layout. The AI wizard (and users) can opt into
+      // two-column for dense content.
+      layout: 'one-column',
+      body: '- First point\n- Second point',
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Nieuwe slide',
+    title: 'New slide',
     // Default to a simple, readable layout. The AI wizard (and users) can opt into
     // two-column for dense content.
     layout: 'one-column',
-    body: '- Eerste punt\n- Tweede punt',
+    body: '- First point\n- Second point',
     background: 'lime',
   },
   renderHtml: (content) => {

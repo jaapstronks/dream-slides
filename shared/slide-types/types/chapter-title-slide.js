@@ -5,11 +5,11 @@ import {
 } from '../helpers.js';
 
 export default {
-  label: 'Sectietitel',
+  label: 'Section title',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 140,
@@ -20,7 +20,7 @@ export default {
     'en-GB': { title: 'Chapter title' },
   },
   // Back-compat fallback
-  defaults: { title: 'Sectietitel' },
+  defaults: { title: 'Chapter title' },
   renderHtml: (content, slide) => {
     const vars = gradientVarsForSlide(slide?.id, 'chapter');
     return `

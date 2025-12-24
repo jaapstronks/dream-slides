@@ -1,4 +1,5 @@
 import { fmtDate } from '../../../lib/format.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 function safeString(v) {
   if (v == null) return '';
@@ -19,7 +20,13 @@ async function copyText(text) {
     // Fallback for older browsers / permission issues
     try {
       // eslint-disable-next-line no-alert
-      prompt('Kopieer hieronder je versie (Ctrl/Cmd+C):', t);
+      prompt(
+        t(
+          'editor.conflict.copyPrompt',
+          'Copy your version below (Ctrl/Cmd+C):'
+        ),
+        t
+      );
       return true;
     } catch {
       return false;
@@ -38,10 +45,12 @@ export function openConflictModal({
   const modal = h('div', { class: 'modal' });
 
   const header = h('div', { class: 'row spread' });
-  const title = h('h2', { text: 'Opslaan lukt niet (conflict)' });
+  const title = h('h2', {
+    text: t('editor.conflict.title', 'Could not save (conflict)'),
+  });
   const closeBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluiten',
+    text: t('common.close', 'Close'),
     onclick: () => close(),
   });
   header.append(title, closeBtn);
@@ -51,31 +60,44 @@ export function openConflictModal({
   const hint = h('div', {
     class: 'help modal-hint',
     text: who || when
-      ? `Deze presentatie is tussendoor opgeslagen door ${who || 'iemand anders'}${when ? ` (${when})` : ''}.`
-      : 'Deze presentatie is tussendoor opgeslagen door iemand anders.',
+      ? t(
+          'editor.conflict.hint',
+          'This presentation was saved by {who}{whenPart}.',
+          {
+            who: who || t('editor.conflict.someoneElse', 'someone else'),
+            whenPart: when ? ` (${when})` : '',
+          }
+        )
+      : t(
+          'editor.conflict.hintFallback',
+          'This presentation was saved by someone else.'
+        ),
   });
 
   const help = h('div', {
     class: 'help',
     text:
-      'Herlaad om de nieuwste versie te krijgen. Als je bang bent om je wijzigingen te verliezen: kopieer eerst je versie als JSON.',
+      t(
+        'editor.conflict.help',
+        'Reload to get the latest version. If you’re worried about losing your changes: copy your version as JSON first.'
+      ),
   });
 
   const row = h('div', { class: 'row is-wrap is-mt-8' });
   const btnCopy = h('button', {
     class: 'btn btn-secondary',
-    text: 'Kopieer mijn versie (JSON)',
+    text: t('editor.conflict.copyMine', 'Copy my version (JSON)'),
     onclick: async () => {
       const ok = await copyText(JSON.stringify(pres, null, 2));
-      if (ok) btnCopy.textContent = 'Gekopieerd';
+      if (ok) btnCopy.textContent = t('common.copied', 'Copied');
       setTimeout(() => {
-        btnCopy.textContent = 'Kopieer mijn versie (JSON)';
+        btnCopy.textContent = t('editor.conflict.copyMine', 'Copy my version (JSON)');
       }, 1600);
     },
   });
   const btnReload = h('button', {
     class: 'btn btn-primary',
-    text: 'Herlaad',
+    text: t('common.reload', 'Reload'),
     onclick: () => {
       location.reload();
     },
@@ -105,5 +127,7 @@ export function openConflictModal({
   openOverlayClosers?.add(close);
   document.addEventListener('keydown', onKey);
 }
+
+
 
 

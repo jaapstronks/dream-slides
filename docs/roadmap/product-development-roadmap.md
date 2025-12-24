@@ -68,18 +68,29 @@ Goal: outsiders can run it, trust it, and upgrade it without you answering quest
 
   - [ ] Replace/verify redistributable fonts + assets (remove proprietary ones)
   - [ ] Add/confirm: `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (optional)
-  - [ ] Add `.env.example` with minimal, clear comments
+    - Note: repo currently has no `LICENSE` file → “open source” is legally ambiguous for adopters.
+  - [ ] Add `env.example` with minimal, clear comments
+    - Note: we intentionally use `env.example` (not `.env.example`) because some tooling ignores `.env*` files by default.
   - [ ] Ensure demo data is sanitized; never commit `server/data/*` or `server/uploads/*`
   - [ ] Document upgrade steps (when breaking changes happen)
+  - [ ] Remove hardcoded instance branding/URLs so self-host installs don’t look/behave like `slides.ciiic.nl`:
+    - `/go` follow-code entry page is currently a hardcoded branded HTML blob inside a server route (hard to theme/i18n/white-label)
+    - OpenGraph `og:site_name` and a production base URL are currently hardcoded in server rendering
 
 - [ ] **Project B — “Trust surface” docs (privacy/security/ops)** (**S–M**)
 
   - [ ] `docs/ops/security-and-privacy.md`:
     - auth model, cookies, what is stored, logs, data deletion
     - “no analytics by default” stance (and how to add privacy-preserving analytics if desired)
+    - production guardrails (recommended defaults):
+      - require auth in production unless explicitly opted out
+      - baseline security headers (route-aware because embeds exist)
+      - request body size limits (uploads are base64-in-JSON)
+      - rate limits should not be demo-only; make them configurable
   - [ ] `docs/deployment.md`:
     - VPS + Docker compose + reverse proxy (Caddy)
     - backups (what to back up, restore steps)
+    - configurable storage locations (data/uploads) for operators
   - [ ] `docs/architecture.md` (short): server/client/shared boundaries; slide-type pipeline
 
 - [ ] **Project C — Easy workflow wins** (**S**)
@@ -221,7 +232,7 @@ Keep it simple so it doesn’t become admin work:
 ### Immediate “easy wins” shortlist (if you want a 1–2 day sprint)
 
 - [ ] Add issue templates + PR template
-- [ ] Add `.env.example` (if missing) + “deploy in 15 minutes” doc
+- [ ] Add `env.example` (if missing) + “deploy in 15 minutes” doc
 - [ ] Add `SECURITY.md` + `docs/ops/security-and-privacy.md`
 - [ ] Add “handoff bundle export” as a single flagship feature (ZIP)
 - [ ] Add a small “About this project” page that states the public-values stance (no tracking, self-host-first, open formats)

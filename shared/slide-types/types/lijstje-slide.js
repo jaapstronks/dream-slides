@@ -1,28 +1,31 @@
 import { bgClass, esc } from '../helpers.js';
 
 export default {
-  label: 'Lijstje',
+  label: 'List',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'subtitle',
-      label: 'Subtitel (optioneel)',
+      label: 'Subtitle (optional)',
       type: 'string',
       required: false,
       maxLength: 160,
     },
     {
       key: 'variant',
-      label: 'Type',
+      label: 'Style',
       type: 'enum',
       required: false,
-      options: ['bullets', 'numbers'],
+      options: [
+        { value: 'bullets', label: 'Bullets' },
+        { value: 'numbers', label: 'Numbers' },
+      ],
     },
     {
       key: 'items',
@@ -35,14 +38,14 @@ export default {
       itemFields: [
         {
           key: 'title',
-          label: 'Titel',
+          label: 'Title',
           type: 'string',
           required: true,
           maxLength: 80,
         },
         {
           key: 'text',
-          label: 'Tekst (1 regel)',
+          label: 'Text (single line)',
           type: 'string',
           required: true,
           maxLength: 120,
@@ -51,26 +54,63 @@ export default {
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Lijstje',
+      subtitle: '',
+      variant: 'bullets',
+      items: [
+        {
+          title: 'Eerste punt',
+          text: 'Korte toelichting op één regel',
+        },
+        {
+          title: 'Tweede punt',
+          text: 'Nog een korte toelichting',
+        },
+        { title: 'Derde punt', text: 'Hou dit compact' },
+      ],
+      background: 'lime',
+    },
+    'en-GB': {
+      title: 'List',
+      subtitle: '',
+      variant: 'bullets',
+      items: [
+        {
+          title: 'First point',
+          text: 'Short explanation in one line',
+        },
+        {
+          title: 'Second point',
+          text: 'Another short explanation',
+        },
+        { title: 'Third point', text: 'Keep this compact' },
+      ],
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Lijstje',
+    title: 'List',
     subtitle: '',
     variant: 'bullets',
     items: [
       {
-        title: 'Eerste punt',
-        text: 'Korte toelichting op één regel',
+        title: 'First point',
+        text: 'Short explanation in one line',
       },
       {
-        title: 'Tweede punt',
-        text: 'Nog een korte toelichting',
+        title: 'Second point',
+        text: 'Another short explanation',
       },
-      { title: 'Derde punt', text: 'Hou dit compact' },
+      { title: 'Third point', text: 'Keep this compact' },
     ],
     background: 'lime',
   },

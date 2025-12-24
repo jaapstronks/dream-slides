@@ -38,7 +38,7 @@ export default {
       options: Array.from({ length: MAX_CARDS }, (_v, i) => String(i + 1)),
     },
 
-    // 1..12 cards: image + name + byline
+    // 1..12 cards: image + name + byline + optional explicit alt (author intent)
     ...Array.from({ length: MAX_CARDS }, (_v, idx) => {
       const i = idx + 1;
       return [
@@ -47,6 +47,13 @@ export default {
           label: `Kaart ${i} foto`,
           type: 'image',
           required: false,
+        },
+        {
+          key: `card${i}Alt`,
+          label: `Kaart ${i} foto alt-tekst (optioneel)`,
+          type: 'string',
+          required: false,
+          maxLength: 180,
         },
         {
           key: `card${i}Name`,
@@ -106,13 +113,14 @@ export default {
     const cards = [];
     for (let i = 1; i <= scanCount; i += 1) {
       const img = nonEmpty(content?.[`card${i}Image`]);
+      const altExplicit = nonEmpty(content?.[`card${i}Alt`]);
       const name = nonEmpty(content?.[`card${i}Name`]);
       const byline = nonEmpty(content?.[`card${i}Byline`]);
       const isUsed = !!(img || name || byline);
       if (!isUsed) continue;
 
       const alt = pickAltText({
-        explicit: name,
+        explicit: altExplicit || name,
         src: img,
         fallbacks: [byline],
         hardFallback: 'Team member',

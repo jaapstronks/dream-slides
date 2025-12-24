@@ -41,39 +41,39 @@ function rowToCellsHtml(rowObj, colCount, cellTag) {
 }
 
 export default {
-  label: 'Tabel',
+  label: 'Table',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'caption',
-      label: 'Bijschrift (optioneel)',
+      label: 'Caption (optional)',
       type: 'string',
       required: false,
       maxLength: 240,
     },
     {
       key: 'headerRow',
-      label: 'Kopregel',
+      label: 'Header row',
       type: 'enum',
       required: false,
       options: ['on', 'off'],
     },
     {
       key: 'colCount',
-      label: 'Kolommen',
+      label: 'Columns',
       type: 'enum',
       required: false,
       options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
     },
     {
       key: 'rows',
-      label: 'Rijen',
+      label: 'Rows',
       type: 'items',
       required: false,
       maxItems: MAX_ROWS,
@@ -87,21 +87,48 @@ export default {
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Nieuwe tabel',
+      caption: '',
+      headerRow: 'on',
+      colCount: '4',
+      rows: [
+        { c1: 'Kolom A', c2: 'Kolom B', c3: 'Kolom C', c4: 'Kolom D' },
+        { c1: 'Rij 1', c2: '…', c3: '…', c4: '…' },
+        { c1: 'Rij 2', c2: '…', c3: '…', c4: '…' },
+      ],
+      background: 'lime',
+    },
+    'en-GB': {
+      title: 'New table',
+      caption: '',
+      headerRow: 'on',
+      colCount: '4',
+      rows: [
+        { c1: 'Column A', c2: 'Column B', c3: 'Column C', c4: 'Column D' },
+        { c1: 'Row 1', c2: '…', c3: '…', c4: '…' },
+        { c1: 'Row 2', c2: '…', c3: '…', c4: '…' },
+      ],
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Nieuwe tabel',
+    title: 'New table',
     caption: '',
     headerRow: 'on',
     colCount: '4',
     rows: [
-      { c1: 'Kolom A', c2: 'Kolom B', c3: 'Kolom C', c4: 'Kolom D' },
-      { c1: 'Rij 1', c2: '…', c3: '…', c4: '…' },
-      { c1: 'Rij 2', c2: '…', c3: '…', c4: '…' },
+      { c1: 'Column A', c2: 'Column B', c3: 'Column C', c4: 'Column D' },
+      { c1: 'Row 1', c2: '…', c3: '…', c4: '…' },
+      { c1: 'Row 2', c2: '…', c3: '…', c4: '…' },
     ],
     background: 'lime',
   },
@@ -158,6 +185,8 @@ export default {
     `;
   },
 };
+
+
 
 
 

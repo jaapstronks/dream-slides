@@ -1,42 +1,67 @@
 import { bgClass, esc, TITLE_BG_PRESETS } from '../helpers.js';
 
 export default {
-  label: 'Titeldia',
+  label: 'Title slide',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'subtitle',
-      label: 'Subtitel',
+      label: 'Subtitle',
       type: 'string',
       required: false,
       maxLength: 160,
     },
     {
       key: 'bgImage',
-      label: 'Achtergrondafbeelding',
+      label: 'Background image',
       type: 'image',
       required: false,
       presetSource: 'backgrounds',
     },
     {
+      key: 'bgAlt',
+      label: 'Background image alt text (optional)',
+      type: 'string',
+      required: false,
+      maxLength: 180,
+    },
+    {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       // Title slide supports either a solid brand bar ("lime") or a transparent overlay variant.
       options: ['lime', 'transparent'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Nieuwe titel',
+      subtitle: '',
+      bgImage: '',
+      bgAlt: '',
+      background: 'lime',
+    },
+    'en-GB': {
+      title: 'New title',
+      subtitle: '',
+      bgImage: '',
+      bgAlt: '',
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Nieuwe titel',
+    title: 'New title',
     subtitle: '',
     bgImage: '',
+    bgAlt: '',
     background: 'lime',
   },
   renderHtml: (content, slide, ctx) => {
@@ -51,10 +76,14 @@ export default {
     // Back-compat: old decks never stored bgImage, but relied on a hardcoded background.
     // Use a deterministic default image ONLY when the key is missing.
     const legacyBg = hasBgImageKey ? bgImage : TITLE_BG_PRESETS[0];
+    const bgAlt =
+      typeof content?.bgAlt === 'string' ? content.bgAlt.trim() : '';
     const bgImgHtml = legacyBg
-      ? `<img class="slide-bg" src="${esc(
-          legacyBg
-        )}" alt="" aria-hidden="true" />`
+      ? bgAlt
+        ? `<img class="slide-bg" src="${esc(legacyBg)}" alt="${esc(bgAlt)}" />`
+        : `<img class="slide-bg" src="${esc(
+            legacyBg
+          )}" alt="" aria-hidden="true" />`
       : '';
     const subtitle = content?.subtitle
       ? `<p class="subtitle">${esc(content.subtitle)}</p>`

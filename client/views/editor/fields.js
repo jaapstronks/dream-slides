@@ -5,7 +5,7 @@ import { createIconFields } from './fields/icons.js';
 import { createImageFields } from './fields/images.js';
 
 export function createFieldRenderers(deps = {}) {
-  const { fieldText, fieldTextarea, fieldSelect } = createBasicFields(deps);
+  const { fieldText, fieldNumber, fieldTextarea, fieldSelect } = createBasicFields(deps);
   const { fieldEnum, fieldGrid } = createEnumFields({ ...deps, fieldSelect });
   const { fieldBackground } = createBackgroundFields(deps);
   const { fieldIconPicker } = createIconFields(deps);
@@ -13,6 +13,7 @@ export function createFieldRenderers(deps = {}) {
 
   return {
     fieldText,
+    fieldNumber,
     fieldTextarea,
     fieldEnum,
     fieldGrid,

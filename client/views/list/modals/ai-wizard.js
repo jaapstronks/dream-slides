@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openAiWizard({
   h,
   api,
@@ -5,6 +7,7 @@ export function openAiWizard({
   nav,
   readLangMode,
   writeLangMode,
+  getSupportedLangs,
 } = {}) {
   const readTransitionsPreset = (v) => {
     // Default conservative; we normalize later via the shared helper module.
@@ -17,10 +20,13 @@ export function openAiWizard({
   let notionKeyword = '';
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal' });
-  const title = h('h2', { text: 'AI-presentatiewizard' });
+  const title = h('h2', { text: t('list.aiWizard.title', 'AI presentation wizard') });
   const help = h('div', {
     class: 'help modal-hint',
-    text: 'Plak ruwe notities of een document. De wizard maakt een nieuwe presentatie op basis van onze diatypen (start met een titeldia, daarna secties + detaildia’s). Richtlijnen: een echte tijdlijn/roadmap met fases (verleden→heden→toekomst, Q1/Q2/Q3) wordt bij voorkeur “Roadmap”. Een meeting-agenda is meestal beter als “Lijstje” of bullets. Sets van 4–6 parallelle items (pijlers, doelen, principes) worden vaak “Iconen kaarten”. Publieksvragen horen als interactiedia (Poll / Likert / Slider / Feedback) — niet als gewone inhouddia. Een lijst met mensen (naam + rol) wordt meestal “Team cards”; een lijst met organisaties vaak “Logo wall”.',
+    text: t(
+      'list.aiWizard.help',
+      'Paste raw notes or a document. The wizard creates a new presentation based on our slide types (starts with a title slide, then sections + detail slides). Guidelines: a real timeline/roadmap with phases (past→present→future, Q1/Q2/Q3) preferably becomes “Roadmap”. A meeting agenda is usually better as a “List” or bullets. Sets of 4–6 parallel items (pillars, goals, principles) often become “Icon cards”. Audience questions belong as interaction slides (Poll / Likert / Slider / Feedback) — not as a regular content slide. A list of people (name + role) is usually “Team cards”; a list of organizations often “Logo wall”.'
+    ),
   });
   const ta = h('textarea', {
     class: 'form-input form-textarea-lg',
@@ -34,25 +40,31 @@ export function openAiWizard({
   });
   const suggestSubjectsLabel = h('div', {
     class: 'help',
-    text: 'Recente onderwerpen (of zoek hieronder op trefwoord).',
+    text: t(
+      'list.aiWizard.notion.recent',
+      'Recent topics (or search below by keyword).'
+    ),
   });
   const suggestSearchRow = h('div', { class: 'row is-wrap' });
   const suggestKeywordInput = h('input', {
     class: 'form-input is-compact',
     type: 'text',
-    placeholder: 'Zoekterm (optioneel)',
+    placeholder: t('list.aiWizard.notion.keywordPlaceholder', 'Keyword (optional)'),
   });
   const btnKeywordSearch = h('button', {
     class: 'btn btn-secondary',
     type: 'button',
-    text: 'Zoek',
+    text: t('common.search', 'Search'),
   });
   const btnKeywordGenerate = h('button', {
     class: 'btn btn-secondary',
     type: 'button',
-    text: 'Zoek & genereer',
+    text: t('list.aiWizard.notion.searchGenerate', 'Search & generate'),
     title:
-      'Zoek meerdere Notion-pagina’s over deze term en maak direct een presentatie.',
+      t(
+        'list.aiWizard.notion.searchGenerate.title',
+        'Search multiple Notion pages about this term and generate a presentation.'
+      ),
   });
   suggestSearchRow.append(
     suggestKeywordInput,
@@ -97,7 +109,10 @@ export function openAiWizard({
   const themeWrap = h('div', {
     class: 'stack modal-field-narrow',
   });
-  const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
+  const themeLabel = h('div', {
+    class: 'field-label',
+    text: t('common.theme', 'Theme'),
+  });
   const themeSelect = h('select', { class: 'form-input is-compact' });
   themeSelect.append(
     h('option', { value: 'ciiic', text: 'CIIIC' }),
@@ -131,17 +146,35 @@ export function openAiWizard({
     })
     .catch(() => {});
 
+  const supportedList = Array.isArray(getSupportedLangs?.())
+    ? getSupportedLangs()
+    : ['nl', 'en-GB'];
+  const supported = new Set(supportedList);
   let langMode = readLangMode();
+  if (!supported.has(langMode)) {
+    langMode = supported.has('nl')
+      ? 'nl'
+      : supported.has('en-GB')
+      ? 'en-GB'
+      : 'nl';
+    writeLangMode(langMode);
+  }
   const langHelp = h('div', {
     class: 'help',
     text:
       langMode === 'nl'
-        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
-        : 'Language mode: English (UK) (AI output will be English).',
+        ? t(
+            'editor.aiAppend.langHint.nl',
+            'Language mode: Dutch (AI output will be Dutch).'
+          )
+        : t(
+            'editor.aiAppend.langHint.en',
+            'Language mode: English (UK) (AI output will be English).'
+          ),
   });
   const langSeg = h('div', {
     class: 'sb-segmented modal-lang-fixed',
-    title: 'Taalmodus (bewerken + presenteren)',
+    title: t('editor.langMode.title', 'Language mode (edit + present)'),
   });
   const btnNl = h('button', {
     class: 'sb-segmented-btn',
@@ -164,13 +197,25 @@ export function openAiWizard({
     },
   });
   langSeg.append(btnNl, btnEn);
+  btnNl.hidden = !supported.has('nl');
+  btnEn.hidden = !supported.has('en-GB');
+  btnNl.disabled = !supported.has('nl');
+  btnEn.disabled = !supported.has('en-GB');
+  langSeg.style.display =
+    supported.has('nl') && supported.has('en-GB') ? '' : 'none';
   const syncLangUi = () => {
     btnNl.classList.toggle('is-active', langMode === 'nl');
     btnEn.classList.toggle('is-active', langMode === 'en-GB');
     langHelp.textContent =
       langMode === 'nl'
-        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
-        : 'Language mode: English (UK) (AI output will be English).';
+        ? t(
+            'editor.aiAppend.langHint.nl',
+            'Language mode: Dutch (AI output will be Dutch).'
+          )
+        : t(
+            'editor.aiAppend.langHint.en',
+            'Language mode: English (UK) (AI output will be English).'
+          );
   };
   syncLangUi();
 
@@ -179,7 +224,10 @@ export function openAiWizard({
   const transitionsWrap = h('div', { class: 'stack modal-field-narrow' });
   const transitionsLabel = h('div', {
     class: 'field-label',
-    text: 'Presenter overgang',
+    text: t(
+      'editor.deckSettings.transitions.title',
+      'Presenter transition (slide → slide)'
+    ),
   });
   const transitionsSelect = h('select', { class: 'form-input is-compact' });
   const initTransitions = async () => {
@@ -198,7 +246,7 @@ export function openAiWizard({
     } catch {
       transitionsSelect.innerHTML = '';
       transitionsSelect.append(
-        h('option', { value: 'none', text: 'Geen' }),
+        h('option', { value: 'none', text: t('common.none', 'None') }),
         h('option', { value: 'fade', text: 'Fade' }),
         h('option', { value: 'slide', text: 'Slide' }),
         h('option', { value: 'push', text: 'Push' }),
@@ -222,12 +270,15 @@ export function openAiWizard({
   // Step mode (deck-level). Default ON for new presentations.
   let stepParagraphs = true;
   const stepsWrap = h('div', { class: 'stack modal-field-narrow' });
-  const stepsLabel = h('div', { class: 'field-label', text: 'Stappen' });
+  const stepsLabel = h('div', {
+    class: 'field-label',
+    text: t('editor.deckSettings.steps.title', 'Steps (reveal content step-by-step)'),
+  });
   const stepsSeg = h('div', { class: 'sb-segmented is-toggle' });
   const btnStepsOff = h('button', {
     class: 'sb-segmented-btn',
     type: 'button',
-    text: 'Uit',
+    text: t('common.off', 'Off'),
     onclick: () => {
       stepParagraphs = false;
       syncStepsUi();
@@ -236,7 +287,7 @@ export function openAiWizard({
   const btnStepsOn = h('button', {
     class: 'sb-segmented-btn',
     type: 'button',
-    text: 'Aan',
+    text: t('common.on', 'On'),
     onclick: () => {
       stepParagraphs = true;
       syncStepsUi();
@@ -272,7 +323,10 @@ export function openAiWizard({
     if (
       isDirty() &&
       !confirm(
-        'Je hebt tekst ingevuld. Wil je de wizard sluiten en je invoer weggooien?'
+        t(
+          'list.aiWizard.confirmDiscard',
+          'You have entered text. Close the wizard and discard your input?'
+        )
       )
     ) {
       ta.focus();
@@ -337,10 +391,10 @@ export function openAiWizard({
       const b = h('button', {
         class: 'btn btn-secondary',
         type: 'button',
-        text: subjTitle || 'Onderwerp',
+        text: subjTitle || t('list.aiWizard.notion.topic', 'Topic'),
         onclick: async () => {
           if (busy) return;
-          status.textContent = 'Bezig met genereren…';
+          status.textContent = t('editor.aiAppend.generating', 'Generating…');
           setBusy(true);
           try {
             const chosenKeyword =
@@ -353,7 +407,10 @@ export function openAiWizard({
               }),
             });
             const raw = String(composed?.raw || '').trim();
-            if (!raw) throw new Error('Geen Notion-inhoud gevonden.');
+            if (!raw)
+              throw new Error(
+                t('list.aiWizard.notion.noneFound', 'No Notion content found.')
+              );
             await runWizardFromRaw(raw);
           } catch (e) {
             status.textContent = String(e.message || e);
@@ -369,27 +426,39 @@ export function openAiWizard({
 
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
-    text: 'Annuleren',
+    text: t('common.cancel', 'Cancel'),
     onclick: requestClose,
   });
   const btnSuggest = h('button', {
     class: 'btn btn-secondary',
-    text: 'Doe een suggestie',
+    text: t('list.aiWizard.notion.suggest', 'Suggest a topic'),
     title:
-      'Haal een recente Notion-pagina op (optioneel; vereist NOTION_SECRET op de server).',
+      t(
+        'list.aiWizard.notion.suggest.title',
+        'Fetch a recent Notion page (optional; requires NOTION_SECRET on the server).'
+      ),
     onclick: async () => {
       if (busy) return;
-      status.textContent = 'Onderwerpen ophalen…';
+      status.textContent = t(
+        'list.aiWizard.notion.fetching',
+        'Fetching topics…'
+      );
       setBusy(true);
       try {
         suggestKeywordInput.value = '';
         notionKeyword = '';
         const subjects = await loadSubjects({ keyword: '' });
         if (!subjects.length) {
-          status.textContent = 'Geen onderwerpen gevonden.';
+          status.textContent = t(
+            'list.aiWizard.notion.noneTopics',
+            'No topics found.'
+          );
           return;
         }
-        status.textContent = 'Kies een onderwerp…';
+        status.textContent = t(
+          'list.aiWizard.notion.chooseTopic',
+          'Choose a topic…'
+        );
       } catch (e) {
         status.textContent = String(e.message || e);
       } finally {
@@ -399,14 +468,17 @@ export function openAiWizard({
   });
   const btnCreate = h('button', {
     class: 'btn btn-primary',
-    text: 'Genereren',
+    text: t('list.aiWizard.generate', 'Generate'),
     onclick: async () => {
       const raw = ta.value || '';
       if (!raw.trim()) {
-        status.textContent = 'Plak eerst inhoud.';
+        status.textContent = t(
+          'list.aiWizard.pasteFirst',
+          'Paste content first.'
+        );
         return;
       }
-      status.textContent = 'Bezig met genereren…';
+      status.textContent = t('editor.aiAppend.generating', 'Generating…');
       setBusy(true);
       try {
         await runWizardFromRaw(raw);
@@ -451,20 +523,29 @@ export function openAiWizard({
     if (busy || !notionEnabled) return;
     const kw = String(suggestKeywordInput.value || '').trim();
     if (!kw) {
-      status.textContent = 'Vul een zoekterm in.';
+      status.textContent = t(
+        'list.aiWizard.notion.enterKeyword',
+        'Enter a keyword.'
+      );
       suggestKeywordInput.focus();
       return;
     }
-    status.textContent = 'Zoeken…';
+    status.textContent = t('list.aiWizard.notion.searching', 'Searching…');
     setBusy(true);
     try {
       const subjects = await loadSubjects({ keyword: kw });
       if (!subjects.length) {
-        status.textContent = 'Geen onderwerpen gevonden voor deze zoekterm.';
+        status.textContent = t(
+          'list.aiWizard.notion.noneForKeyword',
+          'No topics found for this keyword.'
+        );
         return;
       }
       suggestWrap.classList.remove('is-hidden');
-      status.textContent = 'Kies een onderwerp…';
+      status.textContent = t(
+        'list.aiWizard.notion.chooseTopic',
+        'Choose a topic…'
+      );
     } catch (e) {
       status.textContent = String(e.message || e);
     } finally {
@@ -475,11 +556,14 @@ export function openAiWizard({
     if (busy || !notionEnabled) return;
     const kw = String(suggestKeywordInput.value || '').trim();
     if (kw.length < 3) {
-      status.textContent = 'Zoekterm is te kort.';
+      status.textContent = t(
+        'list.aiWizard.notion.keywordTooShort',
+        'Keyword is too short.'
+      );
       suggestKeywordInput.focus();
       return;
     }
-    status.textContent = 'Bezig met genereren…';
+    status.textContent = t('editor.aiAppend.generating', 'Generating…');
     setBusy(true);
     try {
       const composed = await api('/api/notion/compose', {
@@ -487,7 +571,10 @@ export function openAiWizard({
         body: JSON.stringify({ keyword: kw }),
       });
       const raw = String(composed?.raw || '').trim();
-      if (!raw) throw new Error('Geen Notion-inhoud gevonden.');
+      if (!raw)
+        throw new Error(
+          t('list.aiWizard.notion.noneFound', 'No Notion content found.')
+        );
       await runWizardFromRaw(raw);
     } catch (e) {
       status.textContent = String(e.message || e);

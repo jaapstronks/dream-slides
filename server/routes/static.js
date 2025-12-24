@@ -505,6 +505,7 @@ export async function handleStatic({
   }
   if (
     url.pathname.startsWith('/app') ||
+    url.pathname.startsWith('/settings') ||
     url.pathname.startsWith('/present') ||
     url.pathname.startsWith('/notes') ||
     url.pathname.startsWith('/notes-join') ||

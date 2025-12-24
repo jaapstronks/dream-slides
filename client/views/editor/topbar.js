@@ -3,6 +3,8 @@ import { openVersionsModal as openVersionsModalImpl } from './modals/versions-mo
 import { createUiModeSwitcher } from '../ui-mode-switcher.js';
 import { logout } from '../../lib/auth.js';
 import { createEditorTopbarMoreMenu } from './topbar/more-menu.js';
+import { getSupportedLangs, isSupportedLang } from '../../lib/i18n.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function createEditorTopbar({
   h,
@@ -84,24 +86,20 @@ export function createEditorTopbar({
     }
   };
 
-  const toastStatus = (msg) => {
-    const m = String(msg || '').trim();
-    if (!m) return;
-    const lower = m.toLowerCase();
-    if (lower.includes('klaar')) {
-      toast.success(m, { id: 'editor-translate', durationMs: 2200 });
-      return;
-    }
-    if (
-      lower.includes('kon niet') ||
-      lower.includes('afgebroken') ||
-      lower.includes('error') ||
-      lower.includes('failed')
-    ) {
-      toast.error(m, { id: 'editor-translate' });
-      return;
-    }
-    toast.info(m, { id: 'editor-translate', durationMs: 5200 });
+  const toastStatus = (payload) => {
+    const p =
+      typeof payload === 'string'
+        ? { level: 'info', msg: payload }
+        : payload && typeof payload === 'object'
+          ? payload
+          : null;
+    const msg = String(p?.msg || '').trim();
+    if (!msg) return;
+    const level = p?.level === 'success' || p?.level === 'error' ? p.level : 'info';
+    const durationMs = typeof p?.durationMs === 'number' ? p.durationMs : 5200;
+    if (level === 'success') toast.success(msg, { id: 'editor-translate', durationMs });
+    else if (level === 'error') toast.error(msg, { id: 'editor-translate' });
+    else toast.info(msg, { id: 'editor-translate', durationMs });
   };
 
   const syncLangUi = () => {
@@ -113,17 +111,33 @@ export function createEditorTopbar({
   const switchLanguageMode = async (nextLang, { onStatus } = {}) => {
     const next = normalizeLang(nextLang);
     if (!next) return;
+    if (!isSupportedLang(next) && next !== pres?.i18n?.active) {
+      onStatus?.({
+        level: 'info',
+        msg: t(
+          'editor.lang.disabledByAdmin',
+          'This language is disabled in admin settings.'
+        ),
+      });
+      return;
+    }
     if (next === pres.i18n.active) return;
     if (translateBusy) {
-      onStatus?.('Bezig met vertalen…');
+      onStatus?.({ level: 'info', msg: t('editor.translate.busy', 'Translating…') });
       return;
     }
     const prevSelectedSlideId = String(getSelectedSlideId?.() || '');
     if (isDirty?.()) {
-      onStatus?.('Eerst opslaan…');
+      onStatus?.({ level: 'info', msg: t('common.savingFirst', 'Saving first…') });
       await requestSave?.();
       if (isDirty?.()) {
-        onStatus?.('Kon niet opslaan; taal wisselen afgebroken.');
+        onStatus?.({
+          level: 'error',
+          msg: t(
+            'editor.lang.switchAborted',
+            'Could not save; language switch aborted.'
+          ),
+        });
         return;
       }
     }
@@ -132,8 +146,20 @@ export function createEditorTopbar({
     if (!ensureVersionBuffers(next)) {
       onStatus?.(
         next === 'nl'
-          ? 'Nederlandse versie bestaat nog niet. Gebruik “Vertalen” om die te maken.'
-          : 'English version does not exist yet. Use “Vertalen” to create it.'
+          ? {
+              level: 'info',
+              msg: t(
+                'editor.lang.noNlYet',
+                'Dutch version does not exist yet. Use “Translate” to create it.'
+              ),
+            }
+          : {
+              level: 'info',
+              msg: t(
+                'editor.lang.noEnYet',
+                'English version does not exist yet. Use “Translate” to create it.'
+              ),
+            }
       );
       return;
     }
@@ -174,37 +200,60 @@ export function createEditorTopbar({
     rerenderEditor?.();
     rerenderPreview?.();
     syncLangUi();
-    onStatus?.('');
+    onStatus?.({ level: 'info', msg: '' });
   };
 
   const translateOtherLanguage = async ({ onStatus } = {}) => {
     const from = normalizeLang(pres.i18n.active) || 'nl';
     const to = otherLang(from);
+    if (!to) {
+      onStatus?.({
+        level: 'info',
+        msg: t(
+          'editor.translate.disabled',
+          'Translation is disabled (only one language enabled).'
+        ),
+      });
+      return;
+    }
     const overwrite = !!pres.i18n.versions?.[to];
     if (overwrite) {
       const ok = confirm(
-        `De ${to === 'nl' ? 'Nederlandse' : 'Engelse (UK)'} versie bestaat al. Overschrijven?`
+        t(
+          'editor.translate.overwriteConfirm',
+          'The {lang} version already exists. Overwrite?',
+          { lang: to === 'nl' ? 'NL' : 'EN' }
+        )
       );
       if (!ok) return;
     }
     if (isDirty?.()) {
-      onStatus?.('Eerst opslaan…');
+      onStatus?.({ level: 'info', msg: t('common.savingFirst', 'Saving first…') });
       await requestSave?.();
       if (isDirty?.()) {
-        onStatus?.('Kon niet opslaan; vertalen afgebroken.');
+        onStatus?.({
+          level: 'error',
+          msg: t(
+            'editor.translate.abortedSaveFailed',
+            'Could not save; translation aborted.'
+          ),
+        });
         return;
       }
     }
-    onStatus?.('Bezig met vertalen…');
+    onStatus?.({ level: 'info', msg: t('editor.translate.busy', 'Translating…') });
     try {
       translateBusy = true;
       const backdrop = h('div', { class: 'modal-backdrop' });
       const modal = h('div', { class: 'modal' });
       modal.append(
-        h('h2', { text: 'Vertalen…' }),
+        h('h2', { text: t('editor.translate.modalTitle', 'Translating…') }),
         h('div', {
           class: 'help is-mt-8',
-          text: 'Even geduld. Je kunt de editor gebruiken zodra de vertaling klaar is.',
+          text: t(
+            'editor.translate.modalHelp',
+            'Please wait. You can keep using the editor once translation is done.'
+          ),
         })
       );
       backdrop.append(modal);
@@ -221,7 +270,7 @@ export function createEditorTopbar({
       });
       const updated = resp?.presentation;
       if (updated?.i18n) pres.i18n = updated.i18n;
-      onStatus?.('Vertaling klaar.');
+      onStatus?.({ level: 'success', msg: t('editor.translate.done', 'Translation ready.') });
       try {
         backdrop.remove();
       } catch {}
@@ -234,7 +283,7 @@ export function createEditorTopbar({
 
   const langSeg = h('div', {
     class: 'sb-segmented is-toggle is-compact',
-    title: 'Taalmodus (bewerken + presenteren)',
+    title: t('editor.langMode.title', 'Language mode (edit + present)'),
   });
   const btnNl = h('button', {
     class: 'sb-segmented-btn',
@@ -255,6 +304,12 @@ export function createEditorTopbar({
       ),
   });
   langSeg.append(btnNl, btnEn);
+  const supported = new Set(getSupportedLangs());
+  const active = normalizeLang(pres?.i18n?.active);
+  btnNl.hidden = !(supported.has('nl') || active === 'nl');
+  btnEn.hidden = !(supported.has('en-GB') || active === 'en-GB');
+  btnNl.disabled = !supported.has('nl');
+  btnEn.disabled = !supported.has('en-GB');
 
   const uiMode = createUiModeSwitcher({ h });
   detachers.push(uiMode.detach);
@@ -277,8 +332,8 @@ export function createEditorTopbar({
     class: 'btn btn-secondary btn-icon',
     type: 'button',
     text: '⚙',
-    title: 'Instellingen',
-    'aria-label': 'Instellingen',
+    title: t('common.settings', 'Settings'),
+    'aria-label': t('common.settings', 'Settings'),
     onclick: () => openSettings(),
   });
 
@@ -299,6 +354,7 @@ export function createEditorTopbar({
     onError,
     nav,
     onTranslateOther: () => translateOtherLanguage({ onStatus: toastStatus }),
+    canTranslate: !!otherLang(normalizeLang(pres?.i18n?.active) || 'nl'),
     onVersions: () =>
       openVersionsModalImpl({
         h,
@@ -318,8 +374,8 @@ export function createEditorTopbar({
   const topbarEl = h('div', { class: 'topbar' }, [
     h('button', {
       class: 'btn btn-secondary btn-icon',
-      'aria-label': 'Terug',
-      title: 'Terug',
+      'aria-label': t('common.back', 'Back'),
+      title: t('common.back', 'Back'),
       text: '←',
       onclick: () => nav?.('/app'),
     }),
@@ -331,19 +387,19 @@ export function createEditorTopbar({
     btnSettingsQuick,
     h('button', {
       class: 'btn btn-primary',
-      text: 'Presenteren',
+      text: t('editor.present', 'Present'),
       onclick: async () => {
         // Ensure presenter opens with the latest deck-level settings (like transitions),
         // otherwise users can toggle a setting and immediately open a presenter tab that
         // still reflects the previous saved state.
         if (isDirty?.()) {
-          toast.info('Eerst opslaan…', {
+          toast.info(t('common.savingFirst', 'Saving first…'), {
             id: 'editor-present',
             durationMs: 5200,
           });
           await requestSave?.();
           if (isDirty?.()) {
-            toast.error('Kon niet opslaan; presenteren afgebroken.', {
+            toast.error(t('editor.present.abortedSaveFailed', 'Could not save; presenting aborted.'), {
               id: 'editor-present',
             });
             return;
@@ -369,9 +425,12 @@ export function createEditorTopbar({
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Notes (QR)',
+      text: t('editor.notesQr', 'Notes (QR)'),
       title:
-        'Maak/hergebruik een notes-sessie en toon de QR-code (vooraf, zonder te presenteren)',
+        t(
+          'editor.notesQr.title',
+          'Create/reuse a notes session and show the QR code (ahead of time, without presenting).'
+        ),
       onclick: () => {
         const existing = getNotesSessionId?.();
         if (existing) {

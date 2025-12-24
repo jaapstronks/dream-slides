@@ -4,6 +4,7 @@ export function renderLogoWallForm({
   slide,
   add,
   used,
+  renderField,
   fieldGrid,
   fieldText,
   fieldImage,
@@ -22,6 +23,7 @@ export function renderLogoWallForm({
   for (let i = 1; i <= MAX; i += 1) {
     used.add(`logo${i}Image`);
     used.add(`logo${i}Name`);
+    used.add(`logo${i}Alt`);
   }
 
   const controls = h('div', { class: 'stack' });
@@ -93,6 +95,7 @@ export function renderLogoWallForm({
 
     const imgKey = `logo${i}Image`;
     const nameKey = `logo${i}Name`;
+    const altKey = `logo${i}Alt`;
 
     const imgField = fieldImage(
       slide,
@@ -106,7 +109,7 @@ export function renderLogoWallForm({
     );
 
     const nameField = fieldText(
-      'Naam (alt-tekst)',
+      'Naam',
       slide.content?.[nameKey] || '',
       (v) => {
         slide.content[nameKey] = v;
@@ -116,10 +119,23 @@ export function renderLogoWallForm({
     );
 
     wrap.append(imgField);
-    wrap.append(fieldGrid([nameField], 1));
+    const altField =
+      typeof renderField === 'function'
+        ? renderField({
+            key: altKey,
+            label: 'Alt text (optional)',
+            type: 'string',
+            required: false,
+            maxLength: 180,
+          })
+        : null;
+    wrap.append(fieldGrid([nameField, altField], 2));
     form.append(wrap);
   }
 }
+
+
+
 
 
 

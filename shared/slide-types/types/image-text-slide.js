@@ -1,12 +1,17 @@
-import { bgClass, esc, pickAltText } from '../helpers.js';
+import {
+  bgClass,
+  esc,
+  objectPositionStyleAttrFromFocus,
+  pickAltText,
+} from '../helpers.js';
 import { markdownToSafeHtml } from '../../markdown.js';
 
 export default {
-  label: 'Img + tekst',
+  label: 'Image + text',
   fields: [
     {
       key: 'image',
-      label: 'Afbeelding',
+      label: 'Image',
       type: 'image',
       // Allow creating a new image+text slide without selecting an image yet.
       // Rendering/export already handle missing images gracefully.
@@ -14,56 +19,91 @@ export default {
     },
     {
       key: 'caption',
-      label: 'Bijschrift (optioneel)',
+      label: 'Caption (optional)',
       type: 'string',
       required: false,
       maxLength: 160,
     },
     {
-      key: 'altNl',
-      label: 'Alt-tekst (NL, optioneel)',
+      key: 'alt',
+      label: 'Alt text (optional)',
       type: 'string',
       required: false,
       maxLength: 180,
     },
     {
-      key: 'altEn',
-      label: 'Alt text (EN, optional)',
-      type: 'string',
+      key: 'imageRole',
+      label: 'Image role',
+      type: 'enum',
       required: false,
-      maxLength: 180,
+      options: [
+        {
+          value: 'content',
+          label: 'Meaningful (needs alt text)',
+          title: 'This image conveys information and should have alt text.',
+          ariaLabel: 'Meaningful image',
+        },
+        {
+          value: 'decorative',
+          label: 'Decorative (no alt)',
+          title: 'This image is decorative; it will be hidden from screen readers.',
+          ariaLabel: 'Decorative image',
+        },
+      ],
     },
     {
       key: 'imageSide',
-      label: 'Afbeelding-positie',
+      label: 'Image position',
       type: 'enum',
       required: false,
       options: ['left', 'right'],
     },
     {
       key: 'imageFit',
-      label: 'Afbeelding passend',
+      label: 'Image fit',
       type: 'enum',
       required: false,
       options: ['cover', 'contain'],
     },
     {
+      key: 'focusX',
+      label: 'Focus X (optional)',
+      type: 'number',
+      required: false,
+      min: 0,
+      max: 100,
+      step: 1,
+      helpText:
+        'Only used when Image fit is “cover” (cropped). 0 = left, 50 = center, 100 = right.',
+    },
+    {
+      key: 'focusY',
+      label: 'Focus Y (optional)',
+      type: 'number',
+      required: false,
+      min: 0,
+      max: 100,
+      step: 1,
+      helpText:
+        'Only used when Image fit is “cover” (cropped). 0 = top, 50 = center, 100 = bottom.',
+    },
+    {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'body',
-      label: 'Tekst (Markdown)',
+      label: 'Body (Markdown)',
       type: 'markdown',
       required: true,
       maxLength: 3000,
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
@@ -73,8 +113,12 @@ export default {
     nl: {
       image: '',
       caption: '',
+      alt: '',
+      imageRole: 'content',
       imageSide: 'left',
       imageFit: 'cover',
+      focusX: '',
+      focusY: '',
       title: 'Nieuwe slide (split)',
       body: '- Punt één\n- Punt twee',
       background: 'lime',
@@ -82,8 +126,12 @@ export default {
     'en-GB': {
       image: '',
       caption: '',
+      alt: '',
+      imageRole: 'content',
       imageSide: 'left',
       imageFit: 'cover',
+      focusX: '',
+      focusY: '',
       title: 'New split slide',
       body: '- Point one\n- Point two',
       background: 'lime',
@@ -93,10 +141,14 @@ export default {
   defaults: {
     image: '',
     caption: '',
+    alt: '',
+    imageRole: 'content',
     imageSide: 'left',
     imageFit: 'cover',
-    title: 'Nieuwe slide (split)',
-    body: '- Punt één\n- Punt twee',
+    focusX: '',
+    focusY: '',
+    title: 'New split slide',
+    body: '- Point one\n- Point two',
     background: 'lime',
   },
   renderHtml: (content) => {
@@ -110,28 +162,37 @@ export default {
         ? 'is-image-contain'
         : 'is-image-cover';
     const altNl =
-      typeof content?.altNl === 'string'
-        ? content.altNl.trim()
-        : '';
+      typeof content?.altNl === 'string' ? content.altNl.trim() : '';
     const altEn =
-      typeof content?.altEn === 'string'
-        ? content.altEn.trim()
-        : '';
+      typeof content?.altEn === 'string' ? content.altEn.trim() : '';
+    const altExplicit =
+      typeof content?.alt === 'string' ? content.alt.trim() : '';
     const caption = content?.caption
       ? `<figcaption class="caption">${esc(
           content.caption
         )}</figcaption>`
       : '';
-    const alt = pickAltText({
-      explicit: altNl || altEn || content?.alt,
-      src: content?.image,
-      fallbacks: [content?.caption, content?.title],
-      hardFallback: 'Image',
-    });
+    const imageRole =
+      content?.imageRole === 'decorative' ? 'decorative' : 'content';
+    const alt =
+      imageRole === 'decorative'
+        ? ''
+        : pickAltText({
+            explicit: altExplicit || altNl || altEn,
+            src: content?.image,
+            fallbacks: [content?.caption, content?.title],
+            hardFallback: 'Image',
+          });
+    // For cover this controls crop focus; for contain this controls alignment.
+    const focusStyle = objectPositionStyleAttrFromFocus(content);
     const img = content?.image
-      ? `<img src="${esc(content.image)}" alt="${esc(
-          alt
-        )}" />`
+      ? (() => {
+          const ariaDecorative =
+            imageRole === 'decorative' ? ' aria-hidden="true"' : '';
+          return `<img src="${esc(content.image)}" alt="${esc(
+            alt
+          )}"${ariaDecorative}${focusStyle} />`;
+        })()
       : `<div class="image-placeholder" aria-hidden="true">
           <div class="image-placeholder-inner">
             <svg class="image-placeholder-icon" viewBox="0 0 24 24" role="presentation" focusable="false" aria-hidden="true">

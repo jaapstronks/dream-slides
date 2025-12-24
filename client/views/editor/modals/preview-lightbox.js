@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function createPreviewLightbox({
   h,
   root,
@@ -35,13 +37,15 @@ export function createPreviewLightbox({
     });
 
     const header = h('div', { class: 'ps-modal-header' });
-    const title = h('h2', { text: 'Voorbeeld (groot)' });
+    const title = h('h2', {
+      text: t('editor.preview.largeTitle', 'Preview (large)'),
+    });
     const closeBtn = h(
       'button',
       {
         class: 'btn btn-secondary btn-icon ps-modal-close',
         type: 'button',
-        'aria-label': 'Sluiten',
+        'aria-label': t('common.close', 'Close'),
         onclick: () => close(),
       },
       [

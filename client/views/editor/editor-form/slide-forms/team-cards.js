@@ -4,6 +4,7 @@ export function renderTeamCardsForm({
   slide,
   add,
   used,
+  renderField,
   fieldGrid,
   fieldText,
   fieldImage,
@@ -22,6 +23,7 @@ export function renderTeamCardsForm({
   used.add('cardCount');
   for (let i = 1; i <= MAX; i += 1) {
     used.add(`card${i}Image`);
+    used.add(`card${i}Alt`);
     used.add(`card${i}Name`);
     used.add(`card${i}Byline`);
   }
@@ -97,6 +99,7 @@ export function renderTeamCardsForm({
     cardWrap.append(cardHeader);
 
     const imgKey = `card${i}Image`;
+    const altKey = `card${i}Alt`;
     const nameKey = `card${i}Name`;
     const bylineKey = `card${i}Byline`;
 
@@ -126,7 +129,18 @@ export function renderTeamCardsForm({
     );
 
     cardWrap.append(imgField);
+    const altField =
+      typeof renderField === 'function'
+        ? renderField({
+            key: altKey,
+            label: 'Alt text (optional)',
+            type: 'string',
+            required: false,
+            maxLength: 180,
+          })
+        : null;
     cardWrap.append(fieldGrid([nameField, bylineField], 2));
+    if (altField) cardWrap.append(altField);
     form.append(cardWrap);
   }
 }

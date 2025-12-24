@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "audit": "node scripts/audit-codebase.js",
+    "i18n:extract": "node scripts/i18n-extract.js",
+    "i18n:merge-slide-nl": "node scripts/i18n-merge-slide-type-nl.js",
     "start": "node server/server.js",
     "postinstall": "node scripts/vendor-phosphor.js"
   },
@@ -11,6 +13,7 @@
     "@phosphor-icons/core": "^2.0.0",
     "jszip": "^3.10.1",
     "pptxgenjs": "^3.12.0",
-    "puppeteer-core": "^24.0.0"
+    "puppeteer-core": "^24.0.0",
+    "sharp": "^0.34.1"
   }
 }

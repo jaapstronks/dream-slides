@@ -17,14 +17,14 @@ export default {
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'subtitle',
-      label: 'Subtitel',
+      label: 'Subtitle',
       type: 'string',
       required: false,
       maxLength: 220,
@@ -59,28 +59,28 @@ export default {
     },
     {
       key: 'series1Label',
-      label: 'Serie 1 naam (legend)',
+      label: 'Series 1 label (legend)',
       type: 'string',
       required: false,
       maxLength: 80,
     },
     {
       key: 'series2Label',
-      label: 'Serie 2 naam (legend)',
+      label: 'Series 2 label (legend)',
       type: 'string',
       required: false,
       maxLength: 80,
     },
     {
       key: 'showLegend',
-      label: 'Legenda',
+      label: 'Legend',
       type: 'enum',
       required: false,
       options: ['yes', 'no'],
     },
     {
       key: 'showValues',
-      label: 'Waarden tonen',
+      label: 'Show values',
       type: 'enum',
       required: false,
       options: ['yes', 'no'],
@@ -94,14 +94,45 @@ export default {
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Nieuwe chart',
+      subtitle: '',
+      chartType: 'bar',
+      data: 'Label,Value\nA,10\nB,25\nC,15',
+      xLabel: '',
+      yLabel: '',
+      series1Label: '',
+      series2Label: '',
+      showLegend: 'yes',
+      showValues: 'no',
+      pieLabelMode: '%',
+      background: 'lime',
+    },
+    'en-GB': {
+      title: 'New chart',
+      subtitle: '',
+      chartType: 'bar',
+      data: 'Label,Value\nA,10\nB,25\nC,15',
+      xLabel: '',
+      yLabel: '',
+      series1Label: '',
+      series2Label: '',
+      showLegend: 'yes',
+      showValues: 'no',
+      pieLabelMode: '%',
+      background: 'lime',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Nieuwe chart',
+    title: 'New chart',
     subtitle: '',
     chartType: 'bar',
     data: 'Label,Value\nA,10\nB,25\nC,15',
@@ -157,8 +188,8 @@ export default {
       // Override series labels if user provided explicit labels.
       const s1 = String(content?.series1Label || '').trim();
       const s2 = String(content?.series2Label || '').trim();
-      const series1Name = s1 || ds.series1Label || 'Serie 1';
-      const series2Name = s2 || ds.series2Label || 'Serie 2';
+      const series1Name = s1 || ds.series1Label || 'Series 1';
+      const series2Name = s2 || ds.series2Label || 'Series 2';
       const hasY2 =
         Array.isArray(ds?.y2) && ds.y2.some((v) => v != null);
       if (showLegend) {
@@ -274,6 +305,8 @@ export default {
     `;
   },
 };
+
+
 
 
 

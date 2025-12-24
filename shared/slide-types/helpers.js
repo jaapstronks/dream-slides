@@ -293,6 +293,30 @@ export function styleAttrFromVars(vars) {
   return ` style="${parts.join(';')}"`;
 }
 
+function clampNumber(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizePct01to100(raw) {
+  // Accept numbers or numeric strings; return integer 0..100 or null.
+  if (raw == null) return null;
+  if (typeof raw === 'string' && !raw.trim()) return null;
+  const n = Number(raw);
+  if (Number.isNaN(n)) return null;
+  return Math.round(clampNumber(n, 0, 100));
+}
+
+export function objectPositionStyleAttrFromFocus({ focusX, focusY } = {}) {
+  const x = normalizePct01to100(focusX);
+  const y = normalizePct01to100(focusY);
+  if (x == null && y == null) return '';
+  const xx = x == null ? 50 : x;
+  const yy = y == null ? 50 : y;
+  return styleAttrFromVars({
+    'object-position': `${xx}% ${yy}%`,
+  });
+}
+
 export function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0;
 }
@@ -322,6 +346,9 @@ export function cryptoUuid() {
     return v.toString(16);
   });
 }
+
+
+
 
 
 

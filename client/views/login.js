@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { login, me } from '../lib/auth.js';
+import { t } from '../lib/ui-i18n.js';
 
 export async function renderLogin(root, { nav } = {}) {
   const url = new URL(location.href);
@@ -13,23 +14,26 @@ export async function renderLogin(root, { nav } = {}) {
   const shell = h('div', { class: 'app-shell' });
   const panel = h('div', { class: 'panel login-panel' });
 
-  const title = h('h2', { text: 'Inloggen' });
+  const title = h('h2', { text: t('login.title', 'Sign in') });
   const help = h('div', {
     class: 'help',
-    text: 'Gebruik je CIIIC/TNO-account e-mailadres en wachtwoord.',
+    text: t(
+      'login.help',
+      'Use your CIIIC/TNO account email address and password.'
+    ),
   });
 
   const row = h('div', { class: 'stack login-form' });
   const email = h('input', {
     class: 'form-input',
     type: 'email',
-    placeholder: 'E-mail',
+    placeholder: t('login.email', 'Email'),
     autocomplete: 'username',
   });
   const password = h('input', {
     class: 'form-input',
     type: 'password',
-    placeholder: 'Wachtwoord',
+    placeholder: t('login.password', 'Password'),
     autocomplete: 'current-password',
   });
   const status = h('div', { class: 'help login-status' });
@@ -48,10 +52,13 @@ export async function renderLogin(root, { nav } = {}) {
     const e = (email.value || '').trim();
     const p = password.value || '';
     if (!e || !p) {
-      status.textContent = 'Vul e-mail en wachtwoord in.';
+      status.textContent = t(
+        'login.missingFields',
+        'Enter email and password.'
+      );
       return;
     }
-    status.textContent = 'Bezig met inloggen…';
+    status.textContent = t('login.busy', 'Signing in…');
     setBusy(true);
     try {
       await login(e, p);
@@ -64,17 +71,20 @@ export async function renderLogin(root, { nav } = {}) {
 
   const btn = h('button', {
     class: 'btn btn-primary',
-    text: 'Inloggen',
+    text: t('login.submit', 'Sign in'),
     onclick: submit,
   });
 
   const btnDev = h('button', {
     class: 'btn btn-secondary',
-    text: 'Doorgaan zonder inloggen (local dev)',
+    text: t(
+      'login.devContinue',
+      'Continue without signing in (local dev)'
+    ),
     hidden: true,
     onclick: async () => {
       if (busy) return;
-      status.textContent = 'Dev login…';
+      status.textContent = t('login.devBusy', 'Dev login…');
       setBusy(true);
       try {
         const res = await fetch('/api/auth/dev-login', {

@@ -1,4 +1,5 @@
 import { hasLangVersion, normalizeLang, otherLang } from '../../../lib/i18n.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 export async function doPublish({
   api,
@@ -16,13 +17,19 @@ export async function doPublish({
   );
   if (!alreadyPublished) {
     const ok = confirm(
-      'Publiceren?\n\nDit maakt de presentatie publiek toegankelijk voor iedereen met de link.'
+      t(
+        'editor.publish.confirm',
+        'Publish?\n\nThis makes the presentation publicly accessible to anyone with the link.'
+      )
     );
     if (!ok) return null;
   }
 
   const first = pres?.slides?.[0];
-  if (!first) throw new Error('Geen slides om te publiceren');
+  if (!first)
+    throw new Error(
+      t('editor.publish.noSlides', 'No slides to publish')
+    );
 
   // Hint about missing alt text on image-based slides (non-blocking, but recommended).
   const slides = Array.isArray(pres?.slides) ? pres.slides : [];
@@ -34,14 +41,17 @@ export async function doPublish({
     const c = s.content && typeof s.content === 'object' ? s.content : {};
     const img = typeof c.image === 'string' ? c.image.trim() : '';
     if (!img) continue;
+    const alt = typeof c.alt === 'string' ? c.alt.trim() : '';
     const altNl = typeof c.altNl === 'string' ? c.altNl.trim() : '';
     const altEn = typeof c.altEn === 'string' ? c.altEn.trim() : '';
-    if (!altNl && !altEn) missingAlt.push(i + 1);
+    if (!alt && !altNl && !altEn) missingAlt.push(i + 1);
   }
   if (missingAlt.length) {
-    const msg = `Let op: deze slides hebben een afbeelding zonder alt-tekst (NL/EN): ${missingAlt.join(
-      ', '
-    )}\n\nWil je toch publiceren?`;
+    const msg = t(
+      'editor.publish.missingAltConfirm',
+      'Warning: these slides contain an image without alt text: {slides}\n\nPublish anyway?',
+      { slides: missingAlt.join(', ') }
+    );
     // eslint-disable-next-line no-alert
     const ok = confirm(msg);
     if (!ok) return null;
@@ -129,6 +139,9 @@ export async function doPublish({
   pres.published.ogImageUrl = pub.ogImageUrl || '';
   return pub;
 }
+
+
+
 
 
 

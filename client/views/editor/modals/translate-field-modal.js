@@ -17,11 +17,19 @@ export async function openTranslateFieldModal({
   rerenderPreview,
   requestSave,
 } = {}) {
+  const { t } = await import('../../../lib/ui-i18n.js');
   const sid = String(slideId || '').trim();
   const k = String(key || '').trim();
   if (!sid || !k) return;
   const targetLang = normalizeLang?.(pres?.i18n?.active) || 'nl';
   const sourceLang = otherLang?.(targetLang);
+  if (!sourceLang) {
+    toast?.info('Vertalen is uitgeschakeld (slechts één taal actief).', {
+      id: 'field-translate',
+      durationMs: 2400,
+    });
+    return;
+  }
   const slide = (pres?.slides || []).find((s) => s?.id === sid);
   if (!slide) return;
   const srcVersion = pres?.i18n?.versions?.[sourceLang];
@@ -117,7 +125,7 @@ export async function openTranslateFieldModal({
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sluiten',
+      text: t('common.close', 'Close'),
       onclick: () => close(),
     })
   );

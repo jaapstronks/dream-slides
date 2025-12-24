@@ -1,13 +1,16 @@
-import { normalizeLang } from '../../../lib/i18n.js';
 import { debugLog } from '../../../lib/debug.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 function translateLabelRightEl({ h, onTranslateField, slideId, key }) {
   if (!onTranslateField) return null;
   return h('button', {
     class: 'btn btn-secondary is-compact-sm is-pill',
     type: 'button',
-    text: 'Vertaal',
-    title: 'Vul dit veld met een vertaling vanuit de andere taal (met preview).',
+    text: t('editor.translateField', 'Translate'),
+    title: t(
+      'editor.translateField.title',
+      'Fill this field from the other language (with preview).'
+    ),
     onclick: async () => {
       try {
         await onTranslateField?.({ slideId, key });
@@ -48,6 +51,7 @@ export function createRenderField({
 } = {}) {
   const {
     fieldText,
+    fieldNumber,
     fieldTextarea,
     fieldEnum,
     fieldGrid,
@@ -60,17 +64,24 @@ export function createRenderField({
   return function renderField(field) {
     if (!field) return null;
 
-    // i18n UX: only show the alt-text field for the active language.
-    // (Avoid confusing users by showing both NL and EN fields at once.)
-    const activeLang = normalizeLang(pres?.i18n?.active) || 'nl';
-    if (field.key === 'altNl' && activeLang !== 'nl') return null;
-    if (field.key === 'altEn' && activeLang === 'nl') return null;
-
     if (field.type === 'string') {
       const affectsLabel = affectsLabelForSlide({
         slideType: slide.type,
         fieldKey: field.key,
       });
+      const isAltField =
+        field.key === 'alt' ||
+        field.key === 'bgAlt' ||
+        String(field.key || '').toLowerCase().endsWith('alt');
+      const helpText =
+        typeof field.helpText === 'string' && field.helpText.trim()
+          ? t(field.helpTextKey || field.key + '.help', field.helpText)
+          : isAltField
+            ? t(
+                'editor.alt.help',
+                'Describe what’s important in the image (not the slide title). Aim for ~120–180 characters.'
+              )
+            : '';
       const labelRightEl = translateLabelRightEl({
         h,
         onTranslateField,
@@ -78,7 +89,7 @@ export function createRenderField({
         key: field.key,
       });
       return fieldText(
-        field.label,
+        t(field.labelKey || field.key, field.label || field.key),
         slide.content[field.key] || '',
         (v) => {
           slide.content[field.key] = v;
@@ -90,6 +101,7 @@ export function createRenderField({
           maxLength: field.maxLength,
           required: !!field.required,
           labelRightEl,
+          helpText,
         }
       );
     }
@@ -103,11 +115,17 @@ export function createRenderField({
         key: field.key,
       });
       return fieldTextarea(
-        field.label,
+        t(field.labelKey || field.key, field.label || field.key),
         slide.content[field.key] || '',
         isTable
-          ? 'Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |'
-          : 'Supports paragraphs, lists, bold/italic, links, and markdown tables.',
+          ? t(
+              'editor.markdown.tableHelp',
+              'Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |'
+            )
+          : t(
+              'editor.markdown.help',
+              'Supports paragraphs, lists, bold/italic, links, and markdown tables.'
+            ),
         (v) => {
           slide.content[field.key] = v;
           markDirty?.();
@@ -117,6 +135,31 @@ export function createRenderField({
           maxLength: field.maxLength,
           required: !!field.required,
           labelRightEl,
+        }
+      );
+    }
+
+    if (field.type === 'number') {
+      if (!fieldNumber) return null;
+      const val = slide.content[field.key];
+      const helpText =
+        typeof field.helpText === 'string' && field.helpText.trim()
+          ? t(field.helpTextKey || field.key + '.help', field.helpText)
+          : '';
+      return fieldNumber(
+        t(field.labelKey || field.key, field.label || field.key),
+        val ?? '',
+        (v) => {
+          slide.content[field.key] = v;
+          markDirty?.();
+          scheduleUiRefresh?.();
+        },
+        {
+          required: !!field.required,
+          min: field.min,
+          max: field.max,
+          step: field.step,
+          helpText,
         }
       );
     }
@@ -170,7 +213,10 @@ export function createRenderField({
 
       const wrap = h('div', { class: 'stack is-field' });
       wrap.append(
-        h('div', { class: 'field-label', text: field.label || field.key })
+        h('div', {
+          class: 'field-label',
+          text: t(field.labelKey || field.key, field.label || field.key),
+        })
       );
 
       const getCurrentArr = () =>
@@ -205,7 +251,7 @@ export function createRenderField({
 
       const btnAdd = h('button', {
         class: 'btn btn-secondary',
-        text: '+ Item toevoegen',
+        text: t('editor.items.add', '+ Add item'),
       });
 
       const renderList = () => {
@@ -222,13 +268,13 @@ export function createRenderField({
           header.append(
             h('div', {
               class: 'card-group-title',
-              text: `Item ${i + 1}`,
+              text: t('editor.items.itemN', 'Item {n}', { n: i + 1 }),
             })
           );
           header.append(
             h('button', {
               class: 'btn btn-danger',
-              text: 'Verwijderen',
+              text: t('common.delete', 'Delete'),
               disabled: current.length <= minItems,
               onclick: () => {
                 const now = getCurrentArr();
@@ -264,7 +310,7 @@ export function createRenderField({
             const f = fieldByItemKey.get(key);
             if (!f) return null;
             return makeInput(
-              f.label || key,
+              t(f.labelKey || key, f.label || key),
               item?.[key] || '',
               { maxLength: f.maxLength },
               (v) => setItemKey(key, v)

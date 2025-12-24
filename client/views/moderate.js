@@ -1,5 +1,6 @@
 import { api } from '../lib/api.js';
 import { h } from '../lib/dom.js';
+import { t } from '../lib/ui-i18n.js';
 
 export async function renderModerate(root, presentationId, { user } = {}) {
   const pid = String(presentationId || '').trim();
@@ -11,10 +12,13 @@ export async function renderModerate(root, presentationId, { user } = {}) {
   shell.append(panel);
   root.append(shell);
 
-  const title = h('h2', { text: 'Q&A moderator' });
+  const title = h('h2', { text: t('moderate.title', 'Q&A moderator') });
   const help = h('div', {
     class: 'help',
-    text: 'Verwijder vragen die zijn beantwoord of ongepast zijn. De lijst is live en gesorteerd op upvotes.',
+    text: t(
+      'moderate.help',
+      'Remove questions that have been answered or are inappropriate. The list is live and sorted by upvotes.'
+    ),
   });
   const status = h('div', { class: 'help', text: '' });
   const list = h('div', { class: 'stack moderate-list' });
@@ -27,7 +31,9 @@ export async function renderModerate(root, presentationId, { user } = {}) {
   const render = () => {
     list.innerHTML = '';
     const q = Array.isArray(questions) ? questions : [];
-    status.textContent = q.length ? `${q.length} vragen` : 'Geen vragen.';
+    status.textContent = q.length
+      ? t('moderate.count', '{n} questions', { n: q.length })
+      : t('moderate.none', 'No questions.');
     for (const item of q) {
       const qid = String(item?.id || '').trim();
       const text = String(item?.text || '').trim();
@@ -46,7 +52,7 @@ export async function renderModerate(root, presentationId, { user } = {}) {
       });
       const removeBtn = h('button', {
         class: 'btn btn-secondary',
-        text: 'Remove',
+        text: t('common.delete', 'Delete'),
         onclick: async () => {
           if (!qid) return;
           removeBtn.disabled = true;
@@ -68,7 +74,7 @@ export async function renderModerate(root, presentationId, { user } = {}) {
         actions.append(
           h('div', {
             class: 'help moderate-badge',
-            text: 'Added to deck',
+            text: t('moderate.addedToDeck', 'Added to deck'),
           })
         );
       } else {
@@ -84,7 +90,7 @@ export async function renderModerate(root, presentationId, { user } = {}) {
     const resp = await api(`/api/follow/${encodeURIComponent(pid)}/questions`);
     if (resp?.status !== 'live') {
       questions = [];
-      status.textContent = 'Geen live sessie.';
+      status.textContent = t('moderate.noLive', 'No live session.');
       render();
       return;
     }

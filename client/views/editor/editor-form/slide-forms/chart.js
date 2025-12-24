@@ -1,3 +1,5 @@
+import { t } from '../../../../lib/ui-i18n.js';
+
 export function renderChartSlideForm({
   h,
   form,
@@ -18,7 +20,12 @@ export function renderChartSlideForm({
   // Custom data editor: textarea + import button + chart-type specific help.
   used.add('data');
   const dataWrap = h('div', { class: 'stack' });
-  dataWrap.append(h('div', { class: 'field-label', text: 'Data (CSV/TSV)' }));
+  dataWrap.append(
+    h('div', {
+      class: 'field-label',
+      text: t('editor.chart.dataLabel', 'Data (CSV/TSV)'),
+    })
+  );
 
   const btnRow = h('div', {
     class: 'row is-wrap',
@@ -30,12 +37,12 @@ export function renderChartSlideForm({
   });
   const btnImport = h('button', {
     class: 'btn btn-secondary',
-    text: 'Importeer CSV',
+    text: t('editor.chart.importCsv', 'Import CSV'),
     onclick: () => fileInput.click(),
   });
   const btnExample = h('button', {
     class: 'btn btn-secondary',
-    text: 'Voorbeeld',
+    text: t('editor.chart.example', 'Example'),
     onclick: () => {
       const ct = String(slide.content?.chartType || 'bar');
       slide.content.data =
@@ -82,8 +89,14 @@ export function renderChartSlideForm({
   const ct = String(slide.content?.chartType || 'bar');
   const help =
     ct === 'line'
-      ? 'Plak TSV (uit Sheets/Excel) of CSV.\nLine formaat: X, Serie 1, optioneel Serie 2.\nGebruik de header (eerste rij) om serie-namen te zetten, of vul “Serie 1 naam (legend)” / “Serie 2 naam (legend)” in.\nVoorbeeld:\nX,Revenue,Cost\nJan,12,8\nFeb,18,11'
-      : 'Plak TSV (uit Sheets/Excel) of CSV.\nBar/Pie formaat: Label, Value.\nVoorbeeld:\nLabel,Value\nA,10\nB,25\nC,15';
+      ? t(
+          'editor.chart.help.line',
+          'Paste TSV (from Sheets/Excel) or CSV.\nLine format: X, Series 1, optional Series 2.\nUse the header row to set series names, or fill “Series 1 label (legend)” / “Series 2 label (legend)”.\nExample:\nX,Revenue,Cost\nJan,12,8\nFeb,18,11'
+        )
+      : t(
+          'editor.chart.help.barPie',
+          'Paste TSV (from Sheets/Excel) or CSV.\nBar/Pie format: Label, Value.\nExample:\nLabel,Value\nA,10\nB,25\nC,15'
+        );
   dataWrap.append(ta, h('div', { class: 'help', text: help }));
   form.append(dataWrap);
 

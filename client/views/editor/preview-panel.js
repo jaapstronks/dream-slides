@@ -1,5 +1,6 @@
 import { createPreviewLightbox } from './modals/preview-lightbox.js';
 import { createSlideNotesModal } from './modals/slide-notes-modal.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function createPreviewPanel({
   h,
@@ -39,18 +40,24 @@ export function createPreviewPanel({
   const previewHeader = h('div', {
     class: 'row spread preview-panel-header',
   });
-  previewHeader.append(h('h2', { text: 'Voorbeeld' }));
+  previewHeader.append(
+    h('h2', { text: t('editor.preview.title', 'Preview') })
+  );
 
   const updateCollapseBtn = (btn) => {
     const collapsed = isPreviewCollapsed?.() ?? false;
     // Preview is on the right: collapse moves right, expand moves left.
     btn.textContent = collapsed ? '◀' : '▶';
-    btn.title = collapsed ? 'Voorbeeld uitklappen' : 'Voorbeeld inklappen';
+    btn.title = collapsed
+      ? t('editor.preview.expand', 'Expand preview')
+      : t('editor.preview.collapse', 'Collapse preview');
   };
   const collapseBtn = h('button', {
     class: 'btn btn-secondary preview-collapse-btn',
     text: isPreviewCollapsed?.() ? '◀' : '▶',
-    title: isPreviewCollapsed?.() ? 'Voorbeeld uitklappen' : 'Voorbeeld inklappen',
+    title: isPreviewCollapsed?.()
+      ? t('editor.preview.expand', 'Expand preview')
+      : t('editor.preview.collapse', 'Collapse preview'),
     onclick: () => {
       const next = !(isPreviewCollapsed?.() ?? false);
       setPreviewCollapsed?.(next);
@@ -65,7 +72,7 @@ export function createPreviewPanel({
   });
   const zoomBtn = h('button', {
     class: 'preview-icon-btn preview-zoom-btn',
-    title: 'Open voorbeeld groter',
+    title: t('editor.preview.openLarge', 'Open larger preview'),
     onclick: () => openPreviewLightbox(),
   });
   zoomBtn.append(zoomIcon);
@@ -77,7 +84,7 @@ export function createPreviewPanel({
   });
   const notesBtn = h('button', {
     class: 'preview-icon-btn preview-notes-btn',
-    title: 'Presentator-notities bewerken',
+    title: t('editor.preview.editNotes', 'Edit presenter notes'),
     onclick: () => openNotesModal(),
   });
   notesBtn.append(notesIcon);
@@ -91,7 +98,7 @@ export function createPreviewPanel({
   const previewStage = h('div', { class: 'preview-stage' });
   const thumb = h('div', {
     class: 'thumb is-clickable-preview',
-    title: 'Klik om het voorbeeld groter te bekijken',
+    title: t('editor.preview.clickToZoom', 'Click to open larger preview'),
   });
   thumb.addEventListener('click', (e) => {
     // Avoid opening when selecting/copying text inside the rendered slide.
@@ -103,16 +110,19 @@ export function createPreviewPanel({
   const previewNotes = h('div', { class: 'preview-notes stack' });
   const previewNotesHeader = h('div', {
     class: 'field-label',
-    text: 'Presentator-notities',
+    text: t('editor.notes.title', 'Presenter notes'),
   });
   const previewNotesHelp = h('div', {
     class: 'help',
-    text: 'Wordt opgeslagen per slide.',
+    text: t('editor.notes.savedPerSlide', 'Saved per slide.'),
   });
   const previewNotesTa = h('textarea', {
     class: 'form-input preview-notes-input',
     placeholder:
-      "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' om een QR-code te tonen voor je mobiel.",
+      t(
+        'editor.notes.placeholder',
+        "Text you write here shows on your phone. Click 'Notes (QR)' to show a QR code for your phone."
+      ),
   });
   previewNotesTa.addEventListener('input', () => {
     const sid = getSelectedSlideId?.();
@@ -147,7 +157,10 @@ export function createPreviewPanel({
   previewNotesWrap.append(
     h('div', {
       class: 'help',
-      text: 'Het voorbeeld werkt live terwijl je typt.',
+      text: t(
+        'editor.preview.liveWhileTyping',
+        'The preview updates live while you type.'
+      ),
     }),
     previewNotes
   );

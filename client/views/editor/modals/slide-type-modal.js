@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openSlideTypeModal({
   h,
   root,
@@ -26,13 +28,15 @@ export function openSlideTypeModal({
   const backdrop = h('div', { class: 'modal-backdrop ps-modal-overlay' });
   const modal = h('div', { class: 'modal ps-modal slide-type-modal' });
   const header = h('div', { class: 'ps-modal-header' });
-  const title = h('h2', { text: 'Slide invoegen' });
+  const title = h('h2', {
+    text: t('editor.slideTypeModal.title', 'Insert slide'),
+  });
   const closeBtn = h(
     'button',
     {
       class: 'btn btn-secondary btn-icon ps-modal-close',
       type: 'button',
-      'aria-label': 'Sluiten',
+        'aria-label': t('common.close', 'Close'),
       onclick: () => close(),
     },
     [
@@ -57,14 +61,17 @@ export function openSlideTypeModal({
   // Allow overriding insert position by slide number.
   const insertControls = h('div', { class: 'ps-insert-controls' });
   const posWrap = h('div', { class: 'ps-insert-row' });
-  const posLabel = h('div', { class: 'field-label', text: 'Invoegen na slide' });
+  const posLabel = h('div', {
+    class: 'field-label',
+    text: t('editor.slideTypeModal.insertAfter', 'Insert after slide'),
+  });
   const posInput = h('input', {
     class: 'form-input ps-insert-input',
     type: 'number',
     min: '0',
     step: '1',
     inputmode: 'numeric',
-    placeholder: 'Bijv. 3',
+    placeholder: t('editor.slideTypeModal.exampleN', 'e.g. 3'),
     value: (() => {
       const idx = afterIdxFor(insertAfterSlideId);
       return String(idx >= 0 ? idx + 1 : 0);
@@ -87,7 +94,7 @@ export function openSlideTypeModal({
   const endBtn = h('button', {
     class: 'btn btn-secondary',
     type: 'button',
-    text: 'Aan einde',
+    text: t('editor.slideTypeModal.atEnd', 'At end'),
     onclick: () => {
       if (!slides.length) return;
       posInput.value = String(slides.length);
@@ -105,7 +112,7 @@ export function openSlideTypeModal({
       ? h('button', {
           class: 'btn btn-ai',
           type: 'button',
-          text: '✨ AI toevoegen…',
+          text: t('editor.slideTypeModal.aiAdd', '✨ Add with AI…'),
           onclick: () => {
             // Close the picker first (modal/drawer), then open the AI flow.
             close();

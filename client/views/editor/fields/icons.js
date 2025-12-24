@@ -2,6 +2,7 @@ import {
   PHOSPHOR_ICON_NAMES,
   phosphorIconUrl,
 } from '../../../../shared/phosphor-icons.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 export function createIconFields({ h } = {}) {
   const ensureIconDatalist = (() => {
@@ -21,7 +22,7 @@ export function createIconFields({ h } = {}) {
     label,
     value,
     onChange,
-    { helpText = 'Typ om te zoeken (bijv. “lightbulb”)' } = {}
+    { helpText = t('editor.iconPicker.help', 'Type to search (e.g. “lightbulb”)') } = {}
   ) => {
     ensureIconDatalist();
     const v = String(value || '').trim();
@@ -52,7 +53,7 @@ export function createIconFields({ h } = {}) {
     const input = h('input', {
       class: 'form-input',
       value: v,
-      placeholder: 'Zoek pictogram…',
+      placeholder: t('editor.iconPicker.placeholder', 'Search icon…'),
       list: 'phosphor-icon-options',
     });
     input.addEventListener('input', () => {

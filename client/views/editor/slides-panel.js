@@ -1,6 +1,7 @@
 import { openSlideTypeModal as openSlideTypeModalImpl } from './modals/slide-type-modal.js';
 import { createSlideTypePicker } from './slide-type-picker.js';
 import { TITLE_BG_PRESETS, makeNewSlide } from './editor-utils.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function createSlidesPanel({
   h,
@@ -48,15 +49,15 @@ export function createSlidesPanel({
   const searchInput = h('input', {
     class: 'form-input slides-search-input',
     type: 'search',
-    placeholder: 'Zoek in slides…',
+    placeholder: t('editor.slides.search.placeholder', 'Search slides…'),
     value: '',
-    'aria-label': 'Zoek in slides',
+    'aria-label': t('editor.slides.search.aria', 'Search slides'),
   });
   const searchClearBtn = h('button', {
     class: 'btn btn-secondary is-compact slides-search-clear',
     type: 'button',
     text: '×',
-    title: 'Zoekveld leegmaken',
+    title: t('editor.slides.search.clear', 'Clear search'),
   });
   const searchStatsEl = h('div', {
     class: 'slides-search-stats',
@@ -128,11 +129,11 @@ export function createSlidesPanel({
   drawerHeader.append(
     h('div', {
       class: 'slide-add-title',
-      text: 'Slide toevoegen',
+      text: t('editor.slides.add', 'Add slide'),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sluiten',
+      text: t('common.close', 'Close'),
       onclick: () => closeDrawer(),
     })
   );
@@ -229,14 +230,16 @@ export function createSlidesPanel({
   const updateCollapseBtn = (btn) => {
     const collapsed = isSlidesCollapsed?.() ?? false;
     btn.textContent = collapsed ? '▶' : '◀';
-    btn.title = collapsed ? 'Slide-lijst uitklappen' : 'Slide-lijst inklappen';
+    btn.title = collapsed
+      ? t('editor.slides.expand', 'Expand slide list')
+      : t('editor.slides.collapse', 'Collapse slide list');
   };
   const collapseBtn = h('button', {
     class: 'btn btn-secondary slides-collapse-btn',
     text: isSlidesCollapsed?.() ? '▶' : '◀',
     title: isSlidesCollapsed?.()
-      ? 'Slide-lijst uitklappen'
-      : 'Slide-lijst inklappen',
+      ? t('editor.slides.expand', 'Expand slide list')
+      : t('editor.slides.collapse', 'Collapse slide list'),
     onclick: () => {
       const next = !(isSlidesCollapsed?.() ?? false);
       setSlidesCollapsed?.(next);
@@ -262,9 +265,9 @@ export function createSlidesPanel({
         h('button', {
           class: 'btn btn-primary slides-add-btn is-compact',
           type: 'button',
-          'aria-label': 'Slide toevoegen',
+          'aria-label': t('editor.slides.add', 'Add slide'),
           onclick: () => openSlideTypeModal({ afterSlideId: getSelectedSlideId?.() }),
-        }, [h('span', { text: '+ Slide' })]),
+        }, [h('span', { text: t('editor.slides.addPlus', '+ Slide') })]),
       ]
     )
   );

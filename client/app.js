@@ -15,11 +15,25 @@ import { renderNotes } from './views/notes.js';
 import { renderNotesJoin } from './views/notes-join.js';
 import { renderFollow } from './views/follow.js';
 import { renderModerate } from './views/moderate.js';
+import { renderSettings } from './views/settings.js';
 import { initUiMode } from './lib/ui-mode.js';
+import { fetchAppSettings, fetchMySettings } from './lib/settings.js';
+import { setSupportedLangs, writeLangMode } from './lib/i18n.js';
+import { getUiLocale, readUiLocale, setUiLocale, t } from './lib/ui-i18n.js';
 
 let cachedMe = null;
 let cachedMeAt = 0;
 let cleanup = null;
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
 async function getMeCached() {
   const now = Date.now();
   // Avoid spamming /me on every rerender; 10s is plenty.
@@ -33,16 +47,32 @@ async function getMeCached() {
 }
 
 function renderFatal(root, err) {
-  const msg = String(err?.message || err);
+  const msgRaw = String(err?.message || err);
+  const msg = escapeHtml(msgRaw);
+  const stackRaw =
+    typeof err?.stack === 'string' && err.stack.trim()
+      ? err.stack
+      : '';
+  const details = escapeHtml(stackRaw || msgRaw);
+  try {
+    // eslint-disable-next-line no-console
+    console.error('[fatal]', err);
+  } catch {
+    // ignore
+  }
   root.innerHTML = `
     <div class="app-shell">
       <div class="panel" style="max-width:820px; margin: 60px auto;">
-        <h2>Er is iets misgegaan</h2>
+        <h2>${escapeHtml(t('app.fatal.title', 'Something went wrong'))}</h2>
         <div class="help">
-          De app kreeg een fout tijdens het laden. Als je net authenticatie hebt ingeschakeld, controleer dan of je server-<code>.env</code>
-          <code>AUTH_SECRET</code> en een <code>AUTH_USERS_*</code>-waarde bevat.
+          ${escapeHtml(
+            t(
+              'app.fatal.help',
+              'The app hit an error while loading. If you just enabled authentication, verify your server `.env` has `AUTH_SECRET` and an `AUTH_USERS_*` value.'
+            )
+          )}
         </div>
-        <pre style="white-space:pre-wrap; overflow:auto; padding:12px; border-radius:12px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);">${msg}</pre>
+        <pre style="white-space:pre-wrap; overflow:auto; padding:12px; border-radius:12px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.12);">${details}</pre>
       </div>
     </div>
   `;
@@ -92,9 +122,33 @@ async function render() {
       );
     }
 
+    // Bootstrap settings once we're authenticated:
+    // - app-wide supported slide languages (also drives language-mode UI)
+    // - per-user default language mode
+    try {
+      const appSettings = await fetchAppSettings();
+      if (Array.isArray(appSettings?.supportedSlideLangs))
+        setSupportedLangs(appSettings.supportedSlideLangs);
+      const mySettings = await fetchMySettings();
+      if (
+        typeof mySettings?.uiLocale === 'string' &&
+        mySettings.uiLocale !== getUiLocale()
+      )
+        await setUiLocale(mySettings.uiLocale);
+      if (typeof mySettings?.uiLang === 'string')
+        writeLangMode(mySettings.uiLang);
+    } catch {
+      // ignore; settings are non-critical for app boot
+    }
+
     if (r.name === 'list') {
       cleanup =
         (await renderList(root, { nav, user })) || null;
+      return;
+    }
+    if (r.name === 'settings') {
+      cleanup =
+        (await renderSettings(root, { nav, user })) || null;
       return;
     }
     if (r.name === 'edit') {
@@ -141,7 +195,26 @@ async function render() {
 }
 
 // Initialize UI mode as early as possible (bootstrap script in index.html prevents FOUC).
-initUiMode();
-setRenderer(render);
-startRouter();
-render();
+async function bootstrap() {
+  initUiMode();
+  try {
+    await setUiLocale(readUiLocale(), { persist: false });
+  } catch {
+    // ignore
+  }
+  setRenderer(render);
+  startRouter();
+  // Re-render current route when UI locale changes (no full page reload needed).
+  let rerenderQueued = false;
+  window.addEventListener('ui-locale-changed', () => {
+    if (rerenderQueued) return;
+    rerenderQueued = true;
+    queueMicrotask(() => {
+      rerenderQueued = false;
+      render();
+    });
+  });
+  render();
+}
+
+bootstrap();

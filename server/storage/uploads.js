@@ -12,6 +12,7 @@ const MIME_TO_EXT = {
   'image/jpg': 'jpg',
   'image/gif': 'gif',
   'image/webp': 'webp',
+  'image/svg+xml': 'svg',
 };
 
 export async function saveUploadFromDataUrl(repoRoot, dataUrl, originalName) {
@@ -23,12 +24,26 @@ export async function saveUploadFromDataUrl(repoRoot, dataUrl, originalName) {
     throw err;
   }
 
-  const buf = Buffer.from(base64, 'base64');
+  let buf = Buffer.from(base64, 'base64');
   const maxBytes = 10 * 1024 * 1024;
   if (buf.length > maxBytes) {
     const err = new Error('Image too large (max 10MB)');
     err.statusCode = 400;
     throw err;
+  }
+
+  // Optimize + downscale uploads to keep disk use predictable.
+  // - no cropping
+  // - no distortion
+  // - never upscale
+  // Note: best-effort; if the optimizer isn't available, we keep the original.
+  if (
+    mime === 'image/png' ||
+    mime === 'image/jpeg' ||
+    mime === 'image/jpg' ||
+    mime === 'image/webp'
+  ) {
+    buf = await optimizeRasterUpload(buf, mime);
   }
 
   const dir = uploadsDir(repoRoot);
@@ -53,6 +68,48 @@ export async function saveUploadFromDataUrl(repoRoot, dataUrl, originalName) {
     mime,
     bytes: buf.length,
   };
+}
+
+async function optimizeRasterUpload(buf, mime) {
+  // Optional dependency: keep runtime working if it's not installed.
+  let sharp = null;
+  try {
+    const mod = await import('sharp');
+    sharp = mod?.default || mod;
+  } catch {
+    return buf;
+  }
+
+  try {
+    let img = sharp(buf);
+    const meta = await img.metadata();
+    const w = Number(meta?.width || 0) || 0;
+    const h = Number(meta?.height || 0) || 0;
+    const maxW = 3840;
+    const maxH = 2160;
+
+    if (w > maxW || h > maxH) {
+      img = img.resize({
+        width: maxW,
+        height: maxH,
+        fit: 'inside',
+        withoutEnlargement: true,
+      });
+    }
+
+    if (mime === 'image/jpeg' || mime === 'image/jpg') {
+      img = img.jpeg({ quality: 82, mozjpeg: true });
+    } else if (mime === 'image/webp') {
+      img = img.webp({ quality: 80 });
+    } else if (mime === 'image/png') {
+      img = img.png({ compressionLevel: 9, adaptiveFiltering: true });
+    }
+
+    return await img.toBuffer();
+  } catch {
+    // If anything goes wrong, fall back to the original buffer.
+    return buf;
+  }
 }
 
 function parseDataUrl(dataUrl) {

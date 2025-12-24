@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function renderLikertSliderUi({
   h,
   interaction,
@@ -17,7 +19,9 @@ export function renderLikertSliderUi({
   const valueText = h('div', {
     class: 'follow-interaction-slider-value',
     text:
-      myVote != null ? `Jouw score: ${currentVal}` : `Kies een score: ${currentVal}`,
+      myVote != null
+        ? t('follow.likertSlider.yourScore', 'Your score: {n}', { n: currentVal })
+        : t('follow.likertSlider.chooseScore', 'Choose a score: {n}', { n: currentVal }),
   });
 
   const input = h('input', {
@@ -41,7 +45,9 @@ export function renderLikertSliderUi({
     const v = Number(input.value ?? NaN);
     const shown = Number.isFinite(v) ? v : currentVal;
     valueText.textContent =
-      myVote != null ? `Jouw score: ${shown}` : `Kies een score: ${shown}`;
+      myVote != null
+        ? t('follow.likertSlider.yourScore', 'Your score: {n}', { n: shown })
+        : t('follow.likertSlider.chooseScore', 'Choose a score: {n}', { n: shown });
   });
 
   // Mobile quirk: some browsers fire `change` while dragging, which would trigger a re-render

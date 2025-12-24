@@ -1,8 +1,9 @@
 import { fmtDate } from '../../../lib/format.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 function displayNameFromEmail(email) {
   const raw = String(email || '').trim();
-  if (!raw) return 'Onbekend';
+  if (!raw) return t('common.unknown', 'Unknown');
   if (!raw.includes('@')) return raw;
   const local = raw.split('@')[0];
   const cleaned = local
@@ -30,10 +31,12 @@ export function openVersionsModal({
   const modal = h('div', { class: 'modal' });
 
   const header = h('div', { class: 'row spread' });
-  const title = h('h2', { text: 'Versies' });
+  const title = h('h2', {
+    text: t('editor.versions.title', 'Versions'),
+  });
   const closeBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluiten',
+    text: t('common.close', 'Close'),
     onclick: () => close(),
   });
   header.append(title, closeBtn);
@@ -41,7 +44,10 @@ export function openVersionsModal({
   const hint = h('div', {
     class: 'help modal-hint',
     text:
-      'Versies zijn “save points” en automatische snapshots. Herstellen maakt eerst een backup-snapshot.',
+      t(
+        'editor.versions.hint',
+        'Versions are “save points” and automatic snapshots. Restore first creates a backup snapshot.'
+      ),
   });
 
   const status = h('div', { class: 'small modal-status', text: '' });
@@ -52,14 +58,17 @@ export function openVersionsModal({
   };
 
   const load = async () => {
-    setStatus('Laden…');
+    setStatus(t('common.loading', 'Loading…'));
     listEl.innerHTML = '';
     try {
       const versions = await api(`/api/presentations/${id}/versions`);
       const arr = Array.isArray(versions) ? versions : [];
       if (!arr.length) {
         listEl.append(
-          h('div', { class: 'help', text: 'Nog geen versies.' })
+          h('div', {
+            class: 'help',
+            text: t('editor.versions.empty', 'No versions yet.'),
+          })
         );
         setStatus('');
         return;
@@ -91,21 +100,29 @@ export function openVersionsModal({
 
         const restoreBtn = h('button', {
           class: 'btn btn-secondary',
-          text: 'Herstel',
+          text: t('editor.versions.restore', 'Restore'),
           onclick: async () => {
             if (isDirty?.()) {
-              setStatus('Eerst opslaan…');
+              setStatus(t('common.savingFirst', 'Saving first…'));
               await requestSave?.();
               if (isDirty?.()) {
-                setStatus('Kon niet opslaan; herstellen afgebroken.');
+                setStatus(
+                  t(
+                    'editor.versions.restoreAborted',
+                    'Could not save; restore aborted.'
+                  )
+                );
                 return;
               }
             }
             const ok = confirm(
-              'Deze versie herstellen? De huidige toestand wordt eerst opgeslagen als backup.'
+              t(
+                'editor.versions.confirmRestore',
+                'Restore this version? The current state will first be saved as a backup.'
+              )
             );
             if (!ok) return;
-            setStatus('Herstellen…');
+            setStatus(t('editor.versions.restoring', 'Restoring…'));
             try {
               const resp = await api(
                 `/api/presentations/${id}/versions/${v.id}/restore`,
@@ -192,5 +209,7 @@ export function openVersionsModal({
   document.addEventListener('keydown', onKey);
   load();
 }
+
+
 
 

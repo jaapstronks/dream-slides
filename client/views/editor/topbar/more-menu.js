@@ -1,4 +1,5 @@
 import { installDismissOnOutside } from '../../../lib/dom.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 export function createEditorTopbarMoreMenu({
   h,
@@ -17,6 +18,7 @@ export function createEditorTopbarMoreMenu({
   onError,
   nav,
   onTranslateOther,
+  canTranslate = true,
   onVersions,
   onLogout,
 } = {}) {
@@ -25,28 +27,35 @@ export function createEditorTopbarMoreMenu({
   const btnTranslateOther = h('button', {
     class: 'dropdown-item',
     type: 'button',
-    text: 'Vertalen',
+    text: t('editor.more.translate', 'Translate'),
     title:
-      'Maak (of ververs) de andere taalversie zodat follow-along en wisselen klaar staan.',
+      t(
+        'editor.more.translate.title',
+        'Create (or refresh) the other language version so follow-along and switching are ready.'
+      ),
     onclick: () => onTranslateOther?.().catch?.((e) => onError?.(e)),
   });
+  btnTranslateOther.style.display = canTranslate ? '' : 'none';
 
   const btnVersions = h('button', {
     class: 'dropdown-item',
     type: 'button',
-    text: 'Versies…',
+    text: t('editor.more.versions', 'Versions…'),
     onclick: () => onVersions?.({ openOverlayClosers }).catch?.((e) => onError?.(e)),
   });
 
   const btnShareToWorkspace = h('button', {
     class: 'dropdown-item',
     type: 'button',
-    text: 'Delen met workspace…',
+    text: t('editor.more.shareWorkspace', 'Share to workspace…'),
     title:
-      'Maak deze presentatie beschikbaar voor iedereen in de workspace (zonder realtime samenwerking).',
+      t(
+        'editor.more.shareWorkspace.title',
+        'Make this presentation available to everyone in the workspace (without realtime collaboration).'
+      ),
     onclick: async () => {
       if (String(pres?.scope || 'private') === 'workspace') {
-        toast.info('Deze presentatie is al gedeeld met de workspace.', {
+        toast.info(t('editor.more.shareWorkspace.already', 'Already shared to workspace.'), {
           id: 'share-workspace',
           durationMs: 2400,
         });
@@ -54,17 +63,21 @@ export function createEditorTopbarMoreMenu({
       }
 
       if (isDirty?.()) {
-        toast.info('Eerst opslaan…', { id: 'share-workspace', durationMs: 5200 });
+        toast.info(t('common.savingFirst', 'Saving first…'), { id: 'share-workspace', durationMs: 5200 });
         await requestSave?.();
         if (isDirty?.()) {
-          toast.error('Kon niet opslaan; delen afgebroken.', { id: 'share-workspace' });
+          toast.error(t('common.saveFailedAborted', 'Could not save; aborted.'), { id: 'share-workspace' });
           return;
         }
       }
 
       // eslint-disable-next-line no-alert
       const ok = confirm(
-        `"${pres?.title || 'Deze presentatie'}" delen met de workspace? Iedereen in de workspace kan dit daarna bewerken.`
+        t(
+          'editor.more.shareWorkspace.confirm',
+          'Share “{title}” to the workspace? Everyone in the workspace will be able to edit it.',
+          { title: pres?.title || t('editor.more.shareWorkspace.thisPresentation', 'this presentation') }
+        )
       );
       if (!ok) return;
 
@@ -80,7 +93,7 @@ export function createEditorTopbarMoreMenu({
           if (typeof updated.revision === 'number') pres.revision = updated.revision;
           if (typeof updated.updatedBy === 'string') pres.updatedBy = updated.updatedBy;
         }
-        toast.success('Gedeeld met workspace.', { id: 'share-workspace', durationMs: 2200 });
+        toast.success(t('editor.more.shareWorkspace.done', 'Shared to workspace.'), { id: 'share-workspace', durationMs: 2200 });
         rerenderSlideList?.();
         rerenderEditor?.();
         rerenderPreview?.();
@@ -93,14 +106,14 @@ export function createEditorTopbarMoreMenu({
   const btnSettings = h('button', {
     class: 'dropdown-item',
     type: 'button',
-    text: 'Instellingen',
+    text: t('common.settings', 'Settings'),
     onclick: () => openSettings?.(),
   });
 
   const btnLogout = h('button', {
     class: 'dropdown-item is-danger',
     type: 'button',
-    text: 'Uitloggen',
+    text: t('common.signOut', 'Sign out'),
     onclick: async () => {
       await onLogout?.().catch?.(() => {});
       nav?.('/login');
@@ -112,8 +125,8 @@ export function createEditorTopbarMoreMenu({
     'summary',
     {
       class: 'btn btn-secondary btn-icon dropdown-trigger',
-      title: 'Meer opties',
-      'aria-label': 'Meer opties',
+      title: t('common.moreOptions', 'More options'),
+      'aria-label': t('common.moreOptions', 'More options'),
     },
     [h('span', { text: '⋯', 'aria-hidden': 'true' })]
   );

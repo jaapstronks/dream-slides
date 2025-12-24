@@ -156,10 +156,21 @@ export async function loadSlideTypes({ api, LOCAL_SLIDE_TYPES } = {}) {
 }
 
 export async function loadEditorAssets({ api } = {}) {
+  const normalizeUrlList = (arr) =>
+    (Array.isArray(arr) ? arr : [])
+      .map((x) => {
+        if (typeof x === 'string') return x;
+        if (x && typeof x === 'object' && typeof x.url === 'string')
+          return x.url;
+        return '';
+      })
+      .map((s) => String(s || '').trim())
+      .filter(Boolean);
+
   let PARTNER_LOGOS = [];
   try {
     const resp = await api('/api/assets/partnerlogos');
-    PARTNER_LOGOS = Array.isArray(resp?.logos) ? resp.logos : [];
+    PARTNER_LOGOS = normalizeUrlList(resp?.logos);
   } catch {
     PARTNER_LOGOS = [];
   }
@@ -167,7 +178,7 @@ export async function loadEditorAssets({ api } = {}) {
   let BACKGROUNDS = [];
   try {
     const resp = await api('/api/assets/backgrounds');
-    BACKGROUNDS = Array.isArray(resp?.backgrounds) ? resp.backgrounds : [];
+    BACKGROUNDS = normalizeUrlList(resp?.backgrounds);
   } catch {
     BACKGROUNDS = [];
   }

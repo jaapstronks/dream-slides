@@ -1,3 +1,5 @@
+import { t } from '../../lib/ui-i18n.js';
+
 export function createSaveManager({
   api,
   toast,
@@ -161,10 +163,13 @@ export function createSaveManager({
     editVersion += 1;
     dirty = true;
     if (!wasDirty && !dirtyToastShown) {
-      toast.info('Wijzigingen worden automatisch opgeslagen…', {
+      toast.info(
+        t('editor.save.autosaveEnabled', 'Changes are saved automatically…'),
+        {
         id: 'save-status',
         durationMs: 60000,
-      });
+        }
+      );
       dirtyToastShown = true;
     }
     updatePills();
@@ -185,7 +190,7 @@ export function createSaveManager({
     saving = true;
     lastError = '';
     updatePills();
-    toast.info('Wijzigingen opslaan…', {
+    toast.info(t('editor.save.saving', 'Saving changes…'), {
       id: 'save-status',
       durationMs: 60000,
     });
@@ -226,8 +231,10 @@ export function createSaveManager({
       // Conflict: someone else saved a newer version. Stop autosave spam and ask user to reload.
       if (Number(e?.statusCode) === 409) {
         blockedByConflict = true;
-        lastError =
-          'Conflict: deze presentatie is tussendoor gewijzigd. Herlaad om door te gaan.';
+        lastError = t(
+          'editor.save.conflict',
+          'Conflict: this presentation was changed elsewhere. Reload to continue.'
+        );
         toast.error(lastError, { id: 'save-status', durationMs: 12000 });
         try {
           onConflict?.(e);
@@ -236,10 +243,13 @@ export function createSaveManager({
         }
       } else {
       lastError = String(e.message || e);
-      toast.error(`Opslaan mislukt: ${lastError}`, {
+      toast.error(
+        t('editor.save.failed', 'Save failed: {error}', { error: lastError }),
+        {
         id: 'save-status',
         durationMs: 8000,
-      });
+        }
+      );
       }
     } finally {
       saveInFlight = null;
@@ -249,7 +259,7 @@ export function createSaveManager({
       updatePills();
 
       if (dirtyBefore && !dirty && !lastError) {
-        toast.success('Opgeslagen', {
+        toast.success(t('editor.save.saved', 'Saved'), {
           id: 'save-status',
           durationMs: 1600,
         });

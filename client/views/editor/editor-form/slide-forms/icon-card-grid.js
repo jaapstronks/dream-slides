@@ -1,3 +1,5 @@
+import { t } from '../../../../lib/ui-i18n.js';
+
 export function renderIconCardGridForm({
   h,
   form,
@@ -23,7 +25,12 @@ export function renderIconCardGridForm({
   }
 
   const cardControls = h('div', { class: 'stack' });
-  cardControls.append(h('div', { class: 'field-label', text: 'Kaarten' }));
+  cardControls.append(
+    h('div', {
+      class: 'field-label',
+      text: t('editor.cards.title', 'Cards'),
+    })
+  );
   const controlsRow = h('div', {
     class: 'row is-wrap',
   });
@@ -48,7 +55,7 @@ export function renderIconCardGridForm({
   controlsRow.append(
     h('button', {
       class: 'btn btn-secondary',
-      text: '+ Kaart toevoegen',
+      text: t('editor.cards.add', '+ Add card'),
       disabled: count >= 6,
       onclick: () => addCard(),
     }),
@@ -63,14 +70,17 @@ export function renderIconCardGridForm({
       class: 'row spread card-group-header',
     });
     cardHeader.append(
-      h('div', { class: 'card-group-title', text: `Kaart ${i}` })
+      h('div', {
+        class: 'card-group-title',
+        text: t('editor.cards.cardN', 'Card {n}', { n: i }),
+      })
     );
     if (count > 1) {
       cardHeader.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Verwijderen',
-          title: `Kaart ${i} verwijderen`,
+          text: t('common.delete', 'Delete'),
+          title: t('editor.cards.deleteTitle', 'Delete card {n}', { n: i }),
           onclick: () => {
             const ok = removeIconGridCardAtIndex?.(slide, i);
             if (!ok) return;
@@ -88,18 +98,23 @@ export function renderIconCardGridForm({
     const bodyKey = `card${i}Body`;
 
     const iconInput = fieldIconPicker(
-      'Pictogram',
+      t('editor.cards.icon', 'Icon'),
       slide.content?.[iconKey] || '',
       (v) => {
         slide.content[iconKey] = v;
         markDirty?.();
         scheduleUiRefresh?.();
       },
-      { helpText: 'Zoek (EN), bv. lightbulb / gear / users.' }
+      {
+        helpText: t(
+          'editor.cards.iconHelp',
+          'Search (EN), e.g. lightbulb / gear / users.'
+        ),
+      }
     );
 
     const titleInput = fieldText(
-      'Titel',
+      t('editor.cards.titleField', 'Title'),
       slide.content?.[titleKey] || '',
       (v) => {
         slide.content[titleKey] = v;
@@ -118,7 +133,7 @@ export function renderIconCardGridForm({
       scheduleUiRefresh?.();
     });
     const bodyInput = h('div', { class: 'stack' }, [
-      h('div', { class: 'field-label', text: 'Tekst' }),
+      h('div', { class: 'field-label', text: t('editor.cards.text', 'Text') }),
       ta,
     ]);
 
