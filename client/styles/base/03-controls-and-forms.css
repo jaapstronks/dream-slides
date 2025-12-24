@@ -357,6 +357,33 @@
   gap: var(--ps-space-5);
 }
 
+.editor-advanced {
+  margin-top: 2px;
+}
+.editor-advanced-summary {
+  cursor: pointer;
+  user-select: none;
+  font-weight: 700;
+  color: hsl(var(--app-text-primary));
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
+  list-style: none; /* Firefox summary marker */
+}
+.editor-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+.editor-advanced-summary:hover {
+  background: hsl(var(--app-bg-hover));
+}
+.editor-advanced-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .editor-form-header {
   align-items: center;
   flex-wrap: wrap;

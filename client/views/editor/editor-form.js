@@ -164,6 +164,26 @@ export function createRerenderEditor({
       (def?.fields || []).map((f) => [f.key, f])
     );
     const used = new Set();
+
+    // Accessibility fields (global) are intentionally tucked behind a toggle.
+    const hasA11yValue =
+      Boolean(String(slide?.content?.a11yTitle || '').trim()) ||
+      Boolean(String(slide?.content?.a11ySummary || '').trim());
+    const a11yDetails = h('details', { class: 'editor-advanced' });
+    if (hasA11yValue) a11yDetails.open = true;
+    const a11ySummary = h('summary', {
+      class: 'editor-advanced-summary',
+      text: t('editor.slide.accessibility', 'Accessibility'),
+      title: t(
+        'editor.slide.accessibility.title',
+        'Optional fields to improve screen-reader output and exports.'
+      ),
+    });
+    const a11yBody = h('div', { class: 'editor-advanced-body' });
+    a11yDetails.append(a11ySummary, a11yBody);
+    // Put this near the top so it’s discoverable even on “busy” slide forms.
+    form.append(a11yDetails);
+
     const renderField = createRenderField({
       h,
       pres,
@@ -188,12 +208,22 @@ export function createRerenderEditor({
       onTranslateField,
     });
 
+    const isA11yFieldKey = (key) => key === 'a11yTitle' || key === 'a11ySummary';
+
     const add = (key) => {
       const f = fieldByKey.get(key);
       if (!f) return;
       const el = renderField(f);
-      if (el) form.append(el);
       used.add(key);
+      if (!el) return;
+
+      // Hide global accessibility fields behind a toggle.
+      if (isA11yFieldKey(key)) {
+        a11yBody.append(el);
+        return;
+      }
+
+      form.append(el);
     };
 
     // Special-case ordering / custom UIs per slide type.
@@ -472,6 +502,9 @@ export function createRerenderEditor({
     for (const f of def.fields || []) {
       if (!used.has(f.key)) add(f.key);
     }
+
+    // If a slide type ever omits the global fields, don’t show an empty toggle.
+    if (!a11yBody.childNodes?.length) a11yDetails.remove();
 
     editorMount.append(form);
   };
