@@ -1,6 +1,6 @@
 # Missing features (most important)
 
-Last updated: 2025-12-23  
+Last updated: 2025-12-24  
 Scope: product-facing “what we still can’t do yet” (not refactors).  
 Primary source: `docs/roadmap/backlog.md` (this file is a curated, prioritized subset).
 
@@ -60,8 +60,10 @@ _(Poll/Likert/Feedback + Q&A are in place; “trivia” and richer modes are sti
 
 ## Platform / quality-of-life
 
-- **Search across slides (global)**  
-  Current search is “within the deck list/slide list”; add a true cross-slide content search (titles, bodies, notes, etc.).
+- **Search (presentation list + cross-slide)**  
+  We have **slide list search inside the editor**, but we still need:
+  - presentation list search (find decks by title/author)
+  - cross-slide content search (titles, bodies, notes, etc.) in a way that’s fast and predictable.
 
 - **Instance branding / white-labeling**  
   Make self-host installs feel first-class: configurable instance name/logo/canonical URL and remove hardcoded branding from public entry points.
@@ -82,4 +84,3 @@ _(Poll/Likert/Feedback + Q&A are in place; “trivia” and richer modes are sti
 
 - Canonical “big list”: `docs/roadmap/backlog.md`
 - Follow-along foundation status: `docs/roadmap/follow-along-improvement-plan.md`
-- Refactor posture: `docs/refactoring-priorities.md`

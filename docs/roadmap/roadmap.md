@@ -11,7 +11,7 @@ This file is the **single starting point** for roadmap work.
 ### Linked roadmaps / deep dives
 
 - **Big ideas backlog (feature list + statuses)**: `docs/roadmap/backlog.md`
-- **Product/OSS program roadmap (projects + milestones)**: `docs/roadmap/product-development-roadmap.md`
+- **Product roadmap (projects + milestones)**: `docs/roadmap/product-development-roadmap.md`
 - **Follow-along plan**: `docs/roadmap/follow-along-improvement-plan.md`
 - **Accessibility plan**: `docs/roadmap/accessibility-roadmap.md`
 - **Workspaces/collaboration plan**: `docs/roadmap/workspaces-collaboration-plan.md`
@@ -23,24 +23,37 @@ This file is the **single starting point** for roadmap work.
 
 This section is intentionally short; the detailed project breakdown lives in `docs/roadmap/product-development-roadmap.md`.
 
-- **Now (OSS readiness + trust surface + workflow)**:
+- **Now (core feature expansion + workflow stability)**:
 
-  - OSS readiness checklist (licenses/assets/demo data)
-  - Remove hardcoded instance branding/URLs (self-host-first, white-label friendly)
-  - Security/privacy + deployment/architecture docs (incl baseline security headers + sane defaults)
-  - Lightweight CI + templates + release checklist
-  - Protect `main` branch (required reviews + required CI checks)
+  - Collaboration baseline that small teams can trust:
+    - workspaces/shared scope (already shipped)
+    - version history + restore (already shipped)
+    - per-deck sharing/ACL (owner/editor/viewer) + share UI (**next**)
+  - Templates / “slide master” (layout presets + locked brand elements)
+  - Media / assets:
+    - image library is now a solid foundation (tags + per-language alts + upload optimization)
+    - next: asset tagging UX + replace asset + usage visibility
+  - Presenter experience: timer + run-of-show + confidence monitor view
+  - Audience / follow-along: trivia + richer post-talk resources
 
-- **Next (team workflow + media library + interoperability story)**:
+- **Next (polish + interoperability + scale-up of the core)**:
 
-  - Sharing/ACL (owner/editor/viewer)
-  - Version history + restore UX
-  - Media library v2
-  - “Conference handoff” exports story (including resolution presets / 4K)
-  - User settings + admin settings foundation (profile + UI language + supported slide languages)
+  - Search:
+    - presentation list search
+    - global search across slide titles/bodies/notes
+  - Export UX upgrades:
+    - explicit resolution presets (1080p/1440p/4K) that map to existing scale support
+    - clearer “handoff bundle” story (already shipped) + docs/UI polish
+  - Embedding: oEmbed (CMS-friendly)
+  - Accessibility: continue the public share a11y roadmap + add editor-side checks/warnings
 
-- **Later (best-effort PPTX import + compliance pack + hosted readiness)**:
-  - PPTX import tiers (structured + PNG fallback)
+- **Later (open source “product launch” readiness + compliance)**:
+  - OSS packaging:
+    - license + redistributable assets audit
+    - CI smoke + release hygiene
+    - deployment/ops docs + security baseline hardening
+    - remove remaining hardcoded instance branding (white-label friendly)
+  - Best-effort PPTX import tiers (structured + PNG fallback)
   - Compliance pack + retention controls
   - Managed hosting readiness (low-volume)
 

@@ -1,10 +1,10 @@
 ## Workspaces & collaboration plan (Phase 1 implementation)
 
-Status: **in progress** (Dec 2025)
+Status: **DONE (Phase 1 shipped)** (Dec 2025)
 
 Roadmap note: the roadmap index is `docs/roadmap/roadmap.md`.
 
-This repo is intentionally simple (plain Node + vanilla ESM, file-based JSON persistence). The goal is to add **workspace sharing** for a small set of configured users, without real-time co-editing, while staying compatible with the OSS roadmap in `docs/roadmap/product-development-roadmap.md` (Projects **D** and **G**).
+This repo is intentionally simple (plain Node + vanilla ESM, file-based JSON persistence). The goal is to add **workspace sharing** for a small set of configured users, without real-time co-editing, while staying compatible with the product roadmap in `docs/roadmap/product-development-roadmap.md` (especially ACL sharing + collaboration polish).
 
 ---
 
@@ -156,3 +156,17 @@ API:
   - [x] Next: implement snapshot version history + restore UI
   - [x] Next: implement advisory presence/soft-lock (TTL)
   - [x] Added: bounded snapshot storage + restore endpoints + editor “Versies…” modal + advisory presence pill (TTL locks)
+
+---
+
+## What’s next (Phase 2+)
+
+Phase 1 made collaboration workable for small teams without CRDT. Next steps should focus on **sharing granularity** and **polish**, not “more clever syncing”:
+
+- **Per-deck sharing / ACL** (owner/editor/viewer) + share UI (ties to roadmap “Project A”)
+- **Conflict UX**:
+  - on 409, show a clear “Reload / Compare / Copy my changes” flow (even “copy to clipboard” is helpful)
+- **Presence UX polish**:
+  - surface “Edited by X” in more places (slide list, topbar), but keep it advisory
+- **Version history polish**:
+  - better snapshot labeling, “restore preview”, and “download version JSON” affordances

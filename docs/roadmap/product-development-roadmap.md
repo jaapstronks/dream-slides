@@ -1,18 +1,16 @@
-## Product development roadmap (public-values OSS + support-light services)
+## Product development roadmap (core expansion first; OSS launch later)
 
-This roadmap is for taking the current self-hosted slide creator and evolving it into:
+This roadmap is for evolving the current presentation system into a **strong core product** first, and only then packaging it as a credible open source “product launch”.
 
-- **A credible open source product** in the public values / digital sovereignty space
-- **Support-light to run** (you can keep a day job)
-- **Optionally hostable for a handful of orgs** (high price, low volume, fixed scope)
-
-This doc intentionally focuses on **projects and TODOs**. It links to existing deeper docs where useful:
+Primary links:
 
 - Roadmap index (start here): `docs/roadmap/roadmap.md`
-- Existing ideas backlog: `docs/roadmap/backlog.md`
-- “Productized services” approach: `docs/option-a-open-source-and-productized-services-plan.md`
-- Accessibility work: `docs/roadmap/accessibility-roadmap.md`
-- Follow-along improvements: `docs/roadmap/follow-along-improvement-plan.md`
+- Canonical backlog/status list: `docs/roadmap/backlog.md`
+- Missing-features shortlist: `docs/roadmap/missing-features.md`
+- Follow-along plan: `docs/roadmap/follow-along-improvement-plan.md`
+- Accessibility plan: `docs/roadmap/accessibility-roadmap.md`
+- Workspaces/collaboration plan: `docs/roadmap/workspaces-collaboration-plan.md`
+- Image library foundation: `docs/roadmap/image-library-foundation.md`
 
 ---
 
@@ -25,7 +23,7 @@ What we optimize for:
 - **Interoperability**: portable deck format + export bundles; no lock-in
 - **Data minimization**: self-host-first; no tracking by default
 - **Operational simplicity**: boring VPS deploy, predictable backups, low dependencies
-- **Governance**: brand/theming as a first-class concept (theme packs)
+- **Governance**: brand/theming as a first-class concept (themes + templates)
 - **Separation of concerns**: slide types are canonical; client runtime behavior is clean + disposable
 
 Non-goals (to keep it sustainable):
@@ -51,114 +49,63 @@ If we offer services, they must be designed to **cap time spent**:
 
 Effort scale: **S** (≤2 days), **M** (3–10 days), **L** (2–6 weeks), **XL** (multi-month).
 
-#### Now (0–2 weeks): OSS readiness + basic trust + workflow
+#### Now (0–6 weeks): core feature expansion (make it great for small teams)
 
-Goal: outsiders can run it, trust it, and upgrade it without you answering questions all day.
+Goal: improve the core feature set so the product is genuinely useful day-to-day, not just “launchable”.
 
-- [ ] **Project 0 — Protect `main` + minimal CI smoke** (**S**)
-  - Enable branch protection rules for `main`:
-    - require PRs (no direct pushes)
-    - require at least 1 approval
-    - require CI status checks (below)
-  - Add a fast CI workflow:
-    - `npm ci`
-    - run a deterministic “smoke” script (start server, hit a few endpoints, stop)
+- [ ] **Project A — Per-deck sharing/ACL (owner/editor/viewer)** (**M–L**)
+  - UI: share dialog, invite by email, revoke access
+  - Server: enforce ACL across list/get/update/publish/export
+  - Keep it boring: no CRDT, no merge UI; optimistic concurrency remains the backstop
 
-- [ ] **Project A — OSS readiness checklist** (**M**)
+- [ ] **Project B — Templates / “slide master”** (**M–L**)
+  - Layout presets and locked brand elements
+  - Goal: reduce per-deck styling work and enforce consistent decks
 
-  - [ ] Replace/verify redistributable fonts + assets (remove proprietary ones)
-  - [ ] Add/confirm: `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (optional)
-    - Note: repo currently has no `LICENSE` file → “open source” is legally ambiguous for adopters.
-  - [ ] Add `env.example` with minimal, clear comments
-    - Note: we intentionally use `env.example` (not `.env.example`) because some tooling ignores `.env*` files by default.
-  - [ ] Ensure demo data is sanitized; never commit `server/data/*` or `server/uploads/*`
-  - [ ] Document upgrade steps (when breaking changes happen)
-  - [ ] Remove hardcoded instance branding/URLs so self-host installs don’t look/behave like `slides.ciiic.nl`:
-    - `/go` follow-code entry page is currently a hardcoded branded HTML blob inside a server route (hard to theme/i18n/white-label)
-    - OpenGraph `og:site_name` and a production base URL are currently hardcoded in server rendering
+- [ ] **Project C — Media library v2 (asset UX, not just storage)** (**M–L**)
+  - Foundation is already in place (tags + per-language alts + upload optimization)
+  - Next: replace asset, usage visibility, rights metadata (optional), better search/filter UX
 
-- [ ] **Project B — “Trust surface” docs (privacy/security/ops)** (**S–M**)
+- [ ] **Project D — Presenter experience essentials** (**S–M**)
+  - Timer + run-of-show checklist
+  - Confidence monitor view (slide + next + notes)
 
-  - [ ] `docs/ops/security-and-privacy.md`:
-    - auth model, cookies, what is stored, logs, data deletion
-    - “no analytics by default” stance (and how to add privacy-preserving analytics if desired)
-    - production guardrails (recommended defaults):
-      - require auth in production unless explicitly opted out
-      - baseline security headers (route-aware because embeds exist)
-      - request body size limits (uploads are base64-in-JSON)
-      - rate limits should not be demo-only; make them configurable
-  - [ ] `docs/deployment.md`:
-    - VPS + Docker compose + reverse proxy (Caddy)
-    - backups (what to back up, restore steps)
-    - configurable storage locations (data/uploads) for operators
-  - [ ] `docs/architecture.md` (short): server/client/shared boundaries; slide-type pipeline
+- [ ] **Project E — Follow-along expansion** (**M–L**)
+  - Trivia interaction (slide type + presenter controls + audience UI)
+  - Post-talk resources page (links/downloads/contact CTA)
 
-- [ ] **Project C — Easy workflow wins** (**S**)
-  - [ ] Add GitHub issue templates:
-    - Bug report (with repro steps + browser + export mode)
-    - Feature request (problem-first)
-  - [ ] Add PR template (checkboxes: docs updated, screenshots, cleanup added, etc.)
-  - [ ] Add a “release checklist” doc:
-    - bump version, changelog, smoke test, tag, deploy notes
-  - [ ] Add a minimal CI workflow:
-    - `npm ci` + `npm test` (or a lightweight “smoke” script) + `npm run audit` (your internal audit script)
-  - [ ] Add a scripted smoke check (non-interactive):
-    - start server, hit a few endpoints (`/`, `/api/slide-types`), then stop
+#### Next (6–12 weeks): polish + discoverability + interoperability UX
 
-#### Next (2–8 weeks): collaboration + media library + interoperability bundle
+Goal: make the product feel cohesive and scalable as the feature surface grows.
 
-Goal: credible “team workflow” and “conference handoff” story.
+- [ ] **Project F — Search (presentation list + cross-slide)** (**S–M**)
+  - Add list search across presentations
+  - Add cross-slide search within a deck (title/body/notes), and consider global search later
 
-- [ ] **Project D0 — User settings + admin settings foundation (language + profile)** (**M**)
-  - User settings (application-wide; no always-visible language toggle):
-    - display name
-    - profile image/avatar
-    - UI language preference
-    - default slide language for new presentations
-  - Admin settings (GUI):
-    - configure which **slide/presentation languages** are supported
-    - when >2 languages are enabled, use a **dropdown** in the presentation language picker
-  - Notes:
-    - UI language and slide authoring language are independent
-    - This is mostly “copy + configuration + plumbing”; slide content generation/translation already has a base
+- [ ] **Project G — Export UX upgrades** (**S–M**)
+  - Explicit resolution presets (1080p/1440p/4K) mapped to existing export scale
+  - Improve handoff-bundle UX/docs (handoff ZIP is already shipped)
 
-- [ ] **Project D — Share presentations with team members (ACL)** (**M–L**)
+- [ ] **Project H — Embedding (oEmbed)** (**M**)
+  - CMS-friendly: paste a URL → it embeds with clear expectations
 
-  - [ ] Presentation-level permissions: **owner / editors / viewers**
-  - [ ] UI: share dialog, invite by email, revoke access
-  - [ ] Server: enforce ACL across list/get/update/publish/export
-  - [ ] Optional: share-by-link with token (viewer) + revocation
-  - [ ] Add “audit-ish” metadata: who last modified, when
+- [ ] **Project I — Accessibility checks inside the editor** (**M**)
+  - Contrast warnings, alt-text reminders, “a11y title/summary” nudges
 
-- [ ] **Project E — Media library v2 (the “good enough” version)** (**M–L**)
+#### Later (when the core feels strong): OSS “product launch” readiness + compliance
 
-  - [ ] Central library view:
-    - upload, browse, search, tags, usage count
-  - [ ] Dedupe via hash (avoid duplicate uploads)
-  - [ ] “Replace asset” (preserve references)
-  - [ ] Rights metadata (optional): source URL, license, attribution text
-  - [ ] Quotas: per instance (and per org if/when multi-tenant)
-  - [ ] Export behavior: ensure offline HTML embeds required assets
+Goal: reduce adoption friction and support burden for outsiders.
 
-- [ ] **Project F — Handoff bundle export (ZIP)** (**M**) (see `docs/roadmap/backlog.md`)
+- [ ] **Project J — OSS packaging + trust surface** (**S–M**)
+  - Add `LICENSE` (repo currently has none)
+  - Redistributable fonts/assets audit
+  - CI smoke + release hygiene
+  - Deployment/architecture/security docs + baseline security hardening
+  - Remove remaining hardcoded instance branding (white-label friendly)
 
-  - [ ] Export a single ZIP containing:
-    - PDF (print)
-    - PPTX (current approach is slide PNGs in PPTX)
-    - Slide PNGs
-    - Standalone HTML export
-    - README explaining what’s inside + recommended usage
+#### Later (optional adoption friction removers)
 
-- [ ] **Project G — Version history (lightweight)** (**M**)
-  - [ ] Keep simple snapshots (“save points”) rather than full diff history
-  - [ ] UI: “restore version” + “download version JSON”
-  - [ ] Storage: bounded retention (last N snapshots per deck)
-
-#### Later (2–6 months): PPTX import (best-effort) + managed hosting readiness + compliance pack
-
-Goal: remove adoption friction while keeping support demands low.
-
-- [ ] **Project H — PPTX import (best-effort + PNG fallback)** (**L–XL**)
+- [ ] **Project K — PPTX import (best-effort + PNG fallback)** (**L–XL**)
 
   - Support tiers:
     - [ ] **Tier 1 (structured import)**: title + bullets + basic images
@@ -172,7 +119,7 @@ Goal: remove adoption friction while keeping support demands low.
     - [ ] Per-slide choice: “try structured” vs “force image”
     - [ ] Preserve speaker notes if present (where possible)
 
-- [ ] **Project I — Managed hosting readiness (low-volume, single-tenant)** (**M–L**)
+- [ ] **Project L — Managed hosting readiness (low-volume, single-tenant)** (**M–L**)
 
   - [ ] One-click-ish deploy docs (compose + backups + updates)
   - [ ] Observability basics:
@@ -182,7 +129,7 @@ Goal: remove adoption friction while keeping support demands low.
   - [ ] Operational playbooks:
     - restore procedure, incident checklist, upgrade checklist
 
-- [ ] **Project J — Compliance pack (EU buyers)** (**M**)
+- [ ] **Project M — Compliance pack (EU buyers)** (**M**)
   - [ ] DPA template + TOMs summary (practical, not “lawyer theatre”)
   - [ ] Subprocessor list (even if “none”)
   - [ ] Data export/delete story:
@@ -194,21 +141,19 @@ Goal: remove adoption friction while keeping support demands low.
 
 ### “Product credibility” milestones (what to ship publicly)
 
-- [ ] **Milestone 1 — Open source ready**
+- [ ] **Milestone 1 — Small-team core is strong**
+  - sharing/roles + version restore feel solid
+  - templates reduce work and keep decks consistent
+  - media library is usable and searchable
 
-  - outsiders can install + deploy
-  - docs exist for security/privacy/ops
-  - no proprietary assets included by accident
+- [ ] **Milestone 2 — Interoperability story is excellent**
+  - handoff bundle is first-class and easy to use
+  - export resolution is explicit and predictable
 
-- [ ] **Milestone 2 — Team workflow baseline**
-
-  - sharing + roles on a deck
-  - basic version restore
-  - media library usable and searchable
-
-- [ ] **Milestone 3 — Interoperability story**
-  - handoff bundle export
-  - (optional) PPTX import with honest expectations
+- [ ] **Milestone 3 — OSS launch ready**
+  - license/assets are clear
+  - deploy/upgrade path is documented
+  - baseline security posture is documented and sane by default
 
 ---
 
@@ -229,10 +174,9 @@ Keep it simple so it doesn’t become admin work:
 
 ---
 
-### Immediate “easy wins” shortlist (if you want a 1–2 day sprint)
+### Immediate “easy wins” shortlist (1–2 day sprint)
 
-- [ ] Add issue templates + PR template
-- [ ] Add `env.example` (if missing) + “deploy in 15 minutes” doc
-- [ ] Add `SECURITY.md` + `docs/ops/security-and-privacy.md`
-- [ ] Add “handoff bundle export” as a single flagship feature (ZIP)
-- [ ] Add a small “About this project” page that states the public-values stance (no tracking, self-host-first, open formats)
+- [ ] Presenter timer + run-of-show checklist
+- [ ] Presentation list search (name/author)
+- [ ] Template/master “v0” (one reusable preset)
+- [ ] Share dialog UX stub (even if only admin-only at first)

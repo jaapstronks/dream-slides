@@ -7,12 +7,13 @@ If you are updating/adding roadmap content:
 - **Start here**: `docs/roadmap/roadmap.md`
 - **Big ideas backlog** (feature list + statuses): `docs/roadmap/backlog.md`
 - **Curated “missing features” shortlist**: `docs/roadmap/missing-features.md`
-- **Product/OSS program roadmap** (projects/milestones): `docs/roadmap/product-development-roadmap.md`
+- **Product roadmap (projects/milestones)**: `docs/roadmap/product-development-roadmap.md`
 - **Deep dives** (keep details here, but link from the main roadmap):
   - `docs/roadmap/follow-along-improvement-plan.md`
   - `docs/roadmap/accessibility-roadmap.md`
   - `docs/roadmap/workspaces-collaboration-plan.md`
   - `docs/roadmap/new-slide-ideas.md`
+  - `docs/roadmap/image-library-foundation.md`
 
 ### Rules (nudge for future maintainers + LLMs)
 
