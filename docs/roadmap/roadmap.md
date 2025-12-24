@@ -24,12 +24,15 @@ This file is the **single starting point** for roadmap work.
 This section is intentionally short; the detailed project breakdown lives in `docs/roadmap/product-development-roadmap.md`.
 
 - **Now (OSS readiness + trust surface + workflow)**:
+
   - OSS readiness checklist (licenses/assets/demo data)
-  - Security/privacy + deployment/architecture docs
+  - Remove hardcoded instance branding/URLs (self-host-first, white-label friendly)
+  - Security/privacy + deployment/architecture docs (incl baseline security headers + sane defaults)
   - Lightweight CI + templates + release checklist
   - Protect `main` branch (required reviews + required CI checks)
 
 - **Next (team workflow + media library + interoperability story)**:
+
   - Sharing/ACL (owner/editor/viewer)
   - Version history + restore UX
   - Media library v2
@@ -46,5 +49,3 @@ This section is intentionally short; the detailed project breakdown lives in `do
 - **Do not** add new roadmap items in random docs.
 - Add new items to `docs/roadmap/backlog.md` (ideas) or `docs/roadmap/product-development-roadmap.md` (projects).
 - Keep old roadmap files outside `docs/roadmap/` as **stubs** that link here.
-
-

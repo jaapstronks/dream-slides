@@ -1,4 +1,5 @@
 import { parseMarkdownTable } from '../../../../../shared/markdown.js';
+import { t } from '../../../../lib/ui-i18n.js';
 
 const MAX_COLS = 10;
 const MAX_ROWS = 40;
@@ -103,12 +104,14 @@ export function renderTableSlideForm({
   if (rows.length === 0) rows.push(emptyRow(colCount));
 
   const wrap = h('div', { class: 'stack table-editor' });
-  wrap.append(h('div', { class: 'field-label', text: 'Tabel' }));
+  wrap.append(
+    h('div', { class: 'field-label', text: t('editor.table.title', 'Table') })
+  );
 
   const actions = h('div', { class: 'row is-wrap table-editor-actions' });
   const btnAddRow = h('button', {
     class: 'btn btn-secondary',
-    text: '+ Rij',
+    text: t('editor.table.addRow', '+ Row'),
     disabled: rows.length >= MAX_ROWS,
     onclick: () => {
       slide.content.rows.push(emptyRow(colCount));
@@ -119,7 +122,7 @@ export function renderTableSlideForm({
   });
   const btnAddCol = h('button', {
     class: 'btn btn-secondary',
-    text: '+ Kolom',
+    text: t('editor.table.addCol', '+ Column'),
     disabled: colCount >= MAX_COLS,
     onclick: () => {
       const next = Math.min(MAX_COLS, colCount + 1);
@@ -136,7 +139,7 @@ export function renderTableSlideForm({
   });
   const btnRemoveRow = h('button', {
     class: 'btn btn-secondary',
-    text: '− Rij',
+    text: t('editor.table.removeRow', '− Row'),
     disabled: rows.length <= 1,
     onclick: () => {
       if ((slide.content.rows || []).length <= 1) return;
@@ -148,7 +151,7 @@ export function renderTableSlideForm({
   });
   const btnRemoveCol = h('button', {
     class: 'btn btn-secondary',
-    text: '− Kolom',
+    text: t('editor.table.removeCol', '− Column'),
     disabled: colCount <= 1,
     onclick: () => {
       const next = Math.max(1, colCount - 1);
@@ -168,7 +171,13 @@ export function renderTableSlideForm({
     btnRemoveRow,
     btnAddCol,
     btnRemoveCol,
-    h('div', { class: 'pill', text: `${rows.length} rijen · ${colCount} kolommen` })
+    h('div', {
+      class: 'pill',
+      text: t('editor.table.count', '{rows} rows · {cols} columns', {
+        rows: rows.length,
+        cols: colCount,
+      }),
+    })
   );
   wrap.append(actions);
 
@@ -182,7 +191,7 @@ export function renderTableSlideForm({
       h('th', {
         class: 'table-editor-colhead',
         text: colLabel(c),
-        title: `Kolom ${colLabel(c)}`,
+        title: t('editor.table.colTitle', 'Column {col}', { col: colLabel(c) }),
       })
     );
   }
@@ -201,11 +210,17 @@ export function renderTableSlideForm({
     tr.append(
       h('th', {
         class: 'table-editor-rowhead',
-        text: headerEnabled && rIdx === 0 ? 'Header' : String(rIdx + 1),
+        text:
+          headerEnabled && rIdx === 0
+            ? t('editor.table.headerRow', 'Header')
+            : String(rIdx + 1),
         title:
           headerEnabled && rIdx === 0
-            ? 'Kopregel (wordt als <th> gerenderd)'
-            : `Rij ${rIdx + 1}`,
+            ? t(
+                'editor.table.headerRowHelp',
+                'Header row (rendered as <th>)'
+              )
+            : t('editor.table.rowTitle', 'Row {n}', { n: rIdx + 1 }),
       })
     );
 
@@ -216,7 +231,9 @@ export function renderTableSlideForm({
         type: 'text',
         value: rows[rIdx]?.[k] || '',
         placeholder:
-          headerEnabled && rIdx === 0 ? `Header ${colLabel(c)}` : '',
+          headerEnabled && rIdx === 0
+            ? t('editor.table.headerCell', 'Header {col}', { col: colLabel(c) })
+            : '',
         oninput: (e) => {
           const v = e?.target?.value ?? '';
           slide.content.rows[rIdx][k] = String(v);
@@ -232,7 +249,7 @@ export function renderTableSlideForm({
         h('button', {
           class: 'btn btn-danger is-compact-sm',
           text: '×',
-          title: `Rij ${rIdx + 1} verwijderen`,
+          title: t('editor.table.deleteRow', 'Delete row {n}', { n: rIdx + 1 }),
           disabled: rows.length <= 1,
           onclick: () => {
             if ((slide.content.rows || []).length <= 1) return;
@@ -252,7 +269,9 @@ export function renderTableSlideForm({
 
   // Import from markdown
   const importWrap = h('details', { class: 'table-editor-import' });
-  importWrap.append(h('summary', { text: 'Importeer uit Markdown tabel' }));
+  importWrap.append(
+    h('summary', { text: t('editor.table.importTitle', 'Import from Markdown table') })
+  );
   const ta = h('textarea', { class: 'form-input form-textarea-md' });
   ta.placeholder =
     '| Col A | Col B |\n| --- | --- |\n| Val 1 | Val 2 |';
@@ -261,11 +280,11 @@ export function renderTableSlideForm({
   importActions.append(
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Importeer',
+      text: t('editor.table.import', 'Import'),
       onclick: async () => {
         const parsed = parseMarkdownTable(ta.value || '');
         if (!parsed) {
-          alert('Geen Markdown tabel gevonden.');
+          alert(t('editor.table.importNotFound', 'No Markdown table found.'));
           return;
         }
         const cols = clampInt(parsed.colCount, 1, MAX_COLS);
@@ -299,7 +318,7 @@ export function renderTableSlideForm({
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Kopieer als Markdown',
+      text: t('editor.table.copyMarkdown', 'Copy as Markdown'),
       onclick: async () => {
         const cols = clampInt(slide.content.colCount || 1, 1, MAX_COLS);
         const headerOn = String(slide.content.headerRow || 'on') !== 'off';
@@ -315,7 +334,7 @@ export function renderTableSlideForm({
         });
         try {
           await navigator.clipboard.writeText(md);
-          alert('Markdown tabel gekopieerd naar klembord.');
+          alert(t('editor.table.copied', 'Markdown table copied to clipboard.'));
         } catch {
           alert(md);
         }
@@ -328,7 +347,10 @@ export function renderTableSlideForm({
     h('div', {
       class: 'help',
       text:
-        'Tip: plak direct uit Sheets/Excel als Markdown pipe-table, of gebruik een bestaande tabel uit een content-slide.',
+        t(
+          'editor.table.tip',
+          'Tip: paste directly from Sheets/Excel as a Markdown pipe-table, or use a table from a content slide.'
+        ),
     })
   );
   wrap.append(importWrap);

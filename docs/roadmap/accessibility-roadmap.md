@@ -54,6 +54,14 @@ Even with better fallbacks, **good `alt` requires author intent**.
   - Extend `SLIDE_TYPES[...].fields` in `shared/slide-types.js` (like `altNl/altEn` already added for two slide types).
   - Ensure `client/views/editor.js` renders these fields clearly and includes the help copy.
 
+Progress (2025-12):
+
+- ✅ `split-partner-title-slide`: per-logo alt (`logo1Alt`…`logo5Alt`) already present
+- ✅ `logo-wall-slide`: added per-logo explicit alt (`logo{n}Alt`) and editor UI for it
+- ✅ `team-cards-slide`: added per-person photo explicit alt (`card{n}Alt`) and editor UI for it
+- ✅ Editor UX: alt help text now consistently shows for these fields (including inside custom slide forms)
+- ✅ Added a “decorative image” toggle for `image-slide` and `image-text-slide` to intentionally set `alt=""` (even when title/caption exist)
+
 #### P0.2 Add visible navigation controls (not only shortcuts)
 
 Keyboard shortcuts are efficient but **not discoverable** and don’t help touch-only users.
@@ -65,6 +73,10 @@ Keyboard shortcuts are efficient but **not discoverable** and don’t help touch
   - In `server/utils/export-html.js`, render `<button>` controls in the UI.
   - Wire to `show(idx ± 1)` and ensure tab order makes sense.
   - Ensure the active slide remains the only interactive region if `inert` is kept.
+
+Progress (2025-12):
+
+- ✅ Added visible **Previous/Next** buttons to the public/standalone view footer (next to progress), wired to `show(idx ± 1)` and **disabled at ends** (`server/utils/export-html.js`).
 
 ### P1 — Next (important, but can follow P0)
 
@@ -78,6 +90,11 @@ Currently `<html lang>` is chosen with a simple heuristic (defaults to NL, switc
   - Add editor setting / metadata panel.
   - Use it in exports and public share rendering (replace heuristics).
 
+Progress (2025-12):
+
+- ✅ Added `presentation.lang` (NL / EN-GB) and editor control (Deck settings).
+- ✅ Public/standalone + export HTML now use the resolved deck language for `<html lang="...">` across HTML/PDF/PNG/print exports (server export utilities).
+
 #### P1.2 Better SR announcements and slide labeling
 
 Current SR status is “Slide X of Y: <title-ish>”. Better would be to announce the slide’s main heading and optionally a summary.
@@ -87,6 +104,14 @@ Current SR status is “Slide X of Y: <title-ish>”. Better would be to announc
   - Optional “Accessibility summary” field for dense slides.
 - **Implementation notes**
   - Either compute labels by slide type (server-side) or add optional content fields authors can set.
+
+Progress (2025-12):
+
+- ✅ Added global per-slide fields `a11yTitle` / `a11ySummary` (available on all slide types in the editor).
+- ✅ Standalone/public view now:
+  - announces “Slide X of Y: …” via a SR-only `role="status"` region
+  - uses `a11yTitle` / `a11ySummary` when provided (else falls back to first heading)
+  - hides non-active slides from SR (`aria-hidden`, `inert`) and marks the active one with `aria-current`
 
 ### P2 — Later / ongoing (quality + compliance)
 
@@ -114,11 +139,3 @@ Some slide designs may fail contrast, especially with background images/gradient
 - **Screen reader**: does it only read the active slide?
 - **Reduced motion**: check `prefers-reduced-motion: reduce` still works and avoids slide animation.
 - **Headings**: does heading order make sense (no random jumps)?
-
-
-
-
-
-
-
-

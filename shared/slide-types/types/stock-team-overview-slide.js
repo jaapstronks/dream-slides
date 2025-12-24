@@ -1,14 +1,17 @@
 import { esc } from '../helpers.js';
 
 export default {
-  label: 'Teamoverzicht',
+  label: 'Team overview',
   fields: [
     {
       key: 'lang',
-      label: 'Taal',
+      label: 'Language',
       type: 'enum',
       required: false,
-      options: ['nl', 'en'],
+      options: [
+        { value: 'nl', label: 'NL' },
+        { value: 'en', label: 'EN' },
+      ],
     },
   ],
   defaults: { lang: 'nl' },
@@ -136,6 +139,8 @@ export default {
       `;
   },
 };
+
+
 
 
 

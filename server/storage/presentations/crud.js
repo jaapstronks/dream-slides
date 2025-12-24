@@ -85,7 +85,9 @@ export async function createPresentation(repoRoot, body) {
   const pres = newPresentation({
     title,
     theme: body?.theme || 'default',
+    lang: initialLang,
   });
+  pres.lang = initialLang;
 
   // Allow a small set of safe deck-level settings at creation time.
   // (Keep this allowlisted; do not accept arbitrary settings blobs from clients.)

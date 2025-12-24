@@ -7,6 +7,7 @@ import {
   readPreferredLlmVendor,
   writePreferredLlmVendor,
 } from '../../lib/llm-vendor.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function openAiAppendWizard({
   root,
@@ -23,22 +24,36 @@ export function openAiAppendWizard({
   const langMode = normalizeLang(pres?.i18n?.active) || 'nl';
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal' });
-  const title = h('h2', { text: 'AI: slides toevoegen' });
+  const title = h('h2', {
+    text: t('editor.aiAppend.title', 'AI: add slides'),
+  });
   const langHint = h('div', {
     class: 'help',
     text:
       langMode === 'nl'
-        ? 'Taalmodus: Nederlands (AI output wordt Nederlands).'
-        : 'Language mode: English (UK) (AI output will be English).',
+        ? t(
+            'editor.aiAppend.langHint.nl',
+            'Language mode: Dutch (AI output will be Dutch).'
+          )
+        : t(
+            'editor.aiAppend.langHint.en',
+            'Language mode: English (UK) (AI output will be English).'
+          ),
   });
   const help = h('div', {
     class: 'help modal-hint-lg',
-    text: 'Beschrijf wat je wilt toevoegen. Je mag één of meerdere slides in één keer vragen. De AI ziet ook de bestaande presentatie en probeert logisch aan te sluiten. Als je om een foto/afbeelding vraagt, wordt een bestaande achtergrondafbeelding gebruikt als placeholder (die je daarna kunt vervangen).',
+    text: t(
+      'editor.aiAppend.help',
+      'Describe what you want to add. You can request one or multiple slides at once. The AI also sees the existing presentation and tries to fit in logically. If you ask for a photo/image, an existing background image will be used as a placeholder (which you can replace afterwards).'
+    ),
   });
   const ta = h('textarea', {
     class: 'form-input form-textarea-lg',
     placeholder:
-      'Bijv.\n- Voeg 2 slides toe over de aanpak en planning\n- Voeg een slide toe met een foto (placeholder) en 4 bullets met de kernpunten\n- Voeg een "lijstje" slide toe met 6 tips (bullets)\n- Voeg een chart slide toe met een bar chart op basis van deze cijfers: ...\n',
+      t(
+        'editor.aiAppend.placeholder',
+        'E.g.\n- Add 2 slides about approach and planning\n- Add a slide with a photo (placeholder) and 4 bullet points with key messages\n- Add a “list” slide with 6 tips (bullets)\n- Add a chart slide with a bar chart based on these numbers: ...\n'
+      ),
   });
   const status = h('div', {
     class: 'help ui-status-line',
@@ -76,7 +91,10 @@ export function openAiAppendWizard({
     if (
       isDirty() &&
       !confirm(
-        'Je hebt tekst ingevuld. Wil je deze wizard sluiten en je invoer weggooien?'
+        t(
+          'editor.aiAppend.confirmDiscard',
+          'You have entered text. Close this wizard and discard your input?'
+        )
       )
     ) {
       ta.focus();
@@ -94,20 +112,23 @@ export function openAiAppendWizard({
 
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
-    text: 'Annuleren',
+    text: t('common.cancel', 'Cancel'),
     onclick: requestClose,
   });
   const btnAdd = h('button', {
     class: 'btn btn-primary',
-    text: 'Genereren & toevoegen',
+    text: t('editor.aiAppend.generateAdd', 'Generate & add'),
     onclick: async () => {
       const raw = ta.value || '';
       if (!raw.trim()) {
-        status.textContent = 'Beschrijf eerst wat je wilt toevoegen.';
+        status.textContent = t(
+          'editor.aiAppend.required',
+          'First describe what you want to add.'
+        );
         return;
       }
 
-      status.textContent = 'Bezig met genereren…';
+      status.textContent = t('editor.aiAppend.generating', 'Generating…');
       setBusy(true);
       try {
         const deck = {
@@ -129,7 +150,10 @@ export function openAiAppendWizard({
         });
         const newSlides = Array.isArray(resp?.slides) ? resp.slides : [];
         if (!newSlides.length) {
-          status.textContent = 'Geen slides ontvangen (probeer het opnieuw).';
+          status.textContent = t(
+            'editor.aiAppend.noneReceived',
+            'No slides received (please try again).'
+          );
           return;
         }
 

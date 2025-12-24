@@ -1,0 +1,36 @@
+/* Settings view (theme-independent) */
+
+.settings-panel {
+  /* Keep it feeling like a dedicated screen, not an editor sub-panel */
+  padding: var(--ps-space-5);
+}
+
+.settings-panel > h2 {
+  margin-top: 0;
+}
+
+.settings-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-4);
+  margin-top: var(--ps-space-4);
+}
+
+.settings-panel .editor-card {
+  background: hsl(var(--app-bg-elevated));
+  border-color: hsl(var(--app-border-subtle));
+  box-shadow: var(--app-shadow-sm);
+}
+
+.settings-panel .editor-card:focus-within {
+  border-color: hsl(var(--app-border-focus));
+  box-shadow:
+    var(--app-shadow-sm),
+    0 0 0 3px hsl(var(--app-accent-primary) / 0.12);
+}
+
+.settings-panel .editor-card .field-label {
+  margin-top: 0;
+}
+
+

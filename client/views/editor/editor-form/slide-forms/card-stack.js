@@ -1,3 +1,5 @@
+import { t } from '../../../../lib/ui-i18n.js';
+
 export function renderCardStackForm({
   h,
   form,
@@ -21,7 +23,12 @@ export function renderCardStackForm({
   }
 
   const cardControls = h('div', { class: 'stack' });
-  cardControls.append(h('div', { class: 'field-label', text: 'Kaarten' }));
+  cardControls.append(
+    h('div', {
+      class: 'field-label',
+      text: t('editor.cards.title', 'Cards'),
+    })
+  );
   const controlsRow = h('div', {
     class: 'row is-wrap',
   });
@@ -46,7 +53,7 @@ export function renderCardStackForm({
   controlsRow.append(
     h('button', {
       class: 'btn btn-secondary',
-      text: '+ Kaart toevoegen',
+      text: t('editor.cards.add', '+ Add card'),
       disabled: count >= 4,
       onclick: () => addCard(),
     }),
@@ -61,14 +68,17 @@ export function renderCardStackForm({
       class: 'row spread card-group-header',
     });
     cardHeader.append(
-      h('div', { class: 'card-group-title', text: `Kaart ${i}` })
+      h('div', {
+        class: 'card-group-title',
+        text: t('editor.cards.cardN', 'Card {n}', { n: i }),
+      })
     );
     if (count > 1) {
       cardHeader.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Verwijderen',
-          title: `Kaart ${i} verwijderen`,
+          text: t('common.delete', 'Delete'),
+          title: t('editor.cards.deleteTitle', 'Delete card {n}', { n: i }),
           onclick: () => {
             const ok = removeCardAtIndex?.(slide, i);
             if (!ok) return;
@@ -85,7 +95,7 @@ export function renderCardStackForm({
     const bodyKey = `card${i}Body`;
 
     const labelInput = fieldText(
-      'Label',
+      t('editor.cards.label', 'Label'),
       slide.content?.[labelKey] || '',
       (v) => {
         slide.content[labelKey] = v;
@@ -104,7 +114,10 @@ export function renderCardStackForm({
       scheduleUiRefresh?.();
     });
     const bodyInput = h('div', { class: 'stack' }, [
-      h('div', { class: 'field-label', text: 'Inhoud (Markdown)' }),
+      h('div', {
+        class: 'field-label',
+        text: t('editor.cards.bodyMarkdown', 'Body (Markdown)'),
+      }),
       ta,
     ]);
 

@@ -9,6 +9,7 @@ import {
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { readCssWithImports } from './read-css-with-imports.js';
 import { themeVarsCssText } from './themes.js';
+import { resolveDocLangFromPresentation } from './doc-lang.js';
 
 async function readTextIfExists(p) {
   try {
@@ -82,6 +83,7 @@ export async function buildStandaloneHtml(
   { headHtml = '', topbarRightHtml = '', theme = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
+  const docLang = resolveDocLangFromPresentation(pres);
   const appCss = await readCssWithImports(
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'app.css')
@@ -126,10 +128,22 @@ export async function buildStandaloneHtml(
 
   let slidesHtml = slides
     .map(
-      (s) =>
-        `<section class="deck-slide" data-slide-id="${
+      (s) => {
+        const c =
+          s?.content && typeof s.content === 'object' ? s.content : {};
+        const a11yTitle = typeof c?.a11yTitle === 'string' ? c.a11yTitle.trim() : '';
+        const a11ySummary =
+          typeof c?.a11ySummary === 'string' ? c.a11ySummary.trim() : '';
+        const a11yTitleAttr = a11yTitle
+          ? ` data-a11y-title="${escapeHtml(a11yTitle)}"`
+          : '';
+        const a11ySummaryAttr = a11ySummary
+          ? ` data-a11y-summary="${escapeHtml(a11ySummary)}"`
+          : '';
+        return `<section class="deck-slide" data-slide-id="${escapeHtml(
           s.id
-        }">${renderSlideHtml(s, { theme })}</section>`
+        )}"${a11yTitleAttr}${a11ySummaryAttr}>${renderSlideHtml(s, { theme })}</section>`;
+      }
     )
     .join('\n');
   slidesHtml = await embedImgSrcDataUrls(
@@ -141,7 +155,7 @@ export async function buildStandaloneHtml(
   const extraTopbar = String(topbarRightHtml || '');
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(docLang)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -177,9 +191,29 @@ ${slidesCss}
         max-width: none;
         max-height: none;
       }
+
+      /* Standalone published view: visible navigation controls (touch + discoverability). */
+      .ps-standalone-progress-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .ps-standalone-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      /* Override presenter default spacing when we put the progress text in a row. */
+      .presenter-progress .presenter-progress-text {
+        margin-bottom: 0;
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body class="export-body">
+    <a class="skip-link" href="#deck">Skip to slides</a>
     <div class="presenter-shell">
       <div class="presenter-topbar">
         <div class="presenter-title">${title}</div>
@@ -196,7 +230,14 @@ ${slidesCss}
         </div>
       </div>
       <div class="presenter-progress">
-        <div id="progressText" class="presenter-progress-text"></div>
+        <div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div class="ps-standalone-progress-row">
+          <div class="ps-standalone-nav" aria-label="Slide navigation">
+            <button id="btnPrev" class="btn btn-secondary is-compact" type="button" aria-label="Previous slide">Previous</button>
+            <button id="btnNext" class="btn btn-secondary is-compact" type="button" aria-label="Next slide">Next</button>
+          </div>
+          <div id="progressText" class="presenter-progress-text" aria-live="polite"></div>
+        </div>
         <div class="presenter-progress-bar"><div id="progressFill" class="presenter-progress-fill"></div></div>
       </div>
     </div>
@@ -264,6 +305,9 @@ ${slidesCss}
 
         const stageWrapEl = document.getElementById('stageWrap');
         const stageEl = document.getElementById('stage');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const srStatus = document.getElementById('srStatus');
 
         // Scale the fixed 1600×900 stage to fit the available area (between topbar and progress).
         function updateStageScale() {
@@ -290,16 +334,61 @@ ${slidesCss}
         const slides = Array.from(document.querySelectorAll('.deck-slide'));
         let idx = 0;
         function clamp(n) { return Math.max(0, Math.min(slides.length - 1, n)); }
+        function updateNavDisabled() {
+          if (btnPrev) btnPrev.disabled = idx <= 0;
+          if (btnNext) btnNext.disabled = idx >= slides.length - 1;
+        }
+        function readHeadingFromSlideEl(deckSlideEl) {
+          const root = deckSlideEl ? deckSlideEl.querySelector('.slide') : null;
+          if (!root) return '';
+          const h = root.querySelector('h1, h2, h3');
+          const t = h ? String(h.textContent || '').trim() : '';
+          return t;
+        }
+        function slideA11yLabel(deckSlideEl) {
+          const n = idx + 1;
+          const total = slides.length;
+          const prefix = total ? ('Slide ' + n + ' of ' + total) : ('Slide ' + n);
+          const t1 = deckSlideEl && deckSlideEl.dataset ? String(deckSlideEl.dataset.a11yTitle || '').trim() : '';
+          const t2 = t1 || readHeadingFromSlideEl(deckSlideEl);
+          return t2 ? (prefix + ': ' + t2) : prefix;
+        }
+        function slideA11ySummary(deckSlideEl) {
+          return deckSlideEl && deckSlideEl.dataset
+            ? String(deckSlideEl.dataset.a11ySummary || '').trim()
+            : '';
+        }
+        function updateSlideA11y() {
+          for (let j = 0; j < slides.length; j += 1) {
+            const s = slides[j];
+            const isActive = j === idx;
+            s.classList.toggle('is-active', isActive);
+            s.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+            if (isActive) {
+              s.setAttribute('aria-current', 'true');
+              s.removeAttribute('inert');
+            } else {
+              s.removeAttribute('aria-current');
+              s.setAttribute('inert', '');
+            }
+          }
+        }
         function show(i) {
           const prev = slides[idx];
           idx = clamp(i);
-          slides.forEach((s, j) => s.classList.toggle('is-active', j === idx));
+          updateSlideA11y();
           if (prev && prev !== slides[idx]) pauseVideoEmbeds(prev);
           activateVideoEmbeds(slides[idx]);
           const txt = document.getElementById('progressText');
           const fill = document.getElementById('progressFill');
           if (txt) txt.textContent = (idx + 1) + ' / ' + slides.length;
           if (fill) fill.style.width = (slides.length ? ((idx + 1) / slides.length * 100) : 0) + '%';
+          updateNavDisabled();
+          if (srStatus) {
+            const label = slideA11yLabel(slides[idx]);
+            const summary = slideA11ySummary(slides[idx]);
+            srStatus.textContent = summary ? (label + '. ' + summary) : label;
+          }
           history.replaceState(null, '', '#slide=' + idx);
         }
         function next() { show(idx + 1); }
@@ -309,7 +398,18 @@ ${slidesCss}
           if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen();
           else document.exitFullscreen && document.exitFullscreen();
         }
+        if (btnPrev) btnPrev.addEventListener('click', () => prev());
+        if (btnNext) btnNext.addEventListener('click', () => next());
         document.addEventListener('keydown', (e) => {
+          const target = e.target;
+          const tag =
+            target && target.tagName ? String(target.tagName).toUpperCase() : '';
+          const isTyping =
+            tag === 'INPUT' ||
+            tag === 'TEXTAREA' ||
+            tag === 'SELECT' ||
+            (target && target.isContentEditable);
+          if (isTyping) return;
           if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
           if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
           if (e.key === 'Home') { e.preventDefault(); show(0); }

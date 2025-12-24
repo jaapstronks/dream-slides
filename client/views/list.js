@@ -8,12 +8,14 @@ import { toast } from '../lib/toast.js';
 import { loadThemeById } from '../lib/theme.js';
 import {
   readLangMode,
+  getSupportedLangs,
   writeLangMode,
 } from '../lib/i18n.js';
 import { createUiModeSwitcher } from './ui-mode-switcher.js';
 import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
 import { getFeatures } from '../lib/features.js';
+import { t } from '../lib/ui-i18n.js';
 
 export async function renderList(root, { nav, user } = {}) {
   const features = getFeatures() || {};
@@ -28,20 +30,32 @@ export async function renderList(root, { nav, user } = {}) {
     if (!d || Number.isNaN(d.getTime())) return String(iso || '');
     const diffMs = Date.now() - d.getTime();
     const diffS = Math.max(0, Math.floor(diffMs / 1000));
-    if (diffS < 30) return 'zojuist';
-    if (diffS < 60) return `${diffS}s geleden`;
+    if (diffS < 30) return t('list.time.justNow', 'just now');
+    if (diffS < 60)
+      return t('list.time.secondsAgo', '{count}s ago', {
+        count: diffS,
+      });
     const diffM = Math.floor(diffS / 60);
-    if (diffM < 60) return `${diffM} min geleden`;
+    if (diffM < 60)
+      return t('list.time.minutesAgo', '{count} min ago', {
+        count: diffM,
+      });
     const diffH = Math.floor(diffM / 60);
-    if (diffH < 24) return `${diffH} uur geleden`;
+    if (diffH < 24)
+      return t('list.time.hoursAgo', '{count}h ago', {
+        count: diffH,
+      });
     const diffD = Math.floor(diffH / 24);
-    if (diffD < 7) return `${diffD} dagen geleden`;
+    if (diffD < 7)
+      return t('list.time.daysAgo', '{count}d ago', {
+        count: diffD,
+      });
     return fmtDate(iso);
   };
 
   const displayNameFromEmail = (email) => {
     const raw = String(email || '').trim();
-    if (!raw) return 'Onbekend';
+    if (!raw) return t('list.unknownUser', 'Unknown');
     const local = raw.includes('@') ? raw.split('@')[0] : raw;
     const cleaned = local
       .replaceAll('.', ' ')
@@ -55,7 +69,7 @@ export async function renderList(root, { nav, user } = {}) {
 
   const initialsForName = (name) => {
     const s = String(name || '').trim();
-    if (!s) return '??';
+    if (!s) return t('list.unknownInitials', '??');
     const parts = s.split(/\s+/).filter(Boolean);
     const first = parts[0]?.[0] || '?';
     const second = parts.length > 1 ? parts[1]?.[0] : parts[0]?.[1];
@@ -94,6 +108,7 @@ export async function renderList(root, { nav, user } = {}) {
       root,
       nav,
       readLangMode,
+      getSupportedLangs,
       writeLangMode,
     });
 
@@ -104,6 +119,7 @@ export async function renderList(root, { nav, user } = {}) {
       root,
       nav,
       readLangMode,
+      getSupportedLangs,
       writeLangMode,
     });
 
@@ -122,7 +138,7 @@ export async function renderList(root, { nav, user } = {}) {
     }),
     h('span', {
       class: 'presentation-brand-title',
-      text: 'Slides',
+      text: t('list.brand', 'Slides'),
     })
   );
   const topbarActions = h('div', {
@@ -136,22 +152,30 @@ export async function renderList(root, { nav, user } = {}) {
       ? null
       : h('button', {
           class: 'btn btn-secondary',
-          text: 'AI-wizard',
+          text: t('list.aiWizard', 'AI wizard'),
           onclick: () => openAiWizardModal(),
         }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'JSON importeren',
+      text: t('list.settings', 'Settings'),
+      onclick: () => {
+        const returnTo = `${location.pathname}${location.search || ''}`;
+        nav?.(`/settings?returnTo=${encodeURIComponent(returnTo)}`);
+      },
+    }),
+    h('button', {
+      class: 'btn btn-secondary',
+      text: t('list.importJson', 'Import JSON'),
       onclick: () => importInput.click(),
     }),
     h('button', {
       class: 'btn btn-primary',
-      text: 'Nieuw maken',
+      text: t('list.new', 'New'),
       onclick: () => openNewPresentationModalWrapper(),
     }),
     h('button', {
       class: 'btn btn-secondary btn-logout is-ml-auto',
-      text: 'Uitloggen',
+      text: t('list.logout', 'Sign out'),
       onclick: async () => {
         await logout();
         nav?.('/login');
@@ -175,10 +199,10 @@ export async function renderList(root, { nav, user } = {}) {
   const list = await api('/api/presentations');
   if (!list.length) {
     frame.append(
-      h('h2', { class: 'presentation-grid-title', text: 'Presentaties' }),
+      h('h2', { class: 'presentation-grid-title', text: t('list.title', 'Presentations') }),
       h('div', {
         class: 'help',
-        text: 'Nog geen presentaties. Klik op “Nieuw maken”.',
+        text: t('list.empty', 'No presentations yet. Click “New”.'),
       })
     );
     return;
@@ -226,7 +250,7 @@ export async function renderList(root, { nav, user } = {}) {
         thumb.append(
           h('div', {
             class: 'help thumb-overlay is-muted',
-            text: 'Nog geen dia’s',
+            text: t('list.thumb.empty', 'No slides yet'),
           })
         );
         return;
@@ -252,7 +276,7 @@ export async function renderList(root, { nav, user } = {}) {
       thumb.append(
         h('div', {
           class: 'help thumb-overlay is-bottom',
-          text: 'Voorbeeld laden…',
+          text: t('list.thumb.loading', 'Loading preview…'),
         })
       );
       const ac = new AbortController();
@@ -279,7 +303,7 @@ export async function renderList(root, { nav, user } = {}) {
     });
     const btnOpen = h('button', {
       class: 'btn btn-primary',
-      text: 'Open',
+      text: t('list.open', 'Open'),
       onclick: (e) => {
         e.stopPropagation();
         openPresentation(p.id);
@@ -287,12 +311,16 @@ export async function renderList(root, { nav, user } = {}) {
     });
     const btnDelete = h('button', {
       class: 'btn btn-danger',
-      text: 'Verwijder',
+      text: t('list.delete', 'Delete'),
       onclick: async (e) => {
         e.stopPropagation();
         if (
           !confirm(
-            `"${p.title}" verwijderen? Dit kan niet ongedaan worden gemaakt.`
+            t(
+              'list.deleteConfirm',
+              'Delete “{title}”? This can’t be undone.',
+              { title: p.title }
+            )
           )
         )
           return;
@@ -323,7 +351,7 @@ export async function renderList(root, { nav, user } = {}) {
               h('span', { text: when }),
             ]),
             isWorkspace
-              ? h('span', { class: 'presentation-shared-badge', text: '👥 Gedeeld' })
+              ? h('span', { class: 'presentation-shared-badge', text: t('list.sharedBadge', '👥 Shared') })
               : null,
           ]),
           actionsRow,
@@ -333,7 +361,7 @@ export async function renderList(root, { nav, user } = {}) {
     return item;
   };
 
-  const titleEl = h('h2', { class: 'presentation-grid-title', text: 'Presentaties' });
+  const titleEl = h('h2', { class: 'presentation-grid-title', text: t('list.title', 'Presentations') });
 
   const tabsEl = h('div', { class: 'presentation-filter-tabs' });
   const makeTab = ({ key, label, count }) => {
@@ -350,17 +378,17 @@ export async function renderList(root, { nav, user } = {}) {
   };
   const tabAll = makeTab({
     key: 'all',
-    label: 'Alles',
+    label: t('list.filter.all', 'All'),
     count: workspace.length + priv.length,
   });
   const tabWs = makeTab({
     key: 'workspace',
-    label: 'Workspace',
+    label: t('list.filter.workspace', 'Workspace'),
     count: workspace.length,
   });
   const tabPriv = makeTab({
     key: 'private',
-    label: 'Privé',
+    label: t('list.filter.private', 'Private'),
     count: priv.length,
   });
   tabsEl.append(tabAll, tabWs, tabPriv);
@@ -375,13 +403,13 @@ export async function renderList(root, { nav, user } = {}) {
         document.createTextNode(title + ' '),
         h('span', {
           class: 'presentation-section-badge',
-          text: `${count} presentaties`,
+          text: t('list.section.count', '{count} presentations', { count }),
         }),
       ]),
       h('button', {
         class: 'presentation-section-link',
         type: 'button',
-        text: 'Bekijk alle →',
+        text: t('list.section.viewAll', 'View all →'),
         onclick: () => onViewAll?.(),
       }),
     ]);
@@ -393,13 +421,13 @@ export async function renderList(root, { nav, user } = {}) {
   workspaceSectionEl.append(
     buildSectionHeader({
       icon: '👥',
-      title: 'Workspace',
+      title: t('list.filter.workspace', 'Workspace'),
       count: workspace.length,
       onViewAll: () => setFilter('workspace'),
     }),
     workspace.length
       ? workspaceListEl
-      : h('div', { class: 'help', text: 'Nog geen workspace presentaties.' })
+      : h('div', { class: 'help', text: t('list.section.workspaceEmpty', 'No workspace presentations yet.') })
   );
 
   const privateSectionEl = h('div', {
@@ -409,13 +437,13 @@ export async function renderList(root, { nav, user } = {}) {
   privateSectionEl.append(
     buildSectionHeader({
       icon: '🔒',
-      title: 'Privé',
+      title: t('list.filter.private', 'Private'),
       count: priv.length,
       onViewAll: () => setFilter('private'),
     }),
     priv.length
       ? privateListEl
-      : h('div', { class: 'help', text: 'Nog geen privé presentaties.' })
+      : h('div', { class: 'help', text: t('list.section.privateEmpty', 'No private presentations yet.') })
   );
 
   for (const p of workspace)

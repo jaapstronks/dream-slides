@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openNewPresentationModal({
   h,
   api,
@@ -5,20 +7,24 @@ export function openNewPresentationModal({
   nav,
   readLangMode,
   writeLangMode,
+  getSupportedLangs,
 } = {}) {
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal modal-new-presentation' });
-  const title = h('h2', { text: 'Nieuwe presentatie' });
+  const title = h('h2', { text: t('list.newPresentation.title', 'New presentation') });
   const help = h('div', {
     class: 'help modal-hint-lg',
-    text: 'Kies een titel en taal. Daarna ga je direct naar de editor in die taal.',
+    text: t(
+      'list.newPresentation.help',
+      'Choose a title and language. You’ll go straight to the editor in that language.'
+    ),
   });
 
   const titleWrap = h('div', { class: 'stack is-field modal-input-narrow' });
-  const titleLabel = h('div', { class: 'field-label', text: 'Titel' });
+  const titleLabel = h('div', { class: 'field-label', text: t('common.title', 'Title') });
   const input = h('input', {
     class: 'form-input',
-    placeholder: 'Titel…',
+    placeholder: t('list.newPresentation.titlePlaceholder', 'Title…'),
     value: '',
   });
   titleWrap.append(titleLabel, input);
@@ -28,7 +34,7 @@ export function openNewPresentationModal({
   const themeWrap = h('div', {
     class: 'stack is-field modal-field-narrow',
   });
-  const themeLabel = h('div', { class: 'field-label', text: 'Thema' });
+  const themeLabel = h('div', { class: 'field-label', text: t('common.theme', 'Theme') });
   const themeSelect = h('select', { class: 'form-input is-compact' });
   themeSelect.append(
     h('option', { value: 'ciiic', text: 'CIIIC' }),
@@ -63,11 +69,23 @@ export function openNewPresentationModal({
     })
     .catch(() => {});
 
+  const supportedList = Array.isArray(getSupportedLangs?.())
+    ? getSupportedLangs()
+    : ['nl', 'en-GB'];
+  const supported = new Set(supportedList);
   let langMode = readLangMode();
+  if (!supported.has(langMode)) {
+    langMode = supported.has('nl')
+      ? 'nl'
+      : supported.has('en-GB')
+      ? 'en-GB'
+      : 'nl';
+    writeLangMode(langMode);
+  }
   const langWrap = h('div', {
     class: 'stack is-field modal-lang-fixed',
   });
-  const langLabel = h('div', { class: 'field-label', text: 'Taal' });
+  const langLabel = h('div', { class: 'field-label', text: t('common.language', 'Language') });
   const langSeg = h('div', {
     class: 'sb-segmented is-toggle',
   });
@@ -97,6 +115,12 @@ export function openNewPresentationModal({
     btnNl.classList.toggle('is-active', langMode === 'nl');
     btnEn.classList.toggle('is-active', langMode === 'en-GB');
   };
+  btnNl.hidden = !supported.has('nl');
+  btnEn.hidden = !supported.has('en-GB');
+  btnNl.disabled = !supported.has('nl');
+  btnEn.disabled = !supported.has('en-GB');
+  langWrap.style.display =
+    supported.has('nl') && supported.has('en-GB') ? '' : 'none';
   syncLangUi();
 
   // Presenter transition preset (deck-level).
@@ -106,7 +130,7 @@ export function openNewPresentationModal({
   });
   const transitionsLabel = h('div', {
     class: 'field-label',
-    text: 'Presenter overgang',
+    text: t('editor.deckSettings.transitions.title', 'Presenter transition (slide → slide)'),
   });
   const transitionsSelect = h('select', { class: 'form-input is-compact' });
   // Lazy import so this modal stays dependency-light (no bundler).
@@ -128,7 +152,7 @@ export function openNewPresentationModal({
     } catch {
       transitionsSelect.innerHTML = '';
       transitionsSelect.append(
-        h('option', { value: 'none', text: 'Geen' }),
+        h('option', { value: 'none', text: t('common.none', 'None') }),
         h('option', { value: 'fade', text: 'Fade' }),
         h('option', { value: 'slide', text: 'Slide' }),
         h('option', { value: 'push', text: 'Push' }),
@@ -156,17 +180,20 @@ export function openNewPresentationModal({
   });
   const stepsLabel = h('div', {
     class: 'field-label',
-    text: 'Stappen',
+    text: t('editor.deckSettings.steps.title', 'Steps (reveal content step-by-step)'),
   });
   const stepsHelp = h('div', {
     class: 'help',
-    text: 'Tekst/elementen stap voor stap tijdens presenteren (←/→ of spatie).',
+    text: t(
+      'editor.deckSettings.steps.help',
+      'While presenting you can use ←/→ or space to step through content before going to the next slide.'
+    ),
   });
   const stepsSeg = h('div', { class: 'sb-segmented is-toggle' });
   const btnStepsOff = h('button', {
     class: 'sb-segmented-btn',
     type: 'button',
-    text: 'Uit',
+    text: t('common.off', 'Off'),
     onclick: () => {
       stepParagraphs = false;
       syncStepsUi();
@@ -175,7 +202,7 @@ export function openNewPresentationModal({
   const btnStepsOn = h('button', {
     class: 'sb-segmented-btn',
     type: 'button',
-    text: 'Aan',
+    text: t('common.on', 'On'),
     onclick: () => {
       stepParagraphs = true;
       syncStepsUi();
@@ -224,7 +251,7 @@ export function openNewPresentationModal({
 
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
-    text: 'Annuleren',
+    text: t('common.cancel', 'Cancel'),
     onclick: () => {
       if (busy) return;
       close();
@@ -232,22 +259,25 @@ export function openNewPresentationModal({
   });
   const btnCreate = h('button', {
     class: 'btn btn-primary',
-    text: 'Maken',
+    text: t('common.create', 'Create'),
     onclick: async () => {
-      const t = String(input.value || '').trim();
-      if (!t) {
-        status.textContent = 'Vul een titel in.';
+      const titleText = String(input.value || '').trim();
+      if (!titleText) {
+        status.textContent = t(
+          'list.newPresentation.titleRequired',
+          'Please enter a title.'
+        );
         input.focus();
         return;
       }
       const lang = langMode === 'en-GB' ? 'en-GB' : 'nl';
       setBusy(true);
-      status.textContent = 'Aanmaken…';
+      status.textContent = t('list.newPresentation.creating', 'Creating…');
       try {
         const created = await api('/api/presentations', {
           method: 'POST',
           body: JSON.stringify({
-            title: t,
+            title: titleText,
             lang,
             theme: themeId,
             settings: {

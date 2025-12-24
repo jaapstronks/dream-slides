@@ -63,6 +63,9 @@ _(Poll/Likert/Feedback + Q&A are in place; “trivia” and richer modes are sti
 - **Search across slides (global)**  
   Current search is “within the deck list/slide list”; add a true cross-slide content search (titles, bodies, notes, etc.).
 
+- **Instance branding / white-labeling**  
+  Make self-host installs feel first-class: configurable instance name/logo/canonical URL and remove hardcoded branding from public entry points.
+
 - **Accessibility checks**  
   Contrast warnings, alt-text reminders, and a11y affordances in the editor.
 

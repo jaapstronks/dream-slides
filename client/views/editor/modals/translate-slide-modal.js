@@ -17,10 +17,18 @@ export async function openTranslateSlideModal({
   rerenderPreview,
   requestSave,
 } = {}) {
+  const { t } = await import('../../../lib/ui-i18n.js');
   const sid = String(slideId || '').trim();
   if (!sid) return;
   const targetLang = normalizeLang?.(pres?.i18n?.active) || 'nl';
   const sourceLang = otherLang?.(targetLang);
+  if (!sourceLang) {
+    toast?.info(t('editor.translate.disabled', 'Translation is disabled (only one language enabled).'), {
+      id: 'slide-translate',
+      durationMs: 2400,
+    });
+    return;
+  }
   const slide = (pres?.slides || []).find((s) => s?.id === sid);
   if (!slide) return;
   const srcVersion = pres?.i18n?.versions?.[sourceLang];
@@ -48,7 +56,7 @@ export async function openTranslateSlideModal({
     if (typeof v === 'string' && v.trim()) fields[k] = v;
   }
   if (Object.keys(fields).length === 0) {
-    toast?.info('Geen brontekst gevonden om te vertalen op deze slide.', {
+    toast?.info(t('editor.translate.noSourceText', 'No source text found to translate on this slide.'), {
       id: 'slide-translate',
       durationMs: 2200,
     });
@@ -109,12 +117,12 @@ export async function openTranslateSlideModal({
     h('h2', {
       text:
         targetLang === 'nl'
-          ? 'Vul slide (vertaling) → NL'
-          : 'Fill slide (translation) → EN',
+          ? t('editor.slide.fillTranslationToNl', 'Fill slide (translation) → NL')
+          : t('editor.slide.fillTranslationToEn', 'Fill slide (translation) → EN'),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sluiten',
+      text: t('common.close', 'Close'),
       onclick: () => close(),
     })
   );
@@ -123,8 +131,14 @@ export async function openTranslateSlideModal({
     class: 'help modal-hint-lg',
     text:
       targetLang === 'nl'
-        ? 'Preview van de vertaling. Klik “Toepassen” om deze (NL) slide te vullen vanuit de andere taal.'
-        : 'Preview of the translation. Click “Apply” to fill this (EN) slide from the other language.',
+        ? t(
+            'editor.translate.previewNl',
+            'Preview of the translation. Click “Apply” to fill this (NL) slide from the other language.'
+          )
+        : t(
+            'editor.translate.previewEn',
+            'Preview of the translation. Click “Apply” to fill this (EN) slide from the other language.'
+          ),
   });
 
   const def = SLIDE_TYPES?.[slide?.type];
@@ -132,7 +146,7 @@ export async function openTranslateSlideModal({
     const f = Array.isArray(def?.fields)
       ? def.fields.find((x) => x?.key === k)
       : null;
-    return String(f?.label || k);
+    return t(f?.labelKey || k, String(f?.label || k));
   };
 
   const list = h('div', {
@@ -156,7 +170,10 @@ export async function openTranslateSlideModal({
           }),
           h('div', {
             class: 'help',
-            text: sourceLang === 'nl' ? 'NL (bron)' : 'EN (source)',
+            text:
+              sourceLang === 'nl'
+                ? t('editor.translate.sourceNl', 'NL (source)')
+                : t('editor.translate.sourceEn', 'EN (source)'),
           }),
           h('div', {
             class: 'is-pre-wrap',
@@ -164,11 +181,14 @@ export async function openTranslateSlideModal({
           }),
           h('div', {
             class: 'help is-mt-8',
-            text: targetLang === 'nl' ? 'NL (doel)' : 'EN (target)',
+            text:
+              targetLang === 'nl'
+                ? t('editor.translate.targetNl', 'NL (target)')
+                : t('editor.translate.targetEn', 'EN (target)'),
           }),
           h('div', {
             class: 'is-pre-wrap',
-            text: toText || '—',
+            text: toText || t('common.emDash', '—'),
           }),
         ]
       )
@@ -180,7 +200,7 @@ export async function openTranslateSlideModal({
   });
   const btnApply = h('button', {
     class: 'btn btn-primary',
-    text: 'Toepassen',
+    text: t('common.apply', 'Apply'),
   });
   btnApply.addEventListener('click', async () => {
     try {
@@ -194,7 +214,7 @@ export async function openTranslateSlideModal({
       rerenderPreview?.();
       await requestSave?.();
       close();
-      toast?.success('Slide gevuld.', {
+      toast?.success(t('editor.translate.slideFilled', 'Slide filled.'), {
         id: 'slide-translate',
         durationMs: 1800,
       });

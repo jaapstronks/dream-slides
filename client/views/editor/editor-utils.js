@@ -1,5 +1,6 @@
 // Small, shared helpers for the editor view.
 import { newId } from '../../lib/id.js';
+import { t } from '../../lib/ui-i18n.js';
 
 // Scroll locking for overlay modals (ref-counted; safe for nested modals).
 let sbScrollLockCount = 0;
@@ -38,43 +39,47 @@ export const TITLE_BG_PRESETS = [
 
 export function slideLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
+  const defLabel = t(
+    def?.labelKey || `slideType.${slide?.type}.label`,
+    def?.label || slide?.type || ''
+  );
   if (slide.type === 'title-slide')
     return (
-      slide.content.title || def?.label || 'Titel slide'
+      slide.content.title || defLabel || 'Title slide'
     );
   if (slide.type === 'chapter-title-slide')
     return (
-      slide.content.title || def?.label || 'Sectie-titel'
+      slide.content.title || defLabel || 'Section title'
     );
   if (slide.type === 'content-slide')
     return (
-      slide.content.title || def?.label || 'Content slide'
+      slide.content.title || defLabel || 'Content slide'
     );
   if (slide.type === 'chart-slide')
-    return slide.content.title || def?.label || 'Chart';
+    return slide.content.title || defLabel || 'Chart';
   if (slide.type === 'lijstje-slide')
-    return slide.content.title || def?.label || 'Lijstje';
+    return slide.content.title || defLabel || 'List';
   if (slide.type === 'image-text-slide')
     return (
       slide.content.title ||
-      def?.label ||
+      defLabel ||
       'Image + text (split)'
     );
   if (slide.type === 'quote-slide')
     return (
-      slide.content.quote || def?.label || 'Quote slide'
+      slide.content.quote || defLabel || 'Quote slide'
     );
   if (slide.type === 'poll-slide')
-    return slide.content.question || def?.label || 'Poll';
+    return slide.content.question || defLabel || 'Poll';
   if (slide.type === 'image-slide')
     return (
       slide.content.caption ||
-      def?.label ||
-      'Afbeelding slide'
+      defLabel ||
+      'Image slide'
     );
   const title = String(slide?.content?.title || '').trim();
   if (title) return title;
-  return def?.label || slide.type;
+  return defLabel || slide.type;
 }
 
 export function oneLine(s) {
@@ -91,14 +96,18 @@ export function truncate(s, max = 64) {
 
 export function slidePrimaryLabel(slide, slideTypes) {
   const def = slideTypes?.[slide.type];
+  const defLabel = t(
+    def?.labelKey || `slideType.${slide?.type}.label`,
+    def?.label || slide?.type || ''
+  );
   if (slide?.type === 'quote-slide')
     return truncate(
-      slide?.content?.quote || def?.label || 'Quote',
+      slide?.content?.quote || defLabel || 'Quote',
       52
     );
   if (slide?.type === 'poll-slide')
     return truncate(
-      slide?.content?.question || def?.label || 'Poll',
+      slide?.content?.question || defLabel || 'Poll',
       52
     );
   if (slide?.type === 'image-slide') {
@@ -110,33 +119,33 @@ export function slidePrimaryLabel(slide, slideTypes) {
       slide?.content?.title || ''
     ).trim();
     if (title) return truncate(title, 52);
-    return def?.label || 'Afbeelding slide';
+    return defLabel || 'Image slide';
   }
   const title = String(slide?.content?.title || '').trim();
   if (title) return truncate(title, 52);
   if (slide?.type === 'title-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Ttiel',
+      slide?.content?.title || defLabel || 'Title',
       52
     );
   if (slide?.type === 'chapter-title-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Sectie',
+      slide?.content?.title || defLabel || 'Section',
       52
     );
   if (slide?.type === 'content-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Content',
+      slide?.content?.title || defLabel || 'Content',
       52
     );
   if (slide?.type === 'lijstje-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Lijstje',
+      slide?.content?.title || defLabel || 'List',
       52
     );
   if (slide?.type === 'image-text-slide')
     return truncate(
-      slide?.content?.title || def?.label || 'Img + tekst',
+      slide?.content?.title || defLabel || 'Image + text',
       52
     );
   return truncate(slideLabel(slide, slideTypes), 52);

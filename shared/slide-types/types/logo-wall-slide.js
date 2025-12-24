@@ -18,42 +18,49 @@ export default {
   fields: [
     {
       key: 'title',
-      label: 'Titel (optioneel)',
+      label: 'Title (optional)',
       type: 'string',
       required: false,
       maxLength: 120,
     },
     {
       key: 'subtitle',
-      label: 'Subtitel (optioneel)',
+      label: 'Subtitle (optional)',
       type: 'string',
       required: false,
       maxLength: 220,
     },
     {
       key: 'logoCount',
-      label: 'Aantal logo’s',
+      label: 'Number of logos',
       type: 'enum',
       required: false,
       options: Array.from({ length: MAX_LOGOS }, (_v, i) => String(i + 1)),
     },
 
-    // 1..12 logos: image + (optional) name for accessibility/alt
+    // 1..12 logos: image + (optional) name + optional explicit alt (author intent)
     ...Array.from({ length: MAX_LOGOS }, (_v, idx) => {
       const i = idx + 1;
       return [
         {
           key: `logo${i}Image`,
-          label: `Logo ${i} afbeelding`,
+          label: `Logo ${i} image`,
           type: 'image',
           required: false,
         },
         {
           key: `logo${i}Name`,
-          label: `Logo ${i} naam (optioneel)`,
+          label: `Logo ${i} name (optional)`,
           type: 'string',
           required: false,
           maxLength: 80,
+        },
+        {
+          key: `logo${i}Alt`,
+          label: `Logo ${i} alt text (optional)`,
+          type: 'string',
+          required: false,
+          maxLength: 180,
         },
       ];
     }).flat(),
@@ -97,11 +104,12 @@ export default {
     for (let i = 1; i <= scanCount; i += 1) {
       const img = nonEmpty(content?.[`logo${i}Image`]);
       const name = nonEmpty(content?.[`logo${i}Name`]);
+      const altExplicit = nonEmpty(content?.[`logo${i}Alt`]);
       const isUsed = !!(img || name);
       if (!isUsed) continue;
 
       const alt = pickAltText({
-        explicit: name,
+        explicit: altExplicit || name,
         src: img,
         fallbacks: [],
         hardFallback: 'Logo',
@@ -147,6 +155,8 @@ export default {
     `;
   },
 };
+
+
 
 
 

@@ -17,6 +17,7 @@ import { handleUploads } from './uploads.js';
 import { handleExports } from './export.js';
 import { handlePublish } from './publish.js';
 import { handleQuestions } from './questions.js';
+import { handleSettings } from './settings.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
   // Auth routes are special: some of them are allowed without a prior session.
@@ -44,6 +45,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handleExports(ctx)) return;
   if (await handlePublish(ctx)) return;
   if (await handleQuestions(ctx)) return;
+  if (await handleSettings(ctx)) return;
 
   return notFound(res);
 }

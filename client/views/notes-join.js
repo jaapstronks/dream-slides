@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import qrcode from '../vendor/qrcode-generator.js';
+import { t } from '../lib/ui-i18n.js';
 
 function renderQrToCanvas(canvas, text, { pad = 12 } = {}) {
   const qr = qrcode(0, 'M');
@@ -49,10 +50,13 @@ export async function renderNotesJoin(
 
   const shell = h('div', { class: 'join-shell' });
   const panel = h('div', { class: 'panel join-panel' });
-  const title = h('h2', { text: 'Notes companion' });
+  const title = h('h2', { text: t('notesJoin.title', 'Notes companion') });
   const help = h('div', {
     class: 'help',
-    text: 'Scan de QR-code op je telefoon om de notes companion te openen.',
+    text: t(
+      'notesJoin.help',
+      'Scan the QR code on your phone to open the notes companion.'
+    ),
   });
 
   const canvas = h('canvas', {
@@ -68,18 +72,18 @@ export async function renderNotesJoin(
 
   const copyBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Kopieer link',
+    text: t('notesJoin.copyLink', 'Copy link'),
     onclick: async () => {
       try {
         await navigator.clipboard?.writeText?.(url);
       } catch {
-        prompt('Kopieer deze link:', url);
+        prompt(t('notesJoin.copyPrompt', 'Copy this link:'), url);
       }
     },
   });
   const openBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Open companion',
+    text: t('notesJoin.open', 'Open companion'),
     onclick: () => {
       const dest = u.pathname + u.search;
       if (typeof nav === 'function') nav(dest);
@@ -88,7 +92,7 @@ export async function renderNotesJoin(
   });
   const backBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluiten',
+    text: t('common.close', 'Close'),
     onclick: () => {
       try {
         window.close();

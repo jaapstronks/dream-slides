@@ -5,6 +5,7 @@ import { copyToClipboard } from './publish-export/clipboard.js';
 import { openPublishModal } from './publish-export/publish-modal.js';
 import { doPublish } from './publish-export/publish.js';
 import { installDismissOnOutside } from '../../lib/dom.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function setupPublishExportDropdown({
   h,
@@ -42,12 +43,12 @@ export function setupPublishExportDropdown({
     });
 
   const publishDetails = h('details', { class: 'dropdown' });
-  const summaryLabel = h('span', { text: 'Publiceren' });
+  const summaryLabel = h('span', { text: t('editor.publish.publish', 'Publish') });
   const publishSummary = h(
     'summary',
     {
       class: 'btn btn-secondary dropdown-trigger',
-      title: 'Publiceren',
+      title: t('editor.publish.publish.title', 'Publish (make public via a link)'),
     },
     [
       summaryLabel,
@@ -64,7 +65,7 @@ export function setupPublishExportDropdown({
   const publishItem = h('button', {
     class: 'dropdown-item',
     type: 'button',
-    text: 'Publiceren',
+    text: t('editor.publish.publish', 'Publish'),
     onclick: async () => {
       publishDetails.open = false;
       try {
@@ -86,14 +87,17 @@ export function setupPublishExportDropdown({
   const depublishItem = h('button', {
     class: 'dropdown-item is-danger',
     type: 'button',
-    text: 'Depubliceren',
+    text: t('editor.publish.unpublish', 'Unpublish'),
     onclick: async () => {
       publishDetails.open = false;
       const publishId =
         typeof pres?.published?.id === 'string' ? pres.published.id : '';
       if (!publishId) return;
       const ok = confirm(
-        'Depubliceren?\n\nDit maakt de publieke link en embed-links ongeldig. Iedereen met een gedeelde /p/ of /embed/ link kan de presentatie dan niet meer openen.\n\nAls je deze link gebruikt in een website, uitnodiging, follow-along, notes/QR of andere tooling, zal dat ook niet meer werken.'
+        t(
+          'editor.publish.unpublish.confirm',
+          'Unpublish?\n\nThis will invalidate the public link and embed links. Anyone with a shared /p/ or /embed/ link will no longer be able to open the presentation.\n\nIf you use this link in a website, invite, follow-along, notes/QR or other tooling, it will stop working there too.'
+        )
       );
       if (!ok) return;
       try {
@@ -112,7 +116,9 @@ export function setupPublishExportDropdown({
     class: 'help dropdown-help',
     text: (() => {
       const lang = normalizeLang(pres?.i18n?.active) || 'nl';
-      return `Export (${lang === 'nl' ? 'NL' : 'EN'})`;
+      return t('editor.export.header', 'Export ({lang})', {
+        lang: lang === 'nl' ? 'NL' : 'EN',
+      });
     })(),
   });
 
@@ -120,7 +126,7 @@ export function setupPublishExportDropdown({
     h('button', {
       class: 'dropdown-item',
       type: 'button',
-      text: 'Tekst printen',
+      text: t('editor.export.printText', 'Print text'),
       onclick: () => {
         publishDetails.open = false;
         const lang = normalizeLang(pres?.i18n?.active) || 'nl';
@@ -246,12 +252,14 @@ export function setupPublishExportDropdown({
       h('div', { class: 'dropdown-sep' }),
       h('div', {
         class: 'help dropdown-help',
-        text: `Export (${other === 'nl' ? 'NL' : 'EN'})`,
+        text: t('editor.export.header', 'Export ({lang})', {
+          lang: other === 'nl' ? 'NL' : 'EN',
+        }),
       }),
       h('button', {
         class: 'dropdown-item',
         type: 'button',
-        text: 'Tekst printen',
+        text: t('editor.export.printText', 'Print text'),
         onclick: () => {
           publishDetails.open = false;
           window.open(
@@ -375,13 +383,20 @@ export function setupPublishExportDropdown({
       typeof pres?.published?.id === 'string' && pres.published.id
     );
     depublishItem.disabled = !isPublished;
-    publishItem.textContent = isPublished ? 'Gepubliceerd (beheer…)' : 'Publiceren';
+    publishItem.textContent = isPublished
+      ? t('editor.publish.manage', 'Published (manage…)')
+      : t('editor.publish.publish', 'Publish');
 
     // Summary label: keep short for toolbar; show live dot when published.
-    summaryLabel.textContent = isPublished ? 'Gepubliceerd' : 'Publiceren';
+    summaryLabel.textContent = isPublished
+      ? t('editor.publish.published', 'Published')
+      : t('editor.publish.publish', 'Publish');
     publishSummary.title = isPublished
-      ? 'Gepubliceerd (beheer links en instellingen)'
-      : 'Publiceren (maak publiek via een link)';
+      ? t(
+          'editor.publish.published.title',
+          'Published (manage links and settings)'
+        )
+      : t('editor.publish.publish.title', 'Publish (make public via a link)');
     publishSummary.classList.toggle('btn-published', isPublished);
     // Optional visual dot for published state
     try {

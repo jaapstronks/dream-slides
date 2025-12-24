@@ -5,6 +5,7 @@ import {
   listImageLibrary,
   updateImageLibraryItem,
 } from '../../storage/image-library.js';
+import { getImageLibraryUsage } from '../../storage/image-library-usage.js';
 import {
   json,
   methodNotAllowed,
@@ -13,6 +14,7 @@ import {
   unauthorized,
 } from '../../utils/http.js';
 import { getFeatureFlags } from '../../config/feature-flags.js';
+import { generateImageAltTexts } from '../../utils/llm/alt-text.js';
 
 export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }) {
   const flags = getFeatureFlags();
@@ -27,13 +29,75 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     if (req.method === 'POST') {
       // Demo stance: keep the library read-only (curated) to avoid abuse.
       if (flags.demoMode) return methodNotAllowed(res, ['GET']);
-      if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
+      if (!authedUser) return unauthorized(res, 'Login required');
       const body = await json(req);
       const created = await createImageLibraryItem(repoRoot, body);
       serveJson(res, 201, created);
       return true;
     }
     return methodNotAllowed(res, ['GET', 'POST']);
+  }
+
+  // Generate alt texts (preview; does not persist)
+  if (url.pathname === '/api/image-library/generate-alts') {
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (!authedUser) return unauthorized(res, 'Login required');
+    if (!flags.aiAltText) return unauthorized(res, 'AI alt text is not enabled');
+    const body = await json(req);
+    const out = await generateImageAltTexts({
+      repoRoot,
+      imageUrl: body?.url,
+      description: body?.description || '',
+      tags: body?.tags || [],
+      photographer: body?.photographer || '',
+      context: body?.context || null,
+      vendor: 'openai',
+    });
+    serveJson(res, 200, { alts: { nl: out.nl, 'en-GB': out['en-GB'] } });
+    return true;
+  }
+
+  const usageMatch = url.pathname.match(
+    /^\/api\/image-library\/([^/]+)\/usage$/
+  );
+  if (usageMatch) {
+    const imageId = usageMatch[1];
+    if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
+    const item = await getImageLibraryItem(repoRoot, imageId);
+    if (!item) return notFound(res);
+    const usage = await getImageLibraryUsage(repoRoot, item.url);
+    serveJson(res, 200, {
+      id: item.id,
+      url: item.url,
+      usage,
+    });
+    return true;
+  }
+
+  const genMatch = url.pathname.match(
+    /^\/api\/image-library\/([^/]+)\/generate-alts$/
+  );
+  if (genMatch) {
+    const imageId = genMatch[1];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (!authedUser) return unauthorized(res, 'Login required');
+    if (!flags.aiAltText) return unauthorized(res, 'AI alt text is not enabled');
+    const item = await getImageLibraryItem(repoRoot, imageId);
+    if (!item) return notFound(res);
+    const body = await json(req);
+    const out = await generateImageAltTexts({
+      repoRoot,
+      imageUrl: item.url,
+      description: item.description || '',
+      tags: item.tags || [],
+      photographer: item.photographer || '',
+      context: body?.context || null,
+      vendor: 'openai',
+    });
+    serveJson(res, 200, { alts: { nl: out.nl, 'en-GB': out['en-GB'] } });
+    return true;
   }
 
   const imgLibMatch = url.pathname.match(/^\/api\/image-library\/([^/]+)$/);
@@ -47,7 +111,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     }
     if (req.method === 'PUT') {
       if (flags.demoMode) return methodNotAllowed(res, ['GET']);
-      if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
+      if (!authedUser) return unauthorized(res, 'Login required');
       const body = await json(req);
       const updated = await updateImageLibraryItem(repoRoot, imageId, body);
       if (!updated) return notFound(res);

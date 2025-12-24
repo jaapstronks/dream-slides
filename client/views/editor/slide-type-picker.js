@@ -1,9 +1,15 @@
+import { t } from '../../lib/ui-i18n.js';
+
 export function createSlideTypePicker({
   h,
   SLIDE_TYPES,
   theme,
   insertSlide,
 } = {}) {
+  // NOTE: UI translations use app locale (not slide language mode).
+  // Keep fallbacks in English.
+  const tr = t;
+
   const renderAddGroup = (mount, title, defs, { onPick } = {}) => {
     if (!defs.length) return;
     const group = h('div', { class: 'ps-type-group' });
@@ -11,6 +17,11 @@ export function createSlideTypePicker({
     const grid = h('div', { class: 'ps-type-grid' });
     for (const q of defs) {
       if (!SLIDE_TYPES?.[q.type]) continue;
+      const def = SLIDE_TYPES[q.type];
+      const label = tr(
+        def?.labelKey || `slideType.${q.type}.label`,
+        def?.label || q.type
+      );
       grid.append(
         h(
           'button',
@@ -20,7 +31,7 @@ export function createSlideTypePicker({
             onclick: () => {
               onPick?.(q.type);
             },
-            title: SLIDE_TYPES[q.type]?.label || q.type,
+            title: label,
           },
           [
             h('span', {
@@ -29,7 +40,7 @@ export function createSlideTypePicker({
             }),
             h('span', {
               class: 'ps-type-label',
-              text: q.label,
+              text: label,
             }),
           ]
         )
@@ -40,26 +51,26 @@ export function createSlideTypePicker({
   };
 
   const coreDefs = [
-    { type: 'title-slide', icon: 'T', label: 'Titel' },
-    { type: 'chapter-title-slide', icon: '§', label: 'Sectie' },
-    { type: 'content-slide', icon: '≡', label: 'Inhoud' },
-    { type: 'quote-slide', icon: '❝', label: 'Citaat' },
+    { type: 'title-slide', icon: 'T' },
+    { type: 'chapter-title-slide', icon: '§' },
+    { type: 'content-slide', icon: '≡' },
+    { type: 'quote-slide', icon: '❝' },
     // Not mentioned explicitly, but still a common "core" slide.
-    { type: 'lijstje-slide', icon: '•', label: 'Lijstje' },
+    { type: 'lijstje-slide', icon: '•' },
   ];
 
   const mediaDefs = [
-    { type: 'image-text-slide', icon: '▥', label: 'Img + tekst' },
-    { type: 'image-slide', icon: '▣', label: 'Afbeelding' },
-    { type: 'video-slide', icon: '▶', label: 'Videodia' },
-    { type: 'split-partner-title-slide', icon: '⎘', label: 'Partner split' },
+    { type: 'image-text-slide', icon: '▥' },
+    { type: 'image-slide', icon: '▣' },
+    { type: 'video-slide', icon: '▶' },
+    { type: 'split-partner-title-slide', icon: '⎘' },
   ];
 
   const interactionDefs = [
-    { type: 'poll-slide', icon: '✓', label: 'Poll' },
-    { type: 'likert-slide', icon: '≋', label: 'Likert' },
-    { type: 'likert-slider-slide', icon: '⎯', label: 'Slider 1–10' },
-    { type: 'feedback-slide', icon: '✎', label: 'Feedback' },
+    { type: 'poll-slide', icon: '✓' },
+    { type: 'likert-slide', icon: '≋' },
+    { type: 'likert-slider-slide', icon: '⎯' },
+    { type: 'feedback-slide', icon: '✎' },
   ];
 
   const renderSlideTypePicker = (mount, { afterSlideId, onPicked } = {}) => {
@@ -77,16 +88,21 @@ export function createSlideTypePicker({
     const typesWrap = h('div', { class: 'ps-slide-types' });
     mount.append(typesWrap);
 
-    renderAddGroup(typesWrap, 'Kern', coreDefs, { onPick });
     renderAddGroup(
       typesWrap,
-      'Media',
+      tr('editor.slideTypeGroup.core', 'Core'),
+      coreDefs,
+      { onPick }
+    );
+    renderAddGroup(
+      typesWrap,
+      tr('editor.slideTypeGroup.media', 'Media'),
       mediaDefs.filter((d) => SLIDE_TYPES?.[d.type]),
       { onPick }
     );
     renderAddGroup(
       typesWrap,
-      'Interactie',
+      tr('editor.slideTypeGroup.interaction', 'Interaction'),
       interactionDefs.filter((d) => SLIDE_TYPES?.[d.type]),
       { onPick }
     );
@@ -100,21 +116,29 @@ export function createSlideTypePicker({
       .filter((t) => !hiddenTypes.has(t))
       .filter((t) => !nonInsertableTypes.has(t))
       .filter((t) => !used.has(t))
-      .sort((a, b) =>
-        String(SLIDE_TYPES[a]?.label || a).localeCompare(
-          String(SLIDE_TYPES[b]?.label || b)
-        )
-      );
+      .sort((a, b) => {
+        const aDef = SLIDE_TYPES[a];
+        const bDef = SLIDE_TYPES[b];
+        const aLabel = tr(
+          aDef?.labelKey || `slideType.${a}.label`,
+          aDef?.label || a
+        );
+        const bLabel = tr(
+          bDef?.labelKey || `slideType.${b}.label`,
+          bDef?.label || b
+        );
+        return String(aLabel).localeCompare(String(bLabel));
+      });
 
     const pinnedTopDefs = [
-      { type: 'card-stack-slide', icon: '▤', label: '4 kaarten' },
-      { type: 'icon-card-grid-slide', icon: '☷', label: 'Iconen kaarten' },
-      { type: 'team-cards-slide', icon: '👥', label: 'Team cards' },
-      { type: 'logo-wall-slide', icon: '▦', label: 'Logo wall' },
+      { type: 'card-stack-slide', icon: '▤' },
+      { type: 'icon-card-grid-slide', icon: '☷' },
+      { type: 'team-cards-slide', icon: '👥' },
+      { type: 'logo-wall-slide', icon: '▦' },
     ].filter((d) => SLIDE_TYPES[d.type]);
 
     const pinnedTailDefs = [
-      { type: 'payoff-slide', icon: '●', label: 'Payoff' },
+      { type: 'payoff-slide', icon: '●' },
     ].filter((d) => SLIDE_TYPES[d.type]);
     const pinnedSet = new Set(
       [...pinnedTopDefs, ...pinnedTailDefs].map((d) => d.type)
@@ -130,7 +154,12 @@ export function createSlideTypePicker({
       ...pinnedTopDefs,
       ...pinnedTailDefs,
     ];
-    renderAddGroup(typesWrap, 'Overig', otherDefs, { onPick });
+    renderAddGroup(
+      typesWrap,
+      tr('editor.slideTypeGroup.other', 'Other'),
+      otherDefs,
+      { onPick }
+    );
   };
 
   return { renderSlideTypePicker };

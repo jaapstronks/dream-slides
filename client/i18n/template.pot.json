@@ -1,0 +1,3797 @@
+{
+  "meta": {
+    "format": "presentation-system-ui-i18n-template",
+    "defaultLocale": "en",
+    "generatedAt": "2025-12-23T14:39:23.322Z",
+    "note": "Translate the values into <locale>.json. Keys are stable and referenced from code as t(key, englishFallback)."
+  },
+  "strings": {
+    "common.apply": {
+      "default": "Apply",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:203"
+      ]
+    },
+    "common.back": {
+      "default": "Back",
+      "refs": [
+        "client/views/settings.js:34",
+        "client/views/settings.js:35"
+      ]
+    },
+    "common.close": {
+      "default": "Close",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:125"
+      ]
+    },
+    "common.emDash": {
+      "default": "—",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:191"
+      ]
+    },
+    "common.save": {
+      "default": "Save",
+      "refs": [
+        "client/views/settings.js:163"
+      ]
+    },
+    "editor.items.add": {
+      "default": "+ Add item",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:221"
+      ]
+    },
+    "editor.items.delete": {
+      "default": "Delete",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:244"
+      ]
+    },
+    "editor.items.itemN": {
+      "default": "Item {n}",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:238"
+      ]
+    },
+    "editor.markdown.help": {
+      "default": "Supports paragraphs, lists, bold/italic, links, and markdown tables.",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:117"
+      ]
+    },
+    "editor.markdown.tableHelp": {
+      "default": "Use a markdown pipe table: header row, separator row (---), then body rows. Example: | Col | Val |",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:113"
+      ]
+    },
+    "editor.slide.automatic": {
+      "default": "Automatic",
+      "refs": [
+        "client/views/editor/editor-form.js:146"
+      ]
+    },
+    "editor.slide.automatic.title": {
+      "default": "This slide is managed automatically. You can still toggle it on/off.",
+      "refs": [
+        "client/views/editor/editor-form.js:147"
+      ]
+    },
+    "editor.slide.delete": {
+      "default": "Delete",
+      "refs": [
+        "client/views/editor/editor-form.js:118"
+      ]
+    },
+    "editor.slide.deleteConfirm": {
+      "default": "Delete this slide?",
+      "refs": [
+        "client/views/editor/editor-form.js:122"
+      ]
+    },
+    "editor.slide.disabled": {
+      "default": "Not used",
+      "refs": [
+        "client/views/editor/slide-list.js:267"
+      ]
+    },
+    "editor.slide.disabled.title": {
+      "default": "This slide is skipped during presenting.",
+      "refs": [
+        "client/views/editor/slide-list.js:268"
+      ]
+    },
+    "editor.slide.duplicate": {
+      "default": "Duplicate",
+      "refs": [
+        "client/views/editor/editor-form.js:89"
+      ]
+    },
+    "editor.slide.fillTranslation": {
+      "default": "Fill slide…",
+      "refs": [
+        "client/views/editor/editor-form.js:73"
+      ]
+    },
+    "editor.slide.fillTranslation.title": {
+      "default": "Fill this slide from the other language (with preview).",
+      "refs": [
+        "client/views/editor/editor-form.js:74"
+      ]
+    },
+    "editor.slide.fillTranslationToEn": {
+      "default": "Fill slide (translation) → EN",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:121"
+      ]
+    },
+    "editor.slide.fillTranslationToNl": {
+      "default": "Fill slide (translation) → NL",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:120"
+      ]
+    },
+    "editor.translate.disabled": {
+      "default": "Translation is disabled (only one language enabled).",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:26"
+      ]
+    },
+    "editor.translate.noSourceText": {
+      "default": "No source text found to translate on this slide.",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:59"
+      ]
+    },
+    "editor.translate.previewEn": {
+      "default": "Preview of the translation. Click “Apply” to fill this (EN) slide from the other language.",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:138"
+      ]
+    },
+    "editor.translate.previewNl": {
+      "default": "Preview of the translation. Click “Apply” to fill this (NL) slide from the other language.",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:134"
+      ]
+    },
+    "editor.translate.slideFilled": {
+      "default": "Slide filled.",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:217"
+      ]
+    },
+    "editor.translate.sourceEn": {
+      "default": "EN (source)",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:176"
+      ]
+    },
+    "editor.translate.sourceNl": {
+      "default": "NL (source)",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:175"
+      ]
+    },
+    "editor.translate.targetEn": {
+      "default": "EN (target)",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:187"
+      ]
+    },
+    "editor.translate.targetNl": {
+      "default": "NL (target)",
+      "refs": [
+        "client/views/editor/modals/translate-slide-modal.js:186"
+      ]
+    },
+    "editor.translateField": {
+      "default": "Translate",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:10"
+      ]
+    },
+    "editor.translateField.title": {
+      "default": "Fill this field from the other language (with preview).",
+      "refs": [
+        "client/views/editor/editor-form/render-field.js:11"
+      ]
+    },
+    "list.aiWizard": {
+      "default": "AI wizard",
+      "refs": [
+        "client/views/list.js:155"
+      ]
+    },
+    "list.brand": {
+      "default": "Slides",
+      "refs": [
+        "client/views/list.js:141"
+      ]
+    },
+    "list.delete": {
+      "default": "Delete",
+      "refs": [
+        "client/views/list.js:311"
+      ]
+    },
+    "list.deleteConfirm": {
+      "default": "Delete “{title}”? This can’t be undone.",
+      "refs": [
+        "client/views/list.js:316"
+      ]
+    },
+    "list.empty": {
+      "default": "No presentations yet. Click “New”.",
+      "refs": [
+        "client/views/list.js:202"
+      ]
+    },
+    "list.filter.all": {
+      "default": "All",
+      "refs": [
+        "client/views/list.js:378"
+      ]
+    },
+    "list.filter.private": {
+      "default": "Private",
+      "refs": [
+        "client/views/list.js:388",
+        "client/views/list.js:437"
+      ]
+    },
+    "list.filter.workspace": {
+      "default": "Workspace",
+      "refs": [
+        "client/views/list.js:383",
+        "client/views/list.js:421"
+      ]
+    },
+    "list.importJson": {
+      "default": "Import JSON",
+      "refs": [
+        "client/views/list.js:165"
+      ]
+    },
+    "list.logout": {
+      "default": "Sign out",
+      "refs": [
+        "client/views/list.js:175"
+      ]
+    },
+    "list.new": {
+      "default": "New",
+      "refs": [
+        "client/views/list.js:170"
+      ]
+    },
+    "list.open": {
+      "default": "Open",
+      "refs": [
+        "client/views/list.js:303"
+      ]
+    },
+    "list.section.count": {
+      "default": "{count} presentations",
+      "refs": [
+        "client/views/list.js:403"
+      ]
+    },
+    "list.section.privateEmpty": {
+      "default": "No private presentations yet.",
+      "refs": [
+        "client/views/list.js:443"
+      ]
+    },
+    "list.section.viewAll": {
+      "default": "View all →",
+      "refs": [
+        "client/views/list.js:409"
+      ]
+    },
+    "list.section.workspaceEmpty": {
+      "default": "No workspace presentations yet.",
+      "refs": [
+        "client/views/list.js:427"
+      ]
+    },
+    "list.settings": {
+      "default": "Settings",
+      "refs": [
+        "client/views/list.js:160"
+      ]
+    },
+    "list.sharedBadge": {
+      "default": "👥 Shared",
+      "refs": [
+        "client/views/list.js:351"
+      ]
+    },
+    "list.thumb.empty": {
+      "default": "No slides yet",
+      "refs": [
+        "client/views/list.js:250"
+      ]
+    },
+    "list.thumb.loading": {
+      "default": "Loading preview…",
+      "refs": [
+        "client/views/list.js:276"
+      ]
+    },
+    "list.time.daysAgo": {
+      "default": "{count}d ago",
+      "refs": [
+        "client/views/list.js:50"
+      ]
+    },
+    "list.time.hoursAgo": {
+      "default": "{count}h ago",
+      "refs": [
+        "client/views/list.js:45"
+      ]
+    },
+    "list.time.justNow": {
+      "default": "just now",
+      "refs": [
+        "client/views/list.js:33"
+      ]
+    },
+    "list.time.minutesAgo": {
+      "default": "{count} min ago",
+      "refs": [
+        "client/views/list.js:40"
+      ]
+    },
+    "list.time.secondsAgo": {
+      "default": "{count}s ago",
+      "refs": [
+        "client/views/list.js:35"
+      ]
+    },
+    "list.title": {
+      "default": "Presentations",
+      "refs": [
+        "client/views/list.js:199",
+        "client/views/list.js:361"
+      ]
+    },
+    "list.unknownInitials": {
+      "default": "??",
+      "refs": [
+        "client/views/list.js:72"
+      ]
+    },
+    "list.unknownUser": {
+      "default": "Unknown",
+      "refs": [
+        "client/views/list.js:58"
+      ]
+    },
+    "login.busy": {
+      "default": "Signing in…",
+      "refs": [
+        "client/views/login.js:61"
+      ]
+    },
+    "login.devBusy": {
+      "default": "Dev login…",
+      "refs": [
+        "client/views/login.js:87"
+      ]
+    },
+    "login.devContinue": {
+      "default": "Continue without signing in (local dev)",
+      "refs": [
+        "client/views/login.js:80"
+      ]
+    },
+    "login.email": {
+      "default": "Email",
+      "refs": [
+        "client/views/login.js:30"
+      ]
+    },
+    "login.help": {
+      "default": "Use your CIIIC/TNO account email address and password.",
+      "refs": [
+        "client/views/login.js:20"
+      ]
+    },
+    "login.missingFields": {
+      "default": "Enter email and password.",
+      "refs": [
+        "client/views/login.js:55"
+      ]
+    },
+    "login.password": {
+      "default": "Password",
+      "refs": [
+        "client/views/login.js:36"
+      ]
+    },
+    "login.submit": {
+      "default": "Sign in",
+      "refs": [
+        "client/views/login.js:74"
+      ]
+    },
+    "login.title": {
+      "default": "Sign in",
+      "refs": [
+        "client/views/login.js:17"
+      ]
+    },
+    "settings.admin.supportedSlideLangs.hint": {
+      "default": "This controls which languages are visible/usable in language mode and translation.",
+      "refs": [
+        "client/views/settings.js:143"
+      ]
+    },
+    "settings.admin.supportedSlideLangs.title": {
+      "default": "Admin: supported slide languages",
+      "refs": [
+        "client/views/settings.js:135"
+      ]
+    },
+    "settings.help": {
+      "default": "Profile and UI language are stored per user. Slide language support is managed centrally (admin).",
+      "refs": [
+        "client/views/settings.js:47"
+      ]
+    },
+    "settings.langMode.en": {
+      "default": "EN",
+      "refs": [
+        "client/views/settings.js:112"
+      ]
+    },
+    "settings.langMode.nl": {
+      "default": "NL",
+      "refs": [
+        "client/views/settings.js:103",
+        "client/views/settings.js:151"
+      ]
+    },
+    "settings.profile.hint": {
+      "default": "Used as your name in the app (instead of the auth name).",
+      "refs": [
+        "client/views/settings.js:64"
+      ]
+    },
+    "settings.profile.placeholder": {
+      "default": "Display name (optional)",
+      "refs": [
+        "client/views/settings.js:59"
+      ]
+    },
+    "settings.profile.title": {
+      "default": "Profile",
+      "refs": [
+        "client/views/settings.js:55"
+      ]
+    },
+    "settings.saved": {
+      "default": "Saved.",
+      "refs": [
+        "client/views/settings.js:290"
+      ]
+    },
+    "settings.slideLangMode.hint": {
+      "default": "Used for the editor’s “language mode”, AI output, and slide translation tools.",
+      "refs": [
+        "client/views/settings.js:121"
+      ]
+    },
+    "settings.slideLangMode.title": {
+      "default": "Slides language mode",
+      "refs": [
+        "client/views/settings.js:92"
+      ]
+    },
+    "settings.title": {
+      "default": "Settings",
+      "refs": [
+        "client/views/settings.js:40",
+        "client/views/settings.js:44"
+      ]
+    },
+    "settings.uiLocale.hint": {
+      "default": "The language of this application's interface, unrelated to the language used in slides.",
+      "refs": [
+        "client/views/settings.js:81"
+      ]
+    },
+    "settings.uiLocale.title": {
+      "default": "Application language",
+      "refs": [
+        "client/views/settings.js:75"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.label": {
+      "default": "Achtergrond",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.items.item.text.label": {
+      "default": "Tekst",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.items.item.time.label": {
+      "default": "Tijd / datum",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.items.item.title.label": {
+      "default": "Titel",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.items.label": {
+      "default": "Items",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.subtitle.label": {
+      "default": "Subtitel (optioneel)",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.field.title.label": {
+      "default": "Titel",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.agenda-timeline-slide.label": {
+      "default": "Roadmap",
+      "refs": [
+        "shared/slide-types:agenda-timeline-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card1Body.label": {
+      "default": "Kaart 1 inhoud (Markdown)",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card1Label.label": {
+      "default": "Kaart 1 label",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card2Body.label": {
+      "default": "Kaart 2 inhoud (Markdown)",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card2Label.label": {
+      "default": "Kaart 2 label",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card3Body.label": {
+      "default": "Kaart 3 inhoud (Markdown)",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card3Label.label": {
+      "default": "Kaart 3 label",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card4Body.label": {
+      "default": "Kaart 4 inhoud (Markdown)",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.card4Label.label": {
+      "default": "Kaart 4 label",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.label": {
+      "default": "Kaarten",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.1.ariaLabel": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.1.label": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.1.title": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.2.ariaLabel": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.2.label": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.2.title": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.3.ariaLabel": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.3.label": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.3.title": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.4.ariaLabel": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.4.label": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.cardCount.option.4.title": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.subtitle.label": {
+      "default": "Subtitel",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.field.title.label": {
+      "default": "Titel",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.card-stack-slide.label": {
+      "default": "4 kaarten",
+      "refs": [
+        "shared/slide-types:card-stack-slide"
+      ]
+    },
+    "slideType.chapter-title-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:chapter-title-slide"
+      ]
+    },
+    "slideType.chapter-title-slide.label": {
+      "default": "Section title",
+      "refs": [
+        "shared/slide-types:chapter-title-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.label": {
+      "default": "Chart type",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.bar.ariaLabel": {
+      "default": "bar",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.bar.label": {
+      "default": "bar",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.bar.title": {
+      "default": "bar",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.line.ariaLabel": {
+      "default": "line",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.line.label": {
+      "default": "line",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.line.title": {
+      "default": "line",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.pie.ariaLabel": {
+      "default": "pie",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.pie.label": {
+      "default": "pie",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.chartType.option.pie.title": {
+      "default": "pie",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.data.label": {
+      "default": "Data (CSV/TSV)",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.label": {
+      "default": "Pie labels",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.both.ariaLabel": {
+      "default": "both",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.both.label": {
+      "default": "both",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.both.title": {
+      "default": "both",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.none.ariaLabel": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.none.label": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.none.title": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.pct.ariaLabel": {
+      "default": "%",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.pct.label": {
+      "default": "%",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.pct.title": {
+      "default": "%",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.value.ariaLabel": {
+      "default": "value",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.value.label": {
+      "default": "value",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.pieLabelMode.option.value.title": {
+      "default": "value",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.series1Label.label": {
+      "default": "Series 1 label (legend)",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.series2Label.label": {
+      "default": "Series 2 label (legend)",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.label": {
+      "default": "Legend",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.no.ariaLabel": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.no.label": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.no.title": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.yes.ariaLabel": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.yes.label": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showLegend.option.yes.title": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.label": {
+      "default": "Show values",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.no.ariaLabel": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.no.label": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.no.title": {
+      "default": "no",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.yes.ariaLabel": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.yes.label": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.showValues.option.yes.title": {
+      "default": "yes",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.subtitle.label": {
+      "default": "Subtitle",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.xLabel.label": {
+      "default": "X label",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.field.yLabel.label": {
+      "default": "Y label",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.chart-slide.label": {
+      "default": "Chart",
+      "refs": [
+        "shared/slide-types:chart-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.body.label": {
+      "default": "Body (Markdown)",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.label": {
+      "default": "Layout",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.one-column.ariaLabel": {
+      "default": "one-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.one-column.label": {
+      "default": "one-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.one-column.title": {
+      "default": "one-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.two-column.ariaLabel": {
+      "default": "two-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.two-column.label": {
+      "default": "two-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.layout.option.two-column.title": {
+      "default": "two-column",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.content-slide.label": {
+      "default": "Content slide",
+      "refs": [
+        "shared/slide-types:content-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.placeholder.label": {
+      "default": "Placeholder (optional)",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.field.question.label": {
+      "default": "Question",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.feedback-slide.label": {
+      "default": "Feedback",
+      "refs": [
+        "shared/slide-types:feedback-slide"
+      ]
+    },
+    "slideType.follow-invite-slide.label": {
+      "default": "Follow-along invite",
+      "refs": [
+        "shared/slide-types:follow-invite-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card1Body.label": {
+      "default": "Card 1 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card1Icon.label": {
+      "default": "Card 1 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card1Title.label": {
+      "default": "Card 1 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card2Body.label": {
+      "default": "Card 2 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card2Icon.label": {
+      "default": "Card 2 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card2Title.label": {
+      "default": "Card 2 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card3Body.label": {
+      "default": "Card 3 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card3Icon.label": {
+      "default": "Card 3 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card3Title.label": {
+      "default": "Card 3 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card4Body.label": {
+      "default": "Card 4 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card4Icon.label": {
+      "default": "Card 4 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card4Title.label": {
+      "default": "Card 4 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card5Body.label": {
+      "default": "Card 5 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card5Icon.label": {
+      "default": "Card 5 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card5Title.label": {
+      "default": "Card 5 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card6Body.label": {
+      "default": "Card 6 body",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card6Icon.label": {
+      "default": "Card 6 icon",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.card6Title.label": {
+      "default": "Card 6 title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.label": {
+      "default": "Cards",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.1.ariaLabel": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.1.label": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.1.title": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.2.ariaLabel": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.2.label": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.2.title": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.3.ariaLabel": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.3.label": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.3.title": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.4.ariaLabel": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.4.label": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.4.title": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.5.ariaLabel": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.5.label": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.5.title": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.6.ariaLabel": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.6.label": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.cardCount.option.6.title": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.subtitle.label": {
+      "default": "Subtitle",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.icon-card-grid-slide.label": {
+      "default": "Icon cards",
+      "refs": [
+        "shared/slide-types:icon-card-grid-slide"
+      ]
+    },
+    "slideType.image-slide.field.alt.label": {
+      "default": "Alt text (optional)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.altEn.label": {
+      "default": "Alt text (EN, optional)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.altNl.label": {
+      "default": "Alt text (NL, optional)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.caption.label": {
+      "default": "Caption",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.image.label": {
+      "default": "Image",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.label": {
+      "default": "Layout",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.centered.ariaLabel": {
+      "default": "Fit (no crop)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.centered.label": {
+      "default": "Fit (no crop)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.centered.title": {
+      "default": "Shows the full image without cropping (contain).",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.full.ariaLabel": {
+      "default": "Fill (cropped)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.full.label": {
+      "default": "Fill (cropped)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.layout.option.full.title": {
+      "default": "Fills the frame and may crop the image (cover).",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.subtitle.label": {
+      "default": "Subtitle (optional)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.field.title.label": {
+      "default": "Title (optional)",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-slide.label": {
+      "default": "Image slide",
+      "refs": [
+        "shared/slide-types:image-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.alt.label": {
+      "default": "Alt text (optional)",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.altEn.label": {
+      "default": "Alt text (EN, optional)",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.altNl.label": {
+      "default": "Alt text (NL, optional)",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.body.label": {
+      "default": "Body (Markdown)",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.caption.label": {
+      "default": "Caption (optional)",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.image.label": {
+      "default": "Image",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.label": {
+      "default": "Image fit",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.contain.ariaLabel": {
+      "default": "contain",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.contain.label": {
+      "default": "contain",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.contain.title": {
+      "default": "contain",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.cover.ariaLabel": {
+      "default": "cover",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.cover.label": {
+      "default": "cover",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageFit.option.cover.title": {
+      "default": "cover",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.label": {
+      "default": "Image position",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.left.ariaLabel": {
+      "default": "left",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.left.label": {
+      "default": "left",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.left.title": {
+      "default": "left",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.right.ariaLabel": {
+      "default": "right",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.right.label": {
+      "default": "right",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.imageSide.option.right.title": {
+      "default": "right",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.image-text-slide.label": {
+      "default": "Image + text",
+      "refs": [
+        "shared/slide-types:image-text-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.label": {
+      "default": "Accent",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-best.ariaLabel": {
+      "default": "highlight-best",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-best.label": {
+      "default": "highlight-best",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-best.title": {
+      "default": "highlight-best",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-risk.ariaLabel": {
+      "default": "highlight-risk",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-risk.label": {
+      "default": "highlight-risk",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.highlight-risk.title": {
+      "default": "highlight-risk",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.none.ariaLabel": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.none.label": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.accent.option.none.title": {
+      "default": "none",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.label": {
+      "default": "Count-up animation",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.off.ariaLabel": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.off.label": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.off.title": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.on.ariaLabel": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.on.label": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.countUp.option.on.title": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.item.delta.label": {
+      "default": "Delta (optional)",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.item.label.label": {
+      "default": "Label",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.item.note.label": {
+      "default": "Note (optional)",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.item.unit.label": {
+      "default": "Unit (optional)",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.item.value.label": {
+      "default": "Value",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.metrics.label": {
+      "default": "Metrics",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.field.title.label": {
+      "default": "Title (optional)",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.kpi-metrics-slide.label": {
+      "default": "KPI",
+      "refs": [
+        "shared/slide-types:kpi-metrics-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.items.item.text.label": {
+      "default": "Text (single line)",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.items.item.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.items.label": {
+      "default": "Items",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.subtitle.label": {
+      "default": "Subtitle (optional)",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.label": {
+      "default": "Style",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.bullets.ariaLabel": {
+      "default": "Bullets",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.bullets.label": {
+      "default": "Bullets",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.bullets.title": {
+      "default": "Bullets",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.numbers.ariaLabel": {
+      "default": "Numbers",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.numbers.label": {
+      "default": "Numbers",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.field.variant.option.numbers.title": {
+      "default": "Numbers",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.lijstje-slide.label": {
+      "default": "List",
+      "refs": [
+        "shared/slide-types:lijstje-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.label": {
+      "default": "Achtergrond",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option1.label": {
+      "default": "Label 1",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option10.label": {
+      "default": "Label 10",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option2.label": {
+      "default": "Label 2",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option3.label": {
+      "default": "Label 3",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option4.label": {
+      "default": "Label 4",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option5.label": {
+      "default": "Label 5",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option6.label": {
+      "default": "Label 6",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option7.label": {
+      "default": "Label 7",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option8.label": {
+      "default": "Label 8",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.option9.label": {
+      "default": "Label 9",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.field.question.label": {
+      "default": "Vraag / Question",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slide.label": {
+      "default": "Likert (agree/disagree)",
+      "refs": [
+        "shared/slide-types:likert-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.label": {
+      "default": "Achtergrond",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.maxLabel.label": {
+      "default": "Label rechts (10)",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.minLabel.label": {
+      "default": "Label links (1)",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.field.question.label": {
+      "default": "Stelling / Statement",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.likert-slider-slide.label": {
+      "default": "Likert slider (1–10)",
+      "refs": [
+        "shared/slide-types:likert-slider-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo10Image.label": {
+      "default": "Logo 10 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo10Name.label": {
+      "default": "Logo 10 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo11Image.label": {
+      "default": "Logo 11 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo11Name.label": {
+      "default": "Logo 11 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo12Image.label": {
+      "default": "Logo 12 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo12Name.label": {
+      "default": "Logo 12 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo1Image.label": {
+      "default": "Logo 1 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo1Name.label": {
+      "default": "Logo 1 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo2Image.label": {
+      "default": "Logo 2 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo2Name.label": {
+      "default": "Logo 2 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo3Image.label": {
+      "default": "Logo 3 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo3Name.label": {
+      "default": "Logo 3 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo4Image.label": {
+      "default": "Logo 4 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo4Name.label": {
+      "default": "Logo 4 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo5Image.label": {
+      "default": "Logo 5 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo5Name.label": {
+      "default": "Logo 5 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo6Image.label": {
+      "default": "Logo 6 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo6Name.label": {
+      "default": "Logo 6 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo7Image.label": {
+      "default": "Logo 7 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo7Name.label": {
+      "default": "Logo 7 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo8Image.label": {
+      "default": "Logo 8 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo8Name.label": {
+      "default": "Logo 8 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo9Image.label": {
+      "default": "Logo 9 image",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logo9Name.label": {
+      "default": "Logo 9 name (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.label": {
+      "default": "Number of logos",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.1.ariaLabel": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.1.label": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.1.title": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.10.ariaLabel": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.10.label": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.10.title": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.11.ariaLabel": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.11.label": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.11.title": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.12.ariaLabel": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.12.label": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.12.title": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.2.ariaLabel": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.2.label": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.2.title": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.3.ariaLabel": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.3.label": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.3.title": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.4.ariaLabel": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.4.label": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.4.title": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.5.ariaLabel": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.5.label": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.5.title": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.6.ariaLabel": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.6.label": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.6.title": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.7.ariaLabel": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.7.label": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.7.title": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.8.ariaLabel": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.8.label": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.8.title": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.9.ariaLabel": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.9.label": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.logoCount.option.9.title": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.subtitle.label": {
+      "default": "Subtitle (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.field.title.label": {
+      "default": "Title (optional)",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.logo-wall-slide.label": {
+      "default": "Logo wall",
+      "refs": [
+        "shared/slide-types:logo-wall-slide"
+      ]
+    },
+    "slideType.payoff-slide.label": {
+      "default": "Payoff",
+      "refs": [
+        "shared/slide-types:payoff-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.option1.label": {
+      "default": "Answer A",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.option2.label": {
+      "default": "Answer B",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.option3.label": {
+      "default": "Answer C",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.option4.label": {
+      "default": "Answer D",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.field.question.label": {
+      "default": "Question",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.poll-slide.label": {
+      "default": "Poll",
+      "refs": [
+        "shared/slide-types:poll-slide"
+      ]
+    },
+    "slideType.quote-slide.field.authorName.label": {
+      "default": "Naam",
+      "refs": [
+        "shared/slide-types:quote-slide"
+      ]
+    },
+    "slideType.quote-slide.field.authorTitle.label": {
+      "default": "Functie / titel",
+      "refs": [
+        "shared/slide-types:quote-slide"
+      ]
+    },
+    "slideType.quote-slide.field.quote.label": {
+      "default": "Citaat",
+      "refs": [
+        "shared/slide-types:quote-slide"
+      ]
+    },
+    "slideType.quote-slide.label": {
+      "default": "Citaatdia",
+      "refs": [
+        "shared/slide-types:quote-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.field.bgImage.label": {
+      "default": "Achtergrondafbeelding (rechts)",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.field.label.label": {
+      "default": "Label",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.field.logos.label": {
+      "default": "Partnerlogo's (1–5)",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.field.subtitle.label": {
+      "default": "Subtitel",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.field.title.label": {
+      "default": "Titel",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.split-partner-title-slide.label": {
+      "default": "Partner split",
+      "refs": [
+        "shared/slide-types:split-partner-title-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.label": {
+      "default": "Language",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.en.ariaLabel": {
+      "default": "EN",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.en.label": {
+      "default": "EN",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.en.title": {
+      "default": "EN",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.nl.ariaLabel": {
+      "default": "NL",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.nl.label": {
+      "default": "NL",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.field.lang.option.nl.title": {
+      "default": "NL",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.stock-team-overview-slide.label": {
+      "default": "Team overview",
+      "refs": [
+        "shared/slide-types:stock-team-overview-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.caption.label": {
+      "default": "Caption (optional)",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.label": {
+      "default": "Columns",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.1.ariaLabel": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.1.label": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.1.title": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.10.ariaLabel": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.10.label": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.10.title": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.2.ariaLabel": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.2.label": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.2.title": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.3.ariaLabel": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.3.label": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.3.title": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.4.ariaLabel": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.4.label": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.4.title": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.5.ariaLabel": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.5.label": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.5.title": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.6.ariaLabel": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.6.label": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.6.title": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.7.ariaLabel": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.7.label": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.7.title": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.8.ariaLabel": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.8.label": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.8.title": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.9.ariaLabel": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.9.label": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.colCount.option.9.title": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.label": {
+      "default": "Header row",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.off.ariaLabel": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.off.label": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.off.title": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.on.ariaLabel": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.on.label": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.headerRow.option.on.title": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c1.label": {
+      "default": "C1",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c10.label": {
+      "default": "C10",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c2.label": {
+      "default": "C2",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c3.label": {
+      "default": "C3",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c4.label": {
+      "default": "C4",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c5.label": {
+      "default": "C5",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c6.label": {
+      "default": "C6",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c7.label": {
+      "default": "C7",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c8.label": {
+      "default": "C8",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.item.c9.label": {
+      "default": "C9",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.rows.label": {
+      "default": "Rows",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.table-slide.label": {
+      "default": "Table",
+      "refs": [
+        "shared/slide-types:table-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card10Byline.label": {
+      "default": "Kaart 10 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card10Image.label": {
+      "default": "Kaart 10 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card10Name.label": {
+      "default": "Kaart 10 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card11Byline.label": {
+      "default": "Kaart 11 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card11Image.label": {
+      "default": "Kaart 11 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card11Name.label": {
+      "default": "Kaart 11 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card12Byline.label": {
+      "default": "Kaart 12 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card12Image.label": {
+      "default": "Kaart 12 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card12Name.label": {
+      "default": "Kaart 12 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card1Byline.label": {
+      "default": "Kaart 1 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card1Image.label": {
+      "default": "Kaart 1 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card1Name.label": {
+      "default": "Kaart 1 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card2Byline.label": {
+      "default": "Kaart 2 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card2Image.label": {
+      "default": "Kaart 2 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card2Name.label": {
+      "default": "Kaart 2 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card3Byline.label": {
+      "default": "Kaart 3 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card3Image.label": {
+      "default": "Kaart 3 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card3Name.label": {
+      "default": "Kaart 3 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card4Byline.label": {
+      "default": "Kaart 4 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card4Image.label": {
+      "default": "Kaart 4 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card4Name.label": {
+      "default": "Kaart 4 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card5Byline.label": {
+      "default": "Kaart 5 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card5Image.label": {
+      "default": "Kaart 5 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card5Name.label": {
+      "default": "Kaart 5 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card6Byline.label": {
+      "default": "Kaart 6 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card6Image.label": {
+      "default": "Kaart 6 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card6Name.label": {
+      "default": "Kaart 6 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card7Byline.label": {
+      "default": "Kaart 7 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card7Image.label": {
+      "default": "Kaart 7 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card7Name.label": {
+      "default": "Kaart 7 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card8Byline.label": {
+      "default": "Kaart 8 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card8Image.label": {
+      "default": "Kaart 8 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card8Name.label": {
+      "default": "Kaart 8 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card9Byline.label": {
+      "default": "Kaart 9 byline",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card9Image.label": {
+      "default": "Kaart 9 foto",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.card9Name.label": {
+      "default": "Kaart 9 naam",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.label": {
+      "default": "Aantal kaarten",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.1.ariaLabel": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.1.label": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.1.title": {
+      "default": "1",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.10.ariaLabel": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.10.label": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.10.title": {
+      "default": "10",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.11.ariaLabel": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.11.label": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.11.title": {
+      "default": "11",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.12.ariaLabel": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.12.label": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.12.title": {
+      "default": "12",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.2.ariaLabel": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.2.label": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.2.title": {
+      "default": "2",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.3.ariaLabel": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.3.label": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.3.title": {
+      "default": "3",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.4.ariaLabel": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.4.label": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.4.title": {
+      "default": "4",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.5.ariaLabel": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.5.label": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.5.title": {
+      "default": "5",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.6.ariaLabel": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.6.label": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.6.title": {
+      "default": "6",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.7.ariaLabel": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.7.label": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.7.title": {
+      "default": "7",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.8.ariaLabel": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.8.label": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.8.title": {
+      "default": "8",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.9.ariaLabel": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.9.label": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.cardCount.option.9.title": {
+      "default": "9",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.subtitle.label": {
+      "default": "Subtitel (optioneel)",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.field.title.label": {
+      "default": "Titel (optioneel)",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.team-cards-slide.label": {
+      "default": "Team cards",
+      "refs": [
+        "shared/slide-types:team-cards-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.label": {
+      "default": "Background",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.transparent.ariaLabel": {
+      "default": "transparent",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.transparent.label": {
+      "default": "transparent",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.background.option.transparent.title": {
+      "default": "transparent",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.bgImage.label": {
+      "default": "Background image",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.bgAlt.label": {
+      "default": "Background image alt text (optional)",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.subtitle.label": {
+      "default": "Subtitle",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.field.title.label": {
+      "default": "Title",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.title-slide.label": {
+      "default": "Title slide",
+      "refs": [
+        "shared/slide-types:title-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.label": {
+      "default": "Automatisch afspelen",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.off.ariaLabel": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.off.label": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.off.title": {
+      "default": "off",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.on.ariaLabel": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.on.label": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.autoplay.option.on.title": {
+      "default": "on",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.label": {
+      "default": "Achtergrond",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.lime.ariaLabel": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.lime.label": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.lime.title": {
+      "default": "lime",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.mist.ariaLabel": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.mist.label": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.background.option.mist.title": {
+      "default": "mist",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.bunnyLibraryId.label": {
+      "default": "Bunny library-ID (optioneel)",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.source.label": {
+      "default": "Video-URL of Bunny-ID (YouTube/Vimeo-URL, Bunny embed-URL of Bunny video-UUID)",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.field.title.label": {
+      "default": "Titel (optioneel)",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    },
+    "slideType.video-slide.label": {
+      "default": "Videodia",
+      "refs": [
+        "shared/slide-types:video-slide"
+      ]
+    }
+  }
+}
+

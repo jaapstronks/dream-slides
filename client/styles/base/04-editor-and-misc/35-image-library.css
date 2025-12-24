@@ -10,8 +10,14 @@
 }
 
 .image-lib-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
   padding: 10px;
   width: 220px;
+  height: 260px;
   border-radius: 12px;
   text-align: left;
   overflow: hidden;
@@ -28,7 +34,10 @@
 }
 
 .image-lib-meta {
-  margin-top: 8px;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .image-lib-title {
@@ -37,10 +46,110 @@
   line-height: 1.2;
 }
 
+.image-lib-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  /* Keep the card height stable even when tags overflow */
+  max-height: 56px;
+  overflow: hidden;
+}
+
+.image-lib-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
+  color: hsl(var(--app-text-secondary));
+}
+
+.image-lib-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.image-lib-tag-chip {
+  display: inline-flex;
+}
+
+.image-lib-tag-chip.is-active {
+  border-color: hsl(var(--app-border-focus));
+  box-shadow: 0 0 0 var(--ps-focus-ring-offset)
+    hsl(var(--app-accent-primary) / 0.25);
+}
+
+.image-lib-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.image-lib-detail {
+  margin-top: 12px;
+}
+
+.image-lib-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.image-lib-detail-preview {
+  display: block;
+  width: 100%;
+  height: 360px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
+}
+
+.image-lib-detail-meta {
+  margin-top: 12px;
+}
+
+.image-lib-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .image-lib-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.image-lib-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
 .image-lib-admin-add {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid hsl(var(--app-border-subtle));
+}
+
+.image-lib-admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .image-lib-admin-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 

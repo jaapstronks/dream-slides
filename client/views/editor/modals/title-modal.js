@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openTitleModal({
   h,
   root,
@@ -16,12 +18,12 @@ export function openTitleModal({
   const title = h('h2', {
     text:
       mode === 'new'
-        ? 'Geef je presentatie een titel'
-        : 'Titel wijzigen',
+        ? t('editor.titleModal.newTitle', 'Name your presentation')
+        : t('editor.titleModal.editTitle', 'Edit title'),
   });
   const closeBtn = h('button', {
     class: 'btn btn-secondary',
-    text: 'Sluiten',
+    text: t('common.close', 'Close'),
     onclick: () => close({ clearNew: true }),
   });
   header.append(title, closeBtn);
@@ -30,14 +32,20 @@ export function openTitleModal({
     class: 'help modal-hint',
     text:
       mode === 'new'
-        ? 'Dit helpt je om later presentaties terug te vinden.'
-        : 'De titel wordt automatisch opgeslagen.',
+        ? t(
+            'editor.titleModal.newHint',
+            'This helps you find the presentation later.'
+          )
+        : t(
+            'editor.titleModal.editHint',
+            'The title is saved automatically.'
+          ),
   });
 
   const input = h('input', {
     class: 'form-input',
     value: pres.title,
-    placeholder: 'Bijv. Jaarplan 2026',
+    placeholder: t('editor.titleModal.placeholder', 'E.g. Annual plan 2026'),
     autocomplete: 'off',
     autofocus: true,
   });
@@ -50,7 +58,10 @@ export function openTitleModal({
   const sync = () => {
     const v = String(input.value || '').trim();
     if (!v) {
-      status.textContent = 'Vul een titel in.';
+      status.textContent = t(
+        'editor.titleModal.required',
+        'Please enter a title.'
+      );
       return;
     }
     status.textContent = '';
@@ -97,7 +108,7 @@ export function openTitleModal({
   // Ensure status reflects current content, but don't force-save immediately.
   status.textContent = String(input.value || '').trim()
     ? ''
-    : 'Vul een titel in.';
+    : t('editor.titleModal.required', 'Please enter a title.');
   try {
     input.focus();
     input.select();

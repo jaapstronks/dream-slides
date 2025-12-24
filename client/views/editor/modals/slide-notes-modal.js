@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function createSlideNotesModal({
   h,
   root,
@@ -27,13 +29,15 @@ export function createSlideNotesModal({
     const modal = h('div', { class: 'modal ps-modal slide-notes-modal' });
 
     const header = h('div', { class: 'ps-modal-header' });
-    const title = h('h2', { text: 'Presentator-notities' });
+    const title = h('h2', {
+      text: t('editor.notes.title', 'Presenter notes'),
+    });
     const closeBtn = h(
       'button',
       {
         class: 'btn btn-secondary btn-icon ps-modal-close',
         type: 'button',
-        'aria-label': 'Sluiten',
+        'aria-label': t('common.close', 'Close'),
         onclick: () => close(),
       },
       [
@@ -56,12 +60,18 @@ export function createSlideNotesModal({
     const body = h('div', { class: 'ps-modal-body slide-notes-modal-body' });
     const help = h('div', {
       class: 'help',
-      text: "Wordt opgeslagen per slide. (Tip: open 'Notes (QR)' om dit op je mobiel te zien.)",
+      text: t(
+        'editor.notes.modalHelp',
+        "Saved per slide. Tip: open 'Notes (QR)' to view this on your phone."
+      ),
     });
     const ta = h('textarea', {
       class: 'form-input slide-notes-modal-input',
       placeholder:
-        "Tekst die je hier schrijft wordt weergegeven op je mobiel. Klik op 'Notes (QR)' om een QR-code te tonen voor je mobiel.",
+        t(
+          'editor.notes.placeholder',
+          "Text you write here shows on your phone. Click 'Notes (QR)' to show a QR code for your phone."
+        ),
     });
     ta.value = slide.notes || '';
 

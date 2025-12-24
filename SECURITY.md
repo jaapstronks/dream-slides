@@ -26,3 +26,6 @@ This is a small, fast-moving project. Security fixes are provided on a **best ef
 We aim to acknowledge reports within **7 days**, but cannot guarantee a specific SLA.
 
 
+
+
+

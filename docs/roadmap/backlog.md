@@ -44,7 +44,7 @@ Slide design/UX backlog (new slide types, patterns, and interaction ideas):
 
 ### Visual polish
 
-- **Transitions/effects (slide-level, theme-level)**: **S–M**
+- **Transitions/effects (slide-level, theme-level)**: **S–M** **mostly done**
 - **Animation presets per element** (entrance/exit, stagger): **M–L**
 - **Template system / “slide master” (locked brand elements, layout presets)**: **M–L**
 
@@ -85,6 +85,9 @@ Slide design/UX backlog (new slide types, patterns, and interaction ideas):
 - **Search across slides**: **S**
 - **Asset library (logos/backgrounds/icons) with tagging**: **M**
 - **Accessibility checks (contrast, alt text reminders)**: **M**
+- **Instance branding / white-labeling (self-host friendly)**: **S–M**
+  - Remove hardcoded “CIIIC” copy/URLs from server-rendered pages (`/go`, OpenGraph meta on published pages)
+  - Introduce minimal instance identity settings (name/logo/canonical base URL) used for public pages + embed UX
 - **Public share accessibility roadmap (screen readers, keyboard, alt text, etc.)**: see `docs/roadmap/accessibility-roadmap.md`
 - **Multilingual app + deck authoring (two layers)**: **M–L**
   - **Layer 1 — App UI language (user setting)**:
@@ -102,31 +105,51 @@ Slide design/UX backlog (new slide types, patterns, and interaction ideas):
   - **Note**: UI language and slide authoring language are intentionally independent.
 - **Multi-tenant org/workspace support**: **L–XL**
 - **Backups/export/import admin tooling**: **S–M**
+  - Add a “turnkey” backup/restore script (still file-based; keep it boring)
+  - Support configurable storage locations (data/uploads) for standard Linux paths and clean volume mounts
 
 ### Engineering (dev pipeline + architecture hardening)
 
 - **Protect `main` branch + basic release hygiene**: **S**
+
   - Require PRs (no direct pushes), require at least 1 review
   - Require status checks to pass (CI smoke)
   - Prefer squash merges + linear history (optional)
 
 - **CI “smoke” workflow (fast, deterministic)**: **S**
+
   - `npm ci`
   - run a lightweight smoke script (start server, hit `/`, `/api/slide-types`, maybe one export endpoint, then stop)
   - keep it < 2 minutes; no browsers needed
 
 - **Issue/PR templates + release checklist**: **S**
+
   - Nudge maintainers to update `docs/roadmap/backlog.md` when shipping features
   - Ensure PRs include “docs updated / screenshots / cleanup” checkboxes
 
 - **Architecture docs (short, enforce boundaries)**: **S–M**
+
   - Add `docs/architecture.md` (or extend an existing doc): server/client/shared boundaries, slide-type pipeline, runtime cleanup contract
   - Add `docs/deployment.md` (if missing): reverse proxy, backups/restore, upgrades
+
+- **OSS legal clarity**: **S**
+
+  - Add a `LICENSE` file (without this, “open source” adoption is blocked for many orgs)
+
+- **Security baseline hardening (small, route-aware)**: **S–M**
+
+  - Add baseline security headers (careful: embed pages must remain iframe-friendly)
+  - Add request body size limits for JSON endpoints (uploads are base64-in-JSON)
+  - Make rate limiting configurable and not demo-only (at least for login/uploads/exports)
+  - Production guardrail: require auth in `NODE_ENV=production` unless explicitly opted out
+
+- **Docs drift prevention**: **S**
+
+  - Ensure docs don’t reference missing CI/workflows (e.g. deployment workflow files) and add/adjust accordingly
 
 - **Quality gates (incremental, low-dependency)**: **M**
   - Add a minimal test harness for key pure modules (shared slide rendering, validation)
   - Add lint/format consistency checks (keep it lightweight; no bundler)
-
 
 ### Suggested priorities (highest leverage)
 

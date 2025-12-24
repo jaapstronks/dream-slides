@@ -11,12 +11,31 @@ export default {
       maxItems: 5,
       presetSource: 'partnerlogos',
     },
+    // Optional explicit alt text per logo (index-matched to logos[]).
+    // NOTE: kept as simple string fields to avoid a breaking schema change.
+    ...Array.from({ length: 5 }, (_v, idx) => {
+      const i = idx + 1;
+      return {
+        key: `logo${i}Alt`,
+        label: `Logo ${i} alt text (optional)`,
+        type: 'string',
+        required: false,
+        maxLength: 180,
+      };
+    }),
     {
       key: 'bgImage',
       label: 'Achtergrondafbeelding (rechts)',
       type: 'image',
       required: false,
       presetSource: 'backgrounds',
+    },
+    {
+      key: 'bgAlt',
+      label: 'Achtergrondafbeelding alt-tekst (optioneel)',
+      type: 'string',
+      required: false,
+      maxLength: 180,
     },
     {
       key: 'label',
@@ -43,6 +62,7 @@ export default {
   defaults: {
     logos: ['/assets/images/partnerlogos/cif.svg', '/assets/images/partnerlogos/tno.svg'],
     bgImage: '/assets/images/backgrounds/backgroundpic-1.jpg',
+    bgAlt: '',
     label: 'PARTNER',
     title: 'Slide-titel',
     subtitle: 'Optionele ondertitel',
@@ -52,21 +72,27 @@ export default {
     const logosHtml = logos
       .filter((u) => typeof u === 'string' && u.trim())
       .slice(0, 5)
-      .map(
-        (u) =>
-          `<img class="partner-logo" src="${esc(u)}" alt="${esc(
-            pickAltText({
-              src: u,
-              hardFallback: 'Partner logo',
-            })
-          )}" />`
-      )
+      .map((u, idx) => {
+        const key = `logo${idx + 1}Alt`;
+        const explicit =
+          typeof content?.[key] === 'string' ? content[key].trim() : '';
+        const alt = pickAltText({
+          explicit,
+          src: u,
+          hardFallback: 'Partner logo',
+        });
+        return `<img class="partner-logo" src="${esc(u)}" alt="${esc(
+          alt
+        )}" />`;
+      })
       .join('');
 
     const bg =
       typeof content?.bgImage === 'string' && content.bgImage.trim()
         ? content.bgImage.trim()
         : '/assets/images/backgrounds/backgroundpic-1.jpg';
+    const bgAlt =
+      typeof content?.bgAlt === 'string' ? content.bgAlt.trim() : '';
     const label = content?.label ? `<div class="badge">${esc(content.label)}</div>` : '';
     const subtitle = content?.subtitle
       ? `<p class="subtitle">${esc(content.subtitle)}</p>`
@@ -80,7 +106,15 @@ export default {
                 <div class="logo-stack">${logosHtml}</div>
               </div>
               <div class="right">
-                <img class="bg" src="${esc(bg)}" alt="" aria-hidden="true" />
+                ${
+                  bgAlt
+                    ? `<img class="bg" src="${esc(bg)}" alt="${esc(
+                        bgAlt
+                      )}" />`
+                    : `<img class="bg" src="${esc(
+                        bg
+                      )}" alt="" aria-hidden="true" />`
+                }
                 <div class="overlay" aria-hidden="true"></div>
                 <div class="text">
                   ${label}
@@ -94,6 +128,9 @@ export default {
       `;
   },
 };
+
+
+
 
 
 

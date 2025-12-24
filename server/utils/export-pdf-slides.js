@@ -9,6 +9,7 @@ import {
 import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { themeVarsCssText } from './themes.js';
+import { resolveDocLangFromPresentation } from './doc-lang.js';
 
 async function readTextIfExists(p) {
   try {
@@ -147,6 +148,7 @@ export async function buildSlidesPdfHtml(
   { theme = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
+  const docLang = resolveDocLangFromPresentation(pres);
   const appCss = await readCssWithImports(
     repoRoot,
     path.join(repoRoot, 'client', 'styles', 'app.css')
@@ -203,7 +205,7 @@ export async function buildSlidesPdfHtml(
 
   // A4 landscape in CSS pixels varies by browser DPI; we use JS to scale the 1600x900 slide canvas per page.
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(docLang)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

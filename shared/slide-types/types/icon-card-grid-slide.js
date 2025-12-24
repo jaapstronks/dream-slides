@@ -3,25 +3,25 @@ import { phosphorIconUrl } from '../../phosphor-icons.js';
 import { markdownToSafeHtml } from '../../markdown.js';
 
 export default {
-  label: 'Iconen kaarten',
+  label: 'Icon cards',
   fields: [
     {
       key: 'title',
-      label: 'Titel',
+      label: 'Title',
       type: 'string',
       required: true,
       maxLength: 120,
     },
     {
       key: 'subtitle',
-      label: 'Subtitel',
+      label: 'Subtitle',
       type: 'string',
       required: false,
       maxLength: 200,
     },
     {
       key: 'cardCount',
-      label: 'Kaarten',
+      label: 'Cards',
       type: 'enum',
       required: false,
       options: ['1', '2', '3', '4', '5', '6'],
@@ -33,21 +33,21 @@ export default {
       return [
         {
           key: `card${i}Icon`,
-          label: `Kaart ${i} pictogram`,
+          label: `Card ${i} icon`,
           type: 'string',
           required: false,
           maxLength: 40,
         },
         {
           key: `card${i}Title`,
-          label: `Kaart ${i} titel`,
+          label: `Card ${i} title`,
           type: 'string',
           required: false,
           maxLength: 80,
         },
         {
           key: `card${i}Body`,
-          label: `Kaart ${i} tekst`,
+          label: `Card ${i} body`,
           type: 'markdown',
           required: false,
           maxLength: 700,
@@ -55,28 +55,77 @@ export default {
       ];
     }).flat(),
   ],
+  defaultsByLang: {
+    nl: {
+      title: 'Nieuwe titel',
+      subtitle: 'Optionele ondertitel',
+      cardCount: '6',
+      card1Icon: 'lightbulb',
+      card1Title: 'Inzicht',
+      card1Body: 'Korte uitleg.',
+      card2Icon: 'target',
+      card2Title: 'Focus',
+      card2Body: 'Korte uitleg.',
+      card3Icon: 'users',
+      card3Title: 'Samen',
+      card3Body: 'Korte uitleg.',
+      card4Icon: 'gear',
+      card4Title: 'Proces',
+      card4Body: 'Korte uitleg.',
+      card5Icon: 'trend-up',
+      card5Title: 'Groei',
+      card5Body: 'Korte uitleg.',
+      card6Icon: 'shield-check',
+      card6Title: 'Kwaliteit',
+      card6Body: 'Korte uitleg.',
+    },
+    'en-GB': {
+      title: 'New title',
+      subtitle: 'Optional subtitle',
+      cardCount: '6',
+      card1Icon: 'lightbulb',
+      card1Title: 'Insight',
+      card1Body: 'Short explanation.',
+      card2Icon: 'target',
+      card2Title: 'Focus',
+      card2Body: 'Short explanation.',
+      card3Icon: 'users',
+      card3Title: 'Together',
+      card3Body: 'Short explanation.',
+      card4Icon: 'gear',
+      card4Title: 'Process',
+      card4Body: 'Short explanation.',
+      card5Icon: 'trend-up',
+      card5Title: 'Growth',
+      card5Body: 'Short explanation.',
+      card6Icon: 'shield-check',
+      card6Title: 'Quality',
+      card6Body: 'Short explanation.',
+    },
+  },
+  // Back-compat fallback
   defaults: {
-    title: 'Nieuwe titel',
-    subtitle: 'Optionele ondertitel',
+    title: 'New title',
+    subtitle: 'Optional subtitle',
     cardCount: '6',
     card1Icon: 'lightbulb',
-    card1Title: 'Inzicht',
-    card1Body: 'Korte uitleg.',
+    card1Title: 'Insight',
+    card1Body: 'Short explanation.',
     card2Icon: 'target',
     card2Title: 'Focus',
-    card2Body: 'Korte uitleg.',
+    card2Body: 'Short explanation.',
     card3Icon: 'users',
-    card3Title: 'Samen',
-    card3Body: 'Korte uitleg.',
+    card3Title: 'Together',
+    card3Body: 'Short explanation.',
     card4Icon: 'gear',
-    card4Title: 'Proces',
-    card4Body: 'Korte uitleg.',
+    card4Title: 'Process',
+    card4Body: 'Short explanation.',
     card5Icon: 'trend-up',
-    card5Title: 'Groei',
-    card5Body: 'Korte uitleg.',
+    card5Title: 'Growth',
+    card5Body: 'Short explanation.',
     card6Icon: 'shield-check',
-    card6Title: 'Kwaliteit',
-    card6Body: 'Korte uitleg.',
+    card6Title: 'Quality',
+    card6Body: 'Short explanation.',
   },
   renderHtml: (content) => {
     const count = Math.max(1, Math.min(6, Number(content?.cardCount || 6) || 6));
@@ -106,7 +155,7 @@ export default {
               ${iconHtml}
             </div>
             <div class="icon-card-body">
-              <h3 class="icon-card-title">${esc(title || 'Titel')}</h3>
+              <h3 class="icon-card-title">${esc(title || 'Title')}</h3>
               <div class="icon-card-text">
                 ${markdownToSafeHtml(bodyRaw)}
               </div>
@@ -130,6 +179,8 @@ export default {
       `;
   },
 };
+
+
 
 
 

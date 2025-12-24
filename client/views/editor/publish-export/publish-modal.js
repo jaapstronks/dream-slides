@@ -1,3 +1,5 @@
+import { t } from '../../../lib/ui-i18n.js';
+
 export function openPublishModal({
   h,
   api,
@@ -45,17 +47,20 @@ export function openPublishModal({
     class: 'row spread',
   });
   header.append(
-    h('h2', { text: 'Gepubliceerd' }),
+    h('h2', { text: t('editor.publishModal.title', 'Published') }),
     h('button', {
       class: 'btn btn-secondary',
-      text: 'Sluiten',
+      text: t('common.close', 'Close'),
       onclick: () => close(),
     })
   );
 
   const topHelp = h('div', {
     class: 'help publish-top-help',
-    text: 'Kopieer hieronder de publieke link of embed-code. Tip: de publieke link staat ook op je clipboard.',
+    text: t(
+      'editor.publishModal.help',
+      'Copy the public link or embed code below. Tip: the public link is already on your clipboard.'
+    ),
   });
 
   const slugRow = (() => {
@@ -68,12 +73,12 @@ export function openPublishModal({
     const wrap = h('div', { class: 'publish-field' });
     const head = h('div', { class: 'publish-field-head' });
     head.append(
-      h('div', { class: 'publish-field-label', text: 'Slug' }),
+      h('div', { class: 'publish-field-label', text: t('editor.publishModal.slug', 'Slug') }),
       h('div', { class: 'publish-field-actions' }, [
         h('button', {
           class: 'btn btn-secondary',
           type: 'button',
-          text: 'Opslaan',
+          text: t('common.save', 'Save'),
           onclick: async () => {
             try {
               const resp = await api(
@@ -85,7 +90,7 @@ export function openPublishModal({
               );
               pres.published = pres.published || {};
               pres.published.slug = resp.slug;
-              status.textContent = 'Opgeslagen.';
+              status.textContent = t('editor.publishModal.saved', 'Saved.');
               input.value = resp.slug;
             } catch (e) {
               status.textContent = String(e?.message || e);
@@ -97,12 +102,15 @@ export function openPublishModal({
     const input = h('input', {
       class: 'form-input publish-field-input',
       value: currentSlug,
-      placeholder: 'bijv. mijn-presentatie',
+      placeholder: t('editor.publishModal.slugPlaceholder', 'e.g. my-presentation'),
     });
     const status = h('div', {
       class: 'help publish-field-status',
       text:
-        'Tip: bestaande links blijven werken (ze redirecten naar de nieuwe slug).',
+        t(
+          'editor.publishModal.slugHint',
+          'Tip: existing links will keep working (they redirect to the new slug).'
+        ),
     });
     wrap.append(head, input, status);
     return wrap;
@@ -114,9 +122,9 @@ export function openPublishModal({
     if (!publishId) return h('div', { hidden: true });
     return h('div', { class: 'publish-field' }, [
       h('div', { class: 'publish-field-head' }, [
-        h('div', { class: 'publish-field-label', text: 'Publicatie' }),
+        h('div', { class: 'publish-field-label', text: t('editor.publishModal.publication', 'Publication') }),
       ]),
-      h('div', { class: 'help', text: 'Je kunt de publicatie ook weer intrekken.' }),
+      h('div', { class: 'help', text: t('editor.publishModal.unpublishHint', 'You can also unpublish later.') }),
       h(
         'div',
         {
@@ -126,10 +134,13 @@ export function openPublishModal({
           h('button', {
             class: 'btn btn-danger',
             type: 'button',
-            text: 'Depubliceren',
+            text: t('editor.publish.unpublish', 'Unpublish'),
             onclick: async () => {
               const ok = confirm(
-                'Depubliceren?\n\nDit maakt de publieke link en embed-links ongeldig. Iedereen met een gedeelde /p/ of /embed/ link kan de presentatie dan niet meer openen.\n\nAls je deze link gebruikt in een website, uitnodiging, follow-along, notes/QR of andere tooling, zal dat ook niet meer werken.'
+                t(
+                  'editor.publish.unpublish.confirm',
+                  'Unpublish?\n\nThis will invalidate the public link and embed links. Anyone with a shared /p/ or /embed/ link will no longer be able to open the presentation.\n\nIf you use this link in a website, invite, follow-along, notes/QR or other tooling, it will stop working there too.'
+                )
               );
               if (!ok) return;
               try {
@@ -196,13 +207,13 @@ export function openPublishModal({
       h('button', {
         class: 'btn btn-secondary',
         type: 'button',
-        text: 'Kopieer',
+        text: t('common.copy', 'Copy'),
         onclick: async () => {
           const ok = await copyToClipboard(value);
           showStatus(
             ok
-              ? 'Gekopieerd.'
-              : 'Kopiëren mislukt (selecteer en kopieer handmatig).'
+              ? t('common.copied', 'Copied')
+              : t('common.copyFailed', 'Copy failed (select and copy manually).')
           );
           try {
             fieldEl.focus?.();

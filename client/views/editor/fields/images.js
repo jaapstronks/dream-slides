@@ -1,4 +1,5 @@
 import { TITLE_BG_PRESETS } from '../editor-utils.js';
+import { t } from '../../../lib/ui-i18n.js';
 
 export function createImageFields({
   h,
@@ -7,18 +8,32 @@ export function createImageFields({
   openImageLibraryPicker,
   readFileAsDataUrl,
   features,
+  pres,
+  normalizeLang,
+  otherLang,
   markDirty,
   scheduleUiRefresh,
   rerenderEditor,
 } = {}) {
   const flags = features && typeof features === 'object' ? features : {};
   const uploadsDisabled = !!flags.disableUploads;
+  const normalizeUrl = (x) => {
+    if (typeof x === 'string') return x.trim();
+    if (x && typeof x === 'object' && typeof x.url === 'string')
+      return x.url.trim();
+    return '';
+  };
+  const normalizeUrlList = (arr) =>
+    (Array.isArray(arr) ? arr : [])
+      .map(normalizeUrl)
+      .filter(Boolean);
+
   const fieldImage = (slide, field, onUploadedUrl) => {
     const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
       h('div', {
         class: 'field-label',
-        text: field?.label || 'Afbeelding',
+        text: field?.label || t('editor.image.fieldLabel', 'Image'),
       })
     );
     const preview = h('div', { class: 'help' });
@@ -37,7 +52,7 @@ export function createImageFields({
       row.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Verwijderen',
+          text: t('common.delete', 'Delete'),
           onclick: () => onUploadedUrl(''),
         })
       );
@@ -46,19 +61,64 @@ export function createImageFields({
     row.append(
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Kies uit beeldbank…',
+        text: t(
+          'editor.image.chooseOrUpload',
+          'Choose / upload…'
+        ),
         onclick: () => {
+          const activeLang =
+            normalizeLang?.(pres?.i18n?.active) || 'nl';
+          const other =
+            typeof otherLang === 'function' ? otherLang(activeLang) : null;
+
+          const setAltForLang = (lang, alt) => {
+            const l = normalizeLang?.(lang);
+            if (!l) return;
+            // If this language is the active editor buffer, update the slide object directly.
+            if (l === activeLang) {
+              slide.content = slide.content && typeof slide.content === 'object' ? slide.content : {};
+              slide.content.alt = typeof alt === 'string' ? alt : '';
+              return;
+            }
+            // Otherwise, only update if the other language version exists locally.
+            const ver = pres?.i18n?.versions?.[l];
+            const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+            if (!slides) return;
+            const tgt = slides.find((s) => s?.id === slide?.id);
+            if (!tgt) return;
+            tgt.content = tgt.content && typeof tgt.content === 'object' ? tgt.content : {};
+            tgt.content.alt = typeof alt === 'string' ? alt : '';
+          };
+
           openImageLibraryPicker?.({
-            title: 'Beeldbank: kies een afbeelding',
+            title: t(
+              'editor.image.libraryTitle',
+              'Images'
+            ),
             allowCaptionCredit: 'caption' in (slide?.content || {}),
+            context: {
+              presentationTitle: typeof pres?.title === 'string' ? pres.title : '',
+              slideId: slide?.id || '',
+              slideType: slide?.type || '',
+              slideTitle:
+                slide?.content && typeof slide.content === 'object' && typeof slide.content.title === 'string'
+                  ? slide.content.title
+                  : '',
+            },
             onPick: (it, { applyCaptionCredit } = {}) => {
               onUploadedUrl(it?.url || '');
 
-              if (slide?.content && typeof slide.content === 'object') {
-                slide.content.altNl = it?.altNl || '';
-                slide.content.altEn = it?.altEn || '';
-                slide.content.photographer = it?.photographer || '';
-                slide.content.imageTitle = it?.title || '';
+              slide.content =
+                slide.content && typeof slide.content === 'object'
+                  ? slide.content
+                  : {};
+
+              const alts =
+                it?.alts && typeof it.alts === 'object' ? it.alts : {};
+              // Write alt into BOTH language buffers (if the other version exists),
+              // while keeping alt as a single per-language translatable field.
+              setAltForLang(activeLang, alts?.[activeLang] || '');
+              if (other) setAltForLang(other, alts?.[other] || '');
 
                 if (
                   applyCaptionCredit &&
@@ -67,9 +127,8 @@ export function createImageFields({
                   typeof it?.photographer === 'string' &&
                   it.photographer.trim()
                 ) {
-                  slide.content.caption = `Foto: ${it.photographer.trim()}`;
+                  slide.content.caption = `${t('editor.image.photoCreditPrefix', 'Photo:')} ${it.photographer.trim()}`;
                 }
-              }
 
               markDirty?.();
               rerenderEditor?.();
@@ -78,44 +137,20 @@ export function createImageFields({
           });
         },
       }),
-      uploadsDisabled
-        ? null
-        : (() => {
-            const uploadInput = h('input', {
-              type: 'file',
-              accept: 'image/*,.svg',
-              hidden: true,
-            });
-            uploadInput.addEventListener('change', async () => {
-              const file = uploadInput.files?.[0];
-              if (!file) return;
-              const dataUrl = await readFileAsDataUrl(file);
-              const saved = await api('/api/uploads', {
-                method: 'POST',
-                body: JSON.stringify({
-                  dataUrl,
-                  originalName: file.name,
-                }),
-              });
-              uploadInput.value = '';
-              onUploadedUrl(saved.url);
-            });
-
-            const btn = h('button', {
-              class: 'btn btn-secondary',
-              text: 'Upload eigen afbeelding…',
-              onclick: () => uploadInput.click(),
-            });
-            return h('div', {}, [btn, uploadInput]);
-          })()
     );
     wrap.append(row);
 
-    const presetUrls = field?.presetSource === 'backgrounds' ? BACKGROUNDS : [];
+    const presetUrls =
+      field?.presetSource === 'backgrounds'
+        ? normalizeUrlList(BACKGROUNDS)
+        : [];
     if (presetUrls.length) {
       const presetsWrap = h('div', { class: 'stack' });
       presetsWrap.append(
-        h('div', { class: 'help', text: 'Vooraf ingestelde afbeeldingen' })
+        h('div', {
+          class: 'help',
+          text: t('editor.image.presets', 'Preset images'),
+        })
       );
       const grid = h('div', {
         class: 'row is-wrap is-start',
@@ -145,14 +180,23 @@ export function createImageFields({
       h('div', {
         class: 'help',
         text: uploadsDisabled
-          ? 'Kies uit de beeldbank (aanbevolen). Uploads zijn uitgeschakeld.'
-          : 'Kies uit de beeldbank (aanbevolen) of upload een eigen afbeelding (custom).',
+          ? t(
+              'editor.image.help.uploadsDisabled',
+              'Choose from the library (recommended). Uploads are disabled.'
+            )
+          : t(
+              'editor.image.help.withUploads',
+              'Choose from the library (recommended) or upload a new image.'
+            ),
       }),
       uploadsDisabled
         ? null
         : h('div', {
             class: 'help',
-            text: 'Afbeeldingen worden lokaal opgeslagen in /server/uploads en via URL gebruikt.',
+            text: t(
+              'editor.image.help.storage',
+              'Images are stored locally in /server/uploads and used via URL.'
+            ),
           })
     );
 
@@ -178,7 +222,7 @@ export function createImageFields({
       controls.append(
         h('button', {
           class: 'btn btn-danger',
-          text: 'Verwijderen',
+          text: t('common.delete', 'Delete'),
           onclick: () => onUploadedUrl(''),
         })
       );
@@ -186,52 +230,77 @@ export function createImageFields({
     controls.append(
       h('button', {
         class: 'btn btn-secondary',
-        text: 'Kies',
+        text: t('editor.image.chooseOrUpload', 'Choose / upload…'),
         onclick: () => {
+          const activeLang =
+            normalizeLang?.(pres?.i18n?.active) || 'nl';
+          const other =
+            typeof otherLang === 'function' ? otherLang(activeLang) : null;
+          const setBgAltForLang = (lang, alt) => {
+            const l = normalizeLang?.(lang);
+            if (!l) return;
+            if (l === activeLang) {
+              slide.content =
+                slide.content && typeof slide.content === 'object'
+                  ? slide.content
+                  : {};
+              slide.content.bgAlt = typeof alt === 'string' ? alt : '';
+              return;
+            }
+            const ver = pres?.i18n?.versions?.[l];
+            const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+            if (!slides) return;
+            const tgt = slides.find((s) => s?.id === slide?.id);
+            if (!tgt) return;
+            tgt.content =
+              tgt.content && typeof tgt.content === 'object'
+                ? tgt.content
+                : {};
+            tgt.content.bgAlt = typeof alt === 'string' ? alt : '';
+          };
+
           openImageLibraryPicker?.({
-            title: 'Beeldbank: kies achtergrondafbeelding',
+            title: t(
+              'editor.image.bgLibraryTitle',
+              'Background images'
+            ),
             allowCaptionCredit: false,
-            onPick: (it) => onUploadedUrl(it?.url || ''),
+            context: {
+              presentationTitle: typeof pres?.title === 'string' ? pres.title : '',
+              slideId: slide?.id || '',
+              slideType: slide?.type || '',
+              slideTitle:
+                slide?.content && typeof slide.content === 'object' && typeof slide.content.title === 'string'
+                  ? slide.content.title
+                  : '',
+            },
+            onPick: (it) => {
+              onUploadedUrl(it?.url || '');
+              const alts =
+                it?.alts && typeof it.alts === 'object' ? it.alts : {};
+              setBgAltForLang(activeLang, alts?.[activeLang] || '');
+              if (other) setBgAltForLang(other, alts?.[other] || '');
+              markDirty?.();
+              rerenderEditor?.();
+              scheduleUiRefresh?.();
+            },
           });
         },
-      }),
-      uploadsDisabled
-        ? null
-        : (() => {
-            const uploadInput = h('input', {
-              type: 'file',
-              accept: 'image/*,.svg',
-              hidden: true,
-            });
-            uploadInput.addEventListener('change', async () => {
-              const file = uploadInput.files?.[0];
-              if (!file) return;
-              const dataUrl = await readFileAsDataUrl(file);
-              const saved = await api('/api/uploads', {
-                method: 'POST',
-                body: JSON.stringify({
-                  dataUrl,
-                  originalName: file.name,
-                }),
-              });
-              uploadInput.value = '';
-              onUploadedUrl(saved.url);
-            });
-            controls.append(uploadInput);
-            return h('button', {
-              class: 'btn btn-secondary',
-              text: 'Upload',
-              onclick: () => uploadInput.click(),
-            });
-          })()
+      })
     );
     wrap.append(controls);
     wrap.append(
       h('div', {
         class: 'help',
         text: uploadsDisabled
-          ? 'Kies een bestaande afbeelding uit de beeldbank. Uploads zijn uitgeschakeld.'
-          : 'Kies een bestaande afbeelding uit de beeldbank, of upload een eigen afbeelding voor alleen deze slide.',
+          ? t(
+              'editor.image.bgHelp.uploadsDisabled',
+              'Choose an existing image from the library. Uploads are disabled.'
+            )
+          : t(
+              'editor.image.bgHelp.withUploads',
+              'Choose an existing image from the library, or upload a new one.'
+            ),
       })
     );
 
@@ -251,7 +320,10 @@ export function createImageFields({
     if (presetUrls.length) {
       const presetsWrap = h('div', { class: 'stack card-group' });
       presetsWrap.append(
-        h('div', { class: 'card-group-title', text: 'Standaard achtergronden' })
+        h('div', {
+          class: 'card-group-title',
+          text: t('editor.image.defaultBackgrounds', 'Default backgrounds'),
+        })
       );
       const grid = h('div', {
         class: 'row is-wrap is-start',
@@ -283,7 +355,10 @@ export function createImageFields({
   const fieldImages = (slide, field, presetUrls, onChange) => {
     const wrap = h('div', { class: 'stack is-field' });
     wrap.append(
-      h('div', { class: 'field-label', text: field?.label || 'Images' })
+      h('div', {
+        class: 'field-label',
+        text: field?.label || t('editor.images.fieldLabel', 'Images'),
+      })
     );
 
     const maxItems = Number(field?.maxItems || 0) || null;
@@ -291,12 +366,18 @@ export function createImageFields({
       ? slide.content[field.key]
       : [];
     const set = new Set(current);
-    const presetSet = new Set(Array.isArray(presetUrls) ? presetUrls : []);
+    const normalizedPresets = normalizeUrlList(presetUrls);
+    const presetSet = new Set(normalizedPresets);
 
     // Presets
     const presets = h('div', { class: 'stack is-field' });
-    presets.append(h('div', { class: 'help', text: 'Vooraf ingestelde logo’s' }));
-    for (const url of Array.isArray(presetUrls) ? presetUrls : []) {
+    presets.append(
+      h('div', {
+        class: 'help',
+        text: t('editor.images.presets.logos', 'Preset logos'),
+      })
+    );
+    for (const url of normalizedPresets) {
       const row = h('label', {
         class: 'row',
       });
@@ -327,10 +408,18 @@ export function createImageFields({
     // Current selection preview + remove
     const selected = h('div', { class: 'stack is-field' });
     selected.append(
-      h('div', { class: 'help', text: "Geselecteerde logo's" })
+      h('div', {
+        class: 'help',
+        text: t('editor.images.selectedLogos', 'Selected logos'),
+      })
     );
     if (!current.length) {
-      selected.append(h('div', { class: 'help', text: 'Geen geselecteerd' }));
+      selected.append(
+        h('div', {
+          class: 'help',
+          text: t('editor.images.noneSelected', 'None selected'),
+        })
+      );
     } else {
       for (const url of current) {
         const isPreset = presetSet.has(url);
@@ -348,14 +437,17 @@ export function createImageFields({
           row.append(
             h('div', {
               class: 'help',
-              text: 'Vooraf ingesteld (vink hierboven uit om te verwijderen)',
+              text: t(
+                'editor.images.presetHint',
+                'Preset (uncheck above to remove)'
+              ),
             })
           );
         } else {
           row.append(
             h('button', {
               class: 'btn btn-danger',
-              text: 'Verwijderen',
+              text: t('common.delete', 'Delete'),
               onclick: () => onChange(current.filter((u) => u !== url)),
             })
           );
@@ -365,14 +457,105 @@ export function createImageFields({
     }
     wrap.append(selected);
 
+    // Add from shared library (works even when uploads are disabled)
+    if (typeof openImageLibraryPicker === 'function') {
+      const addFromLib = h('div', { class: 'stack is-field' });
+      addFromLib.append(
+        h('div', {
+          class: 'help',
+          text: t(
+            'editor.images.addFromLibrary.help',
+            'Add from the shared library'
+          ),
+        }),
+        h('button', {
+          class: 'btn btn-secondary',
+          text: t(
+            'editor.images.addFromLibrary',
+            'Add from library…'
+          ),
+          onclick: () => {
+            const activeLang =
+              normalizeLang?.(pres?.i18n?.active) || 'nl';
+            const other =
+              typeof otherLang === 'function' ? otherLang(activeLang) : null;
+            const setAltForLogoIndex = (lang, idx, alt) => {
+              const l = normalizeLang?.(lang);
+              if (!l) return;
+              const key = `logo${idx + 1}Alt`;
+              // Only set if that key exists on the slide content (opt-in).
+              if (
+                !slide?.content ||
+                typeof slide.content !== 'object' ||
+                !(key in slide.content)
+              )
+                return;
+              if (l === activeLang) {
+                slide.content[key] = typeof alt === 'string' ? alt : '';
+                return;
+              }
+              const ver = pres?.i18n?.versions?.[l];
+              const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+              if (!slides) return;
+              const tgt = slides.find((s) => s?.id === slide?.id);
+              if (!tgt) return;
+              tgt.content =
+                tgt.content && typeof tgt.content === 'object'
+                  ? tgt.content
+                  : {};
+              tgt.content[key] = typeof alt === 'string' ? alt : '';
+            };
+
+            openImageLibraryPicker?.({
+              title: t('editor.images.libraryTitle', 'Images'),
+              allowCaptionCredit: false,
+              onPick: (it) => {
+                const url = typeof it?.url === 'string' ? it.url.trim() : '';
+                if (!url) return;
+                const next = Array.isArray(slide.content?.[field.key])
+                  ? slide.content[field.key].slice()
+                  : [];
+                const wasPresent = next.includes(url);
+                next.push(url);
+                const deduped = Array.from(
+                  new Set(next.filter((u) => typeof u === 'string' && u.trim()))
+                );
+                onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
+
+                // If this slide has per-logo alt fields (like split-partner-title-slide),
+                // auto-fill the alt for the newly added logo index.
+                if (!wasPresent) {
+                  const idx = deduped.indexOf(url);
+                  const alts =
+                    it?.alts && typeof it.alts === 'object' ? it.alts : {};
+                  setAltForLogoIndex(activeLang, idx, alts?.[activeLang] || '');
+                  if (other) setAltForLogoIndex(other, idx, alts?.[other] || '');
+                  markDirty?.();
+                  rerenderEditor?.();
+                  scheduleUiRefresh?.();
+                }
+              },
+            });
+          },
+        })
+      );
+      wrap.append(addFromLib);
+    }
+
     // Upload custom logos
     const up = h('div', { class: 'stack is-field' });
     up.append(
       h('div', {
         class: 'help',
         text: uploadsDisabled
-          ? "Aangepaste logo's uploaden is uitgeschakeld."
-          : "Aangepaste logo's uploaden (worden toegevoegd aan de selectie)",
+          ? t(
+              'editor.images.upload.disabled',
+              'Uploading custom logos is disabled.'
+            )
+          : t(
+              'editor.images.upload.help',
+              'Upload custom logos (they will be added to the selection)'
+            ),
       })
     );
     if (!uploadsDisabled) {

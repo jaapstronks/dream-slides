@@ -2,6 +2,7 @@ import { oneLine, slideLabel, slidePrimaryLabel } from './editor-utils.js';
 import { attachSlideListKeyNavigation } from './slide-list/keyboard-nav.js';
 import { makeDragGhost } from './slide-list/drag-ghost.js';
 import { createInsertRow } from './slide-list/insert-row.js';
+import { t } from '../../lib/ui-i18n.js';
 import {
   findFirstMatchInSlide,
   normalizeQuery,
@@ -140,7 +141,10 @@ export function setupSlideList({
       slideListEl.append(
         h('div', {
           class: 'help slides-search-hint',
-          text: 'Zoekresultaten — leeg het zoekveld om te herschikken of slides toe te voegen.',
+          text: t(
+            'editor.slideList.searchHint',
+            'Search results — clear the search box to reorder or add slides.'
+          ),
         })
       );
     } else {
@@ -152,7 +156,7 @@ export function setupSlideList({
       slideListEl.append(
         h('div', {
           class: 'help slides-search-empty',
-          text: 'Geen slides gevonden.',
+          text: t('editor.slideList.empty', 'No slides found.'),
         })
       );
       return {
@@ -174,7 +178,12 @@ export function setupSlideList({
       item.tabIndex = -1;
       item.setAttribute('role', 'button');
       const originalIdx = indexById.has(s.id) ? indexById.get(s.id) : idx;
-      item.setAttribute('aria-label', `Selecteer slide ${Number(originalIdx) + 1}`);
+      item.setAttribute(
+        'aria-label',
+        t('editor.slideList.selectSlideN', 'Select slide {n}', {
+          n: Number(originalIdx) + 1,
+        })
+      );
       const isDisabled =
         s?.type === 'follow-invite-slide' &&
         s?.content &&
@@ -195,13 +204,17 @@ export function setupSlideList({
         class: 'slide-left',
         'data-drag-tip': (() => {
           if (searchActive) return '';
-          if (!isCollapsed) return 'Sleep om te herschikken';
-          const t = String(primary || '').trim();
+          if (!isCollapsed)
+            return t('editor.slideList.dragToReorder', 'Drag to reorder');
+          const primaryText = String(primary || '').trim();
           // Keep it short-ish; this is a hover tooltip in collapsed rail mode.
-          const label = t.length > 70 ? `${t.slice(0, 67).trim()}…` : t;
+          const label =
+            primaryText.length > 70
+              ? `${primaryText.slice(0, 67).trim()}…`
+              : primaryText;
           return label
-            ? `${Number(originalIdx) + 1}. ${label} • Sleep om te herschikken`
-            : `${Number(originalIdx) + 1}. Slide • Sleep om te herschikken`;
+            ? `${Number(originalIdx) + 1}. ${label} • ${t('editor.slideList.dragToReorder', 'Drag to reorder')}`
+            : `${Number(originalIdx) + 1}. ${t('editor.slideList.slide', 'Slide')} • ${t('editor.slideList.dragToReorder', 'Drag to reorder')}`;
         })(),
       });
       leftCol.append(
@@ -211,7 +224,7 @@ export function setupSlideList({
           : h('div', {
               class: 'drag-handle slide-drag-hint',
               'aria-hidden': 'true',
-              title: 'Sleep om te herschikken',
+              title: t('editor.slideList.dragToReorder', 'Drag to reorder'),
             })
       );
 
@@ -243,7 +256,10 @@ export function setupSlideList({
               [
                 h('span', {
                   class: 'slide-search-src',
-                  text: match.source === 'notes' ? 'Notes: ' : 'Tekst: ',
+                  text:
+                    match.source === 'notes'
+                      ? t('editor.slideList.src.notes', 'Notes: ')
+                      : t('editor.slideList.src.text', 'Text: '),
                 }),
                 ...renderHighlightedText(h, match.snippet, q),
               ]
@@ -255,13 +271,19 @@ export function setupSlideList({
         h('div', { class: 'slide-subline' }, [
           h('div', {
             class: 'slide-type-pill',
-            text: SLIDE_TYPES[s.type]?.label || s.type,
+            text: t(
+              SLIDE_TYPES[s.type]?.labelKey || `slideType.${s.type}.label`,
+              SLIDE_TYPES[s.type]?.label || s.type
+            ),
           }),
           isDisabled
             ? h('div', {
                 class: 'slide-type-pill',
-                text: 'Niet gebruikt',
-                title: 'Deze slide wordt overgeslagen tijdens presenteren',
+                text: t('editor.slide.disabled', 'Not used'),
+                title: t(
+                  'editor.slide.disabled.title',
+                  'This slide is skipped during presenting.'
+                ),
               })
             : null,
         ]),
@@ -304,7 +326,10 @@ export function setupSlideList({
         const ghost = makeDragGhost({
           num: idx + 1,
           title: slidePrimaryLabel(s, SLIDE_TYPES),
-          typeLabel: SLIDE_TYPES[s.type]?.label || s.type,
+          typeLabel: t(
+            SLIDE_TYPES[s.type]?.labelKey || `slideType.${s.type}.label`,
+            SLIDE_TYPES[s.type]?.label || s.type
+          ),
         });
         try {
           e.dataTransfer.setDragImage(ghost, 18, 18);

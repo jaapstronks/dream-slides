@@ -186,6 +186,10 @@ export function normalizeI18n(pres) {
   i18n.dominant = dominant;
   if (active) i18n.active = active;
 
+  // Keep a deck-level language hint for exports/public HTML.
+  // Only set when missing/invalid so user overrides are respected.
+  if (!normalizeLang(pres.lang)) pres.lang = dominant;
+
   // Ensure the active language (if present) gets updated from the top-level fields.
   // This lets the editor POST/PUT the "currently edited" language in pres.title/slides
   // while the server keeps top-level synced with the dominant language for compatibility.
@@ -243,6 +247,9 @@ export function normalizeI18n(pres) {
     pres.slides = Array.isArray(dv.slides) ? dv.slides : pres.slides;
   }
 }
+
+
+
 
 
 

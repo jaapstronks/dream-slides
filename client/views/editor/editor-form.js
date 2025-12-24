@@ -12,8 +12,10 @@ import { renderChartSlideForm } from './editor-form/slide-forms/chart.js';
 import { renderTableSlideForm } from './editor-form/slide-forms/table.js';
 import { renderTeamCardsForm } from './editor-form/slide-forms/team-cards.js';
 import { renderLogoWallForm } from './editor-form/slide-forms/logo-wall.js';
+import { renderImagePositionPicker } from './editor-form/image-position-picker.js';
 import { newId } from '../../lib/id.js';
 import { debugLog } from '../../lib/debug.js';
+import { t } from '../../lib/ui-i18n.js';
 
 export function createRerenderEditor({
   h,
@@ -34,6 +36,7 @@ export function createRerenderEditor({
 } = {}) {
   const {
     fieldText,
+    fieldNumber,
     fieldTextarea,
     fieldEnum,
     fieldGrid,
@@ -58,7 +61,10 @@ export function createRerenderEditor({
     header.append(
       h('div', {
         class: 'pill',
-        text: SLIDE_TYPES[slide.type]?.label || slide.type,
+        text: t(
+          SLIDE_TYPES[slide.type]?.labelKey || `slideType.${slide.type}.label`,
+          SLIDE_TYPES[slide.type]?.label || slide.type
+        ),
       }),
       headerActions
     );
@@ -66,9 +72,11 @@ export function createRerenderEditor({
       headerActions.append(
         h('button', {
           class: 'btn btn-secondary',
-          text: 'Vul slide…',
-          title:
-            'Vul deze slide met een vertaling vanuit de andere taal (met preview)',
+          text: t('editor.slide.fillTranslation', 'Fill slide…'),
+          title: t(
+            'editor.slide.fillTranslation.title',
+            'Fill this slide from the other language (with preview).'
+          ),
           onclick: async () => {
             try {
               await onTranslateSlide?.({ slideId: slide.id });
@@ -80,7 +88,7 @@ export function createRerenderEditor({
         }),
         h('button', {
           class: 'btn btn-secondary',
-          text: 'Dupliceren',
+          text: t('editor.slide.duplicate', 'Duplicate'),
           onclick: () => {
             const clone = structuredClone(slide);
             clone.id = newId();
@@ -109,9 +117,17 @@ export function createRerenderEditor({
         }),
         h('button', {
           class: 'btn btn-danger',
-          text: 'Verwijderen',
+          text: t('editor.slide.delete', 'Delete'),
           onclick: () => {
-            if (!confirm('Deze slide verwijderen?')) return;
+            if (
+              !confirm(
+                t(
+                  'editor.slide.deleteConfirm',
+                  'Delete this slide?'
+                )
+              )
+            )
+              return;
             pres.slides = pres.slides.filter(
               (s) => s.id !== slide.id
             );
@@ -129,9 +145,11 @@ export function createRerenderEditor({
       headerActions.append(
         h('div', {
           class: 'pill',
-          text: 'Automatisch',
-          title:
-            'Deze slide wordt automatisch beheerd. Je kunt hem wel aan/uit zetten.',
+          text: t('editor.slide.automatic', 'Automatic'),
+          title: t(
+            'editor.slide.automatic.title',
+            'This slide is managed automatically. You can still toggle it on/off.'
+          ),
         })
       );
     }
@@ -154,6 +172,7 @@ export function createRerenderEditor({
       PARTNER_LOGOS,
       fieldRenderers: {
         fieldText,
+        fieldNumber,
         fieldTextarea,
         fieldEnum,
         fieldGrid,
@@ -226,6 +245,7 @@ export function createRerenderEditor({
         slide,
         add,
         used,
+        renderField,
         fieldGrid,
         fieldText,
         fieldImage,
@@ -241,6 +261,7 @@ export function createRerenderEditor({
         slide,
         add,
         used,
+        renderField,
         fieldGrid,
         fieldText,
         fieldImage,
@@ -340,12 +361,50 @@ export function createRerenderEditor({
         rerenderEditor,
         scheduleUiRefresh,
       });
+    } else if (slide.type === 'image-slide') {
+      // Image slide: focus picker is much nicer UX than raw X/Y inputs.
+      add('title');
+      add('subtitle');
+      add('image');
+      add('caption');
+      add('imageRole');
+      if (String(slide?.content?.imageRole || 'content') !== 'decorative') {
+        add('alt');
+      }
+      add('layout');
+
+      const fxField = fieldByKey.get('focusX');
+      const fyField = fieldByKey.get('focusY');
+      if (fxField || fyField) {
+        used.add('focusX');
+        used.add('focusY');
+        const isCropping =
+          String(slide?.content?.layout || 'full') !== 'centered';
+        const el = renderImagePositionPicker({
+          h,
+          mode: isCropping ? 'cover' : 'contain',
+          imageUrl: slide?.content?.image,
+          containerSelector:
+            '.preview-panel .thumb.is-clickable-preview .slide-image-centered .frame',
+          focusX: slide?.content?.focusX,
+          focusY: slide?.content?.focusY,
+          onChange: ({ focusX, focusY } = {}) => {
+            slide.content.focusX = focusX;
+            slide.content.focusY = focusY;
+            markDirty?.();
+            scheduleUiRefresh?.();
+          },
+        });
+        if (el) form.append(el);
+      }
     } else if (slide.type === 'image-text-slide') {
       // Image+text: keep the two small layout toggles side-by-side.
       add('image');
       add('caption');
-      add('altNl');
-      add('altEn');
+      add('imageRole');
+      if (String(slide?.content?.imageRole || 'content') !== 'decorative') {
+        add('alt');
+      }
 
       const sideField = fieldByKey.get('imageSide');
       const fitField = fieldByKey.get('imageFit');
@@ -356,6 +415,31 @@ export function createRerenderEditor({
         const fitEl = fitField ? renderField(fitField) : null;
         const row = fieldGrid([sideEl, fitEl], 2);
         if (row) form.append(row);
+      }
+
+      const fxField = fieldByKey.get('focusX');
+      const fyField = fieldByKey.get('focusY');
+      if (fxField || fyField) {
+        used.add('focusX');
+        used.add('focusY');
+        const isCropping =
+          String(slide?.content?.imageFit || 'cover') !== 'contain';
+        const el = renderImagePositionPicker({
+          h,
+          mode: isCropping ? 'cover' : 'contain',
+          imageUrl: slide?.content?.image,
+          containerSelector:
+            '.preview-panel .thumb.is-clickable-preview .slide-image-text.is-image-contain .frame',
+          focusX: slide?.content?.focusX,
+          focusY: slide?.content?.focusY,
+          onChange: ({ focusX, focusY } = {}) => {
+            slide.content.focusX = focusX;
+            slide.content.focusY = focusY;
+            markDirty?.();
+            scheduleUiRefresh?.();
+          },
+        });
+        if (el) form.append(el);
       }
 
       add('title');

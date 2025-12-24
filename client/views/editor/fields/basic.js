@@ -25,6 +25,46 @@ export function createBasicFields({ h } = {}) {
     ]);
   };
 
+  const fieldNumber = (label, value, onChange, opts = {}) => {
+    const input = h('input', {
+      class: 'form-input',
+      type: 'number',
+      value: value == null ? '' : String(value),
+    });
+    if (opts?.required) input.required = true;
+    if (opts?.min != null) input.min = String(opts.min);
+    if (opts?.max != null) input.max = String(opts.max);
+    if (opts?.step != null) input.step = String(opts.step);
+    if (typeof opts?.placeholder === 'string')
+      input.placeholder = opts.placeholder;
+    input.addEventListener('input', () => {
+      const raw = String(input.value ?? '');
+      if (!raw.trim()) {
+        onChange('');
+        return;
+      }
+      const n = Number(raw);
+      if (Number.isNaN(n)) {
+        onChange('');
+        return;
+      }
+      onChange(n);
+    });
+    const helpText =
+      typeof opts?.helpText === 'string' ? opts.helpText : '';
+    const labelRightEl = opts?.labelRightEl || null;
+    return h('div', { class: 'stack is-field' }, [
+      labelRightEl
+        ? h('div', { class: 'field-head' }, [
+            h('div', { class: 'field-label', text: label }),
+            h('div', { class: 'field-actions' }, [labelRightEl]),
+          ])
+        : h('div', { class: 'field-label', text: label }),
+      input,
+      helpText ? h('div', { class: 'help', text: helpText }) : null,
+    ]);
+  };
+
   const fieldTextarea = (label, value, helpText, onChange, opts = {}) => {
     const ta = h('textarea', {
       class: 'form-input form-textarea-lg',
@@ -71,7 +111,7 @@ export function createBasicFields({ h } = {}) {
     ]);
   };
 
-  return { fieldText, fieldTextarea, fieldSelect };
+  return { fieldText, fieldNumber, fieldTextarea, fieldSelect };
 }
 
 
