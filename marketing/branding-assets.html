@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dreamslides - Brand Guidelines</title>
+  <style>
+    :root {
+      /* Brand Colors - Direction 2 Refined */
+      --brand-primary: #7C3AED;
+      /* Violet 600 */
+      --brand-light: #A78BFA;
+      /* Violet 400 */
+      --brand-dark: #5B21B6;
+      /* Violet 800 */
+      --brand-surface: #F5F3FF;
+      /* Violet 50 */
+
+      /* Neutrals */
+      --gray-900: #111827;
+      --gray-500: #6B7280;
+      --gray-100: #F3F4F6;
+      --white: #FFFFFF;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--white);
+      color: var(--gray-900);
+      line-height: 1.5;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 60px 20px;
+    }
+
+    .header {
+      margin-bottom: 80px;
+      border-bottom: 2px solid var(--gray-100);
+      padding-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0 0 10px 0;
+    }
+
+    .subtitle {
+      color: var(--gray-500);
+      font-size: 1.25rem;
+      font-weight: 400;
+    }
+
+    section {
+      margin-bottom: 100px;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gray-500);
+      margin-bottom: 40px;
+      font-weight: 600;
+      border-left: 4px solid var(--brand-primary);
+      padding-left: 16px;
+    }
+
+    /* Asset Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+    }
+
+    .card {
+      background: var(--gray-100);
+      border-radius: 16px;
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .card.dark {
+      background: var(--gray-900);
+      color: var(--white);
+    }
+
+    .card.brand {
+      background: var(--brand-primary);
+      color: var(--white);
+    }
+
+    .card-label {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      font-size: 0.875rem;
+      opacity: 0.6;
+      font-family: monospace;
+    }
+
+    /* Typography Spec */
+    .type-preview {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    /* Color Palette */
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .color-swatch {
+      height: 120px;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      color: white;
+      font-family: monospace;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .swatch-text {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 4px 8px;
+      border-radius: 4px;
+      align-self: flex-start;
+    }
+
+    /* App Icon Preview */
+    .app-icon-grid {
+      display: flex;
+      gap: 40px;
+      align-items: center;
+      justify-content: center;
+      background: #f0f0f0;
+      padding: 60px;
+      border-radius: 20px;
+    }
+
+    .app-icon {
+      width: 80px;
+      height: 80px;
+      background: var(--brand-primary);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 20px rgba(124, 58, 237, 0.3);
+      color: white;
+    }
+
+    .app-icon.small {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>Dreamslides</h1>
+      <div class="subtitle">Brand Guidelines • 1.0</div>
+    </div>
+
+    <!-- LOGO SYSTEM -->
+    <section>
+      <h2>01. The Logomark</h2>
+      <div class="grid-2">
+        <!-- Primary Light -->
+        <div class="card">
+          <svg width="120" height="120" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="#7C3AED" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="#7C3AED"
+              opacity="0.7" />
+          </svg>
+          <div class="card-label">Primary Mark</div>
+        </div>
+
+        <!-- Primary Dark -->
+        <div class="card dark">
+          <svg width="120" height="120" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="#FFFFFF" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="#A78BFA" />
+          </svg>
+          <div class="card-label">Dark Mode Variant</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORDMARK LOCKUPS -->
+    <section>
+      <h2>02. Logo Lockups</h2>
+      <div class="card" style="align-items: flex-start; gap: 60px;">
+
+        <!-- Horizontal -->
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="#7C3AED" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="#7C3AED"
+              opacity="0.7" />
+          </svg>
+          <span class="type-preview" style="font-size: 28px; color: var(--gray-900);">Dreamslides</span>
+        </div>
+
+        <!-- Stacked -->
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 15px; margin-left: 20px;">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="#7C3AED" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="#7C3AED"
+              opacity="0.7" />
+          </svg>
+          <span class="type-preview" style="font-size: 20px; color: var(--gray-900);">Dreamslides</span>
+        </div>
+
+        <div class="card-label">Horizontal (Primary) & Stacked (Social/Vertical)</div>
+      </div>
+    </section>
+
+    <!-- COLOR SYSTEM -->
+    <section>
+      <h2>03. Color System</h2>
+      <div class="color-row">
+        <div class="color-swatch" style="background: var(--brand-primary)">
+          <span class="swatch-text">#7C3AED</span>
+          <span style="margin-top:8px; opacity: 0.8;">Primary</span>
+        </div>
+        <div class="color-swatch" style="background: var(--brand-dark)">
+          <span class="swatch-text">#5B21B6</span>
+          <span style="margin-top:8px; opacity: 0.8;">Dark</span>
+        </div>
+        <div class="color-swatch" style="background: var(--brand-light)">
+          <span class="swatch-text">#A78BFA</span>
+          <span style="margin-top:8px; opacity: 0.8;">Accent</span>
+        </div>
+        <div class="color-swatch" style="background: var(--brand-surface); color: var(--gray-900)">
+          <span class="swatch-text">#F5F3FF</span>
+          <span style="margin-top:8px; opacity: 0.8;">Surface</span>
+        </div>
+      </div>
+      <p style="margin-top: 20px; color: var(--gray-500); max-width: 600px;">
+        <strong>Usage:</strong> Use Primary Violet for the main logo and key action buttons. Use the Accent Violet for
+        the "Dream" curve in dark mode to ensure contrast.
+      </p>
+    </section>
+
+    <!-- APP ICON -->
+    <section>
+      <h2>04. App Context</h2>
+      <div class="app-icon-grid">
+        <!-- Large Icon -->
+        <div class="app-icon">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="white" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="white"
+              opacity="0.7" />
+          </svg>
+        </div>
+        <!-- Small Icon -->
+        <div class="app-icon small">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 12H24V52H12V12Z" fill="white" />
+            <path d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z" fill="white"
+              opacity="0.7" />
+          </svg>
+        </div>
+      </div>
+      <p style="text-align: center; margin-top: 20px; color: var(--gray-500);">
+        The monogram works beautifully as a standalone app icon on a violet field.
+      </p>
+    </section>
+
+  </div>
+
+</body>
+
+</html>

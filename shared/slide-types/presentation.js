@@ -28,6 +28,9 @@ export function newPresentation({
   return {
     id: cryptoUuid(),
     title,
+    // Used for public sharing (meta description) and integrations (webhooks).
+    // Keep it short; UI/AI tooling can help generate this later.
+    description: '',
     created: now,
     modified: now,
     theme,
@@ -99,6 +102,13 @@ export function validatePresentation(pres) {
     errors.push('Presentation.id must be a UUID');
   if (!isNonEmptyString(pres.title))
     errors.push('Presentation.title is required');
+  if (pres.description != null && typeof pres.description !== 'string')
+    errors.push('Presentation.description must be a string');
+  if (
+    typeof pres.description === 'string' &&
+    pres.description.length > 600
+  )
+    errors.push('Presentation.description exceeds max length (600)');
   if (!isIsoString(pres.created))
     errors.push('Presentation.created must be ISO-8601');
   if (!isIsoString(pres.modified))

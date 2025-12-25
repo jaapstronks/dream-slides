@@ -20,6 +20,12 @@ export {
   deckToPresentationParts,
 } from './slide-types/deck.js';
 
+export {
+  getConvertibleSlideTypes,
+  convertSlideToType,
+  getConversionLossyKeys,
+} from './slide-types/convert.js';
+
 
 
 

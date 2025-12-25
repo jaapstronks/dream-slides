@@ -116,7 +116,12 @@ function migrateLibraryIfNeeded(lib) {
       raw.altEn != null ||
       typeof raw.description !== 'string' ||
       !raw.alts ||
-      !Array.isArray(raw.tags)
+      !Array.isArray(raw.tags) ||
+      // Drop experimental rights metadata if it ever existed in storage.
+      raw.rights != null ||
+      raw.sourceUrl != null ||
+      raw.license != null ||
+      raw.attribution != null
     ) {
       changed = true;
     }

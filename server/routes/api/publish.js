@@ -8,6 +8,7 @@ import { getPresentation, updatePresentation } from '../../storage/presentations
 import { pickOgImageUrlFromPresentation } from '../../utils/og-image.js';
 import { notFound, serveJson, unauthorized } from '../../utils/http.js';
 import { canWritePresentation } from '../../utils/presentation-authz.js';
+import { maybeFireWebhook } from '../../utils/webhooks.js';
 
 export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
   // Publish (public share link)
@@ -54,6 +55,18 @@ export async function handlePublish({ repoRoot, req, res, url, authedUser }) {
     };
     await updatePresentation(repoRoot, id, nextPres, {
       actorEmail: authedUser?.email || null,
+    });
+
+    await maybeFireWebhook(repoRoot, req, {
+      event: 'presentation.published',
+      pres: nextPres,
+      authedUser,
+      extra: {
+        publishId: entry.publishId,
+        slug: entry.slug,
+        path: `/p/${entry.publishId}-${entry.slug}`,
+        ogImageUrl: entry.ogImageUrl || '',
+      },
     });
 
     serveJson(res, 200, {

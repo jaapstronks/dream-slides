@@ -262,6 +262,13 @@
   box-shadow: 0 0 0 3px hsl(var(--app-accent-primary) / 0.2);
 }
 
+.list-item.presentation-card.is-highlight {
+  border-color: hsl(var(--app-accent-primary) / 0.9);
+  box-shadow:
+    0 0 0 3px hsl(var(--app-accent-primary) / 0.22),
+    var(--app-shadow-lg);
+}
+
 .list-item.presentation-card .thumb {
   border: none;
   border-radius: 0;

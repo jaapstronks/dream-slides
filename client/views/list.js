@@ -14,6 +14,8 @@ import {
 import { createUiModeSwitcher } from './ui-mode-switcher.js';
 import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
+import { openSlideLibraryModal } from './list/modals/slide-library.js';
+import { openAppSettingsModal } from './list/modals/settings.js';
 import { getFeatures } from '../lib/features.js';
 import { t } from '../lib/ui-i18n.js';
 
@@ -23,6 +25,18 @@ export async function renderList(root, { nav, user } = {}) {
   const detachThumbs = [];
   const aborters = [];
   const detachers = [];
+  // Open overlays register a close() here so cleanup can safely close them.
+  const openOverlayClosers = new Set();
+  const closeAllOverlays = () => {
+    for (const close of Array.from(openOverlayClosers)) {
+      try {
+        close();
+      } catch {
+        // ignore
+      }
+    }
+    openOverlayClosers.clear();
+  };
   const localStorageKeyFilter = 'ps:presentation-list-filter';
 
   const fmtRelativeTime = (iso) => {
@@ -121,6 +135,16 @@ export async function renderList(root, { nav, user } = {}) {
       readLangMode,
       getSupportedLangs,
       writeLangMode,
+      onImportJson: () => importInput.click(),
+    });
+
+  const openSettingsModal = () =>
+    openAppSettingsModal({
+      h,
+      root,
+      nav,
+      user,
+      openOverlayClosers,
     });
 
   const topbarInner = h('div', {
@@ -158,15 +182,18 @@ export async function renderList(root, { nav, user } = {}) {
     h('button', {
       class: 'btn btn-secondary',
       text: t('list.settings', 'Settings'),
-      onclick: () => {
-        const returnTo = `${location.pathname}${location.search || ''}`;
-        nav?.(`/settings?returnTo=${encodeURIComponent(returnTo)}`);
-      },
+      onclick: () => openSettingsModal(),
     }),
     h('button', {
       class: 'btn btn-secondary',
-      text: t('list.importJson', 'Import JSON'),
-      onclick: () => importInput.click(),
+      text: t('list.slideLibrary', 'Slide library'),
+      onclick: () =>
+        openSlideLibraryModal({
+          h,
+          api,
+          root,
+          openOverlayClosers,
+        }),
     }),
     h('button', {
       class: 'btn btn-primary',
@@ -222,7 +249,36 @@ export async function renderList(root, { nav, user } = {}) {
 
   const openPresentation = (id) => nav?.(`/app/${id}`);
 
-  const renderCard = (p, { isWorkspace }) => {
+  // When duplicating from the list view, the API returns a full presentation document.
+  // Normalize it into the lightweight "list" shape used by the grid cards.
+  const toListItem = (pres) => {
+    const p = pres && typeof pres === 'object' ? pres : {};
+    const slides = Array.isArray(p.slides) ? p.slides : [];
+    const first = slides[0] && typeof slides[0] === 'object' ? slides[0] : null;
+    const theme = typeof p.theme === 'string' && p.theme ? p.theme : 'default';
+    return {
+      id: p.id,
+      title: p.title,
+      modified: p.modified,
+      created: p.created,
+      theme,
+      ownerEmail: p.ownerEmail || null,
+      createdBy: p.createdBy || null,
+      updatedBy: p.updatedBy || null,
+      scope: p.scope || 'private',
+      revision: Number(p.revision) || 1,
+      i18n: p.i18n || null,
+      firstSlide:
+        first && typeof first.id === 'string' && typeof first.type === 'string'
+          ? { id: first.id, type: first.type, content: first.content || {} }
+          : null,
+    };
+  };
+
+  // Late-bound hook (wired further down once lists + counters are available).
+  let onDeckDuplicated = null;
+
+  const renderCard = (p, { isWorkspace, highlight = false } = {}) => {
     const item = h('div', {
       class: 'list-item presentation-card',
       tabindex: '0',
@@ -309,6 +365,25 @@ export async function renderList(root, { nav, user } = {}) {
         openPresentation(p.id);
       },
     });
+    const btnDuplicate = h('button', {
+      class: 'btn btn-secondary',
+      text: t('list.duplicate', 'Duplicate'),
+      onclick: async (e) => {
+        e.stopPropagation();
+        try {
+          const created = await api(`/api/presentations/${p.id}/duplicate`, {
+            method: 'POST',
+          });
+          toast.success(t('list.duplicate.done', 'Duplicated.'), {
+            id: 'list-duplicate',
+            durationMs: 1800,
+          });
+          onDeckDuplicated?.(created);
+        } catch (err) {
+          toast.error(String(err?.message || err), { id: 'list-duplicate' });
+        }
+      },
+    });
     const btnDelete = h('button', {
       class: 'btn btn-danger',
       text: t('list.delete', 'Delete'),
@@ -331,7 +406,7 @@ export async function renderList(root, { nav, user } = {}) {
       },
     });
 
-    actionsRow.append(btnOpen, btnDelete);
+    actionsRow.append(btnOpen, btnDuplicate, btnDelete);
 
     item.append(
       thumb,
@@ -358,6 +433,21 @@ export async function renderList(root, { nav, user } = {}) {
         ]
       )
     );
+    if (highlight) {
+      item.classList.add('is-highlight');
+      try {
+        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch {
+        // ignore
+      }
+      setTimeout(() => {
+        try {
+          item.classList.remove('is-highlight');
+        } catch {
+          // ignore
+        }
+      }, 2200);
+    }
     return item;
   };
 
@@ -482,9 +572,49 @@ export async function renderList(root, { nav, user } = {}) {
     applyFilter();
   };
 
+  const tabAllCountEl = tabAll.querySelector('.presentation-filter-count');
+  const tabWsCountEl = tabWs.querySelector('.presentation-filter-count');
+  const tabPrivCountEl = tabPriv.querySelector('.presentation-filter-count');
+  const wsBadgeEl = workspaceSectionEl.querySelector('.presentation-section-badge');
+  const privBadgeEl = privateSectionEl.querySelector('.presentation-section-badge');
+
+  const updateCounts = () => {
+    const wsCount = workspace.length;
+    const privCount = priv.length;
+    const allCount = wsCount + privCount;
+    if (tabAllCountEl) tabAllCountEl.textContent = String(allCount);
+    if (tabWsCountEl) tabWsCountEl.textContent = String(wsCount);
+    if (tabPrivCountEl) tabPrivCountEl.textContent = String(privCount);
+    if (wsBadgeEl)
+      wsBadgeEl.textContent = t('list.section.count', '{count} presentations', {
+        count: wsCount,
+      });
+    if (privBadgeEl)
+      privBadgeEl.textContent = t('list.section.count', '{count} presentations', {
+        count: privCount,
+      });
+  };
+
+  onDeckDuplicated = (createdFull) => {
+    const created = toListItem(createdFull);
+    if (!created?.id) return;
+
+    // Duplicates are always private (server-enforced).
+    priv.unshift(created);
+    privateListEl.prepend(
+      renderCard(created, { isWorkspace: false, highlight: true })
+    );
+    updateCounts();
+
+    // If user is filtered to workspace-only, make the private copy visible.
+    if (filter === 'workspace') setFilter('all');
+  };
+
   applyFilter();
+  updateCounts();
 
   return () => {
+    closeAllOverlays();
     for (const d of detachThumbs) {
       try {
         if (typeof d === 'function') d();

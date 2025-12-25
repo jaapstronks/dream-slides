@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DreamSlides — presentations without platform lock‑in</title>
+    <meta
+      name="description"
+      content="DreamSlides is an open source, self-hosted presentation system with governed slide building blocks, follow-along, and interoperable exports."
+    />
+
+    <meta property="og:title" content="DreamSlides" />
+    <meta
+      property="og:description"
+      content="Open source, self-hosted presentations with public values and interoperable exports."
+    />
+    <meta property="og:type" content="website" />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- Icon sprite (Phosphor icons, self-contained; no external deps) -->
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="icon-rocket-launch" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z"
+        />
+      </symbol>
+      <symbol id="icon-shield-check" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"
+        />
+      </symbol>
+      <symbol id="icon-globe" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"
+        />
+      </symbol>
+      <symbol id="icon-database" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M128,24C74.17,24,32,48.6,32,80v96c0,31.4,42.17,56,96,56s96-24.6,96-56V80C224,48.6,181.83,24,128,24Zm80,104c0,9.62-7.88,19.43-21.61,26.92C170.93,163.35,150.19,168,128,168s-42.93-4.65-58.39-13.08C55.88,147.43,48,137.62,48,128V111.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64ZM69.61,53.08C85.07,44.65,105.81,40,128,40s42.93,4.65,58.39,13.08C200.12,60.57,208,70.38,208,80s-7.88,19.43-21.61,26.92C170.93,115.35,150.19,120,128,120s-42.93-4.65-58.39-13.08C55.88,99.43,48,89.62,48,80S55.88,60.57,69.61,53.08ZM186.39,202.92C170.93,211.35,150.19,216,128,216s-42.93-4.65-58.39-13.08C55.88,195.43,48,185.62,48,176V159.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64V176C208,185.62,200.12,195.43,186.39,202.92Z"
+        />
+      </symbol>
+      <symbol id="icon-file-text" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"
+        />
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 256 256">
+        <path
+          fill="currentColor"
+          d="M240,88.23a54.43,54.43,0,0,1-16,37L189.25,160a54.27,54.27,0,0,1-38.63,16h-.05A54.63,54.63,0,0,1,96,119.84a8,8,0,0,1,16,.45A38.62,38.62,0,0,0,150.58,160h0a38.39,38.39,0,0,0,27.31-11.31l34.75-34.75a38.63,38.63,0,0,0-54.63-54.63l-11,11A8,8,0,0,1,135.7,59l11-11A54.65,54.65,0,0,1,224,48,54.86,54.86,0,0,1,240,88.23ZM109,185.66l-11,11A38.41,38.41,0,0,1,70.6,208h0a38.63,38.63,0,0,1-27.29-65.94L78,107.31A38.63,38.63,0,0,1,144,135.71a8,8,0,0,0,16,.45A54.86,54.86,0,0,0,144,96a54.65,54.65,0,0,0-77.27,0L32,130.75A54.62,54.62,0,0,0,70.56,224h0a54.28,54.28,0,0,0,38.64-16l11-11A8,8,0,0,0,109,185.66Z"
+        />
+      </symbol>
+    </svg>
+
+    <header class="site-header" data-js="siteHeader">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="DreamSlides home">
+          <span class="brand-mark" aria-hidden="true">
+            <!-- Logomark from marketing/branding-assets.html -->
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 64 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M12 12H24V52H12V12Z" fill="currentColor" />
+              <path
+                d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z"
+                fill="currentColor"
+                opacity="0.7"
+              />
+            </svg>
+          </span>
+          <span class="brand-name">DreamSlides</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <div class="nav-quick">
+            <a class="btn btn-primary" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">
+              Try sandbox editor
+            </a>
+            <a class="btn btn-ghost" href="https://docs.dreamslides.eu/" target="_blank" rel="noreferrer">
+              Docs
+            </a>
+          </div>
+
+          <button
+            class="nav-toggle"
+            type="button"
+            data-js="navToggle"
+            aria-expanded="false"
+            aria-controls="siteMenu"
+          >
+            <span class="sr-only">Open menu</span>
+            <span aria-hidden="true" class="nav-toggle-bars"></span>
+          </button>
+
+          <div class="nav-drawer" id="siteMenu" data-js="navLinks" aria-label="Menu">
+            <div class="nav-drawer-top">
+              <div class="nav-drawer-title">Menu</div>
+              <button class="btn btn-ghost btn-icon" type="button" data-js="navClose" aria-label="Close menu">
+                ✕
+              </button>
+            </div>
+
+            <div class="nav-drawer-section">
+              <div class="nav-drawer-label">On this page</div>
+              <a class="nav-link" href="#tour">Product tour</a>
+              <a class="nav-link" href="#values">Public values</a>
+              <a class="nav-link" href="#interop">Interoperability</a>
+              <a class="nav-link" href="#exports">Exports</a>
+              <a class="nav-link" href="#how">How it works</a>
+              <a class="nav-link" href="#sandbox">Sandbox</a>
+              <a class="nav-link" href="#docs">Docs & links</a>
+            </div>
+
+            <div class="nav-drawer-section">
+              <div class="nav-drawer-label">Language (UI only)</div>
+              <div class="lang-switch">
+                <button type="button" class="lang-btn" data-js="langBtn" data-lang="en" aria-pressed="true">EN</button>
+                <button type="button" class="lang-btn" data-js="langBtn" data-lang="nl" aria-pressed="false">NL</button>
+              </div>
+            </div>
+
+            <div class="nav-drawer-section">
+              <div class="nav-drawer-label">Links</div>
+              <a class="btn btn-secondary" href="https://docs.dreamslides.eu/" target="_blank" rel="noreferrer">
+                Developer docs
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/jaapstronks/dreamslides" target="_blank" rel="noreferrer">
+                GitHub repository
+              </a>
+              <a class="btn btn-primary" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">
+                Open sandbox
+              </a>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="top" class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">Open source • self-hosted • no tracking by default</p>
+            <h1>Presentations without platform lock‑in.</h1>
+            <p class="lead">
+              DreamSlides is a self-hosted presentation system with governed slide building blocks, bilingual decks,
+              follow‑along, and interoperable exports. Run it on infrastructure you control—EU-friendly by design, but
+              hostable anywhere.
+            </p>
+
+            <div class="cta-row">
+              <a class="btn btn-primary btn-lg" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">
+                Try the sandbox editor
+              </a>
+              <a class="btn btn-secondary btn-lg" href="https://docs.dreamslides.eu/" target="_blank" rel="noreferrer">
+                Read developer docs
+              </a>
+            </div>
+
+            <p class="cta-note">Demo guardrails: resets periodically • uploads disabled • AI disabled</p>
+
+            <ul class="badge-row" aria-label="Highlights">
+              <li class="badge">File-based storage</li>
+              <li class="badge">Portable JSON format</li>
+              <li class="badge">Embed player + SDK</li>
+            </ul>
+          </div>
+
+          <div class="hero-proof" aria-label="Product preview (placeholder)">
+            <div class="stage">
+              <div class="stage-top">
+                <div class="stage-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="stage-tabs" aria-label="Preview modes (visual only)">
+                  <span class="chip is-active">Editor</span>
+                  <span class="chip">Presenter</span>
+                  <span class="chip">Follow‑along</span>
+                  <span class="chip">Exports</span>
+                </div>
+              </div>
+              <div class="stage-body">
+                <div class="stage-illustration" aria-hidden="true"></div>
+                <div class="stage-caption">
+                  <strong>Big feature previews belong here.</strong>
+                  <span>Replace this placeholder with real screenshots or a short looping clip.</span>
+                </div>
+              </div>
+            </div>
+            <p class="fineprint">
+              Tip: once you have a real published deck ID, this can become a live embed preview.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tour" class="section">
+        <div class="container">
+          <h2>Product tour</h2>
+          <p class="section-lead">
+            DreamSlides is designed for real workflows: build quickly, present confidently, and share without lock‑in.
+            These panels are intentionally large so the UI is readable.
+          </p>
+
+          <div class="tour">
+            <article class="tour-item">
+              <div class="tour-visual">
+                <div class="visual-frame">
+                  <div class="visual-placeholder">Editor (placeholder)</div>
+                </div>
+              </div>
+              <div class="tour-copy">
+                <h3 class="h3-with-icon">
+                  <span class="icon-wrap" aria-hidden="true"><svg class="icon"><use href="#icon-rocket-launch"></use></svg></span>
+                  Build with governed slide types
+                </h3>
+                <ul class="bullets">
+                  <li>Consistent output through predictable slide building blocks</li>
+                  <li>Bilingual workflow (NL/EN) with per-language presenting and export</li>
+                  <li>Theme via CSS variables / theme packs</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tour-item">
+              <div class="tour-visual">
+                <div class="visual-frame">
+                  <div class="visual-placeholder">Presenter + notes (placeholder)</div>
+                </div>
+              </div>
+              <div class="tour-copy">
+                <h3 class="h3-with-icon">
+                  <span class="icon-wrap" aria-hidden="true"><svg class="icon"><use href="#icon-shield-check"></use></svg></span>
+                  Present with confidence
+                </h3>
+                <ul class="bullets">
+                  <li>Fullscreen presenting with keyboard navigation</li>
+                  <li>Step-by-step reveal for supported slide structures</li>
+                  <li>Mobile speaker notes companion (optional remote control)</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tour-item">
+              <div class="tour-visual">
+                <div class="visual-frame">
+                  <div class="visual-placeholder">Follow‑along + interactions (placeholder)</div>
+                </div>
+              </div>
+              <div class="tour-copy">
+                <h3 class="h3-with-icon">
+                  <span class="icon-wrap" aria-hidden="true"><svg class="icon"><use href="#icon-globe"></use></svg></span>
+                  Bring the audience along
+                </h3>
+                <ul class="bullets">
+                  <li>Follow‑along view for attendees (phone-friendly)</li>
+                  <li>Interactions: polls, Likert, feedback (where enabled)</li>
+                  <li>Designed with lifecycle discipline to keep sessions stable</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="values" class="section section-alt">
+        <div class="container">
+          <h2>Public values</h2>
+          <p class="section-lead">
+            The goal isn’t “another slide SaaS”. DreamSlides is built for organizations that need control, clarity, and
+            interoperability—without default tracking.
+          </p>
+
+          <div class="grid cards">
+            <article class="card">
+              <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"></use></svg></div>
+              <h3>Digital sovereignty</h3>
+              <p>Run on infrastructure you control. No mandatory cloud dependency.</p>
+            </article>
+            <article class="card">
+              <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield-check"></use></svg></div>
+              <h3>Data minimization</h3>
+              <p>No third‑party analytics by default. Keep the surface area understandable.</p>
+            </article>
+            <article class="card">
+              <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-database"></use></svg></div>
+              <h3>Operational clarity</h3>
+              <p>File-based storage and straightforward backups. Boring ops on purpose.</p>
+            </article>
+            <article class="card">
+              <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-file-text"></use></svg></div>
+              <h3>Accessibility baseline</h3>
+              <p>Public/shared decks behave like websites: semantic HTML + keyboard support.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="interop" class="section">
+        <div class="container">
+          <h2>Interoperability (no lock‑in)</h2>
+          <div class="two-col">
+            <div>
+              <p class="section-lead">
+                Your deck shouldn’t be trapped in one platform. DreamSlides is web-first: publish, embed, and export with
+                a portable, readable format.
+              </p>
+              <ul class="bullets">
+                <li><strong>Portable deck format</strong> (JSON) for pipelines and future import paths</li>
+                <li><strong>Publish links</strong> and an <strong>embed player</strong> for websites/CMS</li>
+                <li><strong>Offline-friendly</strong> HTML export</li>
+                <li><strong>Optional AI helpers</strong> (configurable vendors; can be disabled; demo runs without it)</li>
+              </ul>
+            </div>
+            <div class="callout">
+              <h3>Works well with</h3>
+              <ul class="bullets">
+                <li>EU-controlled hosting (VPS / Docker)</li>
+                <li>Conference “handoff” workflows</li>
+                <li>Embedding inside CMS or project sites</li>
+              </ul>
+              <p class="fineprint">
+                “EU-friendly” means: operator clarity, privacy posture, and optional vendors like Mistral when configured
+                — not that hosting is limited to the EU.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="exports" class="section section-alt">
+        <div class="container">
+          <h2>Exports</h2>
+          <p class="section-lead">
+            Visualize exports as outcomes, not tiny screenshots. Use these formats for offline sharing, handoff, and
+            interoperability.
+          </p>
+
+          <div class="exports">
+            <div class="export-chips" role="list" aria-label="Export formats">
+              <button class="chip-btn is-active" type="button" data-js="exportChip" data-target="html">
+                HTML (offline)
+              </button>
+              <button class="chip-btn" type="button" data-js="exportChip" data-target="pdf">PDF</button>
+              <button class="chip-btn" type="button" data-js="exportChip" data-target="png">PNG</button>
+              <button class="chip-btn" type="button" data-js="exportChip" data-target="json">JSON</button>
+              <button class="chip-btn" type="button" data-js="exportChip" data-target="pptx">PPTX (best‑effort)</button>
+            </div>
+
+            <div class="export-detail" data-js="exportDetail">
+              <div class="export-panel is-active" data-id="html">
+                <h3>HTML export</h3>
+                <p>Download a standalone HTML file that works offline (assets embedded where needed).</p>
+              </div>
+              <div class="export-panel" data-id="pdf">
+                <h3>PDF export</h3>
+                <p>Print-ready decks for formal sharing and archiving.</p>
+              </div>
+              <div class="export-panel" data-id="png">
+                <h3>PNG export</h3>
+                <p>Slide images for social, reports, or conference handoff.</p>
+              </div>
+              <div class="export-panel" data-id="json">
+                <h3>Portable JSON</h3>
+                <p>A readable deck format for future import pipelines and automation.</p>
+              </div>
+              <div class="export-panel" data-id="pptx">
+                <h3>PPTX (best‑effort)</h3>
+                <p>Useful for handoff—without positioning it as “perfect PowerPoint fidelity”.</p>
+              </div>
+            </div>
+
+            <div class="handoff">
+              <div class="handoff-visual" aria-hidden="true">
+                <div class="bundle">
+                  <div class="bundle-title">Handoff bundle</div>
+                  <div class="bundle-files">
+                    <span class="file"><span class="file-icon"><svg class="icon icon--file"><use href="#icon-file-text"></use></svg></span>deck.html</span>
+                    <span class="file"><span class="file-icon"><svg class="icon icon--file"><use href="#icon-file-text"></use></svg></span>slides.pdf</span>
+                    <span class="file"><span class="file-icon"><svg class="icon icon--file"><use href="#icon-file-text"></use></svg></span>slides/001.png …</span>
+                    <span class="file"><span class="file-icon"><svg class="icon icon--file"><use href="#icon-database"></use></svg></span>deck.json</span>
+                    <span class="file"><span class="file-icon"><svg class="icon icon--file"><use href="#icon-link"></use></svg></span>deck.pptx</span>
+                  </div>
+                </div>
+              </div>
+              <p class="fineprint">
+                This is a sketch-phase visualization. Replace with a real export preview once you have assets.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="section">
+        <div class="container">
+          <h2>How it works</h2>
+          <div class="two-col">
+            <div>
+              <ol class="steps">
+                <li><strong>Deploy</strong> on a small VPS with Docker.</li>
+                <li><strong>Build</strong> and present in the browser (no desktop app).</li>
+                <li><strong>Publish</strong>, embed, or export when you need to share.</li>
+              </ol>
+              <p class="fineprint">
+                Operational promise: data lives on disk (JSON + uploads) so backups and restores are predictable.
+              </p>
+            </div>
+            <div>
+              <pre class="code"><code># Local (dev)
+npm install
+npm run start
+
+# VPS (typical)
+docker compose up -d</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sandbox" class="section section-alt">
+        <div class="container">
+          <h2>Try the sandbox editor</h2>
+          <div class="two-col">
+            <div>
+              <p class="section-lead">
+                The sandbox is meant for fast evaluation. Expect guardrails and periodic resets.
+              </p>
+              <ul class="bullets">
+                <li>Data may reset periodically</li>
+                <li>Uploads disabled</li>
+                <li>AI disabled (demo mode)</li>
+              </ul>
+              <p class="fineprint">
+                In 2 minutes: create a deck → add a title slide → open presenter mode → open follow‑along on a phone.
+              </p>
+            </div>
+            <div class="cta-panel">
+              <a class="btn btn-primary btn-lg" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">
+                Open sandbox
+              </a>
+              <a class="btn btn-ghost btn-lg" href="https://github.com/jaapstronks/dreamslides" target="_blank" rel="noreferrer">
+                View source on GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="docs" class="section">
+        <div class="container">
+          <h2>Docs & links</h2>
+          <div class="grid links">
+            <a class="link-card" href="https://docs.dreamslides.eu/" target="_blank" rel="noreferrer">
+              <div class="link-title">Developer docs</div>
+              <div class="link-desc">Deploy, configure auth, theming, operations.</div>
+            </a>
+            <a class="link-card" href="https://github.com/jaapstronks/dreamslides" target="_blank" rel="noreferrer">
+              <div class="link-title">GitHub repository</div>
+              <div class="link-desc">Source code, issues, and releases.</div>
+            </a>
+            <a class="link-card" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">
+              <div class="link-title">Sandbox editor</div>
+              <div class="link-desc">Try it instantly (demo mode guardrails).</div>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <div class="brand brand--footer">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 12H24V52H12V12Z" fill="currentColor" />
+                <path
+                  d="M28 12H36C47.0457 12 56 20.9543 56 32C56 43.0457 47.0457 52 36 52H28V12Z"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+              </svg>
+            </span>
+            <span class="brand-name">DreamSlides</span>
+          </div>
+          <p class="fineprint">No tracking by default. Host it yourself.</p>
+        </div>
+
+        <div class="footer-right">
+          <div class="lang-switch" aria-label="Language (UI only)">
+            <button type="button" class="lang-btn" data-js="langBtn" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-js="langBtn" data-lang="nl" aria-pressed="false">NL</button>
+          </div>
+          <a class="footer-link" href="https://docs.dreamslides.eu/" target="_blank" rel="noreferrer">Docs</a>
+          <a class="footer-link" href="https://github.com/jaapstronks/dreamslides" target="_blank" rel="noreferrer">GitHub</a>
+          <a class="footer-link" href="https://sandbox.dreamslides.eu/" target="_blank" rel="noreferrer">Sandbox</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
+
+

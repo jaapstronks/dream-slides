@@ -146,6 +146,105 @@
   min-width: 0;
 }
 
+/* Insert slide modal tabs */
+.ps-insert-tabs {
+  align-self: flex-start;
+}
+
+/* Slide library (Insert slide modal tab) */
+.ps-lib-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--ps-space-3);
+}
+
+.form-input.ps-lib-search {
+  min-width: min(360px, 100%);
+  height: 36px;
+}
+
+.ps-lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ps-space-2);
+}
+
+.ps-lib-card {
+  border: 1px solid hsl(var(--app-border-default));
+  background: hsl(var(--app-bg-sunken));
+  border-radius: var(--ps-radius-lg);
+  padding: var(--ps-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-3);
+}
+
+/* Thumbnail inside library cards */
+.ps-lib-thumb.thumb {
+  border-radius: var(--ps-radius-md);
+  --thumb-scale: 0.29;
+}
+
+.ps-lib-card.is-favorite {
+  border-color: hsl(var(--app-border-strong));
+}
+
+.ps-lib-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ps-space-3);
+}
+
+.ps-lib-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ps-lib-name {
+  font-size: var(--ps-text-sm);
+  font-weight: 750;
+  color: hsl(var(--app-text-primary));
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-lib-sub {
+  font-size: var(--ps-text-xs);
+  color: hsl(var(--app-text-secondary));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-lib-fav.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--ps-radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-lib-fav.is-on {
+  border-color: hsl(var(--app-border-strong));
+}
+
+.ps-lib-actions {
+  display: flex;
+  gap: var(--ps-space-2);
+  flex-wrap: wrap;
+}
+
+.ps-lib-empty {
+  padding: var(--ps-space-3) 0;
+}
+
 @media (max-width: 520px) {
   .ps-type-grid {
     grid-template-columns: repeat(auto-fill, minmax(104px, 104px));

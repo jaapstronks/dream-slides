@@ -179,6 +179,7 @@ export async function createEditorController({
   } = setupPublishExportDropdown({
     h,
     api,
+    toast,
     pres,
     id,
     requestSave,
@@ -262,6 +263,7 @@ export async function createEditorController({
   const left = slidesPanel.leftEl;
   const slideListEl = slidesPanel.slideListEl;
   const openSlideTypeModal = slidesPanel.openSlideTypeModal;
+  const openSlideLibraryModal = slidesPanel.openSlideLibraryModal;
 
   const middle = h('div', { class: 'panel editor-panel' });
   middle.append(h('h2', { text: 'Bewerken' }));
@@ -420,6 +422,9 @@ export async function createEditorController({
     editorMount,
     pres,
     SLIDE_TYPES,
+    api,
+    toast,
+    openSlideLibraryModal,
     getSelectedSlideId: () => selectedSlideId,
     setSelectedSlideId: (v) => {
       selectedSlideId = v;

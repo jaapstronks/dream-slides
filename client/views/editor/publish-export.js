@@ -10,6 +10,7 @@ import { t } from '../../lib/ui-i18n.js';
 export function setupPublishExportDropdown({
   h,
   api,
+  toast,
   pres,
   id,
   requestSave,
@@ -23,7 +24,10 @@ export function setupPublishExportDropdown({
 
   const doPublishWithModal = async () =>
     doPublish({
+      h,
+      root,
       api,
+      toast,
       pres,
       id,
       requestSave,
@@ -40,6 +44,7 @@ export function setupPublishExportDropdown({
           copyToClipboard,
           syncPublishUi,
         }),
+      openOverlayClosers,
     });
 
   const publishDetails = h('details', { class: 'dropdown' });

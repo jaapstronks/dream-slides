@@ -8,6 +8,7 @@ import {
   unauthorized,
 } from '../../../utils/http.js';
 import { canChangePresentationScope } from '../../../utils/presentation-authz.js';
+import { maybeFireWebhook } from '../../../utils/webhooks.js';
 import { parseIfMatchRevision } from './helpers.js';
 
 export async function handlePresentationScope(
@@ -41,6 +42,18 @@ export async function handlePresentationScope(
       actorEmail: authedUser?.email || null,
       allowScopeChange: true,
     });
+
+    if (existing?.scope !== 'workspace' && updated?.scope === 'workspace') {
+      await maybeFireWebhook(repoRoot, req, {
+        event: 'presentation.moved_to_workspace',
+        pres: updated,
+        authedUser,
+        extra: {
+          fromScope: existing?.scope || 'private',
+          toScope: 'workspace',
+        },
+      });
+    }
     serveJson(res, 200, updated);
   } catch (e) {
     if (e?.statusCode)

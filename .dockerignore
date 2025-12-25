@@ -17,4 +17,8 @@ server/uploads
 .git
 .github
 
+# Non-runtime content (keep app image lean; marketing site is deployed separately)
+docs
+marketing
+
 
