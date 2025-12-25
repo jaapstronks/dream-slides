@@ -75,6 +75,8 @@ export function openImageLibraryPicker({
   const filtersRow = h('div', { class: 'image-lib-filters' });
   let activeTag = '';
   let activeDetailId = '';
+  const usageById = new Map();
+  const usageLoading = new Set();
 
   const creditRow = h('label', {
     class: 'row',
@@ -301,6 +303,26 @@ export function openImageLibraryPicker({
     detailWrap.hidden = false;
     listWrap.hidden = true;
     renderDetail(it);
+
+    // Lazy-load usage in the background to power “where used” UX.
+    // (This can be expensive, so we only do it per detail view.)
+    if (!usageById.has(id) && !usageLoading.has(id)) {
+      usageLoading.add(id);
+      api(`/api/image-library/${id}/usage`)
+        .then((resp) => {
+          usageById.set(id, resp);
+        })
+        .catch(() => {
+          // ignore (usage remains unavailable)
+        })
+        .finally(() => {
+          usageLoading.delete(id);
+          if (activeDetailId === id) {
+            const updatedIt = items.find((x) => x?.id === id) || it;
+            renderDetail(updatedIt);
+          }
+        });
+    }
   };
 
   const renderDetail = (it) => {
@@ -550,6 +572,115 @@ export function openImageLibraryPicker({
         })
       : null;
 
+    const canReplaceInPlace = String(it?.url || '').startsWith('/uploads/');
+    const inputReplace = h('input', {
+      type: 'file',
+      accept: 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml',
+      class: 'is-hidden',
+    });
+    const btnReplace = isEditable
+      ? h('button', {
+          class: 'btn btn-secondary',
+          type: 'button',
+          text: t('imageLibrary.replace', 'Replace file…'),
+          disabled: !canReplaceInPlace,
+          onclick: () => inputReplace.click(),
+        })
+      : null;
+    inputReplace.addEventListener('change', async () => {
+      const f = inputReplace.files?.[0];
+      if (!f) return;
+      try {
+        setBusy(true);
+        status.textContent = t(
+          'imageLibrary.replace.replacing',
+          'Replacing file…'
+        );
+        const dataUrl = await readFileAsDataUrl(f);
+        const updated = await api(`/api/image-library/${it.id}/replace-upload`, {
+          method: 'POST',
+          body: JSON.stringify({ dataUrl }),
+        });
+        items = items.map((x) => (x?.id === updated?.id ? updated : x));
+        status.textContent = t(
+          'imageLibrary.replace.done',
+          'Replaced. Existing slides keep working (URL unchanged).'
+        );
+        renderDetail(updated);
+      } catch (e) {
+        status.textContent = String(e?.error || e?.message || e);
+      } finally {
+        inputReplace.value = '';
+        setBusy(false);
+      }
+    });
+
+    const usageResp = usageById.get(String(it?.id || '').trim()) || null;
+    const usageArr = Array.isArray(usageResp?.usage) ? usageResp.usage : [];
+    const usedByCount = usageArr.length;
+    const publishedCount = usageArr.filter((u) =>
+      Array.isArray(u?.published) && u.published.length
+    ).length;
+    const usageBlock = h('div', { class: 'image-lib-usage' }, [
+      h('div', {
+        class: 'field-label',
+        text: t('imageLibrary.usage.title', 'Where is this used?'),
+      }),
+      usageLoading.has(String(it?.id || '').trim())
+        ? h('div', {
+            class: 'help',
+            text: t('imageLibrary.usage.loading', 'Checking usage…'),
+          })
+        : h('div', {
+            class: 'help',
+            text: usedByCount
+              ? t(
+                  'imageLibrary.usage.summary',
+                  'Used by {count} presentation(s) ({published} published).',
+                  { count: usedByCount, published: publishedCount }
+                )
+              : t('imageLibrary.usage.none', 'Not used by any presentations.'),
+          }),
+      usedByCount
+        ? h(
+            'div',
+            { class: 'stack is-gap-sm' },
+            usageArr.slice(0, 12).map((u) => {
+              const title = String(u?.title || u?.id || '').trim() || '(Untitled)';
+              const pub = Array.isArray(u?.published) ? u.published : [];
+              const pubLinks = pub.slice(0, 2).map((p) => {
+                const pid = String(p?.publishId || '').trim();
+                if (!pid) return null;
+                const slug = String(p?.slug || '').trim() || 'presentation';
+                return h('a', {
+                  class: 'btn btn-secondary is-compact-sm',
+                  href: `/p/${pid}-${slug}`,
+                  target: '_blank',
+                  rel: 'noreferrer',
+                  text: t('imageLibrary.usage.openPublic', 'Open public'),
+                });
+              }).filter(Boolean);
+              return h('div', { class: 'row spread is-wrap is-gap-sm' }, [
+                h('div', { class: 'stack' }, [
+                  h('div', { text: title }),
+                  h('div', { class: 'help', text: String(u?.modified || '') }),
+                ]),
+                h('div', { class: 'row is-wrap is-gap-sm' }, [
+                  h('a', {
+                    class: 'btn btn-secondary is-compact-sm',
+                    href: `/app/${u.id}`,
+                    target: '_blank',
+                    rel: 'noreferrer',
+                    text: t('imageLibrary.usage.openEditor', 'Open editor'),
+                  }),
+                  ...pubLinks,
+                ]),
+              ]);
+            })
+          )
+        : null,
+    ]);
+
     const btnDelete =
       user?.isAdmin && it?.id
         ? h('button', {
@@ -588,9 +719,25 @@ export function openImageLibraryPicker({
           fieldWrap(t('imageLibrary.altEn.label', 'Alt text (EN)'), inAltEn),
         ]),
         tagsDatalist,
+        inputReplace,
+        canReplaceInPlace
+          ? null
+          : h('div', {
+              class: 'help',
+              text: t(
+                'imageLibrary.replace.notLocal',
+                'Replace file is only available for images stored as local uploads (/uploads/…).'
+              ),
+            }),
+        usageBlock,
         h('div', { class: 'image-lib-detail-actions' }, [
           h('div', {}, [btnUse]),
-          h('div', { class: 'row is-wrap' }, [btnGenerateAlt, btnSave, btnDelete]),
+          h('div', { class: 'row is-wrap' }, [
+            btnReplace,
+            btnGenerateAlt,
+            btnSave,
+            btnDelete,
+          ]),
         ]),
       ])
     );

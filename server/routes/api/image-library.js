@@ -6,6 +6,7 @@ import {
   updateImageLibraryItem,
 } from '../../storage/image-library.js';
 import { getImageLibraryUsage } from '../../storage/image-library-usage.js';
+import { replaceUploadFromDataUrl } from '../../storage/uploads.js';
 import {
   json,
   methodNotAllowed,
@@ -97,6 +98,38 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       vendor: 'openai',
     });
     serveJson(res, 200, { alts: { nl: out.nl, 'en-GB': out['en-GB'] } });
+    return true;
+  }
+
+  const replaceMatch = url.pathname.match(
+    /^\/api\/image-library\/([^/]+)\/replace-upload$/
+  );
+  if (replaceMatch) {
+    const imageId = replaceMatch[1];
+    if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (!authedUser) return unauthorized(res, 'Login required');
+
+    const item = await getImageLibraryItem(repoRoot, imageId);
+    if (!item) return notFound(res);
+    if (!String(item.url || '').startsWith('/uploads/')) {
+      return serveJson(res, 400, {
+        error:
+          'This image is not stored as a local upload (/uploads/...), so it cannot be replaced in-place.',
+      });
+    }
+
+    const body = await json(req);
+    const { dataUrl } = body || {};
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+      return serveJson(res, 400, {
+        error: 'Expected { dataUrl: "data:<mime>;base64,..." }',
+      });
+    }
+
+    await replaceUploadFromDataUrl(repoRoot, item.url, dataUrl);
+    const updated = await updateImageLibraryItem(repoRoot, imageId, {});
+    serveJson(res, 200, updated);
     return true;
   }
 

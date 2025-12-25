@@ -6,25 +6,25 @@ import {
 } from '../helpers.js';
 
 export default {
-  label: 'Citaatdia',
+  label: 'Quote',
   fields: [
     {
       key: 'quote',
-      label: 'Citaat',
+      label: 'Quote',
       type: 'string',
       required: true,
       maxLength: 400,
     },
     {
       key: 'authorName',
-      label: 'Naam',
+      label: 'Name',
       type: 'string',
       required: true,
       maxLength: 80,
     },
     {
       key: 'authorTitle',
-      label: 'Functie / titel',
+      label: 'Role / title',
       type: 'string',
       required: true,
       maxLength: 120,
@@ -45,9 +45,9 @@ export default {
   },
   // Back-compat fallback (used when language is unknown).
   defaults: {
-    quote: 'Een sterke quote komt hier.',
-    authorName: 'Voornaam Achternaam',
-    authorTitle: 'Functie / titel',
+    quote: 'A strong quote goes here.',
+    authorName: 'Name Surname',
+    authorTitle: 'Role / title',
   },
   renderHtml: (content, slide) => {
     const vars = gradientVarsForSlide(slide?.id, 'quote');

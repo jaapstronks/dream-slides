@@ -1,7 +1,10 @@
 import { openSlideTypeModal as openSlideTypeModalImpl } from './modals/slide-type-modal.js';
+import { openSlideLibraryModal as openSlideLibraryModalImpl } from './modals/slide-library-modal.js';
 import { createSlideTypePicker } from './slide-type-picker.js';
-import { TITLE_BG_PRESETS, makeNewSlide } from './editor-utils.js';
+import { TITLE_BG_PRESETS, deepClone, makeNewSlide } from './editor-utils.js';
 import { t } from '../../lib/ui-i18n.js';
+import { newId } from '../../lib/id.js';
+import { createSlideLibraryPicker } from './slide-library-picker.js';
 
 export function createSlidesPanel({
   h,
@@ -150,13 +153,7 @@ export function createSlidesPanel({
     slide.content.bgImage = pool[Math.floor(Math.random() * pool.length)];
   };
 
-  const insertSlide = (type, { afterSlideId } = {}) => {
-    // This slide is managed automatically (kept right after title-slide)
-    // and is not meant to be inserted manually.
-    if (type === 'follow-invite-slide') return;
-    const s = makeNewSlide(type, SLIDE_TYPES, { lang: pres?.i18n?.active });
-    maybeAssignRandomBg(s);
-
+  const insertSlideObject = (s, { afterSlideId } = {}) => {
     const slides = pres.slides || [];
     let insertIdx = slides.length;
     if (afterSlideId == null) insertIdx = 0;
@@ -178,11 +175,48 @@ export function createSlidesPanel({
     });
   };
 
+  const insertSlide = (type, { afterSlideId } = {}) => {
+    // This slide is managed automatically (kept right after title-slide)
+    // and is not meant to be inserted manually.
+    if (type === 'follow-invite-slide') return;
+    const s = makeNewSlide(type, SLIDE_TYPES, { lang: pres?.i18n?.active });
+    maybeAssignRandomBg(s);
+    insertSlideObject(s, { afterSlideId });
+  };
+
   const { renderSlideTypePicker } = createSlideTypePicker({
     h,
     SLIDE_TYPES,
     theme,
     insertSlide,
+  });
+
+  const insertFromLibraryItem = (item, { afterSlideId } = {}) => {
+    const type = String(item?.slideType || '').trim();
+    if (!type) return;
+    if (type === 'follow-invite-slide') return;
+    const s = makeNewSlide(type, SLIDE_TYPES, { lang: pres?.i18n?.active });
+    const nextContent =
+      item?.content && typeof item.content === 'object'
+        ? deepClone(item.content)
+        : {};
+    // Ensure interaction IDs don't collide across reused slides.
+    if (type === 'poll-slide') {
+      delete nextContent.pollId;
+      s.content = { ...s.content, ...nextContent, pollId: newId() };
+    } else {
+      s.content = { ...s.content, ...nextContent };
+    }
+    maybeAssignRandomBg(s);
+    insertSlideObject(s, { afterSlideId });
+  };
+
+  const { renderSlideLibraryPicker } = createSlideLibraryPicker({
+    h,
+    api,
+    pres,
+    SLIDE_TYPES,
+    insertFromLibraryItem,
   });
 
   const openSlideDrawer = ({ afterSlideId } = {}) => {
@@ -208,6 +242,28 @@ export function createSlidesPanel({
       closeDrawer,
       openAiAppendWizard,
       renderSlideTypePicker,
+      renderSlideLibraryPicker,
+    });
+
+  const openSlideLibraryModal = ({
+    initialScope = 'personal',
+    initialQuery = '',
+    afterSlideId,
+    allowInsert = true,
+  } = {}) =>
+    openSlideLibraryModalImpl({
+      h,
+      root,
+      api,
+      pres,
+      SLIDE_TYPES,
+      afterSlideId:
+        typeof afterSlideId === 'undefined' ? getSelectedSlideId?.() : afterSlideId,
+      insertFromLibraryItem,
+      openOverlayClosers,
+      initialScope,
+      initialQuery,
+      allowInsert,
     });
 
   const openAiAppendWizard = () => {
@@ -263,6 +319,18 @@ export function createSlidesPanel({
       [
         collapseBtn,
         h('button', {
+          class: 'btn btn-secondary slides-library-btn is-compact',
+          type: 'button',
+          'aria-label': t('editor.slides.library', 'Slide library'),
+          title: t('editor.slides.library', 'Slide library'),
+          onclick: () =>
+            openSlideLibraryModal({
+              afterSlideId: getSelectedSlideId?.(),
+              allowInsert: true,
+            }),
+          text: t('editor.slides.library', 'Slide library'),
+        }),
+        h('button', {
           class: 'btn btn-primary slides-add-btn is-compact',
           type: 'button',
           'aria-label': t('editor.slides.add', 'Add slide'),
@@ -282,6 +350,7 @@ export function createSlidesPanel({
     leftEl: left,
     slideListEl,
     openSlideTypeModal,
+    openSlideLibraryModal,
     openSlideDrawer,
     closeDrawer,
     getSearchQuery: () => searchQuery,

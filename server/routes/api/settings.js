@@ -19,6 +19,14 @@ export async function handleSettings({ repoRoot, req, res, url, authedUser }) {
   if (url.pathname === '/api/settings/app') {
     if (req.method === 'GET') {
       const settings = await readAppSettings(repoRoot);
+      // Webhook URLs are admin-only; keep them out of non-admin clients.
+      if (!authedUser?.isAdmin) {
+        try {
+          delete settings.webhooks;
+        } catch {
+          // ignore
+        }
+      }
       serveJson(res, 200, { settings });
       return true;
     }

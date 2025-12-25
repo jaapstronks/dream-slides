@@ -32,7 +32,6 @@ Make image handling **consistent across all slide types** (single + multi-image)
 
 - Add “replace asset” (preserve slide references)
 - Improve “where is this used?” UX (usage counts + quick links)
-- Add optional rights metadata (source URL, license, attribution)
 - Keep search/filter UX improving (tags are a good base; add more affordances)
 
 ### Phase 2 — Dedupe + storage hygiene
@@ -42,7 +41,7 @@ Make image handling **consistent across all slide types** (single + multi-image)
 
 ### Phase 3 — AI assist (optional, behind feature flag)
 
-- “Generate alt text” (LLM) with safe defaults and manual edit flow
+- “Generate alt text” (LLM) with safe defaults and manual edit flow (this is done already)
 - “Suggest tags” (LLM) as convenience, not a requirement
 
 ### Phase 4 — Extend consistently to multi-image slide types

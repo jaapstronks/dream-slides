@@ -1,12 +1,17 @@
 import { hasLangVersion, normalizeLang, otherLang } from '../../../lib/i18n.js';
 import { t } from '../../../lib/ui-i18n.js';
+import { openDescriptionModal } from '../modals/description-modal.js';
 
 export async function doPublish({
+  h,
+  root,
   api,
+  toast,
   pres,
   id,
   requestSave,
   openPublishModal,
+  openOverlayClosers,
   activeLang = null,
 } = {}) {
   // Make sure the latest edits are persisted before publishing.
@@ -16,6 +21,24 @@ export async function doPublish({
     typeof pres?.published?.id === 'string' && pres.published.id
   );
   if (!alreadyPublished) {
+    // Require a deck description before publishing (can be AI-generated).
+    const hasDesc =
+      typeof pres?.description === 'string' && pres.description.trim();
+    if (!hasDesc) {
+      const r = await openDescriptionModal({
+        h,
+        root,
+        api,
+        toast,
+        pres,
+        id,
+        context: 'publish',
+        openOverlayClosers,
+        requestSave,
+      });
+      if (!r?.ok) return null;
+    }
+
     const ok = confirm(
       t(
         'editor.publish.confirm',

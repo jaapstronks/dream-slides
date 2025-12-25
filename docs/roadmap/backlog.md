@@ -83,8 +83,8 @@ Slide design/UX backlog (new slide types, patterns, and interaction ideas):
 
 ### Platform / quality-of-life
 
-- **Search across slides**: **S**
-- **Asset library (logos/backgrounds/icons) with tagging**: **M**
+- **Search across slides**: **S** - done
+- **Asset library (logos/backgrounds/icons) with tagging**: **M** - done
 - **Accessibility checks (contrast, alt text reminders)**: **M**
 - **Instance branding / white-labeling (self-host friendly)**: **S–M**
   - Remove hardcoded “CIIIC” copy/URLs from server-rendered pages (`/go`, OpenGraph meta on published pages)

@@ -8,6 +8,7 @@ export function openNewPresentationModal({
   readLangMode,
   writeLangMode,
   getSupportedLangs,
+  onImportJson,
 } = {}) {
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal modal-new-presentation' });
@@ -222,6 +223,30 @@ export function openNewPresentationModal({
     class: 'help modal-status',
     text: '',
   });
+  const otherOptions = h('div', {
+    class: 'modal-other-options modal-input-narrow',
+  });
+  const otherOptionsLabel = h('div', {
+    class: 'help modal-other-options-label',
+    text: t('list.newPresentation.otherOptions', 'Other options'),
+  });
+  const btnImportJson = h('button', {
+    class: 'btn btn-secondary is-compact',
+    type: 'button',
+    text: t('list.importJson', 'Import JSON'),
+    onclick: () => {
+      if (busy) return;
+      if (typeof onImportJson === 'function') onImportJson();
+    },
+  });
+  const importHelp = h('div', {
+    class: 'help',
+    text: t(
+      'list.newPresentation.importJsonHelp',
+      'Import a presentation from a .json file.'
+    ),
+  });
+  otherOptions.append(otherOptionsLabel, btnImportJson, importHelp);
   const actions = h('div', {
     class: 'row is-end modal-actions',
   });
@@ -240,6 +265,7 @@ export function openNewPresentationModal({
     busy = v;
     btnCancel.disabled = busy;
     btnCreate.disabled = busy;
+    btnImportJson.disabled = busy;
     input.disabled = busy;
     themeSelect.disabled = busy;
     transitionsSelect.disabled = busy;
@@ -304,9 +330,10 @@ export function openNewPresentationModal({
     transitionsWrap,
     stepsWrap,
     langWrap,
-    status,
-    actions
+    status
   );
+  if (typeof onImportJson === 'function') modal.append(otherOptions);
+  modal.append(actions);
   backdrop.append(modal);
   // Intentionally do NOT close on backdrop click: it's too easy to lose progress by accident.
   onKey = (e) => {

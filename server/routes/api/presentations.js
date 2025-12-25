@@ -4,6 +4,8 @@ import { handlePresentationsCreate } from './presentations/create.js';
 import { handlePresentationsImportJson } from './presentations/import-json.js';
 import { handlePresentationScope } from './presentations/scope.js';
 import { handlePresentationItem } from './presentations/presentation.js';
+import { handlePresentationDuplicate } from './presentations/duplicate.js';
+import { handlePresentationDescriptionGenerate } from './presentations/description.js';
 import { handlePresentationTranslateFields } from './presentations/translate-fields.js';
 import { handlePresentationTranslateMissing } from './presentations/translate-missing.js';
 import { handlePresentationTranslate } from './presentations/translate.js';
@@ -60,6 +62,16 @@ export async function handlePresentations({
     );
   }
 
+  const describeMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/description\/generate$/
+  );
+  if (describeMatch) {
+    return handlePresentationDescriptionGenerate(
+      { repoRoot, req, res, url, authedUser },
+      describeMatch[1]
+    );
+  }
+
   if (url.pathname === '/api/presentations' && req.method === 'POST') {
     return handlePresentationsCreate({ repoRoot, req, res, url, authedUser });
   }
@@ -76,6 +88,16 @@ export async function handlePresentations({
     return handlePresentationScope(
       { repoRoot, req, res, url, authedUser },
       scopeMatch[1]
+    );
+  }
+
+  const dupMatch = url.pathname.match(
+    /^\/api\/presentations\/([^/]+)\/duplicate$/
+  );
+  if (dupMatch) {
+    return handlePresentationDuplicate(
+      { repoRoot, req, res, url, authedUser },
+      dupMatch[1]
     );
   }
 

@@ -54,7 +54,24 @@ export function normalizeSupportedLangList(arr) {
 export function defaultAppSettings() {
   return {
     supportedSlideLangs: ['nl', 'en-GB'],
+    webhooks: {
+      presentationMovedToWorkspaceUrl: '',
+      presentationPublishedUrl: '',
+    },
   };
+}
+
+function normalizeWebhookUrl(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  if (s.length > 2048) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
 }
 
 export async function readAppSettings(repoRoot) {
@@ -64,11 +81,19 @@ export async function readAppSettings(repoRoot) {
   const supportedSlideLangs =
     normalizeSupportedLangList(obj.supportedSlideLangs) ||
     [];
+  const wh = obj?.webhooks && typeof obj.webhooks === 'object' ? obj.webhooks : {};
+  const webhooks = {
+    presentationMovedToWorkspaceUrl: normalizeWebhookUrl(
+      wh?.presentationMovedToWorkspaceUrl
+    ),
+    presentationPublishedUrl: normalizeWebhookUrl(wh?.presentationPublishedUrl),
+  };
   return {
     ...defaults,
     supportedSlideLangs: supportedSlideLangs.length
       ? supportedSlideLangs
       : defaults.supportedSlideLangs,
+    webhooks,
   };
 }
 
@@ -77,11 +102,24 @@ export async function writeAppSettings(repoRoot, next) {
   const supportedSlideLangs = normalizeSupportedLangList(
     next?.supportedSlideLangs
   );
+  const nextWh =
+    next?.webhooks && typeof next.webhooks === 'object' ? next.webhooks : null;
+  const webhooks = nextWh
+    ? {
+        presentationMovedToWorkspaceUrl: normalizeWebhookUrl(
+          nextWh?.presentationMovedToWorkspaceUrl
+        ),
+        presentationPublishedUrl: normalizeWebhookUrl(
+          nextWh?.presentationPublishedUrl
+        ),
+      }
+    : null;
   const merged = {
     ...prev,
     ...(supportedSlideLangs.length
       ? { supportedSlideLangs }
       : null),
+    ...(webhooks ? { webhooks } : null),
   };
   await writeJsonAtomic(settingsPath(repoRoot), merged);
   return merged;

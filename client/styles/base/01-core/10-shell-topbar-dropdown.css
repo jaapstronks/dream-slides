@@ -170,6 +170,23 @@
   cursor: not-allowed;
 }
 
+.dropdown-submenu {
+  position: relative;
+}
+
+/* Nested submenu inside a dropdown menu (used in editor slide actions). */
+.dropdown-submenu > .dropdown-menu.dropdown-submenu-menu {
+  top: 0;
+  left: calc(100% + var(--ps-space-1));
+  right: auto;
+}
+
+.dropdown-submenu-caret {
+  margin-left: auto;
+  opacity: 0.7;
+  font-size: var(--ps-text-sm);
+}
+
 .dropdown-sep {
   height: 1px;
   margin: var(--ps-space-1) 0;

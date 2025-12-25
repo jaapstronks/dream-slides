@@ -9,6 +9,7 @@ export function openSlideTypeModal({
   closeDrawer,
   openAiAppendWizard,
   renderSlideTypePicker,
+  renderSlideLibraryPicker,
 } = {}) {
   closeDrawer?.();
 
@@ -80,10 +81,7 @@ export function openSlideTypeModal({
   const applyInsertNumber = () => {
     const n = Number(String(posInput.value || '').trim());
     insertAfterSlideId = afterIdForSlideNumber(n);
-    renderSlideTypePicker?.(typesMount, {
-      afterSlideId: insertAfterSlideId,
-      onPicked: () => close(),
-    });
+    renderActive?.();
   };
   posInput.addEventListener('change', applyInsertNumber);
   posInput.addEventListener('keydown', (e) => {
@@ -131,6 +129,57 @@ export function openSlideTypeModal({
   insertControls.append(posWrap);
 
   const typesMount = h('div', { class: 'ps-slide-types-mount' });
+  const libraryMount = h('div', { class: 'ps-slide-library-mount' });
+  let activeTab = 'types'; // types | library
+
+  const renderActive = () => {
+    if (activeTab === 'library' && typeof renderSlideLibraryPicker === 'function') {
+      typesMount.hidden = true;
+      libraryMount.hidden = false;
+      renderSlideLibraryPicker?.(libraryMount, {
+        afterSlideId: insertAfterSlideId,
+        onPicked: () => close(),
+      });
+      return;
+    }
+    libraryMount.hidden = true;
+    typesMount.hidden = false;
+    renderSlideTypePicker?.(typesMount, {
+      afterSlideId: insertAfterSlideId,
+      onPicked: () => close(),
+    });
+  };
+
+  const tabs =
+    typeof renderSlideLibraryPicker === 'function'
+      ? (() => {
+          const seg = h('div', { class: 'sb-segmented is-toggle ps-insert-tabs' });
+          const btnTypes = h('button', {
+            class: `sb-segmented-btn ${activeTab === 'types' ? 'is-active' : ''}`,
+            type: 'button',
+            text: t('editor.slideTypeModal.tab.types', 'Slide types'),
+            onclick: () => {
+              activeTab = 'types';
+              btnTypes.classList.add('is-active');
+              btnLibrary.classList.remove('is-active');
+              renderActive();
+            },
+          });
+          const btnLibrary = h('button', {
+            class: `sb-segmented-btn ${activeTab === 'library' ? 'is-active' : ''}`,
+            type: 'button',
+            text: t('editor.slideTypeModal.tab.library', 'Slide library'),
+            onclick: () => {
+              activeTab = 'library';
+              btnLibrary.classList.add('is-active');
+              btnTypes.classList.remove('is-active');
+              renderActive();
+            },
+          });
+          seg.append(btnTypes, btnLibrary);
+          return seg;
+        })()
+      : null;
 
   const onKey = (e) => {
     if (e.key === 'Escape') close();
@@ -149,12 +198,9 @@ export function openSlideTypeModal({
     if (e.target === backdrop) close();
   });
 
-  renderSlideTypePicker?.(typesMount, {
-    afterSlideId: insertAfterSlideId,
-    onPicked: () => close(),
-  });
+  renderActive();
 
-  body.append(insertControls, typesMount);
+  body.append(insertControls, tabs, typesMount, libraryMount);
   modal.append(header, body);
   backdrop.append(modal);
   root.append(backdrop);

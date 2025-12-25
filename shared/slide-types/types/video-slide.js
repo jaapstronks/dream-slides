@@ -11,11 +11,11 @@ import {
 } from '../helpers.js';
 
 export default {
-  label: 'Videodia',
+  label: 'Video',
   fields: [
     {
       key: 'title',
-      label: 'Titel (optioneel)',
+      label: 'Title (optional)',
       type: 'string',
       required: false,
       maxLength: 100,
@@ -23,28 +23,28 @@ export default {
     {
       key: 'source',
       label:
-        'Video-URL of Bunny-ID (YouTube/Vimeo-URL, Bunny embed-URL of Bunny video-UUID)',
+        'Video URL or Bunny ID (YouTube/Vimeo URL, Bunny embed URL, or Bunny video UUID)',
       type: 'string',
       required: true,
       maxLength: 400,
     },
     {
       key: 'background',
-      label: 'Achtergrond',
+      label: 'Background',
       type: 'enum',
       required: false,
       options: ['lime', 'mist'],
     },
     {
       key: 'autoplay',
-      label: 'Automatisch afspelen',
+      label: 'Autoplay',
       type: 'enum',
       required: false,
       options: ['off', 'on'],
     },
     {
       key: 'bunnyLibraryId',
-      label: 'Bunny library-ID (optioneel)',
+      label: 'Bunny library ID (optional)',
       type: 'string',
       required: false,
       maxLength: 20,

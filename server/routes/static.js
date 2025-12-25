@@ -205,10 +205,13 @@ export async function handleStatic({
         ).href;
 
     const title = escapeHtml(projected.title || 'Presentation');
+    const rawDesc =
+      typeof pres?.description === 'string' ? pres.description.trim() : '';
     const description = escapeHtml(
-      `Bekijk de presentatie “${
-        projected.title || 'Presentation'
-      }”.`
+      rawDesc ||
+        `Bekijk de presentatie “${
+          projected.title || 'Presentation'
+        }”.`
     );
     const headHtml = `
     <meta name="description" content="${description}" />

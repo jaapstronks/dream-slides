@@ -16,12 +16,22 @@ import { renderImagePositionPicker } from './editor-form/image-position-picker.j
 import { newId } from '../../lib/id.js';
 import { debugLog } from '../../lib/debug.js';
 import { t } from '../../lib/ui-i18n.js';
+import { slidePrimaryLabel } from './editor-utils.js';
+import { toast as defaultToast } from '../../lib/toast.js';
+import {
+  convertSlideToType,
+  getConvertibleSlideTypes,
+  getConversionLossyKeys,
+} from '../../../shared/slide-types.js';
 
 export function createRerenderEditor({
   h,
   editorMount,
   pres,
   SLIDE_TYPES,
+  api,
+  toast = defaultToast,
+  openSlideLibraryModal,
   getSelectedSlideId,
   setSelectedSlideId,
   markDirty,
@@ -68,16 +78,157 @@ export function createRerenderEditor({
       }),
       headerActions
     );
+
+    const canSaveToLibrary = !!api && !isFollowInviteSlide;
+    const saveToLibrary = async () => {
+      if (!api) return;
+      const suggested = slidePrimaryLabel(slide, SLIDE_TYPES);
+      // eslint-disable-next-line no-alert
+      const nameRaw = prompt(
+        t('editor.slideLibrary.save.prompt', 'Name this slide for your library:'),
+        suggested || ''
+      );
+      const name = typeof nameRaw === 'string' ? nameRaw.trim() : '';
+      if (!name) return;
+      try {
+        await api('/api/slide-library/personal', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            slideType: slide.type,
+            content: slide.content || {},
+            themeId: pres?.theme || '',
+          }),
+        });
+        toast.success(
+          t('editor.slideLibrary.save.done', 'Saved to personal slide library.')
+        );
+        // Make it obvious where it went + allow immediate verification.
+        openSlideLibraryModal?.({
+          initialScope: 'personal',
+          initialQuery: name,
+          allowInsert: true,
+        });
+      } catch (e) {
+        toast.error(String(e?.message || e));
+      }
+    };
     if (!isFollowInviteSlide) {
-      headerActions.append(
+      const actionsDetails = h('details', { class: 'dropdown' });
+      const actionsSummary = h(
+        'summary',
+        {
+          class: 'btn btn-secondary btn-icon dropdown-trigger',
+          title: t('common.moreOptions', 'More options'),
+          'aria-label': t('common.moreOptions', 'More options'),
+        },
+        [h('span', { text: '⋯', 'aria-hidden': 'true' })]
+      );
+      const actionsMenu = h('div', {
+        class: 'dropdown-menu dropdown-menu-right',
+      });
+
+      // Conversion: offer best-effort targets as a nested submenu (less prominent than before).
+      const convertible = getConvertibleSlideTypes(slide, {
+        slideTypes: SLIDE_TYPES,
+      });
+      const defFor = (type) => SLIDE_TYPES?.[type] || null;
+      const typeLabel = (type) => {
+        const def = defFor(type);
+        return t(def?.labelKey || `slideType.${type}.label`, def?.label || type);
+      };
+      let convertDetails = null;
+      if (convertible.length) {
+        convertDetails = h('details', {
+          class: 'dropdown dropdown-submenu',
+        });
+        const convertSummary = h(
+          'summary',
+          {
+            class: 'dropdown-item dropdown-trigger',
+            title: t(
+              'editor.slide.convert.title',
+              'Convert this slide to a different type (best-effort).'
+            ),
+          },
+          [
+            h('span', { text: t('editor.slide.convert', 'Convert…') }),
+            h('span', {
+              class: 'dropdown-submenu-caret',
+              text: '›',
+              'aria-hidden': 'true',
+            }),
+          ]
+        );
+        const convertMenu = h('div', {
+          class: 'dropdown-menu dropdown-submenu-menu',
+        });
+        for (const toType of convertible) {
+          convertMenu.append(
+            h('button', {
+              class: 'dropdown-item',
+              type: 'button',
+              text: typeLabel(toType),
+              onclick: () => {
+                actionsDetails.open = false;
+                convertDetails.open = false;
+
+                const lossy = getConversionLossyKeys(slide, toType, {
+                  slideTypes: SLIDE_TYPES,
+                });
+                if (lossy.length) {
+                  // eslint-disable-next-line no-alert
+                  const ok = confirm(
+                    t(
+                      'editor.slide.convert.confirmLossy',
+                      'Convert “{from}” → “{to}”?\n\nThis will remove some fields:\n{fields}\n\n(Notes are kept.)',
+                      {
+                        from: typeLabel(slide.type),
+                        to: typeLabel(toType),
+                        fields: lossy.map((k) => `- ${k}`).join('\n'),
+                      }
+                    )
+                  );
+                  if (!ok) return;
+                }
+
+                try {
+                  const lang =
+                    pres?.i18n?.active === 'en-GB' ? 'en-GB' : 'nl';
+                  const next = convertSlideToType(slide, toType, {
+                    slideTypes: SLIDE_TYPES,
+                    lang,
+                  });
+                  slide.type = next.type;
+                  slide.content = next.content;
+                  markDirty?.();
+                  updateSelectedSlideListItem?.();
+                  rerenderEditor();
+                  rerenderPreview?.();
+                } catch (e) {
+                  debugLog('[editor] convert slide failed', e);
+                  // eslint-disable-next-line no-alert
+                  alert(String(e?.message || e));
+                }
+              },
+            })
+          );
+        }
+        convertDetails.append(convertSummary, convertMenu);
+      }
+
+      actionsMenu.append(
         h('button', {
-          class: 'btn btn-secondary',
+          class: 'dropdown-item',
+          type: 'button',
           text: t('editor.slide.fillTranslation', 'Fill slide…'),
           title: t(
             'editor.slide.fillTranslation.title',
             'Fill this slide from the other language (with preview).'
           ),
           onclick: async () => {
+            actionsDetails.open = false;
+            if (convertDetails) convertDetails.open = false;
             try {
               await onTranslateSlide?.({ slideId: slide.id });
             } catch (e) {
@@ -87,24 +238,43 @@ export function createRerenderEditor({
           },
         }),
         h('button', {
-          class: 'btn btn-secondary',
+          class: 'dropdown-item',
+          type: 'button',
+          text: t('editor.slideLibrary.save', 'Save to slide library…'),
+          title: canSaveToLibrary
+            ? t(
+                'editor.slideLibrary.save.title',
+                'Save this slide so you can reuse it later.'
+              )
+            : t(
+                'editor.slideLibrary.save.disabled',
+                'This slide is managed automatically and can’t be saved.'
+              ),
+          disabled: !canSaveToLibrary,
+          onclick: async () => {
+            actionsDetails.open = false;
+            if (convertDetails) convertDetails.open = false;
+            await saveToLibrary();
+          },
+        }),
+        convertDetails,
+        h('button', {
+          class: 'dropdown-item',
+          type: 'button',
           text: t('editor.slide.duplicate', 'Duplicate'),
           onclick: () => {
+            actionsDetails.open = false;
+            if (convertDetails) convertDetails.open = false;
             const clone = structuredClone(slide);
             clone.id = newId();
             if (clone.type === 'poll-slide') {
               const nextPollId = newId();
-              if (
-                !clone.content ||
-                typeof clone.content !== 'object'
-              )
+              if (!clone.content || typeof clone.content !== 'object')
                 clone.content = {};
               clone.content.pollId = nextPollId;
             }
             pres.slides.splice(
-              pres.slides.findIndex(
-                (s) => s.id === slide.id
-              ) + 1,
+              pres.slides.findIndex((s) => s.id === slide.id) + 1,
               0,
               clone
             );
@@ -114,33 +284,32 @@ export function createRerenderEditor({
             rerenderEditor();
             rerenderPreview?.();
           },
-        }),
-        h('button', {
-          class: 'btn btn-danger',
-          text: t('editor.slide.delete', 'Delete'),
-          onclick: () => {
-            if (
-              !confirm(
-                t(
-                  'editor.slide.deleteConfirm',
-                  'Delete this slide?'
-                )
-              )
-            )
-              return;
-            pres.slides = pres.slides.filter(
-              (s) => s.id !== slide.id
-            );
-            setSelectedSlideId?.(
-              pres.slides?.[0]?.id || null
-            );
-            markDirty?.();
-            rerenderSlideList?.();
-            rerenderEditor();
-            rerenderPreview?.();
-          },
         })
       );
+
+      actionsDetails.append(actionsSummary, actionsMenu);
+      const btnDelete = h('button', {
+        class: 'btn btn-danger',
+        type: 'button',
+        text: t('editor.slide.delete', 'Delete'),
+        title: t('editor.slide.delete', 'Delete'),
+        onclick: () => {
+          if (
+            !confirm(
+              t('editor.slide.deleteConfirm', 'Delete this slide?')
+            )
+          )
+            return;
+          pres.slides = pres.slides.filter((s) => s.id !== slide.id);
+          setSelectedSlideId?.(pres.slides?.[0]?.id || null);
+          markDirty?.();
+          rerenderSlideList?.();
+          rerenderEditor();
+          rerenderPreview?.();
+        },
+      });
+      headerActions.append(btnDelete);
+      headerActions.append(actionsDetails);
     } else {
       headerActions.append(
         h('div', {
@@ -153,6 +322,7 @@ export function createRerenderEditor({
         })
       );
     }
+
     editorMount.append(header);
 
     const def = SLIDE_TYPES[slide.type];

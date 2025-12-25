@@ -27,3 +27,8 @@ export async function deletePresentation(repoRoot, id) {
   const mod = await import('./presentations/crud.js');
   return await mod.deletePresentation(repoRoot, id);
 }
+
+export async function duplicatePresentation(repoRoot, id, opts) {
+  const mod = await import('./presentations/crud.js');
+  return await mod.duplicatePresentation(repoRoot, id, opts);
+}

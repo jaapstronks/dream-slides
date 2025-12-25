@@ -57,6 +57,9 @@ export function openSettingsModal({
       : 'nl';
   pres.lang = presLang;
 
+  // Deck description (used for public meta description + integrations)
+  if (typeof pres.description !== 'string') pres.description = '';
+
   const qaRow = h('label', {
     class: 'row is-start editor-callout',
   });
@@ -175,6 +178,60 @@ export function openSettingsModal({
   });
   langWrap.append(langLabel, langSel, langHelp);
 
+  const descWrap = h('div', { class: 'stack editor-callout' });
+  const descLabel = h('div', {
+    class: 'field-label',
+    text: t(
+      'editor.deckSettings.description.title',
+      'Description'
+    ),
+  });
+  const descHelp = h('div', {
+    class: 'help',
+    text: t(
+      'editor.deckSettings.description.help',
+      'Used as the public meta description when published. Keep it short (two sentences).'
+    ),
+  });
+  const descTa = h('textarea', {
+    class: 'form-input',
+    style: 'min-height:96px;',
+    placeholder: t(
+      'editor.deckSettings.description.placeholder',
+      'A short, two-sentence description of this presentation…'
+    ),
+    value: String(pres.description || ''),
+  });
+  const descStatus = h('div', { class: 'help', text: '' });
+  const syncDescStatus = () => {
+    const v = String(descTa.value || '');
+    const n = v.length;
+    const max = 600;
+    descStatus.textContent =
+      n > max
+        ? t(
+            'editor.deckSettings.description.tooLong',
+            'Too long ({n}/{max}). Please shorten.',
+            { n: String(n), max: String(max) }
+          )
+        : t(
+            'editor.deckSettings.description.count',
+            '{n}/{max} characters',
+            { n: String(n), max: String(max) }
+          );
+  };
+  syncDescStatus();
+  descTa.addEventListener('input', () => {
+    pres.description = String(descTa.value || '');
+    markDirty?.();
+    syncDescStatus();
+  });
+  descTa.addEventListener('blur', () => {
+    // Persist ASAP so publishing/share flows can rely on it.
+    requestSave?.();
+  });
+  descWrap.append(descLabel, descTa, descHelp, descStatus);
+
   const onKey = (e) => {
     if (e.key === 'Escape') close();
   };
@@ -192,7 +249,7 @@ export function openSettingsModal({
     if (e.target === backdrop) close();
   });
 
-  modal.append(header, qaRow, stepRow, transWrap, langWrap);
+  modal.append(header, qaRow, stepRow, transWrap, langWrap, descWrap);
   backdrop.append(modal);
   root.append(backdrop);
   openOverlayClosers?.add(close);

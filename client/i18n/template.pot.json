@@ -67,6 +67,36 @@
         "client/views/editor/editor-form/render-field.js:113"
       ]
     },
+    "editor.more.duplicateDeck": {
+      "default": "Duplicate deck…",
+      "refs": [
+        "client/views/editor/topbar/more-menu.js:50"
+      ]
+    },
+    "editor.more.duplicateDeck.title": {
+      "default": "Create a private copy of this presentation.",
+      "refs": [
+        "client/views/editor/topbar/more-menu.js:51"
+      ]
+    },
+    "editor.more.duplicateDeck.confirm": {
+      "default": "Duplicate “{title}”?",
+      "refs": [
+        "client/views/editor/topbar/more-menu.js:73"
+      ]
+    },
+    "editor.more.duplicateDeck.thisPresentation": {
+      "default": "this presentation",
+      "refs": [
+        "client/views/editor/topbar/more-menu.js:78"
+      ]
+    },
+    "editor.more.duplicateDeck.done": {
+      "default": "Duplicated. Opening copy…",
+      "refs": [
+        "client/views/editor/topbar/more-menu.js:89"
+      ]
+    },
     "editor.slide.automatic": {
       "default": "Automatic",
       "refs": [
@@ -221,6 +251,18 @@
       "default": "Delete “{title}”? This can’t be undone.",
       "refs": [
         "client/views/list.js:316"
+      ]
+    },
+    "list.duplicate": {
+      "default": "Duplicate",
+      "refs": [
+        "client/views/list.js:314"
+      ]
+    },
+    "list.duplicate.done": {
+      "default": "Duplicated.",
+      "refs": [
+        "client/views/list.js:321"
       ]
     },
     "list.empty": {
@@ -721,19 +763,19 @@
       ]
     },
     "slideType.card-stack-slide.field.subtitle.label": {
-      "default": "Subtitel",
+      "default": "Subtitle",
       "refs": [
         "shared/slide-types:card-stack-slide"
       ]
     },
     "slideType.card-stack-slide.field.title.label": {
-      "default": "Titel",
+      "default": "Title",
       "refs": [
         "shared/slide-types:card-stack-slide"
       ]
     },
     "slideType.card-stack-slide.label": {
-      "default": "4 kaarten",
+      "default": "4 cards",
       "refs": [
         "shared/slide-types:card-stack-slide"
       ]
@@ -2695,25 +2737,25 @@
       ]
     },
     "slideType.quote-slide.field.authorName.label": {
-      "default": "Naam",
+      "default": "Name",
       "refs": [
         "shared/slide-types:quote-slide"
       ]
     },
     "slideType.quote-slide.field.authorTitle.label": {
-      "default": "Functie / titel",
+      "default": "Role / title",
       "refs": [
         "shared/slide-types:quote-slide"
       ]
     },
     "slideType.quote-slide.field.quote.label": {
-      "default": "Citaat",
+      "default": "Quote",
       "refs": [
         "shared/slide-types:quote-slide"
       ]
     },
     "slideType.quote-slide.label": {
-      "default": "Citaatdia",
+      "default": "Quote",
       "refs": [
         "shared/slide-types:quote-slide"
       ]
@@ -3685,7 +3727,7 @@
       ]
     },
     "slideType.video-slide.field.autoplay.label": {
-      "default": "Automatisch afspelen",
+      "default": "Autoplay",
       "refs": [
         "shared/slide-types:video-slide"
       ]
@@ -3727,7 +3769,7 @@
       ]
     },
     "slideType.video-slide.field.background.label": {
-      "default": "Achtergrond",
+      "default": "Background",
       "refs": [
         "shared/slide-types:video-slide"
       ]
@@ -3769,25 +3811,25 @@
       ]
     },
     "slideType.video-slide.field.bunnyLibraryId.label": {
-      "default": "Bunny library-ID (optioneel)",
+      "default": "Bunny library ID (optional)",
       "refs": [
         "shared/slide-types:video-slide"
       ]
     },
     "slideType.video-slide.field.source.label": {
-      "default": "Video-URL of Bunny-ID (YouTube/Vimeo-URL, Bunny embed-URL of Bunny video-UUID)",
+      "default": "Video URL or Bunny ID (YouTube/Vimeo URL, Bunny embed URL, or Bunny video UUID)",
       "refs": [
         "shared/slide-types:video-slide"
       ]
     },
     "slideType.video-slide.field.title.label": {
-      "default": "Titel (optioneel)",
+      "default": "Title (optional)",
       "refs": [
         "shared/slide-types:video-slide"
       ]
     },
     "slideType.video-slide.label": {
-      "default": "Videodia",
+      "default": "Video",
       "refs": [
         "shared/slide-types:video-slide"
       ]

@@ -1,5 +1,6 @@
 import { installDismissOnOutside } from '../../../lib/dom.js';
 import { t } from '../../../lib/ui-i18n.js';
+import { openDescriptionModal } from '../modals/description-modal.js';
 
 export function createEditorTopbarMoreMenu({
   h,
@@ -44,6 +45,58 @@ export function createEditorTopbarMoreMenu({
     onclick: () => onVersions?.({ openOverlayClosers }).catch?.((e) => onError?.(e)),
   });
 
+  const btnDuplicateDeck = h('button', {
+    class: 'dropdown-item',
+    type: 'button',
+    text: t('editor.more.duplicateDeck', 'Duplicate deck…'),
+    title: t(
+      'editor.more.duplicateDeck.title',
+      'Create a private copy of this presentation.'
+    ),
+    onclick: async () => {
+      if (isDirty?.()) {
+        toast.info(t('common.savingFirst', 'Saving first…'), {
+          id: 'duplicate-deck',
+          durationMs: 5200,
+        });
+        await requestSave?.();
+        if (isDirty?.()) {
+          toast.error(t('common.saveFailedAborted', 'Could not save; aborted.'), {
+            id: 'duplicate-deck',
+          });
+          return;
+        }
+      }
+
+      // eslint-disable-next-line no-alert
+      const ok = confirm(
+        t(
+          'editor.more.duplicateDeck.confirm',
+          'Duplicate “{title}”?',
+          {
+            title:
+              pres?.title ||
+              t('editor.more.duplicateDeck.thisPresentation', 'this presentation'),
+          }
+        )
+      );
+      if (!ok) return;
+
+      try {
+        const created = await api(`/api/presentations/${id}/duplicate`, {
+          method: 'POST',
+        });
+        toast.success(
+          t('editor.more.duplicateDeck.done', 'Duplicated. Opening copy…'),
+          { id: 'duplicate-deck', durationMs: 1800 }
+        );
+        nav?.(`/app/${created.id}`);
+      } catch (e) {
+        toast.error(String(e?.message || e), { id: 'duplicate-deck' });
+      }
+    },
+  });
+
   const btnShareToWorkspace = h('button', {
     class: 'dropdown-item',
     type: 'button',
@@ -69,6 +122,24 @@ export function createEditorTopbarMoreMenu({
           toast.error(t('common.saveFailedAborted', 'Could not save; aborted.'), { id: 'share-workspace' });
           return;
         }
+      }
+
+      // Require a deck description before sharing (can be AI-generated).
+      const hasDesc =
+        typeof pres?.description === 'string' && pres.description.trim();
+      if (!hasDesc) {
+        const r = await openDescriptionModal({
+          h,
+          root,
+          api,
+          toast,
+          pres,
+          id,
+          context: 'share',
+          openOverlayClosers,
+          requestSave,
+        });
+        if (!r?.ok) return;
       }
 
       // eslint-disable-next-line no-alert
@@ -133,6 +204,7 @@ export function createEditorTopbarMoreMenu({
   const moreMenu = h('div', { class: 'dropdown-menu dropdown-menu-right' }, [
     btnTranslateOther,
     btnVersions,
+    btnDuplicateDeck,
     // Phase 1: "workspace sharing" is a deck-level action; keep it out of the list UI.
     btnShareToWorkspace,
     btnSettings,
@@ -166,6 +238,7 @@ export function createEditorTopbarMoreMenu({
   };
   closeMoreOnClick(btnTranslateOther);
   closeMoreOnClick(btnVersions);
+  closeMoreOnClick(btnDuplicateDeck);
   closeMoreOnClick(btnShareToWorkspace);
   closeMoreOnClick(btnSettings);
   closeMoreOnClick(btnLogout);
