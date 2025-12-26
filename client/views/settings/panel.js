@@ -40,7 +40,7 @@ export async function createSettingsPanel({
     h('div', { class: 'field-label', text: t('settings.profile.title', 'Profile') })
   );
   const profileName = h('input', {
-    class: 'form-input',
+    class: 'form-input settings-compact-control',
     placeholder: t('settings.profile.placeholder', 'Display name (optional)'),
     value: '',
   });
@@ -60,7 +60,7 @@ export async function createSettingsPanel({
       text: t('settings.uiLocale.title', 'Application language'),
     })
   );
-  const uiLocaleSelect = h('select', { class: 'form-input' });
+  const uiLocaleSelect = h('select', { class: 'form-input settings-compact-control' });
   const uiLocaleHint = h('div', {
     class: 'help',
     text: t(

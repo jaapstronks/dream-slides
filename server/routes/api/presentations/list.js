@@ -1,19 +1,19 @@
 import { listPresentations } from '../../../storage/presentations.js';
 import { serveJson } from '../../../utils/http.js';
+import { canReadPresentation } from '../../../utils/presentation-authz.js';
 
 export async function handlePresentationsList({ repoRoot, res, authedUser } = {}) {
   const list = await listPresentations(repoRoot);
-  if (!authedUser?.isAdmin) {
-    const email = String(authedUser?.email || '').toLowerCase();
-    return serveJson(
-      res,
-      200,
-      list.filter(
-        (p) => p?.scope === 'workspace' || (p.ownerEmail && p.ownerEmail === email)
-      )
-    );
+  // When auth is disabled, `authedUser` can be null. In that mode we show all.
+  if (!authedUser) {
+    serveJson(res, 200, list);
+    return true;
   }
-  serveJson(res, 200, list);
+  if (authedUser?.isAdmin) {
+    serveJson(res, 200, list);
+    return true;
+  }
+  serveJson(res, 200, list.filter((p) => canReadPresentation({ user: authedUser, pres: p })));
   return true;
 }
 

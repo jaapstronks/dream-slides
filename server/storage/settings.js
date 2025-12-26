@@ -1,13 +1,14 @@
 import path from 'node:path';
 import { safeSlug } from '../utils/slug.js';
 import { readJsonIfExists, writeJsonAtomic } from './io.js';
+import { dataDir } from '../config/storage-paths.js';
 
 function settingsPath(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'settings.json');
+  return path.join(dataDir(repoRoot), 'settings.json');
 }
 
 function userSettingsDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'user-settings');
+  return path.join(dataDir(repoRoot), 'user-settings');
 }
 
 function safeEmailSlug(email) {

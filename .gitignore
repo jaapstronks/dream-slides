@@ -3,6 +3,11 @@
 # Dependencies
 node_modules/
 
+# Astro
+website/dist/
+.astro/
+website/src/content/docs/
+
 # Local runtime data
 server/data/
 server/uploads/

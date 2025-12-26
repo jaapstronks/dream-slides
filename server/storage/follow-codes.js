@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { dataDir } from '../config/storage-paths.js';
 
 const CODES_FILE = 'follow-codes.json';
 
 function codesFilePath(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', CODES_FILE);
+  return path.join(dataDir(repoRoot), CODES_FILE);
 }
 
 async function readCodes(repoRoot) {

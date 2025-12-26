@@ -59,7 +59,8 @@ export function newSlide({ type }) {
     content: structuredClone(def.defaults),
     notes: '',
   };
-  if (type === 'title-slide') {
+  // CIIIC title slide uses stock backgrounds by default.
+  if (type === 'ciiic-title-slide') {
     const bgImage =
       typeof slide.content.bgImage === 'string'
         ? slide.content.bgImage.trim()
@@ -91,8 +92,14 @@ export function renderSlideHtml(slide, ctx = {}) {
   return def.renderHtml(slide?.content || {}, slide, ctx);
 }
 
-export function validatePresentation(pres) {
+export function validatePresentation(pres, opts = {}) {
   const errors = [];
+  // Server can override this with the runtime list of available themes.
+  // Keep a safe default for client-side validation and older callers.
+  const allowedThemes =
+    Array.isArray(opts?.allowedThemes) && opts.allowedThemes.length
+      ? opts.allowedThemes
+      : THEMES;
   if (!pres || typeof pres !== 'object')
     return {
       ok: false,
@@ -119,9 +126,9 @@ export function validatePresentation(pres) {
     pres.lang !== 'en-GB'
   )
     errors.push('Presentation.lang must be "nl" or "en-GB"');
-  if (pres.theme && !THEMES.includes(pres.theme))
+  if (pres.theme && !allowedThemes.includes(pres.theme))
     errors.push(
-      `Presentation.theme must be one of: ${THEMES.join(
+      `Presentation.theme must be one of: ${allowedThemes.join(
         ', '
       )}`
     );

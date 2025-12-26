@@ -151,9 +151,13 @@ export async function renderList(root, { nav, user } = {}) {
     class: 'row spread presentation-grid-frame',
   });
   const brand = h('div', { class: 'presentation-brand' });
-  // Keep CIIIC as the app/overview brand mark for now (separate from slide themes).
-  const brandLogo = '/assets/images/logo.svg';
-  const brandAlt = 'CIIIC';
+  // App/overview brand mark is UI-chrome, not slide branding.
+  // In sandbox mode we show DreamSlides branding so users know where they are.
+  const isSandbox = !!features?.sandboxMode;
+  const brandLogo = isSandbox
+    ? '/assets/images/dreamslides-mark.svg'
+    : '/assets/images/logo.svg';
+  const brandAlt = isSandbox ? 'DreamSlides' : 'CIIIC';
   brand.append(
     h('img', {
       class: 'presentation-brand-logo',
@@ -162,7 +166,7 @@ export async function renderList(root, { nav, user } = {}) {
     }),
     h('span', {
       class: 'presentation-brand-title',
-      text: t('list.brand', 'Slides'),
+      text: isSandbox ? 'DreamSlides' : t('list.brand', 'Slides'),
     })
   );
   const topbarActions = h('div', {

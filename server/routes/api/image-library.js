@@ -29,7 +29,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     }
     if (req.method === 'POST') {
       // Demo stance: keep the library read-only (curated) to avoid abuse.
-      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+      if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser) return unauthorized(res, 'Login required');
       const body = await json(req);
       const created = await createImageLibraryItem(repoRoot, body);
@@ -42,7 +42,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
   // Generate alt texts (preview; does not persist)
   if (url.pathname === '/api/image-library/generate-alts') {
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
-    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
     if (!authedUser) return unauthorized(res, 'Login required');
     if (!flags.aiAltText) return unauthorized(res, 'AI alt text is not enabled');
     const body = await json(req);
@@ -82,7 +82,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
   if (genMatch) {
     const imageId = genMatch[1];
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
-    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
     if (!authedUser) return unauthorized(res, 'Login required');
     if (!flags.aiAltText) return unauthorized(res, 'AI alt text is not enabled');
     const item = await getImageLibraryItem(repoRoot, imageId);
@@ -107,7 +107,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
   if (replaceMatch) {
     const imageId = replaceMatch[1];
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
-    if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+    if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
     if (!authedUser) return unauthorized(res, 'Login required');
 
     const item = await getImageLibraryItem(repoRoot, imageId);
@@ -143,7 +143,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       return true;
     }
     if (req.method === 'PUT') {
-      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+      if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser) return unauthorized(res, 'Login required');
       const body = await json(req);
       const updated = await updateImageLibraryItem(repoRoot, imageId, body);
@@ -152,7 +152,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
       return true;
     }
     if (req.method === 'DELETE') {
-      if (flags.demoMode) return methodNotAllowed(res, ['GET']);
+      if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
       if (!authedUser?.isAdmin) return unauthorized(res, 'Admin required');
       const ok = await deleteImageLibraryItem(repoRoot, imageId);
       if (!ok) return notFound(res);

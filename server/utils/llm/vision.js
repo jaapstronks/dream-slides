@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { uploadsDir } from '../../config/storage-paths.js';
 
 const EXT_TO_MIME = {
   '.png': 'image/png',
@@ -23,7 +24,7 @@ function guessMimeFromUrl(url) {
 
 function uploadsPath(repoRoot, url) {
   const filename = String(url).slice('/uploads/'.length);
-  return path.join(repoRoot, 'server', 'uploads', filename);
+  return path.join(uploadsDir(repoRoot), filename);
 }
 
 function assetsPath(repoRoot, url) {

@@ -10,6 +10,7 @@ import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { readCssWithImports } from './read-css-with-imports.js';
 import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
+import { sandboxWatermarkCss, sandboxWatermarkEnabled, sandboxWatermarkHtml } from './sandbox-watermark.js';
 
 async function readTextIfExists(p) {
   try {
@@ -80,7 +81,7 @@ async function embedImgSrcDataUrls(repoRoot, html) {
 export async function buildStandaloneHtml(
   repoRoot,
   pres,
-  { headHtml = '', topbarRightHtml = '', theme = null } = {}
+  { headHtml = '', topbarRightHtml = '', theme = null, watermark = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
   const docLang = resolveDocLangFromPresentation(pres);
@@ -98,6 +99,9 @@ export async function buildStandaloneHtml(
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
   const themeVarsCss = themeVarsCssText(theme);
+  const wmOn = sandboxWatermarkEnabled(watermark);
+  const wmCss = wmOn ? sandboxWatermarkCss() : '';
+  const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -168,6 +172,7 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${slidesCss}
+${wmCss}
 
       /* Standalone published view: scale fixed design (1600×900) to fit viewport, letterboxed. */
       .export-body .deck {
@@ -225,6 +230,7 @@ ${slidesCss}
       <div id="deck" class="deck" aria-live="polite">
         <div id="stageWrap" class="ps-standalone-stage-wrap">
           <div id="stage" class="ps-standalone-stage ps-theme">
+            ${wmHtml}
             ${slidesHtml}
           </div>
         </div>

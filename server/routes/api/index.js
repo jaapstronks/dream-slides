@@ -1,6 +1,8 @@
 import { notFound, unauthorized } from '../../utils/http.js';
 import { authEnabled, getUserFromRequest } from '../../auth/auth.js';
 import { getFeatureFlags } from '../../config/feature-flags.js';
+import { sandboxEnabled } from '../../config/sandbox.js';
+import { ensureSandboxUser } from '../../auth/sandbox.js';
 
 import { handleAuth } from './auth.js';
 import { handleFollowPublic } from './follow.js';
@@ -28,8 +30,13 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handleFollowPublic({ repoRoot, req, res, url })) return;
   if (await handleFollowCodes({ repoRoot, req, res, url })) return;
 
-  const authedUser = getUserFromRequest(req);
-  if (authEnabled() && !authedUser) return unauthorized(res);
+  // Sandbox mode: auto-provision a per-visitor guest session (cookie) and treat as authenticated.
+  // This keeps per-visitor presentation isolation without a login screen.
+  const authedUser = sandboxEnabled()
+    ? ensureSandboxUser(req, res)
+    : getUserFromRequest(req);
+  if (!sandboxEnabled() && authEnabled() && !authedUser)
+    return unauthorized(res);
 
   const ctx = { repoRoot, req, res, url, authedUser };
   const flags = getFeatureFlags();

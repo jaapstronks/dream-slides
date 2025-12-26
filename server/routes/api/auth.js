@@ -10,6 +10,8 @@ import {
 import { json, serveJson, unauthorized } from '../../utils/http.js';
 import { getFeatureFlags } from '../../config/feature-flags.js';
 import { readUserSettings } from '../../storage/settings.js';
+import { sandboxEnabled } from '../../config/sandbox.js';
+import { ensureSandboxUser } from '../../auth/sandbox.js';
 
 export async function handleAuth({ repoRoot, req, res, url }) {
   if (url.pathname === '/api/auth/dev-login' && req.method === 'POST') {
@@ -49,8 +51,13 @@ export async function handleAuth({ repoRoot, req, res, url }) {
   }
 
   if (url.pathname === '/api/auth/me' && req.method === 'GET') {
-    const u = getUserFromRequest(req);
-    if (!u && authEnabled()) return unauthorized(res);
+    // Sandbox mode: /me must reflect the sandbox guest (not the auth-less "anonymous admin" user),
+    // otherwise the client will treat the user as admin and show global/workspace data.
+    const u = sandboxEnabled()
+      ? ensureSandboxUser(req, res)
+      : getUserFromRequest(req);
+    if (!sandboxEnabled() && !u && authEnabled())
+      return unauthorized(res);
     let outUser = u;
     try {
       if (u?.email) {

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { notifyPresentSessionInteractionState } from './present-sessions.js';
+import { dataDir } from '../config/storage-paths.js';
 
 /**
  * Session-scoped feedback storage (per slide, per device).
@@ -16,7 +17,7 @@ const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day (matches present-sessions + intera
 const sessions = new Map(); // sessionId -> session
 
 function feedbackDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'feedback');
+  return path.join(dataDir(repoRoot), 'feedback');
 }
 
 function sessionFile(repoRoot, sessionId) {

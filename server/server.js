@@ -11,6 +11,8 @@ import { handleApi } from './routes/api.js';
 import { handleStatic } from './routes/static.js';
 import { getFeatureFlags } from './config/feature-flags.js';
 import { allowRequest, getClientIp } from './utils/rate-limit.js';
+import { startSandboxCleanupLoop } from './utils/sandbox-cleanup.js';
+import { dataDir, uploadsDir } from './config/storage-paths.js';
 
 function getUrl(req) {
   const host = req.headers.host || 'localhost';
@@ -18,29 +20,20 @@ function getUrl(req) {
 }
 
 async function ensureDirs() {
-  await fs.mkdir(
-    path.join(repoRoot, 'server', 'data', 'presentations'),
-    { recursive: true }
-  );
-  await fs.mkdir(
-    path.join(repoRoot, 'server', 'data', 'published'),
-    { recursive: true }
-  );
-  await fs.mkdir(path.join(repoRoot, 'server', 'data', 'polls'), {
-    recursive: true,
-  });
-  await fs.mkdir(path.join(repoRoot, 'server', 'uploads'), {
-    recursive: true,
-  });
+  const d = dataDir(repoRoot);
+  await fs.mkdir(path.join(d, 'presentations'), { recursive: true });
+  await fs.mkdir(path.join(d, 'published'), { recursive: true });
+  await fs.mkdir(path.join(d, 'polls'), { recursive: true });
+  await fs.mkdir(uploadsDir(repoRoot), { recursive: true });
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = getUrl(req);
 
-    // Demo guardrails (best-effort): rate limit sensitive endpoints.
+    // Demo/sandbox guardrails (best-effort): rate limit sensitive endpoints.
     const flags = getFeatureFlags();
-    if (flags.demoMode) {
+    if (flags.demoMode || flags.sandboxMode) {
       const ip = getClientIp(req);
       const method = String(req.method || 'GET').toUpperCase();
       const p = url.pathname || '/';
@@ -119,6 +112,7 @@ const server = http.createServer(async (req, res) => {
 
 await loadDotEnv(repoRoot);
 await ensureDirs();
+startSandboxCleanupLoop(repoRoot);
 
 const PORT = Number(process.env.PORT || 4177);
 const HOST = process.env.HOST || '127.0.0.1';

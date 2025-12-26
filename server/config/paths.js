@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { uploadsDir } from './storage-paths.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,7 +13,7 @@ export const SHARED_PUBLIC_DIRS = [
   { urlPrefix: '/client/', dir: path.join(repoRoot, 'client') },
   { urlPrefix: '/shared/', dir: path.join(repoRoot, 'shared') },
   { urlPrefix: '/themes/', dir: path.join(repoRoot, 'themes') },
-  { urlPrefix: '/uploads/', dir: path.join(repoRoot, 'server', 'uploads') },
+  { urlPrefix: '/uploads/', dir: uploadsDir(repoRoot) },
 ];
 
 

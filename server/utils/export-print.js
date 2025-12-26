@@ -11,6 +11,8 @@ import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
+import { sandboxWatermarkText } from '../config/sandbox.js';
+import { sandboxWatermarkEnabled } from './sandbox-watermark.js';
 
 async function readTextIfExists(p) {
   try {
@@ -209,7 +211,7 @@ function renderSlideTextHtml(slide, idx) {
   </section>`;
 }
 
-export async function buildPrintHtml(repoRoot, pres, { theme = null } = {}) {
+export async function buildPrintHtml(repoRoot, pres, { theme = null, watermark = null } = {}) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
   const docLang = resolveDocLangFromPresentation(pres);
   const appCss = await readCssWithImports(
@@ -227,6 +229,8 @@ export async function buildPrintHtml(repoRoot, pres, { theme = null } = {}) {
   const themeVarsCss = themeVarsCssText(theme);
 
   const title = escapeHtml(pres.title || 'Presentation');
+  const wmOn = sandboxWatermarkEnabled(watermark);
+  const wmText = wmOn ? escapeHtml(sandboxWatermarkText()) : '';
   const slides = Array.isArray(pres?.slides)
     ? pres.slides
     : [];
@@ -272,6 +276,15 @@ ${stripFontFacesFromCss(slidesCss)}
         z-index: 10;
       }
       .print-toolbar .btn { border-radius: 6px; }
+      .print-watermark {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        opacity: 0.8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 55vw;
+      }
 
       /* Text-only layout */
       .print-doc {
@@ -391,10 +404,12 @@ ${stripFontFacesFromCss(slidesCss)}
   <body class="print-wrap ps-theme">
     <div class="print-toolbar">
       <div style="flex:1">${title}</div>
+      ${wmText ? `<div class="print-watermark">${wmText}</div>` : ''}
       <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF (text)</button>
     </div>
     <main class="print-doc">
       <h1 class="print-h1">${title}</h1>
+      ${wmText ? `<div class="print-watermark" style="margin: 0 0 14px;">${wmText}</div>` : ''}
       ${slidesHtml}
     </main>
   </body>

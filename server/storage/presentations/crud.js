@@ -1,5 +1,6 @@
 import {
   newPresentation,
+  newSlide,
   validatePresentation,
 } from '../../../shared/slide-schemas.js';
 import { normalizeSlides } from './slides.js';
@@ -16,6 +17,18 @@ import {
   listPresentationVersions,
   prunePresentationVersions,
 } from './versions.js';
+import {
+  attachSandboxMeta,
+  cleanupExpiredSandboxPresentation,
+  isSandboxExpiredPresentation,
+} from './sandbox.js';
+import { sandboxDefaultThemeId, sandboxEnabled } from '../../config/sandbox.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { removePublishedEntry } from '../published.js';
+import { dataDir } from '../../config/storage-paths.js';
+import { listThemeIds } from '../../utils/themes.js';
+import { resolveThemeId } from '../../utils/themes.js';
 
 function normalizeEmail(e) {
   const s = String(e || '').trim().toLowerCase();
@@ -52,6 +65,44 @@ function conflictError(existing) {
   return err;
 }
 
+async function allowedThemesForValidation(repoRoot, { include = [] } = {}) {
+  const ids = await listThemeIds(repoRoot);
+  const filtered = sandboxEnabled()
+    ? ids.filter((id) => String(id).startsWith('sandbox-'))
+    : ids;
+  const set = new Set(['default', ...filtered]);
+  for (const t of include) {
+    const s = typeof t === 'string' ? t.trim() : '';
+    if (s) set.add(s);
+  }
+  return Array.from(set);
+}
+
+function migrateCiiicTitleSlides(pres) {
+  if (!pres || typeof pres !== 'object') return pres;
+  const themeId = resolveThemeId(pres?.theme);
+  if (themeId !== 'ciiic') return pres;
+
+  const migrateSlides = (arr) => {
+    const slides = Array.isArray(arr) ? arr : null;
+    if (!slides) return;
+    for (const s of slides) {
+      if (!s || typeof s !== 'object') continue;
+      if (s.type === 'title-slide') s.type = 'ciiic-title-slide';
+    }
+  };
+
+  migrateSlides(pres.slides);
+  const vers = pres?.i18n?.versions;
+  if (vers && typeof vers === 'object') {
+    for (const v of Object.values(vers)) {
+      if (!v || typeof v !== 'object') continue;
+      migrateSlides(v.slides);
+    }
+  }
+  return pres;
+}
+
 async function maybeAutoSnapshot(repoRoot, pres, { actorEmail = null, reason = 'autosave' } = {}) {
   // Keep snapshots light and bounded. Throttle so we don't snapshot on every autosave tick.
   // Heuristic: at most 1 snapshot per 2 minutes per presentation.
@@ -74,6 +125,11 @@ async function maybeAutoSnapshot(repoRoot, pres, { actorEmail = null, reason = '
 
 export async function getPresentation(repoRoot, id) {
   const pres = await readPresentation(repoRoot, id);
+  if (pres && isSandboxExpiredPresentation(pres)) {
+    await cleanupExpiredSandboxPresentation(repoRoot, pres);
+    return null;
+  }
+  migrateCiiicTitleSlides(pres);
   return normalizeMeta(pres);
 }
 
@@ -83,12 +139,29 @@ export async function createPresentation(repoRoot, body) {
       ? body.title.trim()
       : 'Naamloze presentatie';
   const initialLang = body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : 'nl';
+  const requestedTheme =
+    typeof body?.theme === 'string' && body.theme.trim()
+      ? body.theme.trim()
+      : null;
   const pres = newPresentation({
     title,
-    theme: body?.theme || 'default',
+    theme: requestedTheme || (sandboxEnabled() ? sandboxDefaultThemeId() : 'default'),
     lang: initialLang,
   });
   pres.lang = initialLang;
+
+  // Default title slide differs per theme:
+  // - CIIIC uses a custom title slide.
+  // - Other themes use the universal title slide.
+  try {
+    const themeId = resolveThemeId(pres?.theme);
+    if (themeId === 'ciiic') {
+      pres.slides = Array.isArray(pres.slides) ? pres.slides : [];
+      pres.slides[0] = newSlide({ type: 'ciiic-title-slide' });
+    }
+  } catch {
+    // ignore
+  }
 
   // Allow a small set of safe deck-level settings at creation time.
   // (Keep this allowlisted; do not accept arbitrary settings blobs from clients.)
@@ -120,7 +193,7 @@ export async function createPresentation(repoRoot, body) {
   // slide title like "Presentatie over <name>" / "Presentation about <name>".
   try {
     const s0 = Array.isArray(pres.slides) ? pres.slides[0] : null;
-    if (s0?.type === 'title-slide') {
+    if (s0?.type === 'title-slide' || s0?.type === 'ciiic-title-slide') {
       s0.content = s0.content && typeof s0.content === 'object' ? s0.content : {};
       const prefix = initialLang === 'en-GB' ? 'Presentation about ' : 'Presentatie over ';
       const wanted = `${prefix}${title}`;
@@ -138,6 +211,9 @@ export async function createPresentation(repoRoot, body) {
   pres.createdBy = pres.ownerEmail || null;
   pres.updatedBy = pres.ownerEmail || null;
   pres.revision = 1;
+
+  // Sandbox mode: ephemeral decks expire after TTL.
+  attachSandboxMeta(pres);
 
   // Ensure new presentations immediately include i18n scaffolding + follow-invite slide.
   pres.i18n = {
@@ -183,6 +259,11 @@ export async function updatePresentation(repoRoot, id, body, opts = {}) {
     // Keep the existing theme locked to avoid environment-wide or accidental theme switching.
     theme: existing.theme,
   };
+  migrateCiiicTitleSlides(candidate);
+  // Preserve sandbox metadata if present (and compute it for sandbox-created docs that predate the field).
+  if (existing?.sandbox && typeof existing.sandbox === 'object')
+    candidate.sandbox = existing.sandbox;
+  attachSandboxMeta(candidate);
 
   // Collaboration metadata (Phase 1)
   const allowScopeChange = !!opts?.allowScopeChange;
@@ -198,7 +279,11 @@ export async function updatePresentation(repoRoot, id, body, opts = {}) {
   candidate.slides = normalizeSlides(candidate.slides);
   normalizeI18n(candidate);
 
-  const v = validatePresentation(candidate);
+  const v = validatePresentation(candidate, {
+    allowedThemes: await allowedThemesForValidation(repoRoot, {
+      include: [candidate?.theme],
+    }),
+  });
   if (!v.ok) {
     const err = new Error(`Validation failed: ${v.errors.join('; ')}`);
     err.statusCode = 400;
@@ -214,6 +299,22 @@ export async function updatePresentation(repoRoot, id, body, opts = {}) {
 }
 
 export async function deletePresentation(repoRoot, id) {
+  // Best-effort: clean up related artifacts (published entry, versions) for any deletion.
+  try {
+    const existing = await readPresentation(repoRoot, id);
+    if (existing && typeof existing === 'object') {
+      const publishId = String(existing?.published?.id || '').trim();
+      if (publishId) await removePublishedEntry(repoRoot, publishId);
+      const versionsDir = path.join(
+        dataDir(repoRoot),
+        'presentation-versions',
+        String(existing?.id || id || '')
+      );
+      await fs.rm(versionsDir, { recursive: true, force: true });
+    }
+  } catch {
+    // ignore
+  }
   return await deletePresentationFile(repoRoot, id);
 }
 
@@ -247,6 +348,7 @@ function applyIdMapToSlides(slides, { slideIdMap, pollIdMap } = {}) {
 export async function duplicatePresentation(repoRoot, id, opts = {}) {
   const existing = await getPresentation(repoRoot, id);
   if (!existing) return null;
+  migrateCiiicTitleSlides(existing);
 
   const actorEmail = normalizeEmail(opts?.actorEmail);
   const dominant =
@@ -268,6 +370,9 @@ export async function duplicatePresentation(repoRoot, id, opts = {}) {
   copy.createdBy = actorEmail || null;
   copy.updatedBy = actorEmail || null;
   copy.scope = 'private';
+
+  // Sandbox mode: duplicates should also be ephemeral.
+  attachSandboxMeta(copy);
 
   // A duplicated deck should not be published by default.
   try {
@@ -334,8 +439,13 @@ export async function duplicatePresentation(repoRoot, id, opts = {}) {
 
   copy.slides = normalizeSlides(copy.slides);
   normalizeI18n(copy);
+  migrateCiiicTitleSlides(copy);
 
-  const v = validatePresentation(copy);
+  const v = validatePresentation(copy, {
+    allowedThemes: await allowedThemesForValidation(repoRoot, {
+      include: [copy?.theme],
+    }),
+  });
   if (!v.ok) {
     const err = new Error(`Validation failed: ${v.errors.join('; ')}`);
     err.statusCode = 400;

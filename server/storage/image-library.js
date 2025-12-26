@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { dataDir } from '../config/storage-paths.js';
 
 function libraryPath(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'image-library.json');
+  return path.join(dataDir(repoRoot), 'image-library.json');
 }
 
 async function readJsonIfExists(p) {

@@ -4,10 +4,14 @@ This repo contains a **self-hosted web app** for creating and presenting slide d
 
 ## Docs (where to find what)
 
-- **Roadmap (start here)**: `docs/roadmap/roadmap.md`
-- **Roadmap big list / statuses**: `docs/roadmap/backlog.md`
-- **Ops (security/privacy)**: `docs/ops/security-and-privacy.md`
+- **Product docs (self-hosting)**: `docs/product/README.md`
+- **Developer docs (contributors)**: `docs/developer/README.md`
+- **Internal notes (planning/spec/ops scratchpad)**: `docs/internal/README.md`
 - **Docs index**: `docs/README.md`
+
+## Website (marketing + docs)
+
+Public site lives in `website/` (Astro + Starlight). See `website/README.md`.
 
 ## Companion terminology (convention)
 

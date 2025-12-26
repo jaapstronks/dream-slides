@@ -1,0 +1,49 @@
+{
+  "id": "sandbox-mist",
+  "label": "Sandbox Mist",
+  "assets": {
+    "logo": "/assets/images/logo-placeholder.svg",
+    "logoAlt": "Your logo",
+    "payoffLogo": "/assets/images/logo-placeholder.svg",
+    "payoffAlt": "Your logo"
+  },
+  "textColorLight": "#ffffff",
+  "textColorDark": "#1f2937",
+  "brandColors": ["#f97316", "#1f2937", "#fef3c7"],
+  "gradient": { "enabled": false },
+  "slides": {
+    "card-stack-slide": { "colors": ["#0ea5e9", "#1f2937", "#64748b", "#e5e7eb"] }
+  },
+  "cssVars": {
+    "--t-slide-bg-lime": "#fff7ed",
+    "--t-slide-bg-mist": "#fef3c7",
+    "--t-color-background": "#fff7ed",
+    "--t-color-text": "#1f2937",
+    "--t-color-text-muted": "rgba(31, 41, 55, 0.70)",
+    "--t-color-accent": "#f97316",
+    "--t-quote-author-color": "#f97316",
+    "--t-quote-text-color": "#1f2937",
+    "--t-radius": "20px",
+    "--t-radius-sm": "14px",
+    "--t-radius-lg": "28px",
+    "--t-font-heading": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
+    "--t-font-body": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\"",
+    "--t-font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "--t-font-caption": "var(--t-font-body)",
+    "--t-heading-transform": "none",
+    "--t-heading-weight": "650",
+    "--t-chart-0": "#1f2937",
+    "--t-chart-1": "#0ea5e9",
+    "--t-chart-2": "#14b8a6",
+    "--t-chart-3": "#f97316",
+    "--t-chart-4": "#ef4444",
+    "--t-chart-5": "#94a3b8",
+    "--t-chart-6": "#64748b",
+    "--t-chart-7": "#8b5cf6",
+    "--t-logo-url": "url('/assets/images/logo-placeholder.svg')"
+  },
+  "embedFonts": [],
+  "hiddenSlideTypes": ["stock-team-overview-slide"]
+}
+
+

@@ -9,6 +9,8 @@ import {
   buildEmbedHtml,
   parseEmbedOptionsFromUrl,
 } from '../utils/embed-html.js';
+import { sandboxEnabled } from '../config/sandbox.js';
+import { ensureSandboxUser } from '../auth/sandbox.js';
 import {
   hasLangVersion,
   otherLang,
@@ -16,6 +18,9 @@ import {
   resolveLangModeFromPresOrUrl,
 } from '../utils/i18n.js';
 import { isClientDebugLogEnabled } from '../utils/debug-log.js';
+import { sandboxAppSeoHeadHtml } from '../utils/sandbox-seo.js';
+import { renderSandboxOgImagePng } from '../utils/sandbox-og-image.js';
+import { analyticsHeadHtml } from '../utils/analytics-head.js';
 
 export async function handleStatic({
   repoRoot,
@@ -28,18 +33,48 @@ export async function handleStatic({
   async function serveAppIndex() {
     const htmlPath = path.join(clientDir, 'index.html');
     const raw = await fs.readFile(htmlPath, 'utf8');
-    const html = isClientDebugLogEnabled()
-      ? raw.replace(
-          '</head>',
-          `  <script>window.__DEBUG_LOG__=true;</script>\n</head>`
-        )
-      : raw;
+    let html = raw;
+    // Sandbox SEO + OG tags (root indexed, internal SPA routes noindex).
+    const seo = sandboxAppSeoHeadHtml(req, { path: url?.pathname || '/' });
+    if (seo) {
+      html = html.replace('</head>', `  ${seo}\n</head>`);
+    }
+    if (isClientDebugLogEnabled()) {
+      html = html.replace(
+        '</head>',
+        `  <script>window.__DEBUG_LOG__=true;</script>\n</head>`
+      );
+    }
+    const analytics = analyticsHeadHtml({
+      context: 'app',
+      sandbox: sandboxEnabled(),
+    });
+    if (analytics) {
+      html = html.replace('</head>', `  ${analytics}</head>`);
+    }
+    // Sandbox mode: assign a guest session cookie on first HTML load so the app can create isolated decks.
+    if (sandboxEnabled()) {
+      try {
+        ensureSandboxUser(req, res);
+      } catch {
+        // best-effort; never fail app shell
+      }
+    }
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
     });
     // IMPORTANT: App UI must be theme-independent. Do not inject theme vars into the app shell.
     res.end(html);
+  }
+
+  // Follow code entry page (static asset; kept out of this router for maintainability)
+  if (
+    (url.pathname === '/go' || url.pathname === '/go/') &&
+    req.method === 'GET'
+  ) {
+    const fsPath = path.join(clientDir, 'go.html');
+    return serveFile(res, fsPath);
   }
 
   // Published embed player (iframe-friendly, public, no auth)
@@ -81,12 +116,17 @@ export async function handleStatic({
     const theme = await loadTheme(repoRoot, pres?.theme);
     const modeLang = resolveLangModeFromPresOrUrl(pres, url);
     const projected = projectPresentationForLang(pres, modeLang);
+    const analytics = analyticsHeadHtml({
+      context: 'embed',
+      sandbox: sandboxEnabled(),
+    });
     try {
       const html = buildEmbedHtml(repoRoot, projected, {
         publishId,
         theme,
         lang: modeLang,
         hasOtherLang: hasLangVersion(pres, otherLang(modeLang)),
+        headHtml: analytics,
         ...opts,
       });
       res.writeHead(200, {
@@ -213,14 +253,15 @@ export async function handleStatic({
           projected.title || 'Presentation'
         }”.`
     );
+    const sandboxNoindex = sandboxEnabled();
     const headHtml = `
     <meta name="description" content="${description}" />
-    <meta name="robots" content="index,follow" />
+    <meta name="robots" content="${sandboxNoindex ? 'noindex,nofollow' : 'index,follow'}" />
     <link rel="canonical" href="${canonicalUrl}" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="CIIIC Slide Creator" />
+    <meta property="og:site_name" content="${sandboxNoindex ? 'Dreamslides Sandbox' : 'CIIIC Slide Creator'}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${canonicalUrl}" />
@@ -234,6 +275,10 @@ export async function handleStatic({
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${ogImageAbs}" />
     `.trim();
+    const analytics = analyticsHeadHtml({
+      context: 'published',
+      sandbox: sandboxNoindex,
+    });
 
     const hasOther = hasLangVersion(pres, otherLang(modeLang));
     const switchHtml = hasOther
@@ -251,7 +296,7 @@ export async function handleStatic({
 
     const theme = await loadTheme(repoRoot, pres?.theme);
     const html = await buildStandaloneHtml(repoRoot, projected, {
-      headHtml,
+      headHtml: `${headHtml}\n${analytics}`.trim(),
       topbarRightHtml: switchHtml,
       theme,
     });
@@ -261,6 +306,24 @@ export async function handleStatic({
     });
     res.end(html);
     return;
+  }
+
+  // Sandbox OG image (generated server-side, no binary assets committed).
+  if (url.pathname === '/og/sandbox.png' && req.method === 'GET') {
+    try {
+      const buf = await renderSandboxOgImagePng();
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        // Cache for a day; safe because the image is not user-specific.
+        'Cache-Control': 'public, max-age=86400',
+      });
+      res.end(buf);
+      return;
+    } catch (e) {
+      // Fall back to the existing generic preview image.
+      const fsPath = path.join(repoRoot, 'assets', 'images', 'slides-previewimage.png');
+      return serveFile(res, fsPath);
+    }
   }
 
   // Serve known static dirs
@@ -287,213 +350,6 @@ export async function handleStatic({
 
       return serveFile(res, fsPath);
     }
-  }
-
-  // Follow code entry page
-  if (url.pathname === '/go' && req.method === 'GET') {
-    const host = req.headers.host || 'localhost';
-    const proto = (req.headers['x-forwarded-proto'] && 
-                   String(req.headers['x-forwarded-proto']).split(',')[0].trim()) || 'http';
-    const baseUrl = process.env.NODE_ENV === 'production' ? 'https://slides.ciiic.nl' : `${proto}://${host}`;
-    
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enter Code - CIIIC Slides</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .container {
-            background: white;
-            padding: 2rem;
-            border-radius: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            max-width: 400px;
-            width: 90%;
-            text-align: center;
-        }
-        .logo {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: #333;
-            margin-bottom: 0.5rem;
-        }
-        .subtitle {
-            color: #666;
-            margin-bottom: 2rem;
-            font-size: 0.9rem;
-        }
-        h1 {
-            color: #333;
-            margin-bottom: 1rem;
-            font-size: 1.75rem;
-            font-weight: 600;
-        }
-        .code-input {
-            font-size: 2rem;
-            font-weight: 700;
-            text-align: center;
-            padding: 1rem;
-            border: 2px solid #e1e5e9;
-            border-radius: 12px;
-            width: 100%;
-            margin-bottom: 1rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5rem;
-            font-family: 'Courier New', monospace;
-        }
-        .code-input:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-        .submit-btn {
-            background: #667eea;
-            color: white;
-            border: none;
-            padding: 1rem 2rem;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            width: 100%;
-            margin-bottom: 1rem;
-        }
-        .submit-btn:hover {
-            background: #5a6fd8;
-        }
-        .submit-btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-        }
-        .error {
-            color: #e74c3c;
-            margin-top: 1rem;
-            font-size: 0.9rem;
-        }
-        .help {
-            margin-top: 1.5rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid #e1e5e9;
-            color: #666;
-            font-size: 0.85rem;
-            line-height: 1.4;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="logo">CIIIC Slides</div>
-        <div class="subtitle">Follow Along</div>
-        
-        <h1>Enter Code</h1>
-        
-        <form id="codeForm">
-            <input 
-                type="text" 
-                id="codeInput" 
-                class="code-input" 
-                placeholder="ABCD"
-                maxlength="4"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-            />
-            <button type="submit" class="submit-btn" id="submitBtn">
-                Go to Presentation
-            </button>
-        </form>
-        
-        <div id="error" class="error" style="display: none;"></div>
-        
-        <div class="help">
-            Enter the 4-letter code shown on the presentation screen to follow along on your device.
-        </div>
-    </div>
-
-    <script>
-        const form = document.getElementById('codeForm');
-        const input = document.getElementById('codeInput');
-        const submitBtn = document.getElementById('submitBtn');
-        const errorDiv = document.getElementById('error');
-
-        input.addEventListener('input', function() {
-            // Only allow letters, convert to uppercase
-            this.value = this.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
-            errorDiv.style.display = 'none';
-        });
-
-        input.addEventListener('keydown', function(e) {
-            // Submit on Enter when 4 characters are entered
-            if (e.key === 'Enter' && this.value.length === 4) {
-                form.dispatchEvent(new Event('submit'));
-            }
-        });
-
-        form.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const code = input.value.trim().toUpperCase();
-            
-            if (code.length !== 4) {
-                showError('Please enter a 4-letter code');
-                return;
-            }
-            
-            if (!/^[A-Z]{4}$/.test(code)) {
-                showError('Code must contain only letters');
-                return;
-            }
-            
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Loading...';
-            
-            try {
-                const response = await fetch(\`/api/follow-codes/\${code}\`);
-                const data = await response.json();
-                
-                if (response.ok && data.followUrl) {
-                    // Redirect to the follow URL
-                    window.location.href = data.followUrl;
-                } else {
-                    showError(data.error || 'Code not found or expired');
-                }
-            } catch (error) {
-                showError('Network error. Please try again.');
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Go to Presentation';
-            }
-        });
-
-        function showError(message) {
-            errorDiv.textContent = message;
-            errorDiv.style.display = 'block';
-        }
-
-        // Focus input on load
-        input.focus();
-    </script>
-</body>
-</html>`;
-    
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return;
   }
 
   // App routes

@@ -9,6 +9,9 @@ export function renderEmbedHtmlDocument({
   slidesHtml = '',
   themeId = 'ciiic',
   themeVarsCss = '',
+  headHtml = '',
+  watermarkCss = '',
+  watermarkHtml = '',
   boot = {},
 } = {}) {
   const safeTitle = escapeHtml(title || 'Presentation');
@@ -35,6 +38,9 @@ export function renderEmbedHtmlDocument({
 
   const safeThemeId = escapeHtml(String(themeId || 'ciiic'));
   const themeVars = String(themeVarsCss || '');
+  const extraHead = String(headHtml || '');
+  const wmCss = String(watermarkCss || '');
+  const wmHtml = String(watermarkHtml || '');
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" data-theme="${safeThemeId}">
   <head>
@@ -42,6 +48,7 @@ export function renderEmbedHtmlDocument({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>${safeTitle}</title>
+    ${extraHead}
     <script src="https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js" data-bunny-playerjs="1"></script>
     <link rel="stylesheet" href="/client/styles/shared/fonts.css" />
     <link rel="stylesheet" href="/client/styles/embed.css" />
@@ -126,6 +133,7 @@ export function renderEmbedHtmlDocument({
       .deck-slide.is-active {
         display: block;
       }
+      ${wmCss}
     </style>
   </head>
   <body>
@@ -148,6 +156,7 @@ export function renderEmbedHtmlDocument({
         <div id="deck" class="deck" aria-live="polite">
           <div id="stageWrap" class="ps-embed-stage-wrap">
             <div id="stage" class="ps-embed-stage ps-theme">
+              ${wmHtml}
               ${slidesHtml || ''}
             </div>
           </div>

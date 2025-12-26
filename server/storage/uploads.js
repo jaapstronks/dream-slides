@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { uploadsDir as uploadsBaseDir } from '../config/storage-paths.js';
 
 function uploadsDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'uploads');
+  return uploadsBaseDir(repoRoot);
 }
 
 const MIME_TO_EXT = {

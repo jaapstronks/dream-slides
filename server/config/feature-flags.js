@@ -1,4 +1,5 @@
 import { getLlmStatus } from '../utils/llm/config.js';
+import { sandboxEnabled } from './sandbox.js';
 
 function truthy(v) {
   const s = String(v || '').trim().toLowerCase();
@@ -7,8 +8,10 @@ function truthy(v) {
 
 export function getFeatureFlags() {
   const demoMode = truthy(process.env.DEMO_MODE);
+  const sandboxMode = sandboxEnabled();
   const disableAi = demoMode || truthy(process.env.DISABLE_AI);
-  const disableUploads = demoMode || truthy(process.env.DISABLE_UPLOADS);
+  const disableUploads =
+    demoMode || sandboxMode || truthy(process.env.DISABLE_UPLOADS);
   const enableNotion = !demoMode && truthy(process.env.NOTION_FEATURE);
   const llm = getLlmStatus();
 
@@ -20,6 +23,7 @@ export function getFeatureFlags() {
 
   return {
     demoMode,
+    sandboxMode,
     disableAi,
     disableUploads,
     enableNotion,

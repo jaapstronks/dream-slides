@@ -5,6 +5,8 @@ import { TITLE_BG_PRESETS, deepClone, makeNewSlide } from './editor-utils.js';
 import { t } from '../../lib/ui-i18n.js';
 import { newId } from '../../lib/id.js';
 import { createSlideLibraryPicker } from './slide-library-picker.js';
+import { toast } from '../../lib/toast.js';
+import { isInsertableSlideType } from './slide-types-policy.js';
 
 export function createSlidesPanel({
   h,
@@ -144,7 +146,7 @@ export function createSlidesPanel({
 
   const maybeAssignRandomBg = (slide) => {
     // Back-compat: if title slides support bgImage, pick a random stock background.
-    if (slide?.type !== 'title-slide') return;
+    if (slide?.type !== 'ciiic-title-slide') return;
     if (!slide?.content || typeof slide.content !== 'object') return;
     if (!('bgImage' in slide.content)) return;
     const current = String(slide.content?.bgImage || '').trim();
@@ -179,6 +181,16 @@ export function createSlidesPanel({
     // This slide is managed automatically (kept right after title-slide)
     // and is not meant to be inserted manually.
     if (type === 'follow-invite-slide') return;
+    if (
+      !isInsertableSlideType({
+        type,
+        def: SLIDE_TYPES?.[type],
+        theme,
+      })
+    ) {
+      toast?.error?.('This slide type is not available for the active theme.');
+      return;
+    }
     const s = makeNewSlide(type, SLIDE_TYPES, { lang: pres?.i18n?.active });
     maybeAssignRandomBg(s);
     insertSlideObject(s, { afterSlideId });
@@ -195,6 +207,16 @@ export function createSlidesPanel({
     const type = String(item?.slideType || '').trim();
     if (!type) return;
     if (type === 'follow-invite-slide') return;
+    if (
+      !isInsertableSlideType({
+        type,
+        def: SLIDE_TYPES?.[type],
+        theme,
+      })
+    ) {
+      toast?.error?.('This slide type is not available for the active theme.');
+      return;
+    }
     const s = makeNewSlide(type, SLIDE_TYPES, { lang: pres?.i18n?.active });
     const nextContent =
       item?.content && typeof item.content === 'object'
