@@ -10,6 +10,7 @@ import { readCssWithImports } from './read-css-with-imports.js';
 import { themeVarsCssText } from './themes.js';
 import { getPuppeteerBrowser } from './puppeteer-browser.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
+import { sandboxWatermarkCss, sandboxWatermarkEnabled, sandboxWatermarkHtml } from './sandbox-watermark.js';
 
 async function readTextIfExists(p) {
   try {
@@ -152,6 +153,9 @@ async function buildSlidePngHtml(repoRoot, slide, { theme = null } = {}) {
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
   const themeVarsCss = themeVarsCssText(theme);
+  const wmOn = sandboxWatermarkEnabled(null);
+  const wmCss = wmOn ? sandboxWatermarkCss() : '';
+  const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -193,15 +197,17 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
+${wmCss}
       /* Rendered PNGs are static; keep gradients deterministic and avoid animation timing. */
       .ps-theme { --t-gradient-enabled: 0; }
       html, body { margin: 0; padding: 0; }
       body { width: 1600px; height: 900px; overflow: hidden; }
       .slide { width: 1600px !important; height: 900px !important; }
+      .ps-theme { position: relative; width: 1600px; height: 900px; }
     </style>
   </head>
   <body>
-    <div class="ps-theme">${slideHtml}</div>
+    <div class="ps-theme">${wmHtml}${slideHtml}</div>
   </body>
 </html>`;
 }

@@ -1,7 +1,8 @@
 import path from 'node:path';
+import { dataDir } from '../../config/storage-paths.js';
 
 export function presDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'presentations');
+  return path.join(dataDir(repoRoot), 'presentations');
 }
 
 export function presPath(repoRoot, id) {

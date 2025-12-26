@@ -12,6 +12,7 @@ import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
 import teamCardsSlide from './types/team-cards-slide.js';
 import logoWallSlide from './types/logo-wall-slide.js';
 import titleSlide from './types/title-slide.js';
+import ciiicTitleSlide from './types/ciiic-title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
 import likertSlide from './types/likert-slide.js';
@@ -57,6 +58,7 @@ function withGlobalA11yFields(def) {
 
 const RAW_SLIDE_TYPES = {
   'title-slide': titleSlide,
+  'ciiic-title-slide': ciiicTitleSlide,
   'chapter-title-slide': chapterTitleSlide,
   'content-slide': contentSlide,
   'table-slide': tableSlide,
@@ -91,6 +93,15 @@ export const SLIDE_TYPES = Object.fromEntries(
 
 // Back-compat: "default" historically meant the (CIIIC) default look.
 // New themes are resolved at runtime (server/client) from `/themes/*.json`.
-export const THEMES = ['default', 'ciiic', 'clicknl'];
+export const THEMES = [
+  'default',
+  'ciiic',
+  'clicknl',
+  'dreamslides',
+  // Neutral, non-branded themes intended for demos/sandbox instances.
+  'sandbox-minimal',
+  'sandbox-night',
+  'sandbox-mist',
+];
 
 

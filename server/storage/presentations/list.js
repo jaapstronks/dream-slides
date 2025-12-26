@@ -9,6 +9,11 @@ import {
   pickVersion,
 } from './i18n.js';
 import { normalizePresentationScope } from '../../utils/presentation-authz.js';
+import { resolveThemeId } from '../../utils/themes.js';
+import {
+  cleanupExpiredSandboxPresentation,
+  isSandboxExpiredPresentation,
+} from './sandbox.js';
 
 function normalizeEmail(e) {
   const s = String(e || '').trim().toLowerCase();
@@ -37,6 +42,10 @@ export async function listPresentations(repoRoot) {
     const full = path.join(dir, f);
     const pres = await readJsonIfExists(full);
     if (!pres) continue;
+    if (isSandboxExpiredPresentation(pres)) {
+      await cleanupExpiredSandboxPresentation(repoRoot, pres);
+      continue;
+    }
     normalizeMeta(pres);
     const dominant =
       pres?.i18n?.dominant === 'en-GB'
@@ -61,6 +70,7 @@ export async function listPresentations(repoRoot) {
         ? pres.i18n.versions[dominant].slides
         : pres.slides;
     const first = dSlides?.[0];
+    const themeId = resolveThemeId(pres?.theme);
     out.push({
       id: pres.id,
       title: dTitle,
@@ -100,7 +110,10 @@ export async function listPresentations(repoRoot) {
         first && typeof first === 'object'
           ? {
               id: first.id,
-              type: first.type,
+              type:
+                themeId === 'ciiic' && first.type === 'title-slide'
+                  ? 'ciiic-title-slide'
+                  : first.type,
               content: first.content || {},
             }
           : null,

@@ -2,9 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { safeSlug } from '../utils/slug.js';
+import { dataDir } from '../config/storage-paths.js';
 
 function publishedDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'published');
+  return path.join(dataDir(repoRoot), 'published');
 }
 
 function indexPath(repoRoot) {

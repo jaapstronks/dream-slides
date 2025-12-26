@@ -13,6 +13,7 @@ import {
 } from '../../utils/ai.js';
 import { getLlmStatus } from '../../utils/llm/config.js';
 import { getDisplayNameForUser } from '../../utils/user-name.js';
+import { sandboxDefaultThemeId, sandboxEnabled } from '../../config/sandbox.js';
 
 export async function handleAi({ repoRoot, req, res, url, authedUser }) {
   // LLM vendor discovery for UI configuration.
@@ -47,7 +48,9 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
     const created = await createPresentation(repoRoot, {
       title: parts.title,
       // Theme is chosen by the user at creation time; do not let the model/environment decide.
-      theme: themeFromRequest || parts.theme,
+      theme:
+        themeFromRequest ||
+        (sandboxEnabled() ? sandboxDefaultThemeId() : parts.theme),
       ownerEmail: authedUser?.email || null,
       lang: lang || undefined,
       ...(settingsFromRequest ? { settings: settingsFromRequest } : {}),

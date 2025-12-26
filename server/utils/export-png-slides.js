@@ -10,6 +10,7 @@ import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
+import { sandboxWatermarkCss, sandboxWatermarkEnabled, sandboxWatermarkHtml } from './sandbox-watermark.js';
 
 async function readTextIfExists(p) {
   try {
@@ -141,7 +142,7 @@ function renderVideoSlidePngHtml(slide) {
 export async function buildSlidesPngExportHtml(
   repoRoot,
   pres,
-  { theme = null } = {}
+  { theme = null, watermark = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
   const docLang = resolveDocLangFromPresentation(pres);
@@ -158,6 +159,9 @@ export async function buildSlidesPngExportHtml(
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
   const themeVarsCss = themeVarsCssText(theme);
+  const wmOn = sandboxWatermarkEnabled(watermark);
+  const wmCss = wmOn ? sandboxWatermarkCss() : '';
+  const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -196,7 +200,7 @@ export async function buildSlidesPngExportHtml(
           ? renderVideoSlidePngHtml(s)
           : renderSlideHtml(s, { theme });
       return `<div class="png-item" data-idx="${idx}">
-        <div class="png-thumb ps-theme">${slideHtml}</div>
+        <div class="png-thumb ps-theme">${wmHtml}${slideHtml}</div>
         <div class="png-actions">
           <button class="btn btn-secondary png-one">Download slide ${idx + 1}</button>
           <span class="png-status" aria-live="polite"></span>
@@ -220,6 +224,7 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
+${wmCss}
       /* PNG export is static; disable animated gradients so the result is deterministic. */
       .ps-theme { --t-gradient-enabled: 0; }
     </style>

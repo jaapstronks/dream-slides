@@ -10,10 +10,28 @@
 }
 
 .settings-cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: var(--ps-space-4);
   margin-top: var(--ps-space-4);
+}
+
+/* Use horizontal space better on wider screens (modal + /settings page). */
+@media (min-width: 820px) {
+  .settings-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  /* Admin card is usually the biggest; let it span full width. */
+  .settings-cards > .editor-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.settings-compact-control {
+  width: 100%;
+  max-width: 360px;
 }
 
 .settings-panel .editor-card {

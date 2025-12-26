@@ -1,26 +1,17 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { serveJson } from '../../utils/http.js';
-import { loadTheme } from '../../utils/themes.js';
+import { listThemeIds, loadTheme } from '../../utils/themes.js';
+import { sandboxEnabled } from '../../config/sandbox.js';
 
 export async function handleThemes({ repoRoot, req, res, url }) {
   if (url.pathname !== '/api/themes' || req.method !== 'GET') return false;
 
-  const dir = path.join(repoRoot, 'themes');
-  let files = [];
-  try {
-    files = await fs.readdir(dir);
-  } catch {
-    files = [];
-  }
-
-  const ids = files
-    .filter((f) => String(f).toLowerCase().endsWith('.json'))
-    .map((f) => f.replace(/\.json$/i, ''))
-    .filter(Boolean);
+  const ids = await listThemeIds(repoRoot);
+  const filteredIds = sandboxEnabled()
+    ? ids.filter((id) => String(id).startsWith('sandbox-'))
+    : ids;
 
   const out = [];
-  for (const id of ids) {
+  for (const id of filteredIds) {
     try {
       // `loadTheme` normalizes and falls back to ciiic if needed.
       // We still return the requested id so the UI can show what's available.

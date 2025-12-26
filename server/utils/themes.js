@@ -43,6 +43,37 @@ export async function loadTheme(repoRoot, rawThemeId) {
   }
 }
 
+export async function listThemeIds(repoRoot) {
+  const dir = path.join(repoRoot, 'themes');
+  let files = [];
+  try {
+    files = await fs.readdir(dir);
+  } catch {
+    files = [];
+  }
+  return files
+    .filter((f) => String(f).toLowerCase().endsWith('.json'))
+    .map((f) => f.replace(/\.json$/i, ''))
+    .filter(Boolean);
+}
+
+function cleanStr(v) {
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+function uniqStrings(arr) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(arr) ? arr : []) {
+    const s = cleanStr(raw);
+    if (!s) continue;
+    if (seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+  }
+  return out;
+}
+
 export function themeVarsCssText(theme, { selector = '.ps-theme' } = {}) {
   const vars =
     theme?.cssVars && typeof theme.cssVars === 'object'
@@ -91,6 +122,21 @@ function rgba(hex, a) {
 function normalizeTheme(theme) {
   const out = structuredClone(theme);
   if (!out.cssVars || typeof out.cssVars !== 'object') out.cssVars = {};
+  if (!out.hiddenSlideTypes || !Array.isArray(out.hiddenSlideTypes))
+    out.hiddenSlideTypes = [];
+  out.hiddenSlideTypes = uniqStrings(out.hiddenSlideTypes);
+
+  // Slide type visibility & theme-specific slide types.
+  // Back-compat: `hiddenSlideTypes` is treated as `slideTypes.exclude`.
+  out.slideTypes =
+    out.slideTypes && typeof out.slideTypes === 'object'
+      ? out.slideTypes
+      : {};
+  out.slideTypes.exclude = uniqStrings([
+    ...(Array.isArray(out.slideTypes.exclude) ? out.slideTypes.exclude : []),
+    ...out.hiddenSlideTypes,
+  ]);
+  out.slideTypes.include = uniqStrings(out.slideTypes.include);
 
   const enabled = !!out?.gradient?.enabled;
   // Use numeric "0/1" so it can be dropped into CSS opacity.

@@ -10,6 +10,11 @@ import {
 import { renderEmbedHtmlDocument } from './template.js';
 import { stripLiveOnlySlidesFromPresentation } from '../public-output.js';
 import { themeVarsCssText } from '../themes.js';
+import {
+  sandboxWatermarkCss,
+  sandboxWatermarkEnabled,
+  sandboxWatermarkHtml,
+} from '../sandbox-watermark.js';
 
 export function buildEmbedHtml(
   repoRoot,
@@ -26,6 +31,8 @@ export function buildEmbedHtml(
     lang = null,
     hasOtherLang = false,
     langSwitch = false,
+    headHtml = '',
+    watermark = null,
   } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
@@ -35,6 +42,10 @@ export function buildEmbedHtml(
   const title = pres?.title || 'Presentation';
   const docLang = detectLang(pres);
   const totalSlides = slides.length || 0;
+
+  const wmOn = sandboxWatermarkEnabled(watermark);
+  const wmCss = wmOn ? sandboxWatermarkCss() : '';
+  const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
   const slidesHtml = slides
     .map((s, i) => {
@@ -90,6 +101,9 @@ export function buildEmbedHtml(
     boot,
     themeId,
     themeVarsCss,
+    headHtml,
+    watermarkCss: wmCss,
+    watermarkHtml: wmHtml,
   });
 }
 

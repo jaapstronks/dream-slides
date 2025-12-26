@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { notifyPresentSessionInteractionState } from './present-sessions.js';
+import { dataDir } from '../config/storage-paths.js';
 
 /**
  * Follow-native interactions storage (session-scoped).
@@ -16,7 +17,7 @@ const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day (matches present-sessions)
 const sessions = new Map();
 
 function interactionsDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'interactions');
+  return path.join(dataDir(repoRoot), 'interactions');
 }
 
 function sessionFile(repoRoot, sessionId) {

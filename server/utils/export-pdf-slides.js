@@ -10,6 +10,7 @@ import { readCssWithImports } from './read-css-with-imports.js';
 import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
+import { sandboxWatermarkCss, sandboxWatermarkEnabled, sandboxWatermarkHtml } from './sandbox-watermark.js';
 
 async function readTextIfExists(p) {
   try {
@@ -145,7 +146,7 @@ function renderVideoSlidePdfHtml(slide) {
 export async function buildSlidesPdfHtml(
   repoRoot,
   pres,
-  { theme = null } = {}
+  { theme = null, watermark = null } = {}
 ) {
   pres = stripLiveOnlySlidesFromPresentation(pres);
   const docLang = resolveDocLangFromPresentation(pres);
@@ -162,6 +163,9 @@ export async function buildSlidesPdfHtml(
   );
   const fontCss = await buildEmbeddedFontCss(repoRoot, theme);
   const themeVarsCss = themeVarsCssText(theme);
+  const wmOn = sandboxWatermarkEnabled(watermark);
+  const wmCss = wmOn ? sandboxWatermarkCss() : '';
+  const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
   const imageFieldKeysForType = (type) => {
     const def = SLIDE_TYPES?.[type];
@@ -198,7 +202,7 @@ export async function buildSlidesPdfHtml(
         s?.type === 'video-slide'
           ? renderVideoSlidePdfHtml(s)
           : renderSlideHtml(s, { theme });
-      return `<div class="pdf-page"><div class="pdf-stage ps-theme">${slideHtml}</div></div>`;
+      return `<div class="pdf-page"><div class="pdf-stage ps-theme">${wmHtml}${slideHtml}</div></div>`;
     })
     .join('\n');
   pagesHtml = await embedImgSrcDataUrls(repoRoot, pagesHtml);
@@ -216,6 +220,7 @@ ${stripFontFacesFromCss(appCss)}
 ${themeVarsCss}
 ${themeCss}
 ${stripFontFacesFromCss(slidesCss)}
+${wmCss}
 
       /* Export/print is a static medium; disable animated gradients to avoid flaky print engines. */
       .ps-theme { --t-gradient-enabled: 0; }

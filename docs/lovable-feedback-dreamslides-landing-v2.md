@@ -38,6 +38,7 @@ Pick one direction and commit to it; keep it concrete and non-hypey.
 10. **DreamSlides: self‑hosted presentations.**
 
 **Recommended combo**:
+
 - Headline: **“Presentations without platform lock‑in.”**
 - Subhead: “Self-hosted slide building blocks, bilingual decks, follow‑along, and interoperable exports. Runs on infrastructure you control—EU or anywhere.”
 
@@ -50,26 +51,31 @@ Pick one direction and commit to it; keep it concrete and non-hypey.
 Problem: “EU-hostable” can be misread as “EU-only” or “EU-based”. For a self-hosted product, the accurate promise is “host it yourself anywhere”, plus “EU-ready posture”.
 
 **Suggested pattern**:
+
 - In the **hero**: “Host it anywhere. Keep control.”
 - In **Values**: “EU-ready by design: privacy posture, data minimization, boring ops, operator clarity.”
 
 Concrete replacement snippets:
+
 - **Instead of**: “EU-hostable”
 - **Use**: “EU‑ready”, “EU‑friendly”, or “built with EU public-sector expectations in mind”
 
 ### Be precise about AI / LLMs
 
 What’s true in this repo:
+
 - AI is **optional** (can be disabled, and demo mode may run without it).
 - The UI has an LLM vendor concept (OpenAI / Claude / Mistral), and server includes a Mistral provider.
 
 So: we can mention it as an optional capability, not a core dependency.
 
 **Suggested wording**:
+
 - “Optional AI helpers (pluggable providers; can be disabled entirely).”
 - “Supports multiple LLM vendors, including **Mistral** (EU-based provider), where configured.”
 
 Avoid:
+
 - “EU compliant” (too legal-sounding unless you have a compliance pack)
 - “No data leaves your org” (false if you enable a hosted LLM)
 
@@ -96,16 +102,19 @@ Use **stacked big panels** (each is a large stage with a short explanation):
    - 3 bullets: “join on phone”, “polls/likert/feedback”, “results on screen”
 
 **Interaction pattern**:
+
 - Desktop: each stage is a 2-column layout (text + big visual)
 - Mobile: stacked (text above visual)
 
 ### Alternative approach (if you strongly want a single viewport)
 
 Use **tabs** (not a carousel) with one big viewport:
+
 - Tabs: Editor · Presenter · Follow‑along · Exports
 - Viewport switches content instantly (with reduced-motion support)
 
 Why tabs > carousel:
+
 - Carousels hide content and reduce scannability
 - Tabs are more accessible and easier to use with keyboard
 
@@ -128,6 +137,7 @@ Exports are best sold as **capability + portability**, not as “tiny previews�
 **B) One strong “handoff bundle” visual**
 
 Show one large illustration (not a screenshot):
+
 - A “bundle” card that visually contains:
   - `deck.html`
   - `slides.pdf`
@@ -157,6 +167,7 @@ Use 4 cards with concrete, operator-facing claims:
   - “Public/shared decks behave like real websites: semantic HTML + keyboard support.”
 
 Optional 5th (only if you have space):
+
 - **Interoperability**
   - “Portable deck format + exports + embeddable player.”
 
@@ -167,6 +178,7 @@ Optional 5th (only if you have space):
 If you can only change one structural thing: move proof up.
 
 Recommended:
+
 1. Hero (with big visual stage placeholder)
 2. Product Tour (big stages)
 3. Public values
@@ -197,5 +209,3 @@ Recommended:
 1. **Do we want to mention AI at all on the landing page**, or keep it out until we have a cleaner “AI posture” write-up? (I lean: mention it lightly as “optional”.)
 2. For the Product Tour visuals: do we prefer **static screenshots** (fast) or **short looping clips** (higher conversion)?
 3. For the sandbox CTA: do we want to explicitly say “**no uploads + no AI** in sandbox” (strong expectation setting), or keep it softer?
-
-

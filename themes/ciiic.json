@@ -65,7 +65,11 @@
       "style": "normal"
     }
   ],
-  "hiddenSlideTypes": []
+  "slideTypes": {
+    "exclude": ["title-slide"],
+    "include": ["ciiic-title-slide"]
+  },
+  "hiddenSlideTypes": ["stock-team-overview-slide"]
 }
 
 

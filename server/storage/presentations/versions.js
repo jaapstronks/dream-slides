@@ -1,12 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { dataDir } from '../../config/storage-paths.js';
 
 function versionsDir(repoRoot, presentationId) {
   return path.join(
-    repoRoot,
-    'server',
-    'data',
+    dataDir(repoRoot),
     'presentation-versions',
     String(presentationId || '')
   );

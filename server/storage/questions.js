@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeLang, otherLang } from '../utils/i18n.js';
 import { sseComment, sseWrite } from '../utils/sse.js';
+import { dataDir } from '../config/storage-paths.js';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // ~1 day
 const HEARTBEAT_MS = 15 * 1000;
@@ -35,7 +36,7 @@ function ensureCleanupTimer() {
 }
 
 function sessionsDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'questions');
+  return path.join(dataDir(repoRoot), 'questions');
 }
 
 function sessionFile(repoRoot, sessionId) {

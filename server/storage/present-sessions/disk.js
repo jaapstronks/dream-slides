@@ -3,9 +3,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TTL_MS } from './constants.js';
 import { loadedRoots, sessions } from './state.js';
+import { dataDir } from '../../config/storage-paths.js';
 
 export function sessionsDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'present-sessions');
+  return path.join(dataDir(repoRoot), 'present-sessions');
 }
 
 export function sessionFile(repoRoot, sessionId) {

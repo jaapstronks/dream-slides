@@ -1,6 +1,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { readJsonIfExists, writeJsonAtomic } from './io.js';
+import { dataDir } from '../config/storage-paths.js';
 
 function nowIso() {
   return new Date().toISOString();
@@ -24,7 +25,7 @@ function userKeyFromEmail(email) {
 }
 
 function storageBaseDir(repoRoot) {
-  return path.join(repoRoot, 'server', 'data', 'slide-library');
+  return path.join(dataDir(repoRoot), 'slide-library');
 }
 
 function personalPath(repoRoot, userEmail) {

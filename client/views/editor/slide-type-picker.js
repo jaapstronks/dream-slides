@@ -1,4 +1,5 @@
 import { t } from '../../lib/ui-i18n.js';
+import { isInsertableSlideType } from './slide-types-policy.js';
 
 export function createSlideTypePicker({
   h,
@@ -81,29 +82,31 @@ export function createSlideTypePicker({
       onPicked?.();
     };
 
-    const hiddenTypes = new Set(
-      Array.isArray(theme?.hiddenSlideTypes) ? theme.hiddenSlideTypes : []
-    );
-    const nonInsertableTypes = new Set(['follow-invite-slide']);
+    const allowed = (type) =>
+      isInsertableSlideType({
+        type,
+        def: SLIDE_TYPES?.[type],
+        theme,
+      });
     const typesWrap = h('div', { class: 'ps-slide-types' });
     mount.append(typesWrap);
 
     renderAddGroup(
       typesWrap,
       tr('editor.slideTypeGroup.core', 'Core'),
-      coreDefs,
+      coreDefs.filter((d) => allowed(d.type)),
       { onPick }
     );
     renderAddGroup(
       typesWrap,
       tr('editor.slideTypeGroup.media', 'Media'),
-      mediaDefs.filter((d) => SLIDE_TYPES?.[d.type]),
+      mediaDefs.filter((d) => allowed(d.type)),
       { onPick }
     );
     renderAddGroup(
       typesWrap,
       tr('editor.slideTypeGroup.interaction', 'Interaction'),
-      interactionDefs.filter((d) => SLIDE_TYPES?.[d.type]),
+      interactionDefs.filter((d) => allowed(d.type)),
       { onPick }
     );
 
@@ -113,8 +116,7 @@ export function createSlideTypePicker({
       ...interactionDefs.map((d) => d.type),
     ]);
     const otherTypes = Object.keys(SLIDE_TYPES || {})
-      .filter((t) => !hiddenTypes.has(t))
-      .filter((t) => !nonInsertableTypes.has(t))
+      .filter((t) => allowed(t))
       .filter((t) => !used.has(t))
       .sort((a, b) => {
         const aDef = SLIDE_TYPES[a];
@@ -135,11 +137,11 @@ export function createSlideTypePicker({
       { type: 'icon-card-grid-slide', icon: '☷' },
       { type: 'team-cards-slide', icon: '👥' },
       { type: 'logo-wall-slide', icon: '▦' },
-    ].filter((d) => SLIDE_TYPES[d.type]);
+    ].filter((d) => allowed(d.type));
 
     const pinnedTailDefs = [
       { type: 'payoff-slide', icon: '●' },
-    ].filter((d) => SLIDE_TYPES[d.type]);
+    ].filter((d) => allowed(d.type));
     const pinnedSet = new Set(
       [...pinnedTopDefs, ...pinnedTailDefs].map((d) => d.type)
     );

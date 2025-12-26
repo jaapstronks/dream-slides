@@ -1,0 +1,90 @@
+{
+  "id": "84e169b6-5842-4ef3-a8bc-1a5c6bff6137",
+  "title": "My example presentation",
+  "description": "",
+  "created": "2025-12-25T20:52:05.326Z",
+  "modified": "2025-12-25T20:52:05.326Z",
+  "theme": "sandbox-minimal",
+  "lang": "nl",
+  "settings": {
+    "qaEnabled": true,
+    "stepParagraphs": true,
+    "transitions": {
+      "preset": "fade"
+    }
+  },
+  "slides": [
+    {
+      "id": "b4cc775e-e3d7-4245-92c2-cb95251e7bc8",
+      "type": "title-slide",
+      "content": {
+        "title": "Presentatie over My example presentation",
+        "subtitle": "",
+        "bgImage": "/assets/images/backgrounds/backgroundpic-3.jpeg",
+        "bgAlt": "",
+        "background": "lime"
+      },
+      "notes": ""
+    },
+    {
+      "id": "46eed8d9-f2c2-48d3-bf56-1edc4812bb68",
+      "type": "follow-invite-slide",
+      "content": {
+        "presentationId": "84e169b6-5842-4ef3-a8bc-1a5c6bff6137",
+        "sourceLang": "nl",
+        "targetLang": "en-GB",
+        "enabled": true
+      },
+      "notes": ""
+    }
+  ],
+  "ownerEmail": "guest-d132a4dc-757c-4cf0-952e-eb4907ef1047@sandbox.local",
+  "scope": "private",
+  "createdBy": "guest-d132a4dc-757c-4cf0-952e-eb4907ef1047@sandbox.local",
+  "updatedBy": "guest-d132a4dc-757c-4cf0-952e-eb4907ef1047@sandbox.local",
+  "revision": 1,
+  "sandbox": {
+    "enabled": true,
+    "expires": "2025-12-26T20:52:05.326Z"
+  },
+  "i18n": {
+    "dominant": "nl",
+    "active": "nl",
+    "versions": {
+      "nl": {
+        "title": "My example presentation",
+        "slides": [
+          {
+            "id": "b4cc775e-e3d7-4245-92c2-cb95251e7bc8",
+            "type": "title-slide",
+            "content": {
+              "title": "Presentatie over My example presentation",
+              "subtitle": "",
+              "bgImage": "/assets/images/backgrounds/backgroundpic-3.jpeg",
+              "bgAlt": "",
+              "background": "lime"
+            },
+            "notes": ""
+          },
+          {
+            "id": "46eed8d9-f2c2-48d3-bf56-1edc4812bb68",
+            "type": "follow-invite-slide",
+            "content": {
+              "presentationId": "84e169b6-5842-4ef3-a8bc-1a5c6bff6137",
+              "sourceLang": "nl",
+              "targetLang": "en-GB",
+              "enabled": true
+            },
+            "notes": ""
+          }
+        ]
+      }
+    },
+    "progress": {
+      "updatedAt": "2025-12-25T20:52:05.327Z",
+      "missingNlToEnGb": null,
+      "missingEnGbToNl": null,
+      "hasIncomplete": false
+    }
+  }
+}

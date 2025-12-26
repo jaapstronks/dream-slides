@@ -25,7 +25,7 @@ export function openAiWizard({
     class: 'help modal-hint',
     text: t(
       'list.aiWizard.help',
-      'Paste raw notes or a document. The wizard creates a new presentation based on our slide types (starts with a title slide, then sections + detail slides). Guidelines: a real timeline/roadmap with phases (past→present→future, Q1/Q2/Q3) preferably becomes “Roadmap”. A meeting agenda is usually better as a “List” or bullets. Sets of 4–6 parallel items (pillars, goals, principles) often become “Icon cards”. Audience questions belong as interaction slides (Poll / Likert / Slider / Feedback) — not as a regular content slide. A list of people (name + role) is usually “Team cards”; a list of organizations often “Logo wall”.'
+      'Paste your notes or any text. The wizard will turn it into a presentation automatically — you can edit everything afterwards.'
     ),
   });
   const ta = h('textarea', {

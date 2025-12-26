@@ -43,7 +43,7 @@ export function slideLabel(slide, slideTypes) {
     def?.labelKey || `slideType.${slide?.type}.label`,
     def?.label || slide?.type || ''
   );
-  if (slide.type === 'title-slide')
+  if (slide.type === 'title-slide' || slide.type === 'ciiic-title-slide')
     return (
       slide.content.title || defLabel || 'Title slide'
     );
@@ -123,7 +123,7 @@ export function slidePrimaryLabel(slide, slideTypes) {
   }
   const title = String(slide?.content?.title || '').trim();
   if (title) return truncate(title, 52);
-  if (slide?.type === 'title-slide')
+  if (slide?.type === 'title-slide' || slide?.type === 'ciiic-title-slide')
     return truncate(
       slide?.content?.title || defLabel || 'Title',
       52

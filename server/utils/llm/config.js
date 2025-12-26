@@ -1,4 +1,5 @@
 import { optionalEnv, requireEnv } from './env.js';
+import { sandboxEnabled } from '../../config/sandbox.js';
 
 const KNOWN_VENDORS = /** @type {const} */ (['openai', 'claude', 'mistral']);
 
@@ -19,6 +20,11 @@ export function listConfiguredVendors() {
 }
 
 export function detectDefaultVendor() {
+  // Sandbox stance: only allow Mistral (to keep costs and governance predictable).
+  if (sandboxEnabled()) {
+    if (optionalEnv('MISTRAL_API')) return 'mistral';
+    return null;
+  }
   const explicit = normalizeLlmVendor(optionalEnv('LLM_VENDOR'));
   if (explicit) return explicit;
   // Back-compat: OPENAI-only setups should keep working without changes.
@@ -36,6 +42,20 @@ export function getLlmConfig({ vendor = null } = {}) {
     );
     err.statusCode = 400;
     throw err;
+  }
+
+  // Sandbox stance: enforce Mistral-only even if clients request another vendor.
+  if (sandboxEnabled()) {
+    if (normalized && normalized !== 'mistral') {
+      const err = new Error('Sandbox mode only supports the Mistral LLM vendor.');
+      err.statusCode = 400;
+      throw err;
+    }
+    return {
+      vendor: 'mistral',
+      apiKey: requireEnv('MISTRAL_API'),
+      model: (optionalEnv('MISTRAL_MODEL') || 'mistral-small-latest').trim(),
+    };
   }
 
   const resolved = normalized || detectDefaultVendor();
@@ -80,6 +100,14 @@ export function getLlmConfig({ vendor = null } = {}) {
 export function getLlmStatus() {
   const configuredVendors = listConfiguredVendors();
   const defaultVendor = detectDefaultVendor();
+  if (sandboxEnabled()) {
+    const only = configuredVendors.includes('mistral') ? ['mistral'] : [];
+    return {
+      knownVendors: ['mistral'],
+      configuredVendors: only,
+      defaultVendor: defaultVendor === 'mistral' ? 'mistral' : null,
+    };
+  }
   return {
     knownVendors: [...KNOWN_VENDORS],
     configuredVendors,

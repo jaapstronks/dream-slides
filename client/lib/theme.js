@@ -77,6 +77,34 @@ function rgba(hex, a) {
 function normalizeTheme(theme) {
   if (!theme || typeof theme !== 'object') return theme;
   if (!theme.cssVars || typeof theme.cssVars !== 'object') theme.cssVars = {};
+  if (!Array.isArray(theme.hiddenSlideTypes)) theme.hiddenSlideTypes = [];
+
+  // Slide type visibility & theme-specific slide types.
+  // Back-compat: `hiddenSlideTypes` is treated as `slideTypes.exclude`.
+  theme.slideTypes =
+    theme.slideTypes && typeof theme.slideTypes === 'object'
+      ? theme.slideTypes
+      : {};
+  const clean = (arr) =>
+    (Array.isArray(arr) ? arr : [])
+      .map((x) => (typeof x === 'string' ? x.trim() : ''))
+      .filter(Boolean);
+  const uniq = (arr) => {
+    const out = [];
+    const seen = new Set();
+    for (const s of clean(arr)) {
+      if (seen.has(s)) continue;
+      seen.add(s);
+      out.push(s);
+    }
+    return out;
+  };
+  theme.hiddenSlideTypes = uniq(theme.hiddenSlideTypes);
+  theme.slideTypes.exclude = uniq([
+    ...(Array.isArray(theme.slideTypes.exclude) ? theme.slideTypes.exclude : []),
+    ...theme.hiddenSlideTypes,
+  ]);
+  theme.slideTypes.include = uniq(theme.slideTypes.include);
 
   const enabled = !!theme?.gradient?.enabled;
   theme.cssVars['--t-gradient-enabled'] = enabled ? '1' : '0';

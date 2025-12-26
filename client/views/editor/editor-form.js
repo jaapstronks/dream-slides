@@ -470,6 +470,40 @@ export function createRerenderEditor({
         removeLogoWallItemAtIndex,
       });
     } else if (slide.type === 'title-slide') {
+      // Universal title slide
+      add('title');
+      add('subtitle');
+      add('byline');
+      add('attribution');
+
+      // Background + logo corner are compact controls; keep them half-width.
+      const bgField = fieldByKey.get('background');
+      const logoCornerField = fieldByKey.get('logoCorner');
+      if (bgField || logoCornerField) {
+        used.add('background');
+        used.add('logoCorner');
+        const bgEl = bgField ? renderField(bgField) : null;
+        const logoEl = logoCornerField ? renderField(logoCornerField) : null;
+        const row = fieldGrid([bgEl, logoEl], 2);
+        if (row) form.append(row);
+      }
+
+      // Custom ordered UI for background image selection (optional).
+      const bgImageField = fieldByKey.get('bgImage');
+      if (bgImageField) {
+        used.add('bgImage');
+        form.append(
+          fieldTitleBgImage(slide, bgImageField, (url) => {
+            slide.content[bgImageField.key] = url;
+            markDirty?.();
+            rerenderEditor();
+            scheduleUiRefresh?.();
+          })
+        );
+      }
+      add('bgAlt');
+    } else if (slide.type === 'ciiic-title-slide') {
+      // CIIIC-specific title slide (legacy design)
       add('title');
       add('subtitle');
       // Background is a compact control; keep it half-width.
@@ -496,6 +530,7 @@ export function createRerenderEditor({
           })
         );
       }
+      add('bgAlt');
     } else if (slide.type === 'content-slide') {
       // Content slides benefit from keeping layout/background compact side-by-side.
       add('title');
