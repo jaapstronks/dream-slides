@@ -119,3 +119,9 @@ export async function generateImageAltTexts({
 }
 
 
+
+
+
+
+
+

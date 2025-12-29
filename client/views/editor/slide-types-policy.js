@@ -48,3 +48,9 @@ export function isInsertableSlideType({ type, def, theme } = {}) {
 }
 
 
+
+
+
+
+
+

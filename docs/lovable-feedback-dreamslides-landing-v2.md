@@ -209,3 +209,9 @@ Recommended:
 1. **Do we want to mention AI at all on the landing page**, or keep it out until we have a cleaner “AI posture” write-up? (I lean: mention it lightly as “optional”.)
 2. For the Product Tour visuals: do we prefer **static screenshots** (fast) or **short looping clips** (higher conversion)?
 3. For the sandbox CTA: do we want to explicitly say “**no uploads + no AI** in sandbox” (strong expectation setting), or keep it softer?
+
+
+
+
+
+
