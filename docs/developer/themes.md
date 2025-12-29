@@ -80,3 +80,9 @@ This is still supported and is treated as:
 4. In the theme JSON, add it to `slideTypes.include`.
 
 
+
+
+
+
+
+

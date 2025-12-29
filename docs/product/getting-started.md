@@ -20,3 +20,9 @@ This is a **self-hosted web app** to create and present slide decks. It uses:
 - See `docs/product/configuration/environment.md` for the full `.env` schema.
 
 
+
+
+
+
+
+

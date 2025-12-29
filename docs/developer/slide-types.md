@@ -45,3 +45,9 @@ Preferred pattern:
 - Mount from `client/lib/slide-render.js`
 
 
+
+
+
+
+
+

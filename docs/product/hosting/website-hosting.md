@@ -29,3 +29,9 @@ For a static marketing/docs site (no user accounts, no tracking by default), a U
 But if your product messaging is explicitly EU/public-values aligned, hosting in the EU is a reasonable choice to avoid mixed signals.
 
 
+
+
+
+
+
+
