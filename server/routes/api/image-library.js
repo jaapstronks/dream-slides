@@ -22,6 +22,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
 
   // Shared image library (shared across users)
   if (url.pathname === '/api/image-library') {
+    if (flags.disableImageLibrary) return notFound(res);
     if (req.method === 'GET') {
       const items = await listImageLibrary(repoRoot);
       serveJson(res, 200, { items });
@@ -63,6 +64,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     /^\/api\/image-library\/([^/]+)\/usage$/
   );
   if (usageMatch) {
+    if (flags.disableImageLibrary) return notFound(res);
     const imageId = usageMatch[1];
     if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
     const item = await getImageLibraryItem(repoRoot, imageId);
@@ -80,6 +82,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     /^\/api\/image-library\/([^/]+)\/generate-alts$/
   );
   if (genMatch) {
+    if (flags.disableImageLibrary) return notFound(res);
     const imageId = genMatch[1];
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
     if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
@@ -105,6 +108,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
     /^\/api\/image-library\/([^/]+)\/replace-upload$/
   );
   if (replaceMatch) {
+    if (flags.disableImageLibrary) return notFound(res);
     const imageId = replaceMatch[1];
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
     if (flags.demoMode || flags.sandboxMode) return methodNotAllowed(res, ['GET']);
@@ -135,6 +139,7 @@ export async function handleImageLibrary({ repoRoot, req, res, url, authedUser }
 
   const imgLibMatch = url.pathname.match(/^\/api\/image-library\/([^/]+)$/);
   if (imgLibMatch) {
+    if (flags.disableImageLibrary) return notFound(res);
     const imageId = imgLibMatch[1];
     if (req.method === 'GET') {
       const item = await getImageLibraryItem(repoRoot, imageId);

@@ -9,9 +9,12 @@ function truthy(v) {
 export function getFeatureFlags() {
   const demoMode = truthy(process.env.DEMO_MODE);
   const sandboxMode = sandboxEnabled();
+  const imagekitOnly = truthy(process.env.IMAGEKIT_ONLY);
   const disableAi = demoMode || truthy(process.env.DISABLE_AI);
   const disableUploads =
-    demoMode || sandboxMode || truthy(process.env.DISABLE_UPLOADS);
+    demoMode || sandboxMode || truthy(process.env.DISABLE_UPLOADS) || imagekitOnly;
+  const disableImageLibrary =
+    imagekitOnly || truthy(process.env.DISABLE_IMAGE_LIBRARY);
   const enableNotion = !demoMode && truthy(process.env.NOTION_FEATURE);
   const llm = getLlmStatus();
 
@@ -24,8 +27,10 @@ export function getFeatureFlags() {
   return {
     demoMode,
     sandboxMode,
+    imagekitOnly,
     disableAi,
     disableUploads,
+    disableImageLibrary,
     enableNotion,
     llm,
     aiAltText,
