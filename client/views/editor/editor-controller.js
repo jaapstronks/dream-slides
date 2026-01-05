@@ -14,6 +14,7 @@ import {
   openImageLibraryPicker,
   readFileAsDataUrl,
 } from './image-library-picker.js';
+import { openImageKitPicker } from './imagekit-picker.js';
 import { createFieldRenderers } from './fields.js';
 import { setupSlideList } from './slide-list.js';
 import { createRerenderEditor } from './editor-form.js';
@@ -357,6 +358,15 @@ export async function createEditorController({
       features,
     });
 
+  const openImageKit = (opts) =>
+    openImageKitPicker({
+      ...opts,
+      api,
+      h,
+      root,
+      openOverlayClosers,
+    });
+
   const fieldRenderers = createFieldRenderers({
     h,
     api,
@@ -368,6 +378,7 @@ export async function createEditorController({
     normalizeLang,
     otherLang,
     openImageLibraryPicker: openImageLibrary,
+    openImageKitPicker: openImageKit,
     readFileAsDataUrl,
     markDirty,
     scheduleUiRefresh,

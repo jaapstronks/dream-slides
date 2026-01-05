@@ -6,6 +6,7 @@ export function createImageFields({
   api,
   BACKGROUNDS,
   openImageLibraryPicker,
+  openImageKitPicker,
   readFileAsDataUrl,
   features,
   pres,
@@ -17,6 +18,8 @@ export function createImageFields({
 } = {}) {
   const flags = features && typeof features === 'object' ? features : {};
   const uploadsDisabled = !!flags.disableUploads;
+  const disableImageLibrary = !!flags.disableImageLibrary;
+  const imagekitOnly = !!flags.imagekitOnly;
   const normalizeUrl = (x) => {
     if (typeof x === 'string') return x.trim();
     if (x && typeof x === 'object' && typeof x.url === 'string')
@@ -58,67 +61,62 @@ export function createImageFields({
       );
     }
 
-    row.append(
-      h('button', {
-        class: 'btn btn-secondary',
-        text: t(
-          'editor.image.chooseOrUpload',
-          'Choose / upload…'
-        ),
-        onclick: () => {
-          const activeLang =
-            normalizeLang?.(pres?.i18n?.active) || 'nl';
-          const other =
-            typeof otherLang === 'function' ? otherLang(activeLang) : null;
+    if (!disableImageLibrary && typeof openImageLibraryPicker === 'function' && !imagekitOnly) {
+      row.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          text: t('editor.image.chooseOrUpload', 'Choose / upload…'),
+          onclick: () => {
+            const activeLang =
+              normalizeLang?.(pres?.i18n?.active) || 'nl';
+            const other =
+              typeof otherLang === 'function' ? otherLang(activeLang) : null;
 
-          const setAltForLang = (lang, alt) => {
-            const l = normalizeLang?.(lang);
-            if (!l) return;
-            // If this language is the active editor buffer, update the slide object directly.
-            if (l === activeLang) {
-              slide.content = slide.content && typeof slide.content === 'object' ? slide.content : {};
-              slide.content.alt = typeof alt === 'string' ? alt : '';
-              return;
-            }
-            // Otherwise, only update if the other language version exists locally.
-            const ver = pres?.i18n?.versions?.[l];
-            const slides = Array.isArray(ver?.slides) ? ver.slides : null;
-            if (!slides) return;
-            const tgt = slides.find((s) => s?.id === slide?.id);
-            if (!tgt) return;
-            tgt.content = tgt.content && typeof tgt.content === 'object' ? tgt.content : {};
-            tgt.content.alt = typeof alt === 'string' ? alt : '';
-          };
+            const setAltForLang = (lang, alt) => {
+              const l = normalizeLang?.(lang);
+              if (!l) return;
+              // If this language is the active editor buffer, update the slide object directly.
+              if (l === activeLang) {
+                slide.content = slide.content && typeof slide.content === 'object' ? slide.content : {};
+                slide.content.alt = typeof alt === 'string' ? alt : '';
+                return;
+              }
+              // Otherwise, only update if the other language version exists locally.
+              const ver = pres?.i18n?.versions?.[l];
+              const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+              if (!slides) return;
+              const tgt = slides.find((s) => s?.id === slide?.id);
+              if (!tgt) return;
+              tgt.content = tgt.content && typeof tgt.content === 'object' ? tgt.content : {};
+              tgt.content.alt = typeof alt === 'string' ? alt : '';
+            };
 
-          openImageLibraryPicker?.({
-            title: t(
-              'editor.image.libraryTitle',
-              'Images'
-            ),
-            allowCaptionCredit: 'caption' in (slide?.content || {}),
-            context: {
-              presentationTitle: typeof pres?.title === 'string' ? pres.title : '',
-              slideId: slide?.id || '',
-              slideType: slide?.type || '',
-              slideTitle:
-                slide?.content && typeof slide.content === 'object' && typeof slide.content.title === 'string'
-                  ? slide.content.title
-                  : '',
-            },
-            onPick: (it, { applyCaptionCredit } = {}) => {
-              onUploadedUrl(it?.url || '');
+            openImageLibraryPicker?.({
+              title: t('editor.image.libraryTitle', 'Images'),
+              allowCaptionCredit: 'caption' in (slide?.content || {}),
+              context: {
+                presentationTitle: typeof pres?.title === 'string' ? pres.title : '',
+                slideId: slide?.id || '',
+                slideType: slide?.type || '',
+                slideTitle:
+                  slide?.content && typeof slide.content === 'object' && typeof slide.content.title === 'string'
+                    ? slide.content.title
+                    : '',
+              },
+              onPick: (it, { applyCaptionCredit } = {}) => {
+                onUploadedUrl(it?.url || '');
 
-              slide.content =
-                slide.content && typeof slide.content === 'object'
-                  ? slide.content
-                  : {};
+                slide.content =
+                  slide.content && typeof slide.content === 'object'
+                    ? slide.content
+                    : {};
 
-              const alts =
-                it?.alts && typeof it.alts === 'object' ? it.alts : {};
-              // Write alt into BOTH language buffers (if the other version exists),
-              // while keeping alt as a single per-language translatable field.
-              setAltForLang(activeLang, alts?.[activeLang] || '');
-              if (other) setAltForLang(other, alts?.[other] || '');
+                const alts =
+                  it?.alts && typeof it.alts === 'object' ? it.alts : {};
+                // Write alt into BOTH language buffers (if the other version exists),
+                // while keeping alt as a single per-language translatable field.
+                setAltForLang(activeLang, alts?.[activeLang] || '');
+                if (other) setAltForLang(other, alts?.[other] || '');
 
                 if (
                   applyCaptionCredit &&
@@ -130,14 +128,97 @@ export function createImageFields({
                   slide.content.caption = `${t('editor.image.photoCreditPrefix', 'Photo:')} ${it.photographer.trim()}`;
                 }
 
-              markDirty?.();
-              rerenderEditor?.();
-              scheduleUiRefresh?.();
-            },
-          });
-        },
-      }),
-    );
+                markDirty?.();
+                rerenderEditor?.();
+                scheduleUiRefresh?.();
+              },
+            });
+          },
+        })
+      );
+    }
+
+    if (typeof openImageKitPicker === 'function') {
+      row.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          text: t('editor.image.chooseImageKit', 'ImageKit…'),
+          onclick: () => {
+            const activeLang =
+              normalizeLang?.(pres?.i18n?.active) || 'nl';
+            const other =
+              typeof otherLang === 'function' ? otherLang(activeLang) : null;
+
+            const setAltForLang = (lang, alt) => {
+              const l = normalizeLang?.(lang);
+              if (!l) return;
+              if (l === activeLang) {
+                slide.content =
+                  slide.content && typeof slide.content === 'object'
+                    ? slide.content
+                    : {};
+                slide.content.alt = typeof alt === 'string' ? alt : '';
+                return;
+              }
+              const ver = pres?.i18n?.versions?.[l];
+              const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+              if (!slides) return;
+              const tgt = slides.find((s) => s?.id === slide?.id);
+              if (!tgt) return;
+              tgt.content =
+                tgt.content && typeof tgt.content === 'object'
+                  ? tgt.content
+                  : {};
+              tgt.content.alt = typeof alt === 'string' ? alt : '';
+            };
+
+            openImageKitPicker?.({
+              title: t('editor.image.imageKitTitle', 'ImageKit'),
+              docId: pres?.id || '',
+              context: {
+                presentationTitle:
+                  typeof pres?.title === 'string' ? pres.title : '',
+                slideId: slide?.id || '',
+                slideType: slide?.type || '',
+                slideTitle:
+                  slide?.content &&
+                  typeof slide.content === 'object' &&
+                  typeof slide.content.title === 'string'
+                    ? slide.content.title
+                    : '',
+              },
+              onPick: (picked) => {
+                const url =
+                  typeof picked?.url === 'string' ? picked.url.trim() : '';
+                if (!url) return;
+                onUploadedUrl(url);
+
+                // Store ImageKit reference for later workflows (optional).
+                slide.content =
+                  slide.content && typeof slide.content === 'object'
+                    ? slide.content
+                    : {};
+                if (picked?.fileId) slide.content.imagekitFileId = picked.fileId;
+
+                // Seed ALT into English buffer by default (requested), and also into active buffer
+                // if the active editor language is en-GB.
+                const seed = typeof picked?.altSeed === 'string' ? picked.altSeed : '';
+                setAltForLang('en-GB', seed);
+                if (activeLang === 'en-GB') setAltForLang(activeLang, seed);
+                else if (other) {
+                  // Keep the other buffer untouched unless it’s the English buffer we already set.
+                  // (No-op; explicit for readability.)
+                }
+
+                markDirty?.();
+                rerenderEditor?.();
+                scheduleUiRefresh?.();
+              },
+            });
+          },
+        })
+      );
+    }
     wrap.append(row);
 
     const presetUrls =
@@ -195,7 +276,7 @@ export function createImageFields({
             class: 'help',
             text: t(
               'editor.image.help.storage',
-              'Images are stored locally in /server/uploads and used via URL.'
+              'Local uploads are stored in /server/uploads. ImageKit assets stay hosted on ImageKit and are used via URL.'
             ),
           })
     );
@@ -288,6 +369,82 @@ export function createImageFields({
         },
       })
     );
+
+    if (typeof openImageKitPicker === 'function') {
+      controls.append(
+        h('button', {
+          class: 'btn btn-secondary',
+          text: t('editor.image.chooseBgImageKit', 'ImageKit…'),
+          onclick: () => {
+            const activeLang =
+              normalizeLang?.(pres?.i18n?.active) || 'nl';
+            const other =
+              typeof otherLang === 'function' ? otherLang(activeLang) : null;
+            const setBgAltForLang = (lang, alt) => {
+              const l = normalizeLang?.(lang);
+              if (!l) return;
+              if (l === activeLang) {
+                slide.content =
+                  slide.content && typeof slide.content === 'object'
+                    ? slide.content
+                    : {};
+                slide.content.bgAlt = typeof alt === 'string' ? alt : '';
+                return;
+              }
+              const ver = pres?.i18n?.versions?.[l];
+              const slides = Array.isArray(ver?.slides) ? ver.slides : null;
+              if (!slides) return;
+              const tgt = slides.find((s) => s?.id === slide?.id);
+              if (!tgt) return;
+              tgt.content =
+                tgt.content && typeof tgt.content === 'object'
+                  ? tgt.content
+                  : {};
+              tgt.content.bgAlt = typeof alt === 'string' ? alt : '';
+            };
+
+            openImageKitPicker?.({
+              title: t('editor.image.imageKitBgTitle', 'ImageKit'),
+              docId: pres?.id || '',
+              context: {
+                presentationTitle:
+                  typeof pres?.title === 'string' ? pres.title : '',
+                slideId: slide?.id || '',
+                slideType: slide?.type || '',
+                slideTitle:
+                  slide?.content &&
+                  typeof slide.content === 'object' &&
+                  typeof slide.content.title === 'string'
+                    ? slide.content.title
+                    : '',
+              },
+              onPick: (picked) => {
+                const url =
+                  typeof picked?.url === 'string' ? picked.url.trim() : '';
+                if (!url) return;
+                onUploadedUrl(url);
+
+                slide.content =
+                  slide.content && typeof slide.content === 'object'
+                    ? slide.content
+                    : {};
+                if (picked?.fileId) slide.content.bgImagekitFileId = picked.fileId;
+
+                // Background images in this app default to decorative; we still seed bgAlt (English) if provided.
+                const seed = typeof picked?.altSeed === 'string' ? picked.altSeed : '';
+                setBgAltForLang('en-GB', seed);
+                if (activeLang === 'en-GB') setBgAltForLang(activeLang, seed);
+                if (other && other === 'en-GB') setBgAltForLang(other, seed);
+
+                markDirty?.();
+                rerenderEditor?.();
+                scheduleUiRefresh?.();
+              },
+            });
+          },
+        })
+      );
+    }
     wrap.append(controls);
     wrap.append(
       h('div', {
@@ -458,7 +615,7 @@ export function createImageFields({
     wrap.append(selected);
 
     // Add from shared library (works even when uploads are disabled)
-    if (typeof openImageLibraryPicker === 'function') {
+    if (!disableImageLibrary && !imagekitOnly && typeof openImageLibraryPicker === 'function') {
       const addFromLib = h('div', { class: 'stack is-field' });
       addFromLib.append(
         h('div', {
@@ -540,6 +697,47 @@ export function createImageFields({
         })
       );
       wrap.append(addFromLib);
+    }
+
+    // Add from ImageKit (recommended when enabled, and required in IMAGEKIT_ONLY mode)
+    if (typeof openImageKitPicker === 'function') {
+      const addFromIk = h('div', { class: 'stack is-field' });
+      addFromIk.append(
+        h('div', {
+          class: 'help',
+          text: t('editor.images.addFromImageKit.help', 'Add from ImageKit'),
+        }),
+        h('button', {
+          class: 'btn btn-secondary',
+          text: t('editor.images.addFromImageKit', 'Add from ImageKit…'),
+          onclick: () => {
+            openImageKitPicker?.({
+              title: t('editor.image.imageKitTitle', 'ImageKit'),
+              docId: pres?.id || '',
+              context: {
+                presentationTitle:
+                  typeof pres?.title === 'string' ? pres.title : '',
+                slideId: slide?.id || '',
+                slideType: slide?.type || '',
+              },
+              onPick: (picked) => {
+                const url =
+                  typeof picked?.url === 'string' ? picked.url.trim() : '';
+                if (!url) return;
+                const next = Array.isArray(slide.content?.[field.key])
+                  ? slide.content[field.key].slice()
+                  : [];
+                next.push(url);
+                const deduped = Array.from(
+                  new Set(next.filter((u) => typeof u === 'string' && u.trim()))
+                );
+                onChange(maxItems ? deduped.slice(0, maxItems) : deduped);
+              },
+            });
+          },
+        })
+      );
+      wrap.append(addFromIk);
     }
 
     // Upload custom logos

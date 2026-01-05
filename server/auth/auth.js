@@ -36,6 +36,11 @@ function getSecret() {
   return s;
 }
 
+function getCookieDomain() {
+  const d = String(process.env.COOKIE_DOMAIN || '').trim();
+  return d || null;
+}
+
 function deriveSalt(secret, email) {
   return crypto
     .createHmac('sha256', secret)
@@ -250,6 +255,11 @@ export function setSessionCookie(
     'SameSite=Lax',
     `Max-Age=${Math.floor((exp - Date.now()) / 1000)}`,
   ];
+
+  // Add cookie domain for cross-subdomain SSO
+  const domain = getCookieDomain();
+  if (domain) parts.push(`Domain=${domain}`);
+
   if (isHttpsRequest(req)) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
@@ -262,6 +272,11 @@ export function clearSessionCookie(req, res) {
     'SameSite=Lax',
     'Max-Age=0',
   ];
+
+  // Include domain when clearing to match the original cookie
+  const domain = getCookieDomain();
+  if (domain) parts.push(`Domain=${domain}`);
+
   if (isHttpsRequest(req)) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
