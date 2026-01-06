@@ -22,6 +22,7 @@ import { handleQuestions } from './questions.js';
 import { handleSettings } from './settings.js';
 import { handleSlideLibrary } from './slide-library.js';
 import { handleMedia } from './media.js';
+import { handleConvert } from './convert.js';
 
 export async function handleApi({ repoRoot, req, res, url }) {
   // Auth routes are special: some of them are allowed without a prior session.
@@ -51,6 +52,7 @@ export async function handleApi({ repoRoot, req, res, url }) {
   if (await handlePresentations(ctx)) return;
   if (await handleNotion(ctx)) return;
   if (!flags.disableAi && (await handleAi(ctx))) return;
+  if (!flags.disableAi && (await handleConvert(ctx))) return;
   if (!flags.disableUploads && (await handleUploads(ctx))) return;
   if (await handleExports(ctx)) return;
   if (await handlePublish(ctx)) return;

@@ -35,7 +35,7 @@ function rowToCellsHtml(rowObj, colCount, cellTag) {
   for (let c = 1; c <= colCount; c += 1) {
     const k = `c${c}`;
     const v = rowObj?.[k] || '';
-    out += `<${cellTag}>${inlineMarkdownToSafeHtml(v)}</${cellTag}>`;
+    out += `<${cellTag} class="table-step-cell">${inlineMarkdownToSafeHtml(v)}</${cellTag}>`;
   }
   return out;
 }

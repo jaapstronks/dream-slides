@@ -89,9 +89,28 @@
   font-family: var(--font-body);
   font-size: 0.95em;
   line-height: 1.22;
-  white-space: nowrap; /* forced single line */
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* Two-column layout */
+.slide-lijstje.is-two-col .lijst {
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 64px;
+  row-gap: 0;
+}
+.slide-lijstje.is-two-col .lijst-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* Prevent grid blowout from content */
+  max-width: 100%;
+}
+.slide-lijstje.is-two-col .lijst-item {
+  border-top: 2px solid rgba(0, 0, 0, 0.18);
+}
+.slide-lijstje.is-two-col .lijst-col .lijst-item:first-child {
+  border-top: none;
+  padding-top: 12px;
 }
 
 

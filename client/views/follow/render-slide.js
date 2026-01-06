@@ -4,6 +4,7 @@ import {
   applyCardsVisibility,
   applyChartVisibility,
   applyFragmentsVisibility,
+  applyImageZoomStep,
   getStepMode,
 } from '../presenter/step.js';
 
@@ -47,23 +48,33 @@ export function renderFollowSlide({
       applyFragmentsVisibility(el, Number.POSITIVE_INFINITY);
       applyCardsVisibility(el, Number.POSITIVE_INFINITY);
       applyChartVisibility(el, Number.POSITIVE_INFINITY);
+      applyImageZoomStep(el, 0); // Reset zoom
     } else {
       const mode = getStepMode(el);
       if (!mode) {
         applyFragmentsVisibility(el, Number.POSITIVE_INFINITY);
         applyCardsVisibility(el, Number.POSITIVE_INFINITY);
         applyChartVisibility(el, Number.POSITIVE_INFINITY);
+        applyImageZoomStep(el, 0);
+      } else if (mode === 'image-zoom') {
+        applyFragmentsVisibility(el, Number.POSITIVE_INFINITY);
+        applyCardsVisibility(el, Number.POSITIVE_INFINITY);
+        applyChartVisibility(el, Number.POSITIVE_INFINITY);
+        applyImageZoomStep(el, Math.max(0, Number(lastStepIdx || 0) || 0));
       } else if (mode === 'body') {
         applyCardsVisibility(el, Number.POSITIVE_INFINITY);
         applyChartVisibility(el, Number.POSITIVE_INFINITY);
+        applyImageZoomStep(el, 0);
         applyFragmentsVisibility(el, Math.max(0, Number(lastStepIdx || 0) || 0));
       } else if (mode === 'cards') {
         applyFragmentsVisibility(el, Number.POSITIVE_INFINITY);
         applyChartVisibility(el, Number.POSITIVE_INFINITY);
+        applyImageZoomStep(el, 0);
         applyCardsVisibility(el, Math.max(0, Number(lastStepIdx || 0) || 0));
       } else if (mode === 'chart') {
         applyFragmentsVisibility(el, Number.POSITIVE_INFINITY);
         applyCardsVisibility(el, Number.POSITIVE_INFINITY);
+        applyImageZoomStep(el, 0);
         applyChartVisibility(el, Math.max(0, Number(lastStepIdx || 0) || 0));
       }
     }

@@ -12,7 +12,43 @@ export function createBasicFields({ h } = {}) {
     input.addEventListener('input', () => onChange(input.value));
     const helpText =
       typeof opts?.helpText === 'string' ? opts.helpText : '';
+    const helpCopyExample =
+      typeof opts?.helpCopyExample === 'string' ? opts.helpCopyExample : '';
     const labelRightEl = opts?.labelRightEl || null;
+
+    // Build help element with optional copy button
+    let helpEl = null;
+    if (helpText || helpCopyExample) {
+      const helpChildren = [];
+      if (helpText) {
+        helpChildren.push(h('span', { text: helpText }));
+      }
+      if (helpCopyExample) {
+        const copyBtn = h('button', {
+          class: 'btn-copy-example',
+          type: 'button',
+          title: 'Copy example to clipboard',
+          text: 'Copy example',
+        });
+        copyBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          try {
+            await navigator.clipboard.writeText(helpCopyExample);
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy example';
+            }, 1500);
+          } catch {
+            // Fallback: paste into input
+            input.value = helpCopyExample;
+            onChange(helpCopyExample);
+          }
+        });
+        helpChildren.push(copyBtn);
+      }
+      helpEl = h('div', { class: 'help help-with-action' }, helpChildren);
+    }
+
     return h('div', { class: 'stack is-field' }, [
       labelRightEl
         ? h('div', { class: 'field-head' }, [
@@ -21,7 +57,7 @@ export function createBasicFields({ h } = {}) {
           ])
         : h('div', { class: 'field-label', text: label }),
       input,
-      helpText ? h('div', { class: 'help', text: helpText }) : null,
+      helpEl,
     ]);
   };
 

@@ -20,6 +20,24 @@
   min-height: 0;
 }
 
+/* Ensure table text is readable - use body font size */
+.slide-table .md-table {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.slide-table .md-table th,
+.slide-table .md-table td {
+  font-size: var(--font-size-body);
+  padding: 14px 20px;
+}
+
+/* Header row slightly bolder for emphasis */
+.slide-table .md-table th {
+  font-weight: 500;
+}
+
 .slide-table .table-caption {
   margin-top: 14px;
   font-family: var(--font-body);

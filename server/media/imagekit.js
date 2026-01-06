@@ -200,4 +200,67 @@ export async function ingestImageKitRemoteUrl({
   });
 }
 
+/**
+ * Upload a file buffer directly to ImageKit (server-side upload).
+ * @param {object} options - Upload options
+ * @param {Buffer} options.buffer - The file buffer to upload
+ * @param {string} options.fileName - The filename to use
+ * @param {string} options.mimeType - The MIME type of the file (e.g., 'image/png')
+ * @param {string} [options.folder] - Optional folder path
+ * @param {string[]} [options.tags] - Optional tags
+ * @param {object} [options.customMetadata] - Optional custom metadata
+ * @returns {Promise<object>} - ImageKit upload response with url, fileId, etc.
+ */
+export async function uploadImageKitBuffer({
+  buffer,
+  fileName,
+  mimeType,
+  folder = '',
+  tags = null,
+  customMetadata = null,
+} = {}) {
+  const cfg = getImageKitConfigFromEnv();
+  if (!cfg.configured) {
+    const err = new Error('ImageKit is not configured');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!buffer || !Buffer.isBuffer(buffer)) {
+    const err = new Error('buffer is required and must be a Buffer');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!cleanStr(fileName)) {
+    const err = new Error('fileName is required');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Convert buffer to base64 data URL for ImageKit upload API
+  const base64Data = buffer.toString('base64');
+  const dataUrl = `data:${mimeType || 'application/octet-stream'};base64,${base64Data}`;
+
+  const form = new FormData();
+  form.append('file', dataUrl);
+  form.append('fileName', cleanStr(fileName));
+
+  // Use configured upload folder if no folder specified
+  const uploadFolder = cleanStr(folder) || cfg.uploadFolder;
+  if (uploadFolder) form.append('folder', cleanFolder(uploadFolder));
+
+  if (Array.isArray(tags)) form.append('tags', tags.filter((t) => cleanStr(t)).join(','));
+  if (customMetadata && typeof customMetadata === 'object')
+    form.append('customMetadata', JSON.stringify(customMetadata));
+
+  return await fetchJsonOrThrow('https://upload.imagekit.io/api/v1/files/upload', {
+    method: 'POST',
+    headers: {
+      Authorization: basicAuthHeader(cfg.privateKey),
+    },
+    body: form,
+  });
+}
+
 

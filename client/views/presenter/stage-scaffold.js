@@ -17,6 +17,16 @@ export function createPresenterStageScaffold({ h, pres } = {}) {
     stageWrap.dataset.slideTransition = 'none';
   }
 
+  // Step mode: when enabled, step-able content starts hidden via CSS.
+  // This prevents a flash when transition is 'none' (content visible before JS hides it).
+  try {
+    if (pres?.settings?.stepParagraphs) {
+      stageWrap.dataset.stepMode = 'on';
+    }
+  } catch {
+    // ignore
+  }
+
   // Slides are designed at a fixed px layout (1600×900). In non-fullscreen mode
   // the available stage area can be smaller, so we scale the whole stage to fit
   // (like embeds/exports) instead of cropping slide content.

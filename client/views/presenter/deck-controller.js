@@ -106,21 +106,34 @@ export function createPresenterDeckController({
       step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyImageZoomStep(section, 0); // Reset zoom
+      // Mark section as ready (CSS flash prevention uses this)
+      section.classList.add('sb-steps-ready');
       return;
     }
-    if (mode === 'body') {
+    if (mode === 'image-zoom') {
+      step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyImageZoomStep(section, stepIdx);
+    } else if (mode === 'body') {
+      step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyImageZoomStep(section, 0);
       step.applyFragmentsVisibility(section, stepIdx);
     } else if (mode === 'cards') {
       step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyChartVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyImageZoomStep(section, 0);
       step.applyCardsVisibility(section, stepIdx);
     } else if (mode === 'chart') {
       step.applyFragmentsVisibility(section, Number.POSITIVE_INFINITY);
       step.applyCardsVisibility(section, Number.POSITIVE_INFINITY);
+      step.applyImageZoomStep(section, 0);
       step.applyChartVisibility(section, stepIdx);
     }
+    // Mark section as ready (CSS flash prevention uses this)
+    section.classList.add('sb-steps-ready');
   };
 
   const syncProgressUi = () => {
@@ -264,6 +277,18 @@ export function createPresenterDeckController({
     const stepParagraphsVal = !!getStepParagraphs?.();
     if (stepParagraphsVal) {
       const mode = step.getStepMode(section);
+      if (mode === 'image-zoom') {
+        // Image zoom: step 0 = full view, steps 1+ = zoom positions
+        const zoomSteps = step.collectImageZoomSteps(section);
+        // Total steps = zoomSteps.length + 1 (full view + each position)
+        const totalSteps = zoomSteps.length + 1;
+        if (stepIdx < totalSteps - 1) {
+          stepIdx += 1;
+          step.applyImageZoomStep(section, stepIdx);
+          post();
+          return;
+        }
+      }
       if (mode === 'body') {
         const frags = step.collectFragmentsForSlide(section);
         if (stepIdx < frags.length) {
@@ -304,6 +329,12 @@ export function createPresenterDeckController({
     const stepParagraphsVal = !!getStepParagraphs?.();
     if (stepParagraphsVal) {
       const mode = step.getStepMode(section);
+      if (mode === 'image-zoom' && stepIdx > 0) {
+        stepIdx -= 1;
+        step.applyImageZoomStep(section, stepIdx);
+        post();
+        return;
+      }
       if (mode === 'body' && stepIdx > 0) {
         stepIdx -= 1;
         step.applyFragmentsVisibility(section, stepIdx);

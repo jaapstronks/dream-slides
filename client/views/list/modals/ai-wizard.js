@@ -1,4 +1,6 @@
 import { t } from '../../../lib/ui-i18n.js';
+import { generatePresentationStreaming } from '../../../lib/ai-stream.js';
+import { showLoadingModal } from '../../../lib/loading-modal.js';
 
 export function openAiWizard({
   h,
@@ -356,21 +358,129 @@ export function openAiWizard({
   };
 
   const runWizardFromRaw = async (raw) => {
-    const created = await api('/api/ai/wizard', {
-      method: 'POST',
-      body: JSON.stringify({
+    // Hide the wizard modal and show the loading modal
+    backdrop.style.display = 'none';
+
+    const initialMessage =
+      langMode === 'nl'
+        ? 'Je presentatie wordt voorbereid...'
+        : 'Preparing your presentation...';
+
+    const loadingModal = showLoadingModal({
+      h,
+      root,
+      initialMessage,
+      title:
+        langMode === 'nl'
+          ? 'Presentatie genereren'
+          : 'Generating presentation',
+    });
+
+    loadingModal.setProgress(5);
+
+    // Track status messages for rotation
+    let allStatusMessages = [];
+    let currentMessageIndex = 0;
+    let messageRotationTimer = null;
+
+    const MESSAGE_INTERVAL = 6500; // Show each message for ~6.5 seconds
+
+    const rotateMessages = () => {
+      if (currentMessageIndex < allStatusMessages.length) {
+        loadingModal.update(allStatusMessages[currentMessageIndex]);
+        const progress = Math.min(
+          10 + Math.round((currentMessageIndex / allStatusMessages.length) * 75),
+          85
+        );
+        loadingModal.setProgress(progress);
+        currentMessageIndex++;
+        messageRotationTimer = setTimeout(rotateMessages, MESSAGE_INTERVAL);
+      }
+    };
+
+    const stopRotation = () => {
+      if (messageRotationTimer) {
+        clearTimeout(messageRotationTimer);
+        messageRotationTimer = null;
+      }
+    };
+
+    try {
+      const created = await generatePresentationStreaming({
+        api,
         raw,
         lang: langMode,
         theme: themeId,
+        vendor: llmVendor,
         settings: {
           stepParagraphs: !!stepParagraphs,
           transitions: { preset: transitionsPreset },
         },
-        ...(llmVendor ? { vendor: llmVendor } : {}),
-      }),
-    });
-    close();
-    nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+        onStatus: ({ message, progress }) => {
+          // Direct status updates (like "saving...")
+          if (!allStatusMessages.length) {
+            loadingModal.update(message);
+            if (progress) loadingModal.setProgress(progress);
+          }
+        },
+        onMessages: ({ statusMessages }) => {
+          // We received the full list of status messages, start rotating
+          allStatusMessages = statusMessages || [];
+          if (allStatusMessages.length > 0) {
+            rotateMessages();
+          }
+        },
+        onError: ({ error }) => {
+          stopRotation();
+          loadingModal.update(error || t('editor.aiAppend.failed', 'Generation failed.'));
+        },
+      });
+
+      stopRotation();
+      loadingModal.update(
+        langMode === 'nl' ? 'Klaar!' : 'Done!'
+      );
+      loadingModal.setProgress(100);
+
+      // Brief delay to show success state
+      await new Promise((r) => setTimeout(r, 800));
+      loadingModal.close();
+      close();
+      nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+    } catch (e) {
+      stopRotation();
+      // Try V1 fallback
+      console.warn('[AI Wizard] Streaming failed, falling back to V1:', e.message);
+      loadingModal.update(t('editor.aiAppend.generating', 'Generating...'));
+
+      try {
+        const created = await api('/api/ai/wizard', {
+          method: 'POST',
+          body: JSON.stringify({
+            raw,
+            lang: langMode,
+            theme: themeId,
+            settings: {
+              stepParagraphs: !!stepParagraphs,
+              transitions: { preset: transitionsPreset },
+            },
+            ...(llmVendor ? { vendor: llmVendor } : {}),
+          }),
+        });
+
+        loadingModal.update(langMode === 'nl' ? 'Klaar!' : 'Done!');
+        loadingModal.setProgress(100);
+        await new Promise((r) => setTimeout(r, 800));
+        loadingModal.close();
+        close();
+        nav?.(`/app/${created.id}?lang=${encodeURIComponent(langMode)}`);
+      } catch (fallbackError) {
+        loadingModal.close();
+        backdrop.style.display = '';
+        status.textContent = String(fallbackError.message || fallbackError);
+        throw fallbackError;
+      }
+    }
   };
 
   const loadSubjects = async ({ keyword = '' } = {}) => {
