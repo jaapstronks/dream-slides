@@ -3,6 +3,9 @@
  *
  * Logs LLM conversations for debugging and finetuning.
  * Logs are written to server/logs/ai/ directory with timestamps.
+ *
+ * NOTE: Logging is disabled in production (NODE_ENV=production) to avoid
+ * filling up disk space on the VPS.
  */
 
 import fs from 'fs';
@@ -14,6 +17,9 @@ const __dirname = path.dirname(__filename);
 
 // Log directory - relative to server root
 const LOG_DIR = path.resolve(__dirname, '../../logs/ai');
+
+// Check if we're in production - skip file logging on VPS
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 // Ensure log directory exists
 function ensureLogDir() {
@@ -52,6 +58,11 @@ export function logLlmConversation({
   rawResponse,
   metadata = {},
 }) {
+  // Skip file logging in production
+  if (IS_PRODUCTION) {
+    return null;
+  }
+
   try {
     ensureLogDir();
 
@@ -99,6 +110,11 @@ export function logDeckGenerationSession({
   finalDeck,
   metadata = {},
 }) {
+  // Skip file logging in production
+  if (IS_PRODUCTION) {
+    return null;
+  }
+
   try {
     ensureLogDir();
 
