@@ -9,12 +9,23 @@ services:
       # Optional (AI Wizard): set on the VPS in `/opt/slidecreator/.env`
       OPENAI_API: "${OPENAI_API:-}"
       OPENAI_MODEL: "${OPENAI_MODEL:-}"
+      CLAUDE_API: "${CLAUDE_API:-}"
+      CLAUDE_MODEL: "${CLAUDE_MODEL:-}"
+      MISTRAL_API: "${MISTRAL_API:-}"
+      MISTRAL_MODEL: "${MISTRAL_MODEL:-}"
+      # Notion integration
+      NOTION_SECRET: "${NOTION_SECRET:-}"
+      NOTION_FEATURE: "${NOTION_FEATURE:-}"
       # Auth (recommended): set on the VPS in `/opt/slidecreator/.env`
       AUTH_ADMIN_EMAIL: "${AUTH_ADMIN_EMAIL:-}"
       AUTH_SECRET: "${AUTH_SECRET:-}"
       AUTH_USERS_B64: "${AUTH_USERS_B64:-}"
       AUTH_USERS_JSON: "${AUTH_USERS_JSON:-}"
       SECURE_COOKIES: "${SECURE_COOKIES:-}"
+      # ImageKit (recommended): set on the VPS in `/opt/slidecreator/.env`
+      IMAGEKIT_PRIVATE_KEY: "${IMAGEKIT_PRIVATE_KEY:-}"
+      IMAGEKIT_PUBLIC_KEY: "${IMAGEKIT_PUBLIC_KEY:-}"
+      IMAGEKIT_URL_ENDPOINT: "${IMAGEKIT_URL_ENDPOINT:-}"
     volumes:
       - ./server/data:/app/server/data
       - ./server/uploads:/app/server/uploads
