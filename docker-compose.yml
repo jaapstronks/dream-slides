@@ -22,6 +22,7 @@ services:
       AUTH_USERS_B64: "${AUTH_USERS_B64:-}"
       AUTH_USERS_JSON: "${AUTH_USERS_JSON:-}"
       SECURE_COOKIES: "${SECURE_COOKIES:-}"
+      COOKIE_DOMAIN: "${COOKIE_DOMAIN:-}"
       # ImageKit (recommended): set on the VPS in `/opt/slidecreator/.env`
       IMAGEKIT_PRIVATE_KEY: "${IMAGEKIT_PRIVATE_KEY:-}"
       IMAGEKIT_PUBLIC_KEY: "${IMAGEKIT_PUBLIC_KEY:-}"
