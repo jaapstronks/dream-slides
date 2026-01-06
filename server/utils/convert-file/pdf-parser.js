@@ -1,6 +1,7 @@
 /**
  * PDF Parser
  * Extracts text content from PDF files, attempting to identify slide boundaries.
+ * Uses pdf-parse v2 API.
  */
 
 /**
@@ -14,79 +15,90 @@ export async function parsePdf(buffer) {
   const slides = [];
   let metadata = {};
 
-  let pdfParse = null;
+  let PDFParse = null;
   try {
     const mod = await import('pdf-parse');
-    pdfParse = mod?.default || mod;
+    PDFParse = mod.PDFParse;
+    if (!PDFParse) {
+      throw new Error('PDFParse class not found in pdf-parse module');
+    }
   } catch (e) {
     return {
       slides: [],
       metadata: {},
-      errors: ['PDF parsing library not available. Please install pdf-parse.'],
+      errors: [`PDF parsing library not available: ${e.message}`],
     };
   }
 
+  let instance = null;
   try {
-    // Parse the PDF with page-by-page rendering
-    const options = {
-      // Custom page render to get per-page text
-      pagerender: async function (pageData) {
-        const textContent = await pageData.getTextContent();
-        const strings = textContent.items.map((item) => item.str);
-        return strings.join(' ');
-      },
-    };
+    // pdf-parse v2 uses a class-based API
+    // Pass buffer data in constructor options
+    instance = new PDFParse({
+      data: new Uint8Array(buffer),
+      verbosity: 0,
+    });
 
-    const data = await pdfParse(buffer, options);
+    // Load the document
+    await instance.load();
 
-    // Extract metadata
-    if (data.info) {
-      if (data.info.Title) metadata.title = data.info.Title;
-      if (data.info.Author) metadata.author = data.info.Author;
-      if (data.info.Subject) metadata.subject = data.info.Subject;
+    // Get document info for metadata
+    const info = await instance.getInfo();
+    if (info?.info) {
+      if (info.info.Title) metadata.title = info.info.Title;
+      if (info.info.Author) metadata.author = info.info.Author;
+      if (info.info.Subject) metadata.subject = info.info.Subject;
     }
 
-    // pdf-parse doesn't give us per-page content directly with pagerender,
-    // so we need to split by page breaks or use the numpages info
-    const numPages = data.numpages || 1;
+    const numPages = info?.total || 1;
 
-    if (numPages === 1) {
-      // Single page PDF - treat entire content as one slide
-      slides.push({
-        slideNumber: 1,
-        textContent: cleanPdfText(data.text || ''),
-      });
-    } else {
-      // Multi-page PDF - we need to re-parse to get per-page content
-      // pdf-parse doesn't have great per-page support, so we'll use the
-      // raw PDF.js API if available, or fall back to splitting by form feed
-      const perPageSlides = await extractPagesFromPdf(buffer, numPages);
-      if (perPageSlides.length > 0) {
-        slides.push(...perPageSlides);
-      } else {
-        // Fallback: split by form feed or treat as single slide
-        const rawText = data.text || '';
-        const pages = rawText.split(/\f/); // Form feed character
+    // Get text content - v2 returns { pages: [{text, num}], text, total }
+    const textResult = await instance.getText();
 
-        if (pages.length > 1) {
-          for (let i = 0; i < pages.length; i++) {
-            const content = cleanPdfText(pages[i]);
-            if (content.trim()) {
-              slides.push({
-                slideNumber: i + 1,
-                textContent: content,
-              });
-            }
+    if (textResult?.pages && textResult.pages.length > 0) {
+      // Use per-page text from v2 API
+      for (const page of textResult.pages) {
+        const content = cleanPdfText(page.text || '');
+        slides.push({
+          slideNumber: page.num,
+          textContent: content,
+        });
+      }
+    } else if (textResult?.text) {
+      // Fallback: split combined text by page markers or heuristics
+      const rawText = textResult.text;
+
+      // Check for page markers like "-- 1 of N --"
+      const pageMarkerPattern = /--\s*\d+\s+of\s+\d+\s*--/g;
+      const parts = rawText.split(pageMarkerPattern).filter(p => p.trim());
+
+      if (parts.length > 1) {
+        for (let i = 0; i < parts.length; i++) {
+          const content = cleanPdfText(parts[i]);
+          if (content.trim()) {
+            slides.push({
+              slideNumber: i + 1,
+              textContent: content,
+            });
           }
-        } else {
-          // Can't split, use heuristics
-          const heuristicSlides = splitByHeuristics(rawText, numPages);
-          slides.push(...heuristicSlides);
         }
+      } else {
+        // Use heuristics to split
+        const heuristicSlides = splitByHeuristics(rawText, numPages);
+        slides.push(...heuristicSlides);
       }
     }
   } catch (e) {
     errors.push(`Error parsing PDF: ${e.message}`);
+  } finally {
+    // Clean up the instance
+    if (instance && typeof instance.destroy === 'function') {
+      try {
+        instance.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
   }
 
   // If no slides were extracted, report an error
@@ -95,48 +107,6 @@ export async function parsePdf(buffer) {
   }
 
   return { slides, metadata, errors };
-}
-
-/**
- * Try to extract per-page content using the underlying PDF.js
- */
-async function extractPagesFromPdf(buffer, numPages) {
-  const slides = [];
-
-  try {
-    // pdf-parse uses pdfjs-dist internally, try to access it
-    const pdfjs = await import('pdf-parse/lib/pdf.js/v1.10.100/build/pdf.js').catch(() => null);
-    if (!pdfjs) return [];
-
-    const loadingTask = pdfjs.getDocument({ data: buffer });
-    const doc = await loadingTask.promise;
-
-    for (let i = 1; i <= numPages; i++) {
-      try {
-        const page = await doc.getPage(i);
-        const textContent = await page.getTextContent();
-        const text = textContent.items
-          .map((item) => item.str)
-          .join(' ');
-
-        slides.push({
-          slideNumber: i,
-          textContent: cleanPdfText(text),
-        });
-      } catch (e) {
-        // Skip problematic pages
-        slides.push({
-          slideNumber: i,
-          textContent: '',
-        });
-      }
-    }
-  } catch {
-    // Fall back to simpler approach
-    return [];
-  }
-
-  return slides;
 }
 
 /**

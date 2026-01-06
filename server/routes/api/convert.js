@@ -300,7 +300,7 @@ export async function handleConvert({
         ? [
             'PDF-bestand laden...',
             "Pagina's analyseren...",
-            'Tekst extracten...',
+            'Tekst extraheren...',
             'Afbeeldingen detecteren...',
           ]
         : [
