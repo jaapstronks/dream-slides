@@ -1,3 +1,5 @@
+import { LlmError } from '../error.js';
+
 function coerceClaudeText(body) {
   const parts = Array.isArray(body?.content) ? body.content : [];
   const texts = parts
@@ -56,16 +58,14 @@ export async function requestClaudeMessagesContent({
 
   const bodyText = await resp.text();
   if (!resp.ok) {
-    const err = new Error(`Claude request failed (${resp.status}).`);
-    err.statusCode = 502;
-    err.details = bodyText.slice(0, 5000);
-    throw err;
+    throw LlmError.fromProviderFailure('claude', resp.status, bodyText, model);
   }
 
   let parsed = null;
   try {
     parsed = JSON.parse(bodyText);
-  } catch {
+  } catch (e) {
+    console.warn('[Claude] Failed to parse response JSON:', e.message);
     parsed = null;
   }
   return coerceClaudeText(parsed) || '';

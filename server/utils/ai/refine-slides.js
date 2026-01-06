@@ -12,7 +12,7 @@
  */
 
 import { getLlmConfig } from '../llm/config.js';
-import { requestChatCompletionContent } from '../llm/index.js';
+import { requestChatCompletionContent, LlmError } from '../llm/index.js';
 import { extractJsonObject } from '../openai/json.js';
 import { buildPhase2CatalogPrompt, SLIDE_TYPE_CATALOG } from './slide-type-catalog.js';
 
@@ -96,7 +96,9 @@ CONTENT TIPS:
 - agenda-timeline-slide items: minimum 3, each needs {time, title, text}
 - icon-card-grid: use cardCount + card1Icon/card1Title/card1Body etc.
 - card-stack-slide: cardNLabel max 40 chars!
-- text-blocks-slide: blockNTitle max 80 chars, blockNBody max 200 chars`;
+- text-blocks-slide: blockNTitle max 80 chars, blockNBody max 200 chars
+
+REMINDER: All slide content (titles, body text, etc.) MUST be written in ${langLabel}.`;
 }
 
 /**
@@ -553,7 +555,7 @@ export async function refineSlideGroup(slideGroup, {
 }
 
 // Status messages to cycle through during Phase 2 refinement
-const PHASE2_STATUS_MESSAGES = [
+const PHASE2_STATUS_MESSAGES_EN = [
   'Analyzing slide structure...',
   'Selecting best slide types...',
   'Formatting content...',
@@ -562,6 +564,20 @@ const PHASE2_STATUS_MESSAGES = [
   'Structuring data visualizations...',
   'Refining slide composition...',
 ];
+
+const PHASE2_STATUS_MESSAGES_NL = [
+  'Slide-structuur analyseren...',
+  'Beste slide types selecteren...',
+  'Inhoud opmaken...',
+  'Layout templates toepassen...',
+  'Tekst optimaliseren voor leesbaarheid...',
+  'Datavisualisaties structureren...',
+  'Slide-compositie verfijnen...',
+];
+
+function getPhase2StatusMessages(lang) {
+  return lang === 'nl' ? PHASE2_STATUS_MESSAGES_NL : PHASE2_STATUS_MESSAGES_EN;
+}
 
 /**
  * Refine all slide groups in parallel batches
@@ -587,21 +603,22 @@ export async function refineAllSlideGroups(groups, {
   const allRefinedSlides = [];
   let statusMessageIndex = 0;
   let statusInterval = null;
+  const statusMessages = getPhase2StatusMessages(lang);
 
   // Send periodic status messages during processing
   if (typeof onStatusMessage === 'function' && groups.length > 0) {
-    onStatusMessage(PHASE2_STATUS_MESSAGES[0]);
+    onStatusMessage(statusMessages[0]);
     statusMessageIndex = 1;
 
     // Send a new status message every 3 seconds
     statusInterval = setInterval(() => {
-      if (statusMessageIndex < PHASE2_STATUS_MESSAGES.length) {
-        onStatusMessage(PHASE2_STATUS_MESSAGES[statusMessageIndex]);
+      if (statusMessageIndex < statusMessages.length) {
+        onStatusMessage(statusMessages[statusMessageIndex]);
         statusMessageIndex++;
       } else {
         // Cycle back through messages if still processing
         statusMessageIndex = 0;
-        onStatusMessage(PHASE2_STATUS_MESSAGES[statusMessageIndex]);
+        onStatusMessage(statusMessages[statusMessageIndex]);
         statusMessageIndex++;
       }
     }, 3000);

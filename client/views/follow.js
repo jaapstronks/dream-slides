@@ -137,9 +137,20 @@ export async function renderFollow(root, presentationId) {
   let translatingPoll = null;
   let qa = null;
   let interactions = null;
+  let translatingInfo = null; // { lang, missing, jobStatus }
 
   const stopTranslatingPoll = () => translatingPoll?.stop?.();
   const ensureTranslatingPoll = () => translatingPoll?.ensure?.();
+
+  const getTranslatingLang = () => {
+    const ts = meta?.translationStatus;
+    if (!ts) return null;
+    const otherLang = lang === 'nl' ? 'en-GB' : 'nl';
+    const status = ts[otherLang];
+    if (!status) return null;
+    if (status.complete) return null;
+    return otherLang;
+  };
 
   const renderLangButtons = () => {
     const avail = Array.isArray(meta?.availableLangs) ? meta.availableLangs : [];
@@ -148,6 +159,7 @@ export async function renderFollow(root, presentationId) {
       langWrap,
       currentLang: lang,
       availableLangs: avail,
+      translatingLang: getTranslatingLang(),
       onSelect: async (code) => {
         lang = code;
         copy = COPY[lang] || COPY.nl;
@@ -224,7 +236,15 @@ export async function renderFollow(root, presentationId) {
         showMessage(copy.notStarted);
       } else if (resp?.status === 'translating') {
         status.textContent = '';
-        showMessage(copy.translating);
+        translatingInfo = {
+          lang: resp?.lang,
+          missing: resp?.missing,
+          jobStatus: resp?.job?.status,
+        };
+        const msg = typeof copy.translatingWithProgress === 'function'
+          ? copy.translatingWithProgress(translatingInfo)
+          : copy.translating;
+        showMessage(msg);
         ensureTranslatingPoll();
       } else {
         stopTranslatingPoll();
@@ -238,6 +258,7 @@ export async function renderFollow(root, presentationId) {
     meta = resp?.meta || meta;
     applyCapabilities(resp?.capabilities || null);
     stopTranslatingPoll();
+    translatingInfo = null;
     // Also sync current slide/step state (helps initial render before SSE connects).
     lastSlideId = String(
       resp?.slideId || lastSlideId || ''
@@ -279,7 +300,10 @@ export async function renderFollow(root, presentationId) {
           stopTranslatingPoll();
           showMessage(copy.notStarted);
         } else if (resp?.status === 'translating') {
-          showMessage(copy.translating);
+          const msg = translatingInfo && typeof copy.translatingWithProgress === 'function'
+            ? copy.translatingWithProgress(translatingInfo)
+            : copy.translating;
+          showMessage(msg);
           ensureTranslatingPoll();
         } else {
           stopTranslatingPoll();

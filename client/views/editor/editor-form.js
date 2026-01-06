@@ -230,8 +230,8 @@ function buildHeaderActions({
     aiConvertDetails.append(aiConvertSummary, aiConvertMenu);
   }
 
-  // Assemble menu items
-  actionsMenu.append(
+  // Assemble menu items (filter out null entries to avoid "null" text in DOM)
+  const menuItems = [
     h('button', {
       class: 'dropdown-item',
       type: 'button',
@@ -286,8 +286,9 @@ function buildHeaderActions({
         rerenderEditor();
         rerenderPreview?.();
       },
-    })
-  );
+    }),
+  ].filter(Boolean);
+  actionsMenu.append(...menuItems);
 
   actionsDetails.append(actionsSummary, actionsMenu);
 

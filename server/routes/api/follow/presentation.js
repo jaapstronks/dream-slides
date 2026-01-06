@@ -30,7 +30,7 @@ export async function handleFollowPresentation(
   }
   const pres = await getPresentation(repoRoot, presentationId);
   if (!pres) return notFound(res);
-  const meta = followMetaFromPresentation(pres);
+  const meta = followMetaFromPresentation(pres, { includeTranslationStatus: true });
 
   // If the requested language version is missing or incomplete, signal "translating".
   if (lang) {

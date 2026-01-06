@@ -1,4 +1,5 @@
 import { safeJsonParse } from '../../openai/json.js';
+import { LlmError } from '../error.js';
 
 export async function requestMistralChatCompletionContent({
   apiKey,
@@ -25,10 +26,7 @@ export async function requestMistralChatCompletionContent({
 
   const bodyText = await resp.text();
   if (!resp.ok) {
-    const err = new Error(`Mistral request failed (${resp.status}).`);
-    err.statusCode = 502;
-    err.details = bodyText.slice(0, 5000);
-    throw err;
+    throw LlmError.fromProviderFailure('mistral', resp.status, bodyText, model);
   }
 
   const parsed = safeJsonParse(bodyText);

@@ -8,6 +8,7 @@ import {
   writePreferredLlmVendor,
 } from '../../lib/llm-vendor.js';
 import { t } from '../../lib/ui-i18n.js';
+import { createBusyManager } from '../../lib/busy.js';
 
 export function openAiAppendWizard({
   root,
@@ -75,7 +76,6 @@ export function openAiAppendWizard({
   });
   llmWrap.append(llmLabel, llmSelect);
 
-  let busy = false;
   let onKey = null;
   const close = () => {
     try {
@@ -86,8 +86,26 @@ export function openAiAppendWizard({
     backdrop.remove();
   };
   const isDirty = () => !!String(ta.value || '').trim();
+
+  const btnCancel = h('button', {
+    class: 'btn btn-secondary',
+    text: t('common.cancel', 'Cancel'),
+  });
+  const btnAdd = h('button', {
+    class: 'btn btn-primary',
+    text: t('editor.aiAppend.generateAdd', 'Generate & add'),
+  });
+
+  const busyManager = createBusyManager({
+    elements: [btnAdd, btnCancel, ta],
+    onBusyChange: (busy) => {
+      // llmSelect has conditional disable logic
+      llmSelect.disabled = busy || llmSelect.options.length <= 1;
+    },
+  });
+
   const requestClose = () => {
-    if (busy) return;
+    if (busyManager.isBusy()) return;
     if (
       isDirty() &&
       !confirm(
@@ -102,80 +120,66 @@ export function openAiAppendWizard({
     }
     close();
   };
-  const setBusy = (v) => {
-    busy = v;
-    btnAdd.disabled = busy;
-    btnCancel.disabled = busy;
-    ta.disabled = busy;
-    llmSelect.disabled = busy || llmSelect.options.length <= 1;
-  };
 
-  const btnCancel = h('button', {
-    class: 'btn btn-secondary',
-    text: t('common.cancel', 'Cancel'),
-    onclick: requestClose,
-  });
-  const btnAdd = h('button', {
-    class: 'btn btn-primary',
-    text: t('editor.aiAppend.generateAdd', 'Generate & add'),
-    onclick: async () => {
-      const raw = ta.value || '';
-      if (!raw.trim()) {
+  btnCancel.onclick = requestClose;
+
+  btnAdd.onclick = async () => {
+    const raw = ta.value || '';
+    if (!raw.trim()) {
+      status.textContent = t(
+        'editor.aiAppend.required',
+        'First describe what you want to add.'
+      );
+      return;
+    }
+
+    status.textContent = t('editor.aiAppend.generating', 'Generating…');
+    busyManager.setBusy(true);
+    try {
+      const deck = {
+        title: pres.title,
+        theme: pres.theme,
+        slides: (pres.slides || []).map((s) => ({
+          type: s?.type,
+          content: s?.content || {},
+        })),
+      };
+      const resp = await api('/api/ai/append-slides', {
+        method: 'POST',
+        body: JSON.stringify({
+          raw,
+          deck,
+          lang: langMode,
+          ...(llmVendor ? { vendor: llmVendor } : {}),
+        }),
+      });
+      const newSlides = Array.isArray(resp?.slides) ? resp.slides : [];
+      if (!newSlides.length) {
         status.textContent = t(
-          'editor.aiAppend.required',
-          'First describe what you want to add.'
+          'editor.aiAppend.noneReceived',
+          'No slides received (please try again).'
         );
         return;
       }
 
-      status.textContent = t('editor.aiAppend.generating', 'Generating…');
-      setBusy(true);
-      try {
-        const deck = {
-          title: pres.title,
-          theme: pres.theme,
-          slides: (pres.slides || []).map((s) => ({
-            type: s?.type,
-            content: s?.content || {},
-          })),
-        };
-        const resp = await api('/api/ai/append-slides', {
-          method: 'POST',
-          body: JSON.stringify({
-            raw,
-            deck,
-            lang: langMode,
-            ...(llmVendor ? { vendor: llmVendor } : {}),
-          }),
-        });
-        const newSlides = Array.isArray(resp?.slides) ? resp.slides : [];
-        if (!newSlides.length) {
-          status.textContent = t(
-            'editor.aiAppend.noneReceived',
-            'No slides received (please try again).'
-          );
-          return;
-        }
+      // Insert directly after the selected slide (or append at end).
+      const selected = getSelectedSlideId?.();
+      const idx = (pres.slides || []).findIndex((s) => s.id === selected);
+      const insertAt = idx >= 0 ? idx + 1 : pres.slides.length;
+      pres.slides.splice(insertAt, 0, ...newSlides);
 
-        // Insert directly after the selected slide (or append at end).
-        const selected = getSelectedSlideId?.();
-        const idx = (pres.slides || []).findIndex((s) => s.id === selected);
-        const insertAt = idx >= 0 ? idx + 1 : pres.slides.length;
-        pres.slides.splice(insertAt, 0, ...newSlides);
-
-        setSelectedSlideId?.(newSlides[0]?.id || selected);
-        markDirty?.();
-        rerenderSlideList?.();
-        rerenderEditor?.();
-        rerenderPreview?.();
-        close();
-      } catch (e) {
-        status.textContent = String(e.message || e);
-      } finally {
-        setBusy(false);
-      }
-    },
-  });
+      setSelectedSlideId?.(newSlides[0]?.id || selected);
+      markDirty?.();
+      rerenderSlideList?.();
+      rerenderEditor?.();
+      rerenderPreview?.();
+      close();
+    } catch (e) {
+      status.textContent = String(e.message || e);
+    } finally {
+      busyManager.setBusy(false);
+    }
+  };
 
   actions.append(btnCancel, btnAdd);
   modal.append(title, llmWrap, langHint, help, ta, status, actions);

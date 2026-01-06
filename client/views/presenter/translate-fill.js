@@ -38,22 +38,36 @@ export function ensureOtherLanguageFollowAlong({
       translatePill.hidden = false;
       translatePill.textContent =
         other === 'nl' ? 'Vertalen (NL)…' : 'Translating (EN)…';
-      api(`/api/presentations/${presentationId}/translate`, {
+      // Use translate-missing with background mode so job status is tracked for follow-along viewers
+      api(`/api/presentations/${presentationId}/translate-missing`, {
         method: 'POST',
         body: JSON.stringify({
           from: srcLang,
           to: other,
-          fillMissing: true,
-          overwrite: false,
+          mode: 'background',
         }),
       })
-        .then((resp) => {
-          const updated = resp?.presentation;
-          if (updated?.i18n) pres.i18n = updated.i18n;
-          translatePill.textContent = other === 'nl' ? 'NL klaar' : 'EN ready';
-          setTimeout(() => {
-            translatePill.hidden = true;
-          }, 1400);
+        .then(() => {
+          // Poll for completion since background mode returns immediately
+          const pollForCompletion = async () => {
+            try {
+              const freshPres = await api(`/api/presentations/${presentationId}`);
+              const job = freshPres?.i18n?.translation?.[other];
+              if (job?.status === 'done') {
+                if (freshPres?.i18n) pres.i18n = freshPres.i18n;
+                translatePill.textContent = other === 'nl' ? 'NL klaar' : 'EN ready';
+                setTimeout(() => {
+                  translatePill.hidden = true;
+                }, 1400);
+                return;
+              }
+              // Still running, poll again
+              setTimeout(pollForCompletion, 1500);
+            } catch {
+              translatePill.hidden = true;
+            }
+          };
+          setTimeout(pollForCompletion, 1500);
         })
         .catch(() => {
           translatePill.hidden = true;

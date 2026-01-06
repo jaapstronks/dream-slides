@@ -372,4 +372,61 @@
   margin-top: var(--ps-space-1);
 }
 
+/* ============================================
+   New Presentation Modal - Mode Selection
+   ============================================ */
+
+.new-pres-mode-wrap {
+  margin-bottom: var(--ps-space-2);
+}
+
+.new-pres-mode-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+}
+
+.new-pres-mode-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: var(--ps-space-3) var(--ps-space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.new-pres-mode-btn.is-active,
+.new-pres-mode-btn.is-active:hover {
+  background: hsl(var(--app-text-primary));
+  border-color: hsl(var(--app-text-primary));
+  color: hsl(var(--app-bg-elevated));
+}
+
+.new-pres-mode-btn-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ps-space-1);
+}
+
+.new-pres-mode-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.new-pres-mode-label {
+  font-size: var(--ps-text-sm);
+  font-weight: 600;
+}
+
+.new-pres-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-3);
+}
+
+.new-pres-content.is-hidden {
+  display: none;
+}
+
 

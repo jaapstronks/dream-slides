@@ -6,7 +6,11 @@ import {
   createPresentation,
   updatePresentation,
 } from '../../storage/presentations.js';
-import { badRequest, json, serveJson } from '../../utils/http.js';
+import {
+  badRequest,
+  json,
+  serveJson,
+} from '../../utils/http.js';
 import { deckToPresentationParts } from '../../../shared/slide-types.js';
 import {
   convertFile,
@@ -17,31 +21,56 @@ import {
 /**
  * Handle /api/convert routes
  */
-export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
+export async function handleConvert({
+  repoRoot,
+  req,
+  res,
+  url,
+  authedUser,
+}) {
   // POST /api/convert - Convert a file to a presentation
-  if (url.pathname === '/api/convert' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/convert' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
 
     // Expect a data URL with the file contents
-    const dataUrl = typeof body?.dataUrl === 'string' ? body.dataUrl : '';
-    const filename = typeof body?.filename === 'string' ? body.filename : '';
+    const dataUrl =
+      typeof body?.dataUrl === 'string' ? body.dataUrl : '';
+    const filename =
+      typeof body?.filename === 'string'
+        ? body.filename
+        : '';
+    // Language: 'auto' means detect from content, otherwise use specified
     const lang =
-      body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : 'nl';
-    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
+      body?.lang === 'nl' || body?.lang === 'en-GB'
+        ? body.lang
+        : 'auto';
+    const vendor =
+      typeof body?.vendor === 'string' ? body.vendor : null;
     const theme =
       typeof body?.theme === 'string' && body.theme.trim()
         ? body.theme.trim()
         : 'default';
 
     if (!dataUrl) {
-      return badRequest(res, 'Expected { dataUrl: "data:..." }');
+      return badRequest(
+        res,
+        'Expected { dataUrl: "data:..." }'
+      );
     }
     if (!filename) {
-      return badRequest(res, 'Expected { filename: "..." }');
+      return badRequest(
+        res,
+        'Expected { filename: "..." }'
+      );
     }
 
     // Parse the data URL
-    const dataUrlMatch = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
+    const dataUrlMatch = dataUrl.match(
+      /^data:([^;]+);base64,(.*)$/
+    );
     if (!dataUrlMatch) {
       return badRequest(res, 'Invalid data URL format');
     }
@@ -51,10 +80,15 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
 
     // Validate file type
     const ext = filename.toLowerCase().split('.').pop();
-    if (!SUPPORTED_EXTENSIONS.includes(ext) && !SUPPORTED_MIME_TYPES.includes(mimeType)) {
+    if (
+      !SUPPORTED_EXTENSIONS.includes(ext) &&
+      !SUPPORTED_MIME_TYPES.includes(mimeType)
+    ) {
       return badRequest(
         res,
-        `Unsupported file type. Supported: ${SUPPORTED_EXTENSIONS.join(', ')}`
+        `Unsupported file type. Supported: ${SUPPORTED_EXTENSIONS.join(
+          ', '
+        )}`
       );
     }
 
@@ -85,7 +119,8 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
       serveJson(res, 422, {
         success: false,
         report,
-        error: report.errors.join('; ') || 'Conversion failed',
+        error:
+          report.errors.join('; ') || 'Conversion failed',
       });
       return true;
     }
@@ -94,11 +129,20 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
     try {
       const parts = deckToPresentationParts(deck);
 
+      // Use the detected/effective language from the deck, not the original request
+      const effectiveLang =
+        deck.lang ||
+        deck._generationMeta?.effectiveLang ||
+        'nl';
+
       const created = await createPresentation(repoRoot, {
-        title: parts.title || deck.title || 'Converted Presentation',
+        title:
+          parts.title ||
+          deck.title ||
+          'Converted Presentation',
         theme: theme,
         ownerEmail: authedUser?.email || null,
-        lang: lang,
+        lang: effectiveLang,
       });
 
       const updated = await updatePresentation(
@@ -106,8 +150,15 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
         created.id,
         {
           ...created,
-          title: parts.title || deck.title || 'Converted Presentation',
+          title:
+            parts.title ||
+            deck.title ||
+            'Converted Presentation',
           slides: parts.slides,
+          settings: deck.settings || {
+            stepParagraphs: true,
+            transitions: { preset: 'fade' },
+          },
         },
         { actorEmail: authedUser?.email || null }
       );
@@ -116,6 +167,7 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
         success: true,
         presentation: updated,
         report,
+        detectedLang: effectiveLang, // Include detected language for client navigation
       });
     } catch (e) {
       serveJson(res, 500, {
@@ -129,27 +181,47 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
   }
 
   // POST /api/convert/stream - Streaming file conversion with status messages
-  if (url.pathname === '/api/convert/stream' && req.method === 'POST') {
+  if (
+    url.pathname === '/api/convert/stream' &&
+    req.method === 'POST'
+  ) {
     const body = await json(req);
 
-    const dataUrl = typeof body?.dataUrl === 'string' ? body.dataUrl : '';
-    const filename = typeof body?.filename === 'string' ? body.filename : '';
-    const lang = body?.lang === 'nl' || body?.lang === 'en-GB' ? body.lang : 'nl';
-    const vendor = typeof body?.vendor === 'string' ? body.vendor : null;
+    const dataUrl =
+      typeof body?.dataUrl === 'string' ? body.dataUrl : '';
+    const filename =
+      typeof body?.filename === 'string'
+        ? body.filename
+        : '';
+    // Language: 'auto' means detect from content, otherwise use specified
+    const lang =
+      body?.lang === 'nl' || body?.lang === 'en-GB'
+        ? body.lang
+        : 'auto';
+    const vendor =
+      typeof body?.vendor === 'string' ? body.vendor : null;
     const theme =
       typeof body?.theme === 'string' && body.theme.trim()
         ? body.theme.trim()
         : 'default';
 
     if (!dataUrl) {
-      return badRequest(res, 'Expected { dataUrl: "data:..." }');
+      return badRequest(
+        res,
+        'Expected { dataUrl: "data:..." }'
+      );
     }
     if (!filename) {
-      return badRequest(res, 'Expected { filename: "..." }');
+      return badRequest(
+        res,
+        'Expected { filename: "..." }'
+      );
     }
 
     // Parse the data URL
-    const dataUrlMatch = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
+    const dataUrlMatch = dataUrl.match(
+      /^data:([^;]+);base64,(.*)$/
+    );
     if (!dataUrlMatch) {
       return badRequest(res, 'Invalid data URL format');
     }
@@ -159,10 +231,15 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
 
     // Validate file type
     const ext = filename.toLowerCase().split('.').pop();
-    if (!SUPPORTED_EXTENSIONS.includes(ext) && !SUPPORTED_MIME_TYPES.includes(mimeType)) {
+    if (
+      !SUPPORTED_EXTENSIONS.includes(ext) &&
+      !SUPPORTED_MIME_TYPES.includes(mimeType)
+    ) {
       return badRequest(
         res,
-        `Unsupported file type. Supported: ${SUPPORTED_EXTENSIONS.join(', ')}`
+        `Unsupported file type. Supported: ${SUPPORTED_EXTENSIONS.join(
+          ', '
+        )}`
       );
     }
 
@@ -194,9 +271,14 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
     };
 
     // Determine file type for contextual messages
-    const isPptx = ext === 'pptx' || ext === 'ppt' || mimeType.includes('presentation');
-    const isPdf = ext === 'pdf' || mimeType === 'application/pdf';
-    const isNl = lang === 'nl';
+    const isPptx =
+      ext === 'pptx' ||
+      ext === 'ppt' ||
+      mimeType.includes('presentation');
+    const isPdf =
+      ext === 'pdf' || mimeType === 'application/pdf';
+    // For initial messages, use Dutch (default UI) - actual content language is auto-detected
+    const isNl = true;
 
     // Initial status messages shown in sequence (file parsing phase)
     const initialMessages = isPptx
@@ -204,7 +286,7 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
         ? [
             'PowerPoint-bestand laden...',
             'Slides analyseren...',
-            'Tekst extracten...',
+            'Tekst extraheren...',
             'Afbeeldingen zoeken...',
           ]
         : [
@@ -214,39 +296,47 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
             'Looking for images...',
           ]
       : isPdf
-        ? isNl
-          ? [
-              'PDF-bestand laden...',
-              "Pagina's analyseren...",
-              'Tekst extracten...',
-              'Afbeeldingen detecteren...',
-            ]
-          : [
-              'Loading PDF file...',
-              'Analyzing pages...',
-              'Extracting text content...',
-              'Detecting images...',
-            ]
-        : isNl
-          ? ['Bestand laden...', 'Inhoud extracten...']
-          : ['Loading file...', 'Extracting content...'];
+      ? isNl
+        ? [
+            'PDF-bestand laden...',
+            "Pagina's analyseren...",
+            'Tekst extracten...',
+            'Afbeeldingen detecteren...',
+          ]
+        : [
+            'Loading PDF file...',
+            'Analyzing pages...',
+            'Extracting text content...',
+            'Detecting images...',
+          ]
+      : isNl
+      ? ['Bestand laden...', 'Inhoud extraheren...']
+      : ['Loading file...', 'Extracting content...'];
 
     try {
       // Stream initial messages with delays
       // These are shown during file parsing which is fast, so we show them with minimal delay
       // The real waiting happens during AI processing where content-aware messages are shown
       let progress = 5;
-      const progressStep = Math.floor(20 / initialMessages.length);
+      const progressStep = Math.floor(
+        20 / initialMessages.length
+      );
 
       for (const msg of initialMessages) {
-        sendEvent('status', { message: msg, phase: 'parse', progress });
+        sendEvent('status', {
+          message: msg,
+          phase: 'parse',
+          progress,
+        });
         progress += progressStep;
         await new Promise((r) => setTimeout(r, 1200));
       }
 
       // Show "analyzing content" message while AI processes
       sendEvent('status', {
-        message: isNl ? 'Inhoud analyseren en structuur bepalen...' : 'Analyzing content and structure...',
+        message: isNl
+          ? 'Inhoud analyseren en structuur bepalen...'
+          : 'Analyzing content and structure...',
         phase: 'analyze',
         progress: 28,
       });
@@ -269,7 +359,10 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
             sendEvent('status', {
               message: msg,
               phase: 'convert',
-              progress: Math.min(25 + statusMessages.length * 3, 75),
+              progress: Math.min(
+                25 + statusMessages.length * 3,
+                75
+              ),
             });
           }
         },
@@ -277,19 +370,25 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
           // When outline is ready, send all status messages at once for client rotation
           if (outline?.statusMessages?.length > 0) {
             statusMessagesSent = true;
-            sendEvent('messages', { statusMessages: outline.statusMessages });
+            sendEvent('messages', {
+              statusMessages: outline.statusMessages,
+            });
           }
         },
       });
 
       // If no messages were streamed during conversion, send what we have
-      if (statusMessages.length > 0 && !statusMessagesSent) {
+      if (
+        statusMessages.length > 0 &&
+        !statusMessagesSent
+      ) {
         sendEvent('messages', { statusMessages });
       }
 
       if (!deck || report.errors.length > 0) {
         sendEvent('error', {
-          error: report.errors.join('; ') || 'Conversion failed',
+          error:
+            report.errors.join('; ') || 'Conversion failed',
           report,
         });
         res.end();
@@ -300,15 +399,21 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
       const slideCount = deck?.slides?.length || 0;
       sendEvent('status', {
         message: isNl
-          ? `${slideCount} slide${slideCount !== 1 ? 's' : ''} gegenereerd`
-          : `Generated ${slideCount} slide${slideCount !== 1 ? 's' : ''}`,
+          ? `${slideCount} slide${
+              slideCount !== 1 ? 's' : ''
+            } gegenereerd`
+          : `Generated ${slideCount} slide${
+              slideCount !== 1 ? 's' : ''
+            }`,
         progress: 85,
         phase: 'finalize',
       });
       await new Promise((r) => setTimeout(r, 300));
 
       sendEvent('status', {
-        message: isNl ? 'Presentatie opbouwen...' : 'Building presentation...',
+        message: isNl
+          ? 'Presentatie opbouwen...'
+          : 'Building presentation...',
         progress: 90,
         phase: 'finalize',
       });
@@ -316,18 +421,29 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
 
       // Create presentation
       sendEvent('status', {
-        message: isNl ? 'Opslaan in bibliotheek...' : 'Saving to library...',
+        message: isNl
+          ? 'Opslaan in bibliotheek...'
+          : 'Saving to library...',
         progress: 95,
         phase: 'save',
       });
 
       const parts = deckToPresentationParts(deck);
 
+      // Use the detected/effective language from the deck, not the original request
+      const effectiveLang =
+        deck.lang ||
+        deck._generationMeta?.effectiveLang ||
+        'nl';
+
       const created = await createPresentation(repoRoot, {
-        title: parts.title || deck.title || 'Converted Presentation',
+        title:
+          parts.title ||
+          deck.title ||
+          'Converted Presentation',
         theme: theme,
         ownerEmail: authedUser?.email || null,
-        lang: lang,
+        lang: effectiveLang,
       });
 
       const updated = await updatePresentation(
@@ -335,8 +451,15 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
         created.id,
         {
           ...created,
-          title: parts.title || deck.title || 'Converted Presentation',
+          title:
+            parts.title ||
+            deck.title ||
+            'Converted Presentation',
           slides: parts.slides,
+          settings: deck.settings || {
+            stepParagraphs: true,
+            transitions: { preset: 'fade' },
+          },
         },
         { actorEmail: authedUser?.email || null }
       );
@@ -344,10 +467,13 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
       sendEvent('complete', {
         presentation: updated,
         report,
+        detectedLang: effectiveLang, // Include detected language for client navigation
       });
     } catch (e) {
       console.error('[Convert Stream] Error:', e);
-      sendEvent('error', { error: e.message || 'Conversion failed' });
+      sendEvent('error', {
+        error: e.message || 'Conversion failed',
+      });
     }
 
     res.end();
@@ -355,7 +481,10 @@ export async function handleConvert({ repoRoot, req, res, url, authedUser }) {
   }
 
   // GET /api/convert/status - Check if conversion is available
-  if (url.pathname === '/api/convert/status' && req.method === 'GET') {
+  if (
+    url.pathname === '/api/convert/status' &&
+    req.method === 'GET'
+  ) {
     serveJson(res, 200, {
       available: true,
       supportedFormats: SUPPORTED_EXTENSIONS,

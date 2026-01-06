@@ -1,6 +1,9 @@
 import { requestClaudeMessagesContent } from './providers/claude.js';
 import { requestMistralChatCompletionContent } from './providers/mistral.js';
 import { requestOpenAiChatCompletionContent } from './providers/openai.js';
+import { LlmError } from './error.js';
+
+export { LlmError } from './error.js';
 
 export async function requestChatCompletionContent({
   vendor,
@@ -40,9 +43,7 @@ export async function requestChatCompletionContent({
     });
   }
 
-  const err = new Error(`Unsupported LLM vendor: ${String(vendor)}`);
-  err.statusCode = 400;
-  throw err;
+  throw LlmError.unsupportedVendor(vendor);
 }
 
 

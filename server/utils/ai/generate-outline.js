@@ -10,7 +10,7 @@
  */
 
 import { getLlmConfig } from '../llm/config.js';
-import { requestChatCompletionContent } from '../llm/index.js';
+import { requestChatCompletionContent, LlmError } from '../llm/index.js';
 import { extractJsonObject } from '../openai/json.js';
 import { detectDeckLanguage, normalizeLang } from '../openai/lang.js';
 
@@ -161,7 +161,13 @@ STRUCTURE GUIDELINES
 3. After each chapter, include 2-5 content slides
 4. Target 12-25 slides total
 5. Space quote slides apart (never back-to-back)
-6. Prefer MORE slides with clear focus over cramming`;
+6. Prefer MORE slides with clear focus over cramming
+
+═══════════════════════════════════════════════════════════════════════════════
+REMINDER: OUTPUT LANGUAGE
+═══════════════════════════════════════════════════════════════════════════════
+
+All output text (title, subtitle, summary, statusMessages, roughContent) MUST be in ${langLabel}.`;
 }
 
 /**
@@ -217,6 +223,8 @@ function normalizePhase1Output(parsed) {
   }
 
   // Add fallback messages if none were generated
+  // Note: statusMessages in output will be in the requested language (LLM should generate them)
+  // These fallbacks are Dutch as that's the default language
   if (output.statusMessages.length === 0) {
     output.statusMessages = [
       'Presentatie voorbereiden...',
@@ -403,10 +411,11 @@ export async function generateOutline(rawContent, {
 
   const parsed = extractJsonObject(rawResponse);
   if (!parsed) {
-    const err = new Error('Phase 1: Failed to parse LLM response as JSON');
-    err.statusCode = 502;
-    err.rawResponse = String(rawResponse || '').slice(0, 5000);
-    throw err;
+    throw LlmError.fromJsonParseFailure(rawResponse, {
+      phase: 'outline',
+      vendor: resolvedVendor,
+      model,
+    });
   }
 
   const outline = normalizePhase1Output(parsed);
