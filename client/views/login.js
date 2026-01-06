@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import { login, me } from '../lib/auth.js';
 import { t } from '../lib/ui-i18n.js';
+import { createBusyManager } from '../lib/busy.js';
 
 export async function renderLogin(root, { nav } = {}) {
   const url = new URL(location.href);
@@ -38,17 +39,26 @@ export async function renderLogin(root, { nav } = {}) {
   });
   const status = h('div', { class: 'help login-status' });
 
-  let busy = false;
-  const setBusy = (v) => {
-    busy = v;
-    email.disabled = busy;
-    password.disabled = busy;
-    btn.disabled = busy;
-    if (btnDev) btnDev.disabled = busy;
-  };
+  const btn = h('button', {
+    class: 'btn btn-primary',
+    text: t('login.submit', 'Sign in'),
+  });
+
+  const btnDev = h('button', {
+    class: 'btn btn-secondary',
+    text: t(
+      'login.devContinue',
+      'Continue without signing in (local dev)'
+    ),
+    hidden: true,
+  });
+
+  const busyManager = createBusyManager({
+    elements: [email, password, btn, btnDev],
+  });
 
   const submit = async () => {
-    if (busy) return;
+    if (busyManager.isBusy()) return;
     const e = (email.value || '').trim();
     const p = password.value || '';
     if (!e || !p) {
@@ -59,52 +69,40 @@ export async function renderLogin(root, { nav } = {}) {
       return;
     }
     status.textContent = t('login.busy', 'Signing in…');
-    setBusy(true);
+    busyManager.setBusy(true);
     try {
       await login(e, p);
       nav?.(returnTo);
     } catch (err) {
       status.textContent = String(err?.message || err);
-      setBusy(false);
+      busyManager.setBusy(false);
     }
   };
 
-  const btn = h('button', {
-    class: 'btn btn-primary',
-    text: t('login.submit', 'Sign in'),
-    onclick: submit,
-  });
+  btn.onclick = submit;
 
-  const btnDev = h('button', {
-    class: 'btn btn-secondary',
-    text: t(
-      'login.devContinue',
-      'Continue without signing in (local dev)'
-    ),
-    hidden: true,
-    onclick: async () => {
-      if (busy) return;
-      status.textContent = t('login.devBusy', 'Dev login…');
-      setBusy(true);
-      try {
-        const res = await fetch('/api/auth/dev-login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        });
-        if (!res.ok)
-          throw new Error(
-            (await res.text()) || `Dev login failed (${res.status})`
-          );
-        // Confirm session / user and proceed.
-        await me();
-        nav?.(returnTo);
-      } catch (err) {
-        status.textContent = String(err?.message || err);
-        setBusy(false);
-      }
-    },
-  });
+  btnDev.onclick = async () => {
+    if (busyManager.isBusy()) return;
+    status.textContent = t('login.devBusy', 'Dev login…');
+    busyManager.setBusy(true);
+    try {
+      const res = await fetch('/api/auth/dev-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok)
+        throw new Error(
+          (await res.text()) || `Dev login failed (${res.status})`
+        );
+      // Confirm session / user and proceed.
+      await me();
+      nav?.(returnTo);
+    } catch (err) {
+      status.textContent = String(err?.message || err);
+      busyManager.setBusy(false);
+    }
+  };
 
   row.append(email, password, btn, btnDev, status);
 

@@ -1,6 +1,6 @@
 // UI i18n (application chrome / screens)
-// - Default language is English (strings live in code as fallbacks).
-// - Non-English translations live in /client/i18n/<locale>.json
+// - Default language is Dutch (nl).
+// - Translations live in /client/i18n/<locale>.json
 //
 // Conventions:
 // - Use stable keys: t('settings.title', 'Settings')
@@ -8,7 +8,7 @@
 // - Use simple {var} interpolation: t('list.count', '{count} presentations', { count })
 
 const LS_UI_LOCALE = 'ps-ui-locale';
-const DEFAULT_LOCALE = 'en';
+const DEFAULT_LOCALE = 'nl';
 
 let currentLocale = DEFAULT_LOCALE;
 let dict = Object.create(null);

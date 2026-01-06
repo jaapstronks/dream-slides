@@ -70,7 +70,7 @@ export function ensureInteractionDeviceCookie(req) {
   return { id, setCookie: parts.join('; ') };
 }
 
-export function followMetaFromPresentation(pres) {
+export function followMetaFromPresentation(pres, { includeTranslationStatus = false } = {}) {
   const dominant =
     typeof pres?.i18n?.dominant === 'string' ? pres.i18n.dominant : null;
   const versions =
@@ -80,10 +80,30 @@ export function followMetaFromPresentation(pres) {
   const availableLangs = [];
   if (versions?.nl) availableLangs.push('nl');
   if (versions?.['en-GB']) availableLangs.push('en-GB');
-  return {
+
+  const result = {
     dominantLang: normalizeLang(dominant),
     availableLangs,
   };
+
+  if (includeTranslationStatus) {
+    const translation = pres?.i18n?.translation || {};
+    const progress = pres?.i18n?.progress || {};
+    result.translationStatus = {
+      nl: {
+        complete: versions?.nl && (progress?.missingEnGbToNl ?? 0) === 0,
+        missing: progress?.missingEnGbToNl ?? null,
+        jobStatus: translation?.nl?.status || null,
+      },
+      'en-GB': {
+        complete: versions?.['en-GB'] && (progress?.missingNlToEnGb ?? 0) === 0,
+        missing: progress?.missingNlToEnGb ?? null,
+        jobStatus: translation?.['en-GB']?.status || null,
+      },
+    };
+  }
+
+  return result;
 }
 
 export function isQaEnabledForPresentation(pres) {

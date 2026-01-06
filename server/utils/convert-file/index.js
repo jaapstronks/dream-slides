@@ -30,7 +30,7 @@ export async function convertFile(buffer, options = {}) {
   const {
     filename = '',
     mimeType = '',
-    lang = 'nl',
+    lang = 'auto', // 'auto' = detect from content, otherwise 'nl' or 'en-GB'
     vendor = null,
     enableLogging = true,
     onStatusMessage = null,
@@ -97,7 +97,7 @@ export async function convertFile(buffer, options = {}) {
   if (imageOnlySlides.length > 0) {
     console.log(`[File Convert] Found ${imageOnlySlides.length} image-only slide(s)`);
     if (typeof onStatusMessage === 'function') {
-      onStatusMessage(`Converting ${imageOnlySlides.length} image-only slide(s) directly...`);
+      onStatusMessage(`${imageOnlySlides.length} afbeelding-slide(s) direct converteren...`);
     }
   }
 
@@ -249,7 +249,7 @@ async function processImageOnlySlides(slides, options = {}) {
         const image = slide.images[0]; // Use the first/main image
 
         if (typeof onStatusMessage === 'function') {
-          onStatusMessage(`Uploading image from slide ${slide.slideNumber}...`);
+          onStatusMessage(`Afbeelding uploaden van slide ${slide.slideNumber}...`);
         }
 
         // Upload to ImageKit
@@ -362,7 +362,7 @@ function formatSlidesForAi(slides, metadata) {
  */
 async function convertWithAi(formattedContent, options = {}) {
   const {
-    lang = 'nl',
+    lang = 'auto', // 'auto' = detect from content, otherwise 'nl' or 'en-GB'
     vendor = null,
     slideCount = 0,
     metadata = {},
@@ -393,6 +393,10 @@ async function convertWithAi(formattedContent, options = {}) {
 
   console.log(`[File Convert] Phase 1 complete: ${outline.slides.length} slides outlined`);
 
+  // Get the detected language for use in Phase 2 (if lang was 'auto')
+  const detectedLang = outline.metadata?.detectedLang || 'nl';
+  const effectiveLang = (lang === 'nl' || lang === 'en-GB') ? lang : (detectedLang === 'en' ? 'en-GB' : 'nl');
+
   // Call onOutlineComplete immediately when outline is ready
   // This allows the caller to send status messages to the client early
   if (typeof onOutlineComplete === 'function') {
@@ -414,7 +418,7 @@ async function convertWithAi(formattedContent, options = {}) {
   let refinedContentSlides = [];
   if (contentGroups.length > 0) {
     refinedContentSlides = await refineAllSlideGroups(contentGroups, {
-      lang,
+      lang: effectiveLang, // Use detected language for status messages
       vendor,
       batchSize: 6,
       presentationContext: {
@@ -443,6 +447,7 @@ async function convertWithAi(formattedContent, options = {}) {
     theme: 'default',
     settings: {
       stepParagraphs: true, // Enable step-by-step reveal by default for converted presentations
+      transitions: { preset: 'fade' }, // Fade transition by default
     },
     slides: [],
   };
@@ -525,6 +530,9 @@ async function convertWithAi(formattedContent, options = {}) {
     ? true // Used image+title from first slide
     : !firstSlideIsTitle(firstSlideContent, outline); // Added automatic title
 
+  // Normalize to deck language format: 'nl' or 'en-GB'
+  const deckLang = effectiveLang === 'en-GB' ? 'en-GB' : 'nl';
+
   // Add generation metadata
   deck._generationMeta = {
     sessionId,
@@ -537,7 +545,12 @@ async function convertWithAi(formattedContent, options = {}) {
     addedTitleSlide,
     usedTitleSlideCandidate: !!titleSlideCandidate,
     statusMessages: outline.statusMessages || [],
+    detectedLang, // The language detected from the content
+    effectiveLang: deckLang, // The language used for the deck (nl or en-GB)
   };
+
+  // Store the deck language for the client
+  deck.lang = deckLang;
 
   // Finalize logging
   if (logger) {

@@ -4,6 +4,17 @@ export const COPY = {
     notStarted: 'De presentatie is nog niet gestart.',
     ended: 'De presentatie is niet actief (meer).',
     translating: 'Bezig met vertalen… (dit scherm ververst automatisch)',
+    translatingWithProgress: ({ missing, jobStatus }) => {
+      if (jobStatus === 'running') {
+        return missing && missing > 0
+          ? `Bezig met vertalen (${missing} ${missing === 1 ? 'onderdeel' : 'onderdelen'})… Dit scherm ververst automatisch.`
+          : 'Bezig met vertalen… Dit scherm ververst automatisch.';
+      }
+      if (jobStatus === 'done' && missing && missing > 0) {
+        return 'Vertaling bijna klaar… Dit scherm ververst automatisch.';
+      }
+      return 'Vertaling wordt voorbereid… Even geduld, dit scherm ververst automatisch.';
+    },
     connecting: 'Verbinden…',
     qaTitle: 'Q&A',
     qaName: 'Je naam (optioneel)',
@@ -25,9 +36,20 @@ export const COPY = {
   },
   'en-GB': {
     title: 'Live follow-along',
-    notStarted: 'The presentation hasn’t started yet.',
+    notStarted: "The presentation hasn't started yet.",
     ended: 'The presentation is not active (anymore).',
     translating: 'Translating… (this page will auto-refresh)',
+    translatingWithProgress: ({ missing, jobStatus }) => {
+      if (jobStatus === 'running') {
+        return missing && missing > 0
+          ? `Translating (${missing} ${missing === 1 ? 'item' : 'items'})… This page will auto-refresh.`
+          : 'Translating… This page will auto-refresh.';
+      }
+      if (jobStatus === 'done' && missing && missing > 0) {
+        return 'Translation almost ready… This page will auto-refresh.';
+      }
+      return 'Preparing translation… Please wait, this page will auto-refresh.';
+    },
     connecting: 'Connecting…',
     qaTitle: 'Q&A',
     qaName: 'Your name (optional)',

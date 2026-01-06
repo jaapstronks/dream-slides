@@ -7,11 +7,8 @@ import {
   writeLangMode,
 } from '../lib/i18n.js';
 import { createUiModeSwitcher } from './ui-mode-switcher.js';
-import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
-import { openSlideLibraryModal } from './list/modals/slide-library.js';
 import { openAppSettingsModal } from './list/modals/settings.js';
-import { openFileConverter } from './list/modals/file-converter.js';
 import { createCardRenderer, toListItem } from './list/presentation-card.js';
 import { getFeatures } from '../lib/features.js';
 import { t } from '../lib/ui-i18n.js';
@@ -36,51 +33,6 @@ export async function renderList(root, { nav, user } = {}) {
   };
   const localStorageKeyFilter = 'ps:presentation-list-filter';
 
-  const importInput = h('input', {
-    type: 'file',
-    accept: 'application/json,.json',
-    class: 'is-hidden',
-  });
-  importInput.addEventListener('change', async () => {
-    const file = importInput.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const deck = JSON.parse(text);
-      const created = await api(
-        '/api/presentations/import/json',
-        { method: 'POST', body: JSON.stringify(deck) }
-      );
-      nav?.(`/app/${created.id}`);
-    } catch (e) {
-      alert(String(e.message || e));
-    } finally {
-      importInput.value = '';
-    }
-  });
-
-  const openAiWizardModal = () =>
-    openAiWizard({
-      h,
-      api,
-      root,
-      nav,
-      readLangMode,
-      getSupportedLangs,
-      writeLangMode,
-    });
-
-  const openFileConverterModal = () =>
-    openFileConverter({
-      h,
-      api,
-      root,
-      nav,
-      readLangMode,
-      getSupportedLangs,
-      writeLangMode,
-    });
-
   const openNewPresentationModalWrapper = () =>
     openNewPresentationModal({
       h,
@@ -90,7 +42,6 @@ export async function renderList(root, { nav, user } = {}) {
       readLangMode,
       getSupportedLangs,
       writeLangMode,
-      onImportJson: () => importInput.click(),
     });
 
   const openSettingsModal = () =>
@@ -131,35 +82,10 @@ export async function renderList(root, { nav, user } = {}) {
   detachers.push(uiMode.detach);
   topbarActions.append(
     uiMode.el,
-    features.disableAi
-      ? null
-      : h('button', {
-          class: 'btn btn-secondary',
-          text: t('list.aiWizard', 'AI wizard'),
-          onclick: () => openAiWizardModal(),
-        }),
-    features.disableAi
-      ? null
-      : h('button', {
-          class: 'btn btn-secondary',
-          text: t('list.fileConverter', 'Convert file'),
-          onclick: () => openFileConverterModal(),
-        }),
     h('button', {
       class: 'btn btn-secondary',
       text: t('list.settings', 'Settings'),
       onclick: () => openSettingsModal(),
-    }),
-    h('button', {
-      class: 'btn btn-secondary',
-      text: t('list.slideLibrary', 'Slide library'),
-      onclick: () =>
-        openSlideLibraryModal({
-          h,
-          api,
-          root,
-          openOverlayClosers,
-        }),
     }),
     h('button', {
       class: 'btn btn-primary',
@@ -187,7 +113,6 @@ export async function renderList(root, { nav, user } = {}) {
   content.append(frame);
   shell.append(content);
   root.append(shell);
-  root.append(importInput);
 
   const list = await api('/api/presentations');
   if (!list.length) {

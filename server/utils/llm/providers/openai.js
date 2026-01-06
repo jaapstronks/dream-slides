@@ -1,4 +1,5 @@
 import { safeJsonParse } from '../../openai/json.js';
+import { LlmError } from '../error.js';
 
 export async function requestOpenAiChatCompletionContent({
   apiKey,
@@ -23,10 +24,7 @@ export async function requestOpenAiChatCompletionContent({
 
   const bodyText = await resp.text();
   if (!resp.ok) {
-    const err = new Error(`OpenAI request failed (${resp.status}).`);
-    err.statusCode = 502;
-    err.details = bodyText.slice(0, 5000);
-    throw err;
+    throw LlmError.fromProviderFailure('openai', resp.status, bodyText, model);
   }
 
   const parsed = safeJsonParse(bodyText);

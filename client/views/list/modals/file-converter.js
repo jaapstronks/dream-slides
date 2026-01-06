@@ -1,4 +1,4 @@
-import { t } from '../../../lib/ui-i18n.js';
+import { t, getUiLocale } from '../../../lib/ui-i18n.js';
 import { showLoadingModal } from '../../../lib/loading-modal.js';
 
 /**
@@ -31,13 +31,13 @@ export function openFileConverter({
   api,
   root,
   nav,
-  readLangMode,
-  writeLangMode,
-  getSupportedLangs,
 } = {}) {
   let llmVendor = null;
   let llmStatus = null;
   let selectedFile = null;
+
+  // Use UI locale for loading messages (the actual slide content language is auto-detected from file)
+  const uiLang = getUiLocale() === 'nl' ? 'nl' : 'en';
 
   const backdrop = h('div', { class: 'modal-backdrop' });
   const modal = h('div', { class: 'modal modal-lg' });
@@ -130,66 +130,6 @@ export function openFileConverter({
     })
     .catch(() => {});
 
-  // Language selection
-  const supportedList = Array.isArray(getSupportedLangs?.())
-    ? getSupportedLangs()
-    : ['nl', 'en-GB'];
-  const supported = new Set(supportedList);
-  let langMode = readLangMode();
-  if (!supported.has(langMode)) {
-    langMode = supported.has('nl') ? 'nl' : supported.has('en-GB') ? 'en-GB' : 'nl';
-    writeLangMode(langMode);
-  }
-
-  const langHelp = h('div', {
-    class: 'help',
-    text:
-      langMode === 'nl'
-        ? t('editor.aiAppend.langHint.nl', 'Language mode: Dutch (AI output will be Dutch).')
-        : t('editor.aiAppend.langHint.en', 'Language mode: English (UK) (AI output will be English).'),
-  });
-
-  const langSeg = h('div', {
-    class: 'sb-segmented modal-lang-fixed',
-    title: t('editor.langMode.title', 'Language mode (edit + present)'),
-  });
-  const btnNl = h('button', {
-    class: 'sb-segmented-btn',
-    type: 'button',
-    text: 'NL',
-    onclick: () => {
-      langMode = 'nl';
-      writeLangMode(langMode);
-      syncLangUi();
-    },
-  });
-  const btnEn = h('button', {
-    class: 'sb-segmented-btn',
-    type: 'button',
-    text: 'EN',
-    onclick: () => {
-      langMode = 'en-GB';
-      writeLangMode(langMode);
-      syncLangUi();
-    },
-  });
-  langSeg.append(btnNl, btnEn);
-  btnNl.hidden = !supported.has('nl');
-  btnEn.hidden = !supported.has('en-GB');
-  btnNl.disabled = !supported.has('nl');
-  btnEn.disabled = !supported.has('en-GB');
-  langSeg.style.display = supported.has('nl') && supported.has('en-GB') ? '' : 'none';
-
-  const syncLangUi = () => {
-    btnNl.classList.toggle('is-active', langMode === 'nl');
-    btnEn.classList.toggle('is-active', langMode === 'en-GB');
-    langHelp.textContent =
-      langMode === 'nl'
-        ? t('editor.aiAppend.langHint.nl', 'Language mode: Dutch (AI output will be Dutch).')
-        : t('editor.aiAppend.langHint.en', 'Language mode: English (UK) (AI output will be English).');
-  };
-  syncLangUi();
-
   // Status and report
   const status = h('div', { class: 'help modal-status' });
   const reportWrap = h('div', { class: 'stack modal-report is-hidden' });
@@ -219,8 +159,6 @@ export function openFileConverter({
     fileInput.disabled = busy;
     themeSelect.disabled = busy;
     llmSelect.disabled = busy;
-    btnNl.disabled = busy;
-    btnEn.disabled = busy;
   };
 
   const readFileAsDataUrl = (file) => {
@@ -329,7 +267,7 @@ export function openFileConverter({
       backdrop.style.display = 'none';
 
       const initialMessage =
-        langMode === 'nl'
+        uiLang === 'nl'
           ? 'Bestand wordt geconverteerd...'
           : 'Converting file...';
 
@@ -338,7 +276,7 @@ export function openFileConverter({
         root,
         initialMessage,
         title:
-          langMode === 'nl'
+          uiLang === 'nl'
             ? 'Bestand converteren'
             : 'Converting file',
       });
@@ -384,7 +322,7 @@ export function openFileConverter({
             body: JSON.stringify({
               dataUrl,
               filename: selectedFile.name,
-              lang: langMode,
+              lang: 'auto', // Auto-detect language from file content
               theme: themeId,
               ...(llmVendor ? { vendor: llmVendor } : {}),
             }),
@@ -425,15 +363,17 @@ export function openFileConverter({
                 } else if (evt.event === 'complete') {
                   stopRotation();
                   result = evt.data;
+                  // Use detected language from server response for navigation
+                  const detectedLang = result.detectedLang || result.presentation?.lang || 'nl';
                   loadingModal.update(
-                    langMode === 'nl' ? 'Klaar!' : 'Done!'
+                    uiLang === 'nl' ? 'Klaar!' : 'Done!'
                   );
                   loadingModal.setProgress(100);
 
                   await new Promise((r) => setTimeout(r, 800));
                   loadingModal.close();
                   close();
-                  nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(langMode)}`);
+                  nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(detectedLang)}`);
                   return;
                 } else if (evt.event === 'error') {
                   stopRotation();
@@ -455,7 +395,7 @@ export function openFileConverter({
         // Fallback to regular endpoint
         if (!useStreaming) {
           loadingModal.update(
-            langMode === 'nl'
+            uiLang === 'nl'
               ? 'Bestand converteren...'
               : 'Converting file...'
           );
@@ -465,20 +405,22 @@ export function openFileConverter({
             body: JSON.stringify({
               dataUrl,
               filename: selectedFile.name,
-              lang: langMode,
+              lang: 'auto', // Auto-detect language from file content
               theme: themeId,
               ...(llmVendor ? { vendor: llmVendor } : {}),
             }),
           });
 
           if (result.success && result.presentation) {
-            loadingModal.update(langMode === 'nl' ? 'Klaar!' : 'Done!');
+            // Use detected language from server response for navigation
+            const detectedLang = result.detectedLang || result.presentation?.lang || 'nl';
+            loadingModal.update(uiLang === 'nl' ? 'Klaar!' : 'Done!');
             loadingModal.setProgress(100);
 
             await new Promise((r) => setTimeout(r, 800));
             loadingModal.close();
             close();
-            nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(langMode)}`);
+            nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(detectedLang)}`);
           } else {
             loadingModal.close();
             backdrop.style.display = '';
@@ -508,8 +450,6 @@ export function openFileConverter({
     fileInputWrap,
     llmWrap,
     themeWrap,
-    langSeg,
-    langHelp,
     reportWrap,
     status,
     actions
