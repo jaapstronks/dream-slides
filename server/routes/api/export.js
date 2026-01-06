@@ -6,334 +6,163 @@ import { buildPptxBuffer } from '../../utils/export-pptx.js';
 import { buildHandoffZipBuffer } from '../../utils/export-handoff-zip.js';
 import { buildNotesDocxBuffer, buildNotesMarkdown } from '../../utils/export-notes.js';
 import { renderSlideToPngBuffer } from '../../utils/render-png.js';
-import { safeFilename } from '../../utils/filename.js';
-import { stripLiveOnlySlidesFromPresentation } from '../../utils/public-output.js';
-import {
-  badRequest,
-  notFound,
-  unauthorized,
-} from '../../utils/http.js';
-import { getPresentation } from '../../storage/presentations.js';
 import { presentationToDeck } from '../../../shared/slide-types.js';
-import { normalizeLang, projectPresentationForLang } from '../../utils/i18n.js';
-import { loadTheme } from '../../utils/themes.js';
-import { canReadPresentation } from '../../utils/presentation-authz.js';
+import { badRequest } from '../../utils/http.js';
+import {
+  createExportRoute,
+  createHtmlPreviewRoute,
+  prepareExportContext,
+  parseScaleParam,
+  sendExportResponse,
+  handleExportError,
+  getLangSuffix,
+} from '../../utils/export-pipeline.js';
 
-export async function handleExports({ repoRoot, req, res, url, authedUser }) {
-  const exportLang = normalizeLang(url?.searchParams?.get('lang'));
+// Define export routes using the pipeline factory
+const exportRoutes = [
+  // JSON export
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/json$/,
+    contentType: 'application/json; charset=utf-8',
+    extension: '.json',
+    stripLiveOnly: false,
+    buildContent: (ctx) => {
+      const deck = presentationToDeck(ctx.pres);
+      return JSON.stringify(deck, null, 2);
+    },
+  }),
 
-  // Export
-  const exportJsonMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/json$/
-  );
-  if (exportJsonMatch && req.method === 'GET') {
-    const id = exportJsonMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const deck = presentationToDeck(projected);
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}.json"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(JSON.stringify(deck, null, 2));
-    return true;
-  }
+  // HTML export (download)
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/html$/,
+    contentType: 'text/html; charset=utf-8',
+    extension: '.html',
+    buildContent: async (ctx, { repoRoot }) =>
+      buildStandaloneHtml(repoRoot, ctx.filteredPres, { theme: ctx.theme }),
+  }),
 
-  const exportHtmlMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/html$/
-  );
-  if (exportHtmlMatch && req.method === 'GET') {
-    const id = exportHtmlMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const theme = await loadTheme(repoRoot, projected?.theme);
-    const html = await buildStandaloneHtml(
-      repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected),
-      { theme }
-    );
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}.html"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return true;
-  }
+  // PDF preview (browser render, then print-to-PDF)
+  createHtmlPreviewRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/pdf$/,
+    buildHtml: async (ctx, { repoRoot }) =>
+      buildPrintHtml(repoRoot, ctx.filteredPres, { theme: ctx.theme }),
+  }),
 
-  const exportPdfMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/pdf$/
-  );
-  if (exportPdfMatch && req.method === 'GET') {
-    const id = exportPdfMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const theme = await loadTheme(repoRoot, projected?.theme);
-    const html = await buildPrintHtml(
-      repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected),
-      { theme }
-    );
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return true;
-  }
+  // PDF slides preview
+  createHtmlPreviewRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/pdf-slides$/,
+    buildHtml: async (ctx, { repoRoot }) =>
+      buildSlidesPdfHtml(repoRoot, ctx.filteredPres, { theme: ctx.theme }),
+  }),
 
-  const exportPdfSlidesMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/pdf-slides$/
-  );
-  if (exportPdfSlidesMatch && req.method === 'GET') {
-    const id = exportPdfSlidesMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const theme = await loadTheme(repoRoot, projected?.theme);
-    const html = await buildSlidesPdfHtml(
-      repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected),
-      { theme }
-    );
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return true;
-  }
+  // PNG slides preview
+  createHtmlPreviewRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/png$/,
+    buildHtml: async (ctx, { repoRoot }) =>
+      buildSlidesPngExportHtml(repoRoot, ctx.filteredPres, { theme: ctx.theme }),
+  }),
 
-  const exportPngSlidesMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/png$/
-  );
-  if (exportPngSlidesMatch && req.method === 'GET') {
-    const id = exportPngSlidesMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const theme = await loadTheme(repoRoot, projected?.theme);
-    const html = await buildSlidesPngExportHtml(
-      repoRoot,
-      stripLiveOnlySlidesFromPresentation(projected),
-      { theme }
-    );
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    });
-    res.end(html);
-    return true;
-  }
+  // PPTX export
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/pptx$/,
+    contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    extension: '.pptx',
+    buildContent: async (ctx, { repoRoot, url }) => {
+      const scale = parseScaleParam(url);
+      return buildPptxBuffer(repoRoot, ctx.filteredPres, { scale, theme: ctx.theme });
+    },
+  }),
 
-  const exportPngSlideFileMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/png\/(\d+)\.png$/
-  );
-  if (exportPngSlideFileMatch && req.method === 'GET') {
-    const id = exportPngSlideFileMatch[1];
-    const n = Number(exportPngSlideFileMatch[2] || 0) || 0; // 1-based
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
-    const theme = await loadTheme(repoRoot, projected?.theme);
-    const slides = Array.isArray(filteredPres?.slides)
-      ? filteredPres.slides
-      : [];
-    if (n < 1 || n > slides.length) return badRequest(res, 'Unknown slide');
-
-    const scaleParam = url.searchParams.get('scale');
-    const scale = Math.max(1, Math.min(3, Number(scaleParam) || 2));
-
-    let buf;
-    try {
-      buf = await renderSlideToPngBuffer(repoRoot, slides[n - 1], { scale, theme });
-    } catch (e) {
-      return badRequest(res, String(e?.message || e));
-    }
-
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type': 'image/png',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}-slide-${String(n).padStart(2, '0')}.png"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(buf);
-    return true;
-  }
-
-  const exportPptxMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/pptx$/
-  );
-  if (exportPptxMatch && req.method === 'GET') {
-    const id = exportPptxMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
-    const theme = await loadTheme(repoRoot, projected?.theme);
-
-    const scaleParam = url.searchParams.get('scale');
-    const scale = Math.max(1, Math.min(3, Number(scaleParam) || 2));
-
-    let buf;
-    try {
-      buf = await buildPptxBuffer(repoRoot, filteredPres, { scale, theme });
-    } catch (e) {
-      return badRequest(res, String(e?.message || e));
-    }
-
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type':
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}.pptx"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(buf);
-    return true;
-  }
-
-  const exportHandoffZipMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/handoff\.zip$/
-  );
-  if (exportHandoffZipMatch && req.method === 'GET') {
-    const id = exportHandoffZipMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
-
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
-    const theme = await loadTheme(repoRoot, projected?.theme);
-
-    const scaleParam = url.searchParams.get('scale');
-    const scale = Math.max(1, Math.min(3, Number(scaleParam) || 2));
-
-    let buf;
-    try {
-      buf = await buildHandoffZipBuffer(repoRoot, filteredPres, {
+  // Handoff ZIP export
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/handoff\.zip$/,
+    contentType: 'application/zip',
+    extension: '-handoff.zip',
+    buildContent: async (ctx, { repoRoot, url }) => {
+      const scale = parseScaleParam(url);
+      return buildHandoffZipBuffer(repoRoot, ctx.filteredPres, {
         scale,
-        theme,
-        lang: exportLang || '',
+        theme: ctx.theme,
+        lang: ctx.exportLang || '',
       });
-    } catch (e) {
-      return badRequest(res, String(e?.message || e));
-    }
+    },
+  }),
 
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type': 'application/zip',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}-handoff.zip"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(buf);
+  // Notes Markdown export
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/notes\.md$/,
+    contentType: 'text/markdown; charset=utf-8',
+    extension: '-notes.md',
+    buildContent: (ctx) => buildNotesMarkdown(ctx.filteredPres, { includeEmpty: true }),
+  }),
+
+  // Notes DOCX export
+  createExportRoute({
+    pattern: /^\/api\/presentations\/([^/]+)\/export\/notes\.docx$/,
+    contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    extension: '-notes.docx',
+    buildContent: async (ctx) => {
+      const md = buildNotesMarkdown(ctx.filteredPres, { includeEmpty: true });
+      return buildNotesDocxBuffer(md);
+    },
+  }),
+];
+
+// Special handler for individual PNG slide (has extra URL param)
+async function handlePngSlideExport({ repoRoot, req, res, url, authedUser }) {
+  const match = url.pathname.match(/^\/api\/presentations\/([^/]+)\/export\/png\/(\d+)\.png$/);
+  if (!match || req.method !== 'GET') return false;
+
+  const presentationId = match[1];
+  const slideNum = Number(match[2] || 0) || 0; // 1-based
+
+  const ctx = await prepareExportContext({
+    repoRoot,
+    res,
+    url,
+    authedUser,
+    presentationId,
+    stripLiveOnly: true,
+  });
+
+  if (!ctx) return true;
+
+  const slides = Array.isArray(ctx.filteredPres?.slides) ? ctx.filteredPres.slides : [];
+  if (slideNum < 1 || slideNum > slides.length) {
+    badRequest(res, 'Unknown slide');
     return true;
   }
 
-  const exportNotesMdMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/notes\.md$/
-  );
-  if (exportNotesMdMatch && req.method === 'GET') {
-    const id = exportNotesMdMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
+  const scale = parseScaleParam(url);
 
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
-    const md = buildNotesMarkdown(filteredPres, { includeEmpty: true });
-
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}-notes.md"`,
-      'Cache-Control': 'no-store',
+  try {
+    const buf = await renderSlideToPngBuffer(repoRoot, slides[slideNum - 1], {
+      scale,
+      theme: ctx.theme,
     });
-    res.end(md);
+
+    sendExportResponse(res, {
+      contentType: 'image/png',
+      filename: `${ctx.title}-slide-${String(slideNum).padStart(2, '0')}`,
+      langSuffix: ctx.langSuffix,
+      extension: '.png',
+      data: buf,
+    });
+    return true;
+  } catch (e) {
+    handleExportError(res, e);
     return true;
   }
+}
 
-  const exportNotesDocxMatch = url.pathname.match(
-    /^\/api\/presentations\/([^/]+)\/export\/notes\.docx$/
-  );
-  if (exportNotesDocxMatch && req.method === 'GET') {
-    const id = exportNotesDocxMatch[1];
-    const pres = await getPresentation(repoRoot, id);
-    if (!pres) return notFound(res);
-    if (!canReadPresentation({ user: authedUser, pres }))
-      return unauthorized(res);
+export async function handleExports(context) {
+  // Try PNG slide export first (more specific pattern)
+  if (await handlePngSlideExport(context)) return true;
 
-    const projected = exportLang ? projectPresentationForLang(pres, exportLang) : pres;
-    const filteredPres = stripLiveOnlySlidesFromPresentation(projected);
-    const md = buildNotesMarkdown(filteredPres, { includeEmpty: true });
-
-    let buf;
-    try {
-      buf = await buildNotesDocxBuffer(md);
-    } catch (e) {
-      return badRequest(res, String(e?.message || e));
-    }
-
-    const langSuffix =
-      exportLang === 'nl' ? '-NL' : exportLang === 'en-GB' ? '-EN' : '';
-    res.writeHead(200, {
-      'Content-Type':
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'Content-Disposition': `attachment; filename="${safeFilename(
-        (projected.title || 'presentation') + langSuffix
-      )}-notes.docx"`,
-      'Cache-Control': 'no-store',
-    });
-    res.end(buf);
-    return true;
+  // Try each registered export route
+  for (const handler of exportRoutes) {
+    if (await handler(context)) return true;
   }
 
   return false;
 }
-
-
-
-

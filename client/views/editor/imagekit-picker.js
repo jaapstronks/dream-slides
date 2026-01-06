@@ -1,35 +1,6 @@
 import { lockDocumentScroll } from './editor-utils.js';
 import { t } from '../../lib/ui-i18n.js';
-
-function cleanStr(v) {
-  return typeof v === 'string' ? v.trim() : '';
-}
-
-function uniq(arr) {
-  const out = [];
-  for (const v of Array.isArray(arr) ? arr : []) {
-    const s = cleanStr(v);
-    if (!s) continue;
-    if (!out.includes(s)) out.push(s);
-  }
-  return out;
-}
-
-function addTr(url, tr) {
-  const u = cleanStr(url);
-  if (!u) return '';
-  const sep = u.includes('?') ? '&' : '?';
-  return `${u}${sep}tr=${encodeURIComponent(tr)}`;
-}
-
-function addNamedTr(url, name) {
-  const u = cleanStr(url);
-  if (!u) return '';
-  const tr = cleanStr(name) ? `n-${cleanStr(name)}` : '';
-  if (!tr) return u;
-  const sep = u.includes('?') ? '&' : '?';
-  return `${u}${sep}tr=${encodeURIComponent(tr)}`;
-}
+import { cleanStr, uniq, addTr, addNamedTr, buildDocTag } from './imagekit-picker/transform-utils.js';
 
 export function openImageKitPicker({
   title = t('imagekit.title', 'ImageKit'),
@@ -285,12 +256,7 @@ export function openImageKitPicker({
       },
     });
 
-    const bestEffortTag = () => {
-      const tagPrefix = cleanStr(cfg?.tagPrefix);
-      const id = cleanStr(docId);
-      if (!tagPrefix || !id) return '';
-      return `${tagPrefix}${id}`;
-    };
+    const bestEffortTag = () => buildDocTag(cfg, docId);
 
     const btnSaveMeta = h('button', {
       class: 'btn btn-secondary',

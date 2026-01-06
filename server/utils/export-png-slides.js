@@ -1,7 +1,5 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { renderSlideHtml } from './render-slide.js';
-import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import {
   buildEmbeddedFontCss,
   stripFontFacesFromCss,
@@ -11,91 +9,14 @@ import { stripLiveOnlySlidesFromPresentation } from './public-output.js';
 import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
 import { sandboxWatermarkCss, sandboxWatermarkEnabled, sandboxWatermarkHtml } from './sandbox-watermark.js';
-
-async function readTextIfExists(p) {
-  try {
-    return await fs.readFile(p, 'utf8');
-  } catch {
-    return '';
-  }
-}
-
-async function toDataUrlIfLocal(repoRoot, urlOrPath) {
-  const s = String(urlOrPath || '');
-  if (
-    !s.startsWith('/uploads/') &&
-    !s.startsWith('/assets/') &&
-    !s.startsWith('/client/')
-  )
-    return s;
-
-  const abs = s.startsWith('/uploads/')
-    ? path.join(
-        repoRoot,
-        'server',
-        'uploads',
-        s.replace('/uploads/', '')
-      )
-    : path.join(repoRoot, s.replace(/^\//, ''));
-
-  try {
-    const buf = await fs.readFile(abs);
-    const ext = path.extname(abs).slice(1).toLowerCase();
-    const mime =
-      ext === 'png'
-        ? 'image/png'
-        : ext === 'jpg' || ext === 'jpeg'
-        ? 'image/jpeg'
-        : ext === 'gif'
-        ? 'image/gif'
-        : ext === 'webp'
-        ? 'image/webp'
-        : ext === 'svg'
-        ? 'image/svg+xml'
-        : ext === 'avif'
-        ? 'image/avif'
-        : 'application/octet-stream';
-    return `data:${mime};base64,${buf.toString('base64')}`;
-  } catch {
-    return s;
-  }
-}
-
-async function embedImgSrcDataUrls(repoRoot, html) {
-  const s = String(html || '');
-  const matches = [
-    ...s.matchAll(
-      /\ssrc="(\/(?:uploads|assets|client)\/[^"]+)"/g
-    ),
-  ];
-  if (!matches.length) return s;
-
-  const uniq = new Map();
-  for (const m of matches) uniq.set(m[1], true);
-
-  let out = s;
-  for (const src of uniq.keys()) {
-    const data = await toDataUrlIfLocal(repoRoot, src);
-    if (data !== src) {
-      out = out.split(`src="${src}"`).join(`src="${data}"`);
-    }
-  }
-  return out;
-}
-
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function isProbablyUrl(s) {
-  const t = String(s || '').trim();
-  return /^https?:\/\//i.test(t) || t.startsWith('//');
-}
+import {
+  escapeHtml,
+  readTextIfExists,
+  toDataUrlIfLocal,
+  embedImgSrcDataUrls,
+  imageFieldKeysForType,
+  isProbablyUrl,
+} from './html-utils.js';
 
 function renderVideoSlidePngHtml(slide) {
   const content =
@@ -163,17 +84,6 @@ export async function buildSlidesPngExportHtml(
   const wmCss = wmOn ? sandboxWatermarkCss() : '';
   const wmHtml = wmOn ? sandboxWatermarkHtml() : '';
 
-  const imageFieldKeysForType = (type) => {
-    const def = SLIDE_TYPES?.[type];
-    if (!def?.fields) return [];
-    return def.fields
-      .filter(
-        (f) =>
-          f?.type === 'image' && typeof f?.key === 'string'
-      )
-      .map((f) => f.key);
-  };
-
   const titleRaw = pres.title || 'Presentation';
   const title = escapeHtml(titleRaw);
 
@@ -186,7 +96,8 @@ export async function buildSlidesPngExportHtml(
       if (cloned?.content?.[k]) {
         cloned.content[k] = await toDataUrlIfLocal(
           repoRoot,
-          cloned.content[k]
+          cloned.content[k],
+          { includeClient: true }
         );
       }
     }
@@ -210,7 +121,7 @@ export async function buildSlidesPngExportHtml(
     .join('\n');
 
   // Embed any remaining <img src="/uploads|/assets|/client/..."> into data URLs.
-  slidesHtml = await embedImgSrcDataUrls(repoRoot, slidesHtml);
+  slidesHtml = await embedImgSrcDataUrls(repoRoot, slidesHtml, { includeClient: true });
 
   return `<!doctype html>
 <html lang="${escapeHtml(docLang)}">

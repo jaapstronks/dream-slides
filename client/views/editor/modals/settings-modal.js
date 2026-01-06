@@ -1,3 +1,4 @@
+import { createModal } from '../../../lib/modal.js';
 import { t } from '../../../lib/ui-i18n.js';
 
 export function openSettingsModal({
@@ -8,28 +9,17 @@ export function openSettingsModal({
   markDirty,
   requestSave,
 } = {}) {
-  const backdrop = h('div', { class: 'modal-backdrop' });
-  const modal = h('div', { class: 'modal' });
-
-  const header = h('div', {
-    class: 'row spread',
+  const modal = createModal(h, {
+    title: t('editor.deckSettings.title', 'Deck settings'),
   });
-  const title = h('h2', {
-    text: t('editor.deckSettings.title', 'Deck settings'),
-  });
-  const closeBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: t('common.close', 'Close'),
-    onclick: () => close(),
-  });
-  header.append(title, closeBtn);
 
   // Normalize settings
   pres.settings =
     pres.settings && typeof pres.settings === 'object'
       ? pres.settings
       : {};
-  pres.settings.stepParagraphs = !!pres.settings.stepParagraphs;
+  pres.settings.stepParagraphs =
+    !!pres.settings.stepParagraphs;
   pres.settings.transitions =
     pres.settings.transitions &&
     typeof pres.settings.transitions === 'object'
@@ -45,21 +35,25 @@ export function openSettingsModal({
     'push',
     'cube',
   ]);
-  const preset =
-    allowedTransitionPresets.has(presetRaw) ? presetRaw : 'none';
+  const preset = allowedTransitionPresets.has(presetRaw)
+    ? presetRaw
+    : 'none';
   pres.settings.transitions.preset = preset;
 
-  // Deck-level language hint (used for public/export `<html lang>`).
+  // Deck-level language hint
   const allowedLangs = new Set(['nl', 'en-GB']);
-  const presLang =
-    allowedLangs.has(String(pres?.lang || '').trim())
-      ? String(pres.lang).trim()
-      : 'nl';
+  const presLang = allowedLangs.has(
+    String(pres?.lang || '').trim()
+  )
+    ? String(pres.lang).trim()
+    : 'nl';
   pres.lang = presLang;
 
-  // Deck description (used for public meta description + integrations)
-  if (typeof pres.description !== 'string') pres.description = '';
+  // Deck description
+  if (typeof pres.description !== 'string')
+    pres.description = '';
 
+  // Q&A setting
   const qaRow = h('label', {
     class: 'row is-start editor-callout',
   });
@@ -74,19 +68,18 @@ export function openSettingsModal({
       class: 'help',
       text: t(
         'editor.deckSettings.qa.help',
-        'When disabled, Q&A is hidden in follow-along (participants can’t ask questions).'
+        "When disabled, Q&A is hidden in follow-along (participants can't ask questions)."
       ),
     }),
   ]);
   qaRow.append(qaCb, qaText);
-
   qaCb.addEventListener('change', () => {
     pres.settings.qaEnabled = !!qaCb.checked;
     markDirty?.();
-    // Persist ASAP so follow-along capability updates quickly.
     requestSave?.();
   });
 
+  // Step paragraphs setting
   const stepRow = h('label', {
     class: 'row is-start editor-callout',
   });
@@ -115,7 +108,10 @@ export function openSettingsModal({
     requestSave?.();
   });
 
-  const transWrap = h('div', { class: 'stack editor-callout' });
+  // Transitions setting
+  const transWrap = h('div', {
+    class: 'stack editor-callout',
+  });
   const transLabel = h('div', {
     class: 'field-label',
     text: t(
@@ -132,24 +128,41 @@ export function openSettingsModal({
   });
   const transSel = h('select', { class: 'form-input' });
   transSel.append(
-    h('option', { value: 'none', text: t('common.none', 'None') }),
-    h('option', { value: 'fade', text: t('editor.transitions.fade', 'Fade') }),
-    h('option', { value: 'slide', text: t('editor.transitions.slide', 'Slide') }),
-    h('option', { value: 'push', text: t('editor.transitions.push', 'Push') }),
-    h('option', { value: 'cube', text: t('editor.transitions.cube', '3D (Cube)') })
+    h('option', {
+      value: 'none',
+      text: t('common.none', 'None'),
+    }),
+    h('option', {
+      value: 'fade',
+      text: t('editor.transitions.fade', 'Fade'),
+    }),
+    h('option', {
+      value: 'slide',
+      text: t('editor.transitions.slide', 'Slide'),
+    }),
+    h('option', {
+      value: 'push',
+      text: t('editor.transitions.push', 'Push'),
+    }),
+    h('option', {
+      value: 'cube',
+      text: t('editor.transitions.cube', '3D (Cube)'),
+    })
   );
   transSel.value = preset;
   transSel.addEventListener('change', () => {
     const v = String(transSel.value || '').trim();
-    pres.settings.transitions.preset = allowedTransitionPresets.has(v)
-      ? v
-      : 'none';
+    pres.settings.transitions.preset =
+      allowedTransitionPresets.has(v) ? v : 'none';
     markDirty?.();
     requestSave?.();
   });
   transWrap.append(transLabel, transSel, transHelp);
 
-  const langWrap = h('div', { class: 'stack editor-callout' });
+  // Language setting
+  const langWrap = h('div', {
+    class: 'stack editor-callout',
+  });
   const langLabel = h('div', {
     class: 'field-label',
     text: t(
@@ -178,7 +191,10 @@ export function openSettingsModal({
   });
   langWrap.append(langLabel, langSel, langHelp);
 
-  const descWrap = h('div', { class: 'stack editor-callout' });
+  // Description setting
+  const descWrap = h('div', {
+    class: 'stack editor-callout',
+  });
   const descLabel = h('div', {
     class: 'field-label',
     text: t(
@@ -212,12 +228,18 @@ export function openSettingsModal({
         ? t(
             'editor.deckSettings.description.tooLong',
             'Too long ({n}/{max}). Please shorten.',
-            { n: String(n), max: String(max) }
+            {
+              n: String(n),
+              max: String(max),
+            }
           )
         : t(
             'editor.deckSettings.description.count',
             '{n}/{max} characters',
-            { n: String(n), max: String(max) }
+            {
+              n: String(n),
+              max: String(max),
+            }
           );
   };
   syncDescStatus();
@@ -227,33 +249,16 @@ export function openSettingsModal({
     syncDescStatus();
   });
   descTa.addEventListener('blur', () => {
-    // Persist ASAP so publishing/share flows can rely on it.
     requestSave?.();
   });
   descWrap.append(descLabel, descTa, descHelp, descStatus);
 
-  const onKey = (e) => {
-    if (e.key === 'Escape') close();
-  };
-
-  const close = () => {
-    try {
-      document.removeEventListener('keydown', onKey);
-      backdrop.remove();
-    } finally {
-      openOverlayClosers?.delete(close);
-    }
-  };
-
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
-  });
-
-  modal.append(header, qaRow, stepRow, transWrap, langWrap, descWrap);
-  backdrop.append(modal);
-  root.append(backdrop);
-  openOverlayClosers?.add(close);
-  document.addEventListener('keydown', onKey);
+  modal.content.append(
+    qaRow,
+    stepRow,
+    transWrap,
+    langWrap,
+    descWrap
+  );
+  modal.show(root, openOverlayClosers);
 }
-
-
