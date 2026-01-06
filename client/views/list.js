@@ -1,11 +1,6 @@
 import { api } from '../lib/api.js';
 import { logout } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
-import { fmtDate } from '../lib/format.js';
-import { attachThumbScale } from '../lib/thumb-scale.js';
-import { renderSlideElement } from '../lib/slide-render.js';
-import { toast } from '../lib/toast.js';
-import { loadThemeById } from '../lib/theme.js';
 import {
   readLangMode,
   getSupportedLangs,
@@ -16,6 +11,8 @@ import { openAiWizard } from './list/modals/ai-wizard.js';
 import { openNewPresentationModal } from './list/modals/new-presentation.js';
 import { openSlideLibraryModal } from './list/modals/slide-library.js';
 import { openAppSettingsModal } from './list/modals/settings.js';
+import { openFileConverter } from './list/modals/file-converter.js';
+import { createCardRenderer, toListItem } from './list/presentation-card.js';
 import { getFeatures } from '../lib/features.js';
 import { t } from '../lib/ui-i18n.js';
 
@@ -39,59 +36,6 @@ export async function renderList(root, { nav, user } = {}) {
   };
   const localStorageKeyFilter = 'ps:presentation-list-filter';
 
-  const fmtRelativeTime = (iso) => {
-    const d = iso ? new Date(iso) : null;
-    if (!d || Number.isNaN(d.getTime())) return String(iso || '');
-    const diffMs = Date.now() - d.getTime();
-    const diffS = Math.max(0, Math.floor(diffMs / 1000));
-    if (diffS < 30) return t('list.time.justNow', 'just now');
-    if (diffS < 60)
-      return t('list.time.secondsAgo', '{count}s ago', {
-        count: diffS,
-      });
-    const diffM = Math.floor(diffS / 60);
-    if (diffM < 60)
-      return t('list.time.minutesAgo', '{count} min ago', {
-        count: diffM,
-      });
-    const diffH = Math.floor(diffM / 60);
-    if (diffH < 24)
-      return t('list.time.hoursAgo', '{count}h ago', {
-        count: diffH,
-      });
-    const diffD = Math.floor(diffH / 24);
-    if (diffD < 7)
-      return t('list.time.daysAgo', '{count}d ago', {
-        count: diffD,
-      });
-    return fmtDate(iso);
-  };
-
-  const displayNameFromEmail = (email) => {
-    const raw = String(email || '').trim();
-    if (!raw) return t('list.unknownUser', 'Unknown');
-    const local = raw.includes('@') ? raw.split('@')[0] : raw;
-    const cleaned = local
-      .replaceAll('.', ' ')
-      .replaceAll('_', ' ')
-      .replaceAll('-', ' ');
-    const parts = cleaned.split(/\s+/).filter(Boolean);
-    if (!parts.length) return raw;
-    const cap = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
-    return parts.slice(0, 3).map(cap).join(' ');
-  };
-
-  const initialsForName = (name) => {
-    const s = String(name || '').trim();
-    if (!s) return t('list.unknownInitials', '??');
-    const parts = s.split(/\s+/).filter(Boolean);
-    const first = parts[0]?.[0] || '?';
-    const second = parts.length > 1 ? parts[1]?.[0] : parts[0]?.[1];
-    return (first + (second || '')).toUpperCase();
-  };
-
-  const authorEmailForPresentation = (p) =>
-    String(p?.updatedBy || p?.createdBy || p?.ownerEmail || '').trim();
   const importInput = h('input', {
     type: 'file',
     accept: 'application/json,.json',
@@ -117,6 +61,17 @@ export async function renderList(root, { nav, user } = {}) {
 
   const openAiWizardModal = () =>
     openAiWizard({
+      h,
+      api,
+      root,
+      nav,
+      readLangMode,
+      getSupportedLangs,
+      writeLangMode,
+    });
+
+  const openFileConverterModal = () =>
+    openFileConverter({
       h,
       api,
       root,
@@ -182,6 +137,13 @@ export async function renderList(root, { nav, user } = {}) {
           class: 'btn btn-secondary',
           text: t('list.aiWizard', 'AI wizard'),
           onclick: () => openAiWizardModal(),
+        }),
+    features.disableAi
+      ? null
+      : h('button', {
+          class: 'btn btn-secondary',
+          text: t('list.fileConverter', 'Convert file'),
+          onclick: () => openFileConverterModal(),
         }),
     h('button', {
       class: 'btn btn-secondary',
@@ -251,209 +213,16 @@ export async function renderList(root, { nav, user } = {}) {
     return raw === 'workspace' || raw === 'private' ? raw : 'all';
   })();
 
-  const openPresentation = (id) => nav?.(`/app/${id}`);
-
-  // When duplicating from the list view, the API returns a full presentation document.
-  // Normalize it into the lightweight "list" shape used by the grid cards.
-  const toListItem = (pres) => {
-    const p = pres && typeof pres === 'object' ? pres : {};
-    const slides = Array.isArray(p.slides) ? p.slides : [];
-    const first = slides[0] && typeof slides[0] === 'object' ? slides[0] : null;
-    const theme = typeof p.theme === 'string' && p.theme ? p.theme : 'default';
-    return {
-      id: p.id,
-      title: p.title,
-      modified: p.modified,
-      created: p.created,
-      theme,
-      ownerEmail: p.ownerEmail || null,
-      createdBy: p.createdBy || null,
-      updatedBy: p.updatedBy || null,
-      scope: p.scope || 'private',
-      revision: Number(p.revision) || 1,
-      i18n: p.i18n || null,
-      firstSlide:
-        first && typeof first.id === 'string' && typeof first.type === 'string'
-          ? { id: first.id, type: first.type, content: first.content || {} }
-          : null,
-    };
-  };
-
   // Late-bound hook (wired further down once lists + counters are available).
   let onDeckDuplicated = null;
 
-  const renderCard = (p, { isWorkspace, highlight = false } = {}) => {
-    const item = h('div', {
-      class: 'list-item presentation-card',
-      tabindex: '0',
-      onclick: (e) => {
-        if (e?.target?.closest?.('button,a')) return;
-        openPresentation(p.id);
-      },
-      onkeydown: (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openPresentation(p.id);
-        }
-      },
-    });
-
-    const thumb = h('div', {
-      class: 'thumb',
-    });
-    detachThumbs.push(
-      attachThumbScale(thumb, { virtualWidth: 1600 })
-    );
-    const showThumbSlide = async (slide, themeId) => {
-      thumb.innerHTML = '';
-      if (!slide) {
-        thumb.append(
-          h('div', {
-            class: 'help thumb-overlay is-muted',
-            text: t('list.thumb.empty', 'No slides yet'),
-          })
-        );
-        return;
-      }
-      try {
-        const theme = await loadThemeById(themeId);
-        thumb.append(
-          renderSlideElement(slide, {
-            mode: 'thumb',
-            theme,
-          })
-        );
-      } catch {
-        // ignore thumbnail rendering errors; keep the list usable
-      }
-    };
-
-    // Prefer server-provided firstSlide for speed, but fall back to fetching
-    // the presentation so thumbnails always work (and reflect edits).
-    if (p.firstSlide) showThumbSlide(p.firstSlide, p.theme);
-    else {
-      showThumbSlide(null, p.theme);
-      thumb.append(
-        h('div', {
-          class: 'help thumb-overlay is-bottom',
-          text: t('list.thumb.loading', 'Loading preview…'),
-        })
-      );
-      const ac = new AbortController();
-      aborters.push(ac);
-      api(`/api/presentations/${p.id}`, {
-        signal: ac.signal,
-      })
-        .then((full) => {
-          const first = full?.slides?.[0] || null;
-          showThumbSlide(first, full?.theme);
-        })
-        .catch(() => {
-          // ignore
-        });
-    }
-
-    const authorEmail = authorEmailForPresentation(p);
-    const authorName = displayNameFromEmail(authorEmail);
-    const initials = initialsForName(authorName);
-    const when = fmtRelativeTime(p?.modified);
-
-    const actionsRow = h('div', {
-      class: 'row presentation-card-actions',
-    });
-    const btnOpen = h('button', {
-      class: 'btn btn-primary',
-      text: t('list.open', 'Open'),
-      onclick: (e) => {
-        e.stopPropagation();
-        openPresentation(p.id);
-      },
-    });
-    const btnDuplicate = h('button', {
-      class: 'btn btn-secondary',
-      text: t('list.duplicate', 'Duplicate'),
-      onclick: async (e) => {
-        e.stopPropagation();
-        try {
-          const created = await api(`/api/presentations/${p.id}/duplicate`, {
-            method: 'POST',
-          });
-          toast.success(t('list.duplicate.done', 'Duplicated.'), {
-            id: 'list-duplicate',
-            durationMs: 1800,
-          });
-          onDeckDuplicated?.(created);
-        } catch (err) {
-          toast.error(String(err?.message || err), { id: 'list-duplicate' });
-        }
-      },
-    });
-    const btnDelete = h('button', {
-      class: 'btn btn-danger',
-      text: t('list.delete', 'Delete'),
-      onclick: async (e) => {
-        e.stopPropagation();
-        if (
-          !confirm(
-            t(
-              'list.deleteConfirm',
-              'Delete “{title}”? This can’t be undone.',
-              { title: p.title }
-            )
-          )
-        )
-          return;
-        await api(`/api/presentations/${p.id}`, {
-          method: 'DELETE',
-        });
-        nav?.('/app');
-      },
-    });
-
-    actionsRow.append(btnOpen, btnDuplicate, btnDelete);
-
-    item.append(
-      thumb,
-      h(
-        'div',
-        { class: 'stack is-gap-sm presentation-card-meta' },
-        [
-          h('div', {
-            class: 'presentation-title',
-            text: p.title,
-          }),
-          h('div', { class: 'presentation-author-row' }, [
-            h('div', { class: 'presentation-avatar', text: initials }),
-            h('div', { class: 'presentation-author-info' }, [
-              h('span', { class: 'presentation-author-name', text: authorName }),
-              h('span', { class: 'presentation-author-divider', text: '·' }),
-              h('span', { text: when }),
-            ]),
-            isWorkspace
-              ? h('span', { class: 'presentation-shared-badge', text: t('list.sharedBadge', '👥 Shared') })
-              : null,
-          ]),
-          actionsRow,
-        ]
-      )
-    );
-    if (highlight) {
-      item.classList.add('is-highlight');
-      try {
-        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } catch {
-        // ignore
-      }
-      setTimeout(() => {
-        try {
-          item.classList.remove('is-highlight');
-        } catch {
-          // ignore
-        }
-      }, 2200);
-    }
-    return item;
-  };
+  const { renderCard } = createCardRenderer({
+    api,
+    nav,
+    onDeckDuplicated: (created) => onDeckDuplicated?.(created),
+    detachThumbs,
+    aborters,
+  });
 
   const titleEl = h('h2', { class: 'presentation-grid-title', text: t('list.title', 'Presentations') });
 

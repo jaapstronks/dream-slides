@@ -49,6 +49,13 @@
   min-height: 0;
   min-width: 0;
 }
+
+/* In the editor panel, submenus should open LEFT to stay within panel bounds
+   (the panel has overflow:hidden which would clip right-opening submenus). */
+.is-editor .editor-panel .dropdown-submenu > .dropdown-menu.dropdown-submenu-menu {
+  left: auto;
+  right: calc(100% + var(--ps-space-1));
+}
 .is-editor .panel:last-child {
   border-right: none;
 }

@@ -14,9 +14,9 @@ function enumOptionValues(field) {
     .map((o) => {
       if (typeof o === 'string') return o;
       if (o && typeof o === 'object' && o.value != null) return String(o.value);
-      return '';
+      return null; // Mark invalid entries as null
     })
-    .filter(Boolean);
+    .filter((v) => v !== null); // Filter out null but keep empty strings
 }
 
 export function newPresentation({

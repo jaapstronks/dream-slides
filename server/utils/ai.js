@@ -6,6 +6,7 @@ export {
   translatePresentationStringsFillMissing,
   translateShortText,
 } from './openai/translate.js';
+export { convertSlideWithAi } from './openai/convert-slide.js';
 
 
 

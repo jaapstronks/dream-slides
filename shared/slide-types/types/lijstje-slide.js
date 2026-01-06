@@ -28,6 +28,20 @@ export default {
       ],
     },
     {
+      key: 'layout',
+      label: 'Layout',
+      type: 'enum',
+      required: false,
+      options: ['one-column', 'two-column'],
+    },
+    {
+      key: 'background',
+      label: 'Background',
+      type: 'enum',
+      required: false,
+      options: ['lime', 'mist'],
+    },
+    {
       key: 'items',
       label: 'Items',
       type: 'items',
@@ -52,19 +66,13 @@ export default {
         },
       ],
     },
-    {
-      key: 'background',
-      label: 'Background',
-      type: 'enum',
-      required: false,
-      options: ['lime', 'mist'],
-    },
   ],
   defaultsByLang: {
     nl: {
       title: 'Lijstje',
       subtitle: '',
       variant: 'bullets',
+      layout: 'one-column',
       items: [
         {
           title: 'Eerste punt',
@@ -82,6 +90,7 @@ export default {
       title: 'List',
       subtitle: '',
       variant: 'bullets',
+      layout: 'one-column',
       items: [
         {
           title: 'First point',
@@ -101,6 +110,7 @@ export default {
     title: 'List',
     subtitle: '',
     variant: 'bullets',
+    layout: 'one-column',
     items: [
       {
         title: 'First point',
@@ -120,6 +130,10 @@ export default {
       content?.variant === 'numbers'
         ? 'is-numbers'
         : 'is-bullets';
+    const layout =
+      content?.layout === 'two-column'
+        ? 'is-two-col'
+        : 'is-one-col';
     const subtitle =
       typeof content?.subtitle === 'string' &&
       content.subtitle.trim()
@@ -130,42 +144,56 @@ export default {
     const items = Array.isArray(content?.items)
       ? content.items
       : [];
-    const rows = items
-      .map((it, idx) => {
-        const t =
-          typeof it?.title === 'string'
-            ? it.title.trim()
-            : '';
-        // Force single-line text (also enforced visually via CSS).
-        const x =
-          typeof it?.text === 'string'
-            ? it.text.replace(/\s*\n+\s*/g, ' ').trim()
-            : '';
-        const marker =
-          variant === 'is-numbers'
-            ? `<div class="marker" aria-hidden="true">${
-                idx + 1
-              }</div>`
-            : `<div class="marker" aria-hidden="true"></div>`;
-        return `
-          <div class="lijst-item" role="listitem">
-            ${marker}
-            <div class="lijst-item-body">
-              <div class="item-title">${esc(t)}</div>
-              <div class="item-text">${esc(x)}</div>
-            </div>
+
+    const renderItem = (it, idx) => {
+      const t =
+        typeof it?.title === 'string'
+          ? it.title.trim()
+          : '';
+      // Force single-line text (also enforced visually via CSS).
+      const x =
+        typeof it?.text === 'string'
+          ? it.text.replace(/\s*\n+\s*/g, ' ').trim()
+          : '';
+      const marker =
+        variant === 'is-numbers'
+          ? `<div class="marker" aria-hidden="true">${idx + 1}</div>`
+          : `<div class="marker" aria-hidden="true"></div>`;
+      return `
+        <div class="lijst-item" role="listitem">
+          ${marker}
+          <div class="lijst-item-body">
+            <div class="item-title">${esc(t)}</div>
+            <div class="item-text">${esc(x)}</div>
           </div>
-        `;
-      })
-      .join('');
+        </div>
+      `;
+    };
+
+    // Two-column: fill left column first, then right column
+    const isTwoCol = layout === 'is-two-col';
+    let listContent;
+    if (isTwoCol && items.length > 1) {
+      const midpoint = Math.ceil(items.length / 2);
+      const leftItems = items.slice(0, midpoint);
+      const rightItems = items.slice(midpoint);
+      const leftHtml = leftItems.map((it, i) => renderItem(it, i)).join('');
+      const rightHtml = rightItems.map((it, i) => renderItem(it, midpoint + i)).join('');
+      listContent = `
+        <div class="lijst-col">${leftHtml}</div>
+        <div class="lijst-col">${rightHtml}</div>
+      `;
+    } else {
+      listContent = items.map((it, idx) => renderItem(it, idx)).join('');
+    }
 
     return `
-      <div class="slide slide-lijstje ${variant} ${bg}">
+      <div class="slide slide-lijstje ${variant} ${layout} ${bg}">
         <div class="slide-inner">
           <h2 class="heading">${esc(content?.title)}</h2>
           ${subtitle}
           <div class="lijst" role="list">
-            ${rows}
+            ${listContent}
           </div>
         </div>
       </div>

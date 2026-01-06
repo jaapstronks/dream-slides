@@ -1,4 +1,3 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { SLIDE_TYPES } from '../../shared/slide-types.js';
 import {
@@ -13,19 +12,7 @@ import { themeVarsCssText } from './themes.js';
 import { resolveDocLangFromPresentation } from './doc-lang.js';
 import { sandboxWatermarkText } from '../config/sandbox.js';
 import { sandboxWatermarkEnabled } from './sandbox-watermark.js';
-
-async function readTextIfExists(p) {
-  try {
-    return await fs.readFile(p, 'utf8');
-  } catch {
-    return '';
-  }
-}
-
-function isProbablyUrl(s) {
-  const t = String(s || '').trim();
-  return /^https?:\/\//i.test(t) || t.startsWith('//');
-}
+import { escapeHtml, readTextIfExists, isProbablyUrl } from './html-utils.js';
 
 function linkify(s) {
   const t = String(s || '').trim();
@@ -414,13 +401,4 @@ ${stripFontFacesFromCss(slidesCss)}
     </main>
   </body>
 </html>`;
-}
-
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }

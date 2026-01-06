@@ -71,7 +71,7 @@ export function getLlmConfig({ vendor = null } = {}) {
     return {
       vendor: 'openai',
       apiKey: requireEnv('OPENAI_API'),
-      model: (optionalEnv('OPENAI_MODEL') || 'gpt-4o-mini').trim(),
+      model: (optionalEnv('OPENAI_MODEL') || 'gpt-5.2').trim(),
     };
   }
 
@@ -79,7 +79,7 @@ export function getLlmConfig({ vendor = null } = {}) {
     return {
       vendor: 'claude',
       apiKey: requireEnv('CLAUDE_API'),
-      model: (optionalEnv('CLAUDE_MODEL') || 'claude-3-5-haiku-20241022').trim(),
+      model: (optionalEnv('CLAUDE_MODEL') || 'claude-sonnet-4-20250514').trim(),
     };
   }
 
@@ -87,7 +87,7 @@ export function getLlmConfig({ vendor = null } = {}) {
     return {
       vendor: 'mistral',
       apiKey: requireEnv('MISTRAL_API'),
-      model: (optionalEnv('MISTRAL_MODEL') || 'mistral-small-latest').trim(),
+      model: (optionalEnv('MISTRAL_MODEL') || 'mistral-large-latest').trim(),
     };
   }
 

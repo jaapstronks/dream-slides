@@ -114,6 +114,70 @@ export default {
         },
       ],
     },
+    {
+      key: 'zoomSteps',
+      label: 'Zoom steps',
+      type: 'enum',
+      required: false,
+      options: [
+        {
+          value: '',
+          label: 'Disabled',
+          title: 'No zoom steps during presentation.',
+          ariaLabel: 'Disabled',
+        },
+        {
+          value: 'corners',
+          label: 'Corners (4 steps)',
+          title: 'Zoom to top-left, top-right, bottom-left, bottom-right.',
+          ariaLabel: 'Corners zoom',
+        },
+        {
+          value: 'horizontal',
+          label: 'Horizontal (2 steps)',
+          title: 'Zoom left half, then right half.',
+          ariaLabel: 'Horizontal zoom',
+        },
+        {
+          value: 'vertical',
+          label: 'Vertical (2 steps)',
+          title: 'Zoom top half, then bottom half.',
+          ariaLabel: 'Vertical zoom',
+        },
+        {
+          value: 'quadrants',
+          label: 'Quadrants (4 steps)',
+          title: 'Zoom to each quadrant in reading order.',
+          ariaLabel: 'Quadrants zoom',
+        },
+        {
+          value: 'custom',
+          label: 'Custom',
+          title: 'Define custom zoom positions.',
+          ariaLabel: 'Custom zoom',
+        },
+      ],
+      helpText: 'Enable step-through zoom regions during presentation.',
+    },
+    {
+      key: 'zoomLevel',
+      label: 'Zoom level',
+      type: 'number',
+      required: false,
+      min: 1.2,
+      max: 5,
+      step: 0.1,
+      helpText: 'Zoom magnification (default: 2x). Higher = more zoom.',
+    },
+    {
+      key: 'zoomPositions',
+      label: 'Custom zoom positions',
+      type: 'string',
+      required: false,
+      maxLength: 500,
+      helpText: 'Custom positions as JSON array. X/Y are percentages (0-100).',
+      helpCopyExample: '[{"x":25,"y":25},{"x":75,"y":25},{"x":25,"y":75},{"x":75,"y":75}]',
+    },
   ],
   defaults: {
     title: '',
@@ -125,6 +189,9 @@ export default {
     focusX: '',
     focusY: '',
     layout: 'full',
+    zoomSteps: '',
+    zoomLevel: 2,
+    zoomPositions: '',
   },
   renderHtml: (content) => {
     const layout =
@@ -181,10 +248,20 @@ export default {
     const caption = content?.caption
       ? `<figcaption class="caption">${esc(content.caption)}</figcaption>`
       : '';
+    // Zoom step configuration for presenter mode
+    const zoomSteps = content?.zoomSteps || '';
+    const zoomLevel =
+      typeof content?.zoomLevel === 'number' ? content.zoomLevel : 2;
+    const zoomPositions = content?.zoomPositions || '';
+    const zoomAttrs = zoomSteps
+      ? ` data-zoom-steps="${esc(zoomSteps)}" data-zoom-level="${zoomLevel}"${
+          zoomPositions ? ` data-zoom-positions="${esc(zoomPositions)}"` : ''
+        }`
+      : '';
     return `
         <div class="slide slide-image slide-image-${layout}${
       topHeading ? ' has-heading' : ''
-    }">
+    }${zoomSteps ? ' has-zoom-steps' : ''}"${zoomAttrs}>
           <div class="slide-inner">
             ${topHeading}
             <div class="media">

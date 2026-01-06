@@ -1,3 +1,4 @@
+import { createModal } from '../../../lib/modal.js';
 import { t } from '../../../lib/ui-i18n.js';
 
 export function openTitleModal({
@@ -9,37 +10,24 @@ export function openTitleModal({
   newTitleKey,
   mode = 'edit',
 } = {}) {
-  const backdrop = h('div', { class: 'modal-backdrop' });
-  const modal = h('div', { class: 'modal' });
-
-  const header = h('div', {
-    class: 'row spread',
-  });
-  const title = h('h2', {
-    text:
+  const modal = createModal(h, {
+    title:
       mode === 'new'
         ? t('editor.titleModal.newTitle', 'Name your presentation')
         : t('editor.titleModal.editTitle', 'Edit title'),
-  });
-  const closeBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: t('common.close', 'Close'),
-    onclick: () => close({ clearNew: true }),
-  });
-  header.append(title, closeBtn);
-
-  const hint = h('div', {
-    class: 'help modal-hint',
-    text:
+    hint:
       mode === 'new'
-        ? t(
-            'editor.titleModal.newHint',
-            'This helps you find the presentation later.'
-          )
-        : t(
-            'editor.titleModal.editHint',
-            'The title is saved automatically.'
-          ),
+        ? t('editor.titleModal.newHint', 'This helps you find the presentation later.')
+        : t('editor.titleModal.editHint', 'The title is saved automatically.'),
+    onClose: () => {
+      if (newTitleKey) {
+        try {
+          sessionStorage.removeItem(newTitleKey);
+        } catch {
+          // ignore
+        }
+      }
+    },
   });
 
   const input = h('input', {
@@ -58,15 +46,13 @@ export function openTitleModal({
   const sync = () => {
     const v = String(input.value || '').trim();
     if (!v) {
-      status.textContent = t(
-        'editor.titleModal.required',
-        'Please enter a title.'
-      );
+      status.textContent = t('editor.titleModal.required', 'Please enter a title.');
       return;
     }
     status.textContent = '';
     setTitle(v);
   };
+
   input.addEventListener('input', sync);
   input.addEventListener('blur', () => {
     const v = String(input.value || '').trim();
@@ -76,39 +62,14 @@ export function openTitleModal({
     status.textContent = '';
   });
 
-  const onKey = (e) => {
-    if (e.key === 'Escape') close({ clearNew: true });
-  };
+  modal.content.append(input, status);
+  modal.show(root, openOverlayClosers);
 
-  const close = ({ clearNew } = {}) => {
-    try {
-      document.removeEventListener('keydown', onKey);
-      backdrop.remove();
-    } finally {
-      openOverlayClosers?.delete(close);
-      if (clearNew) {
-        try {
-          sessionStorage.removeItem(newTitleKey);
-        } catch {
-          // ignore
-        }
-      }
-    }
-  };
-
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close({ clearNew: true });
-  });
-
-  modal.append(header, hint, input, status);
-  backdrop.append(modal);
-  root.append(backdrop);
-  openOverlayClosers?.add(close);
-  document.addEventListener('keydown', onKey);
-  // Ensure status reflects current content, but don't force-save immediately.
+  // Update status to reflect current content
   status.textContent = String(input.value || '').trim()
     ? ''
     : t('editor.titleModal.required', 'Please enter a title.');
+
   try {
     input.focus();
     input.select();
@@ -116,5 +77,3 @@ export function openTitleModal({
     // ignore
   }
 }
-
-

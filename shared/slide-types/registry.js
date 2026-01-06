@@ -23,6 +23,7 @@ import feedbackSlide from './types/feedback-slide.js';
 import tableSlide from './types/table-slide.js';
 import agendaTimelineSlide from './types/agenda-timeline-slide.js';
 import kpiMetricsSlide from './types/kpi-metrics-slide.js';
+import textBlocksSlide from './types/text-blocks-slide.js';
 import { addUiI18nKeysToSlideType } from '../ui-i18n-keys.js';
 
 function withGlobalA11yFields(def) {
@@ -82,6 +83,7 @@ const RAW_SLIDE_TYPES = {
   'feedback-slide': feedbackSlide,
   'follow-invite-slide': followInviteSlide,
   'chart-slide': chartSlide,
+  'text-blocks-slide': textBlocksSlide,
 };
 
 export const SLIDE_TYPES = Object.fromEntries(

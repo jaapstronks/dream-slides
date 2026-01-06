@@ -12,9 +12,11 @@ import {
   applyCardsVisibility,
   applyChartVisibility,
   applyFragmentsVisibility,
+  applyImageZoomStep,
   collectCardsForSlide,
   collectChartFragmentsForSlide,
   collectFragmentsForSlide,
+  collectImageZoomSteps,
   getStepMode,
 } from './presenter/step.js';
 import { startPresenterSession } from './presenter/session.js';
@@ -250,9 +252,11 @@ export async function renderPresenter(
       applyCardsVisibility,
       applyChartVisibility,
       applyFragmentsVisibility,
+      applyImageZoomStep,
       collectCardsForSlide,
       collectChartFragmentsForSlide,
       collectFragmentsForSlide,
+      collectImageZoomSteps,
       getStepMode,
     },
     progressText,

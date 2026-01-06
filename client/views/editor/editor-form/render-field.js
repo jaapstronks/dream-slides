@@ -79,9 +79,13 @@ export function createRenderField({
           : isAltField
             ? t(
                 'editor.alt.help',
-                'Describe what’s important in the image (not the slide title). Aim for ~120–180 characters.'
+                "Describe what's important in the image (not the slide title). Aim for ~120–180 characters."
               )
             : '';
+      const helpCopyExample =
+        typeof field.helpCopyExample === 'string' && field.helpCopyExample.trim()
+          ? field.helpCopyExample
+          : '';
       const labelRightEl = translateLabelRightEl({
         h,
         onTranslateField,
@@ -102,6 +106,7 @@ export function createRenderField({
           required: !!field.required,
           labelRightEl,
           helpText,
+          helpCopyExample,
         }
       );
     }

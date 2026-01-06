@@ -26,67 +26,15 @@ import {
   getFeedbackAggregate,
   submitFeedback,
 } from '../../../storage/feedback.js';
-
-function nonEmpty(s) {
-  const t = String(s || '').trim();
-  return t ? t : '';
-}
-
-function pollOptionsFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  const opts = [
-    nonEmpty(c.option1),
-    nonEmpty(c.option2),
-    nonEmpty(c.option3),
-    nonEmpty(c.option4),
-  ].filter(Boolean);
-  return opts;
-}
-
-function pollQuestionFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  return nonEmpty(c.question);
-}
-
-function likertOptionsFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  const out = [];
-  for (let i = 1; i <= 10; i += 1) {
-    const v = nonEmpty(c[`option${i}`]);
-    if (v) out.push(v);
-  }
-  return out;
-}
-
-function likertQuestionFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  return nonEmpty(c.question);
-}
-
-function slider10InteractionFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  const question = nonEmpty(c.question);
-  const minLabel = nonEmpty(c.minLabel);
-  const maxLabel = nonEmpty(c.maxLabel);
-  const options = Array.from({ length: 10 }, (_t, i) => String(i + 1));
-  return { question, options, minLabel, maxLabel };
-}
-
-function feedbackInteractionFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  return {
-    question: nonEmpty(c.question),
-    placeholder: nonEmpty(c.placeholder),
-    maxLength: 4000,
-  };
-}
-
-function findSlideById(pres, slideId) {
-  const sid = String(slideId || '').trim();
-  if (!sid) return null;
-  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
-  return slides.find((s) => String(s?.id || '') === sid) || null;
-}
+import {
+  findSlideById,
+  pollOptionsFromSlide,
+  pollQuestionFromSlide,
+  likertOptionsFromSlide,
+  likertQuestionFromSlide,
+  slider10InteractionFromSlide,
+  feedbackInteractionFromSlide,
+} from '../../../utils/interaction-helpers.js';
 
 export async function handleFollowInteractionsCurrent(
   { repoRoot, req, res, url },

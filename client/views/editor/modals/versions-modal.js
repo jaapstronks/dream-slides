@@ -1,20 +1,7 @@
 import { fmtDate } from '../../../lib/format.js';
+import { displayNameFromEmail } from '../../../lib/user-format.js';
+import { createModal } from '../../../lib/modal.js';
 import { t } from '../../../lib/ui-i18n.js';
-
-function displayNameFromEmail(email) {
-  const raw = String(email || '').trim();
-  if (!raw) return t('common.unknown', 'Unknown');
-  if (!raw.includes('@')) return raw;
-  const local = raw.split('@')[0];
-  const cleaned = local
-    .replaceAll('.', ' ')
-    .replaceAll('_', ' ')
-    .replaceAll('-', ' ');
-  const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (!parts.length) return raw;
-  const cap = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
-  return parts.slice(0, 3).map(cap).join(' ');
-}
 
 export function openVersionsModal({
   h,
@@ -27,34 +14,19 @@ export function openVersionsModal({
   openOverlayClosers,
   onRestored,
 } = {}) {
-  const backdrop = h('div', { class: 'modal-backdrop' });
-  const modal = h('div', { class: 'modal' });
-
-  const header = h('div', { class: 'row spread' });
-  const title = h('h2', {
-    text: t('editor.versions.title', 'Versions'),
-  });
-  const closeBtn = h('button', {
-    class: 'btn btn-secondary',
-    text: t('common.close', 'Close'),
-    onclick: () => close(),
-  });
-  header.append(title, closeBtn);
-
-  const hint = h('div', {
-    class: 'help modal-hint',
-    text:
-      t(
-        'editor.versions.hint',
-        'Versions are “save points” and automatic snapshots. Restore first creates a backup snapshot.'
-      ),
+  const modal = createModal(h, {
+    title: t('editor.versions.title', 'Versions'),
+    hint: t(
+      'editor.versions.hint',
+      'Versions are "save points" and automatic snapshots. Restore first creates a backup snapshot.'
+    ),
   });
 
   const status = h('div', { class: 'small modal-status', text: '' });
   const listEl = h('div', { class: 'stack is-gap-sm' });
 
-  const setStatus = (t) => {
-    status.textContent = String(t || '');
+  const setStatus = (text) => {
+    status.textContent = String(text || '');
   };
 
   const load = async () => {
@@ -107,10 +79,7 @@ export function openVersionsModal({
               await requestSave?.();
               if (isDirty?.()) {
                 setStatus(
-                  t(
-                    'editor.versions.restoreAborted',
-                    'Could not save; restore aborted.'
-                  )
+                  t('editor.versions.restoreAborted', 'Could not save; restore aborted.')
                 );
                 return;
               }
@@ -141,7 +110,6 @@ export function openVersionsModal({
               }
               setStatus('Hersteld. Herladen…');
               onRestored?.(resp);
-              // Simplest + safest way to ensure editor state matches the restored deck.
               location.reload();
             } catch (e) {
               setStatus(String(e?.message || e));
@@ -185,31 +153,7 @@ export function openVersionsModal({
     },
   });
 
-  const onKey = (e) => {
-    if (e.key === 'Escape') close();
-  };
-
-  const close = () => {
-    try {
-      document.removeEventListener('keydown', onKey);
-      backdrop.remove();
-    } finally {
-      openOverlayClosers?.delete(close);
-    }
-  };
-
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
-  });
-
-  modal.append(header, hint, h('div', { class: 'row' }, [savePointBtn]), status, listEl);
-  backdrop.append(modal);
-  root.append(backdrop);
-  openOverlayClosers?.add(close);
-  document.addEventListener('keydown', onKey);
+  modal.content.append(h('div', { class: 'row' }, [savePointBtn]), status, listEl);
+  modal.show(root, openOverlayClosers);
   load();
 }
-
-
-
-

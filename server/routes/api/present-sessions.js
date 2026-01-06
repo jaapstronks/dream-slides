@@ -29,42 +29,11 @@ import {
   serveJson,
   unauthorized,
 } from '../../utils/http.js';
-
-function nonEmpty(s) {
-  const t = String(s || '').trim();
-  return t ? t : '';
-}
-
-function pollOptionCountFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  const opts = [
-    nonEmpty(c.option1),
-    nonEmpty(c.option2),
-    nonEmpty(c.option3),
-    nonEmpty(c.option4),
-  ].filter(Boolean);
-  return opts.length;
-}
-
-function likertOptionCountFromSlide(slide) {
-  const c = slide?.content && typeof slide.content === 'object' ? slide.content : {};
-  let n = 0;
-  for (let i = 1; i <= 10; i += 1) {
-    if (nonEmpty(c[`option${i}`])) n += 1;
-  }
-  return n;
-}
-
-function likertSliderOptionCountFromSlide(_slide) {
-  return 10;
-}
-
-function findSlideById(pres, slideId) {
-  const sid = String(slideId || '').trim();
-  if (!sid) return null;
-  const slides = Array.isArray(pres?.slides) ? pres.slides : [];
-  return slides.find((s) => String(s?.id || '') === sid) || null;
-}
+import {
+  isInteractiveSlideType,
+  findSlideById,
+  getOptionCountForSlide,
+} from '../../utils/interaction-helpers.js';
 
 function csvEscapeCell(v) {
   const s = String(v ?? '');
@@ -144,13 +113,7 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
       // If this is an interactive slide, eagerly ensure interaction state exists so the
       // presenter can show live results immediately (even before the first vote).
       try {
-        if (
-          (slideType === 'poll-slide' ||
-            slideType === 'likert-slide' ||
-            slideType === 'likert-slider-slide' ||
-            slideType === 'feedback-slide') &&
-          slideId
-        ) {
+        if (isInteractiveSlideType(slideType) && slideId) {
           const pres = await getPresentation(repoRoot, presentationId);
           const slide = pres ? findSlideById(pres, slideId) : null;
           if (slideType === 'feedback-slide') {
@@ -159,23 +122,9 @@ export async function handlePresentSessions({ repoRoot, req, res, url }) {
               slideId,
             });
           } else {
-            const optionCount =
-              slideType === 'likert-slide'
-                ? slide
-                  ? likertOptionCountFromSlide(slide)
-                  : 0
-                : slideType === 'likert-slider-slide'
-                  ? slide
-                    ? likertSliderOptionCountFromSlide(slide)
-                    : 0
-                : slide
-                  ? pollOptionCountFromSlide(slide)
-                  : 0;
+            const optionCount = getOptionCountForSlide(slideType, slide);
             if (optionCount > 0) {
-              if (
-                slideType === 'likert-slide' ||
-                slideType === 'likert-slider-slide'
-              ) {
+              if (slideType === 'likert-slide' || slideType === 'likert-slider-slide') {
                 await ensureLikertInteractionForSlide(repoRoot, sessionId, {
                   presentationId,
                   slideId,

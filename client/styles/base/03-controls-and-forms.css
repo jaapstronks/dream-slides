@@ -352,6 +352,27 @@
   line-height: 1.4;
   margin-top: var(--ps-space-1);
 }
+.help.help-with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ps-space-1) var(--ps-space-3);
+}
+.btn-copy-example {
+  font-size: var(--ps-text-xs);
+  font-weight: 500;
+  color: hsl(var(--app-accent));
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.btn-copy-example:hover {
+  color: hsl(var(--app-accent-hover, var(--app-accent)));
+  text-decoration: none;
+}
 
 .editor-form {
   gap: var(--ps-space-5);
