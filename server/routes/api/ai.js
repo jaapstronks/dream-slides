@@ -41,6 +41,8 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
         : null;
     const settingsFromRequest =
       body?.settings && typeof body.settings === 'object' ? body.settings : null;
+    const notionSourcePageId =
+      typeof body?.notionSourcePageId === 'string' ? body.notionSourcePageId.trim() : null;
 
     const userName = getDisplayNameForUser(authedUser);
     const deck = await generateDeckJsonFromRawContent(raw, {
@@ -59,6 +61,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
       ownerEmail: authedUser?.email || null,
       lang: lang || undefined,
       ...(settingsFromRequest ? { settings: settingsFromRequest } : {}),
+      ...(notionSourcePageId ? { notionSourcePageId } : {}),
     });
     const updated = await updatePresentation(repoRoot, created.id, {
       ...created,
@@ -174,6 +177,8 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
         : null;
     const settingsFromRequest =
       body?.settings && typeof body.settings === 'object' ? body.settings : null;
+    const notionSourcePageId =
+      typeof body?.notionSourcePageId === 'string' ? body.notionSourcePageId.trim() : null;
     const enableLogging = body?.enableLogging !== false; // Default true
 
     const userName = getDisplayNameForUser(authedUser);
@@ -294,6 +299,7 @@ export async function handleAi({ repoRoot, req, res, url, authedUser }) {
         ownerEmail: authedUser?.email || null,
         lang: lang || undefined,
         ...(settingsFromRequest ? { settings: settingsFromRequest } : {}),
+        ...(notionSourcePageId ? { notionSourcePageId } : {}),
       });
 
       const updated = await updatePresentation(repoRoot, created.id, {

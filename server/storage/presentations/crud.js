@@ -212,6 +212,11 @@ export async function createPresentation(repoRoot, body) {
   pres.updatedBy = pres.ownerEmail || null;
   pres.revision = 1;
 
+  // Store Notion source page ID if provided (for "Publish to Notion" feature).
+  if (typeof body?.notionSourcePageId === 'string' && body.notionSourcePageId.trim()) {
+    pres.notionSourcePageId = body.notionSourcePageId.trim().toLowerCase();
+  }
+
   // Sandbox mode: ephemeral decks expire after TTL.
   attachSandboxMeta(pres);
 

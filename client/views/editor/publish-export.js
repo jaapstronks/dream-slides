@@ -117,6 +117,66 @@ export function setupPublishExportDropdown({
     },
   });
 
+  // "Publish to Notion" button - only shown when presentation came from Notion and is published
+  const notionPublishItem = h('button', {
+    class: 'dropdown-item',
+    type: 'button',
+    text: t('editor.publish.notion', 'Add to Notion page'),
+    onclick: async () => {
+      publishDetails.open = false;
+      const notionPageId = pres?.notionSourcePageId;
+      const publishId = pres?.published?.id;
+      const slug = pres?.published?.slug || '';
+
+      if (!notionPageId || !publishId) {
+        toast?.(t('editor.publish.notion.notAvailable', 'Notion publishing not available for this presentation.'));
+        return;
+      }
+
+      // Build embed URL
+      const lang = normalizeLang(pres?.i18n?.active) || 'nl';
+      const embedUrl = `${location.origin}/embed/${publishId}${slug ? `-${slug}` : ''}?lang=${encodeURIComponent(lang)}`;
+      const title = pres?.title || '';
+
+      const confirmed = confirm(
+        t(
+          'editor.publish.notion.confirm',
+          'Add presentation embed to the source Notion page?\n\nThis will add a divider, heading, and embedded presentation at the bottom of the Notion page.'
+        )
+      );
+      if (!confirmed) return;
+
+      try {
+        const result = await api('/api/notion/publish', {
+          method: 'POST',
+          body: JSON.stringify({
+            pageId: notionPageId,
+            embedUrl,
+            title,
+            lang,
+          }),
+        });
+        toast?.(result?.message || t('editor.publish.notion.success', 'Added to Notion page!'));
+      } catch (e) {
+        const msg = e?.message || String(e);
+        toast?.(t('editor.publish.notion.failed', 'Failed to add to Notion: ') + msg);
+      }
+    },
+  });
+  // Initially hidden; shown by syncPublishUi when conditions are met
+  notionPublishItem.style.display = 'none';
+
+  // Check if Notion is available
+  let notionAvailable = false;
+  api('/api/notion/status')
+    .then((resp) => {
+      notionAvailable = !!resp?.enabled;
+      syncPublishUi();
+    })
+    .catch(() => {
+      notionAvailable = false;
+    });
+
   const exportHeader = h('div', {
     class: 'help dropdown-help',
     text: (() => {
@@ -376,6 +436,7 @@ export function setupPublishExportDropdown({
   menu.append(
     publishItem,
     depublishItem,
+    notionPublishItem,
     h('div', { class: 'dropdown-sep' }),
     exportHeader,
     ...exportButtons
@@ -391,6 +452,16 @@ export function setupPublishExportDropdown({
     publishItem.textContent = isPublished
       ? t('editor.publish.manage', 'Published (manage…)')
       : t('editor.publish.publish', 'Publish');
+
+    // Show "Add to Notion page" only if:
+    // - Notion is available (NOTION_SECRET configured)
+    // - Presentation has a notionSourcePageId (came from Notion)
+    // - Presentation is published (has an embed URL)
+    const hasNotionSource = !!(
+      typeof pres?.notionSourcePageId === 'string' && pres.notionSourcePageId
+    );
+    const showNotionPublish = notionAvailable && hasNotionSource && isPublished;
+    notionPublishItem.style.display = showNotionPublish ? '' : 'none';
 
     // Summary label: keep short for toolbar; show live dot when published.
     summaryLabel.textContent = isPublished

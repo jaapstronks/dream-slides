@@ -47,6 +47,7 @@ function parseSSEChunk(chunk) {
  * @param {string} options.theme - Theme ID
  * @param {string} options.vendor - LLM vendor (optional)
  * @param {Object} options.settings - Presentation settings (optional)
+ * @param {string} options.notionSourcePageId - Notion page ID if content came from Notion (optional)
  * @param {Function} options.onStatus - Callback for status updates ({ message, progress, phase })
  * @param {Function} options.onMessages - Callback when all status messages are available
  * @param {Function} options.onComplete - Callback when complete ({ presentation, sessionId })
@@ -60,6 +61,7 @@ export async function generatePresentationStreaming({
   theme,
   vendor = null,
   settings = null,
+  notionSourcePageId = null,
   onStatus = () => {},
   onMessages = () => {},
   onComplete = () => {},
@@ -75,6 +77,7 @@ export async function generatePresentationStreaming({
     theme,
     ...(vendor ? { vendor } : {}),
     ...(settings ? { settings } : {}),
+    ...(notionSourcePageId ? { notionSourcePageId } : {}),
   };
 
   try {

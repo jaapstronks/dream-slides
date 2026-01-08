@@ -220,6 +220,81 @@ export function openNewPresentationModal({
       'Paste your notes or any text. The wizard will turn it into a presentation automatically — you can edit everything afterwards.'
     ),
   });
+
+  // Notion URL fetch section
+  const notionSection = h('div', { class: 'stack is-field notion-fetch-section' });
+  const notionLabel = h('div', { class: 'field-label', text: t('list.newPresentation.notion.label', 'Or fetch from Notion') });
+  const notionRow = h('div', { class: 'row is-gap-sm' });
+  const notionInput = h('input', {
+    class: 'form-input',
+    placeholder: t('list.newPresentation.notion.placeholder', 'Paste Notion page URL…'),
+    style: 'flex: 1;',
+  });
+  const notionFetchBtn = h('button', {
+    class: 'btn btn-secondary',
+    type: 'button',
+    text: t('list.newPresentation.notion.fetch', 'Fetch'),
+  });
+  const notionStatus = h('div', { class: 'help', text: '' });
+  notionRow.append(notionInput, notionFetchBtn);
+  notionSection.append(notionLabel, notionRow, notionStatus);
+
+  // Hide Notion section initially; show if Notion is available
+  notionSection.style.display = 'none';
+  api('/api/notion/status')
+    .then((resp) => {
+      if (resp?.enabled) {
+        notionSection.style.display = '';
+      }
+    })
+    .catch(() => {});
+
+  // Handle Notion fetch
+  let notionFetching = false;
+  let notionSourcePageId = null; // Track the source page ID for "Publish to Notion" feature
+  notionFetchBtn.addEventListener('click', async () => {
+    const urlValue = String(notionInput.value || '').trim();
+    if (!urlValue) {
+      notionStatus.textContent = t('list.newPresentation.notion.enterUrl', 'Enter a Notion page URL first.');
+      return;
+    }
+    if (notionFetching) return;
+    notionFetching = true;
+    notionFetchBtn.disabled = true;
+    notionInput.disabled = true;
+    notionStatus.textContent = t('list.newPresentation.notion.fetching', 'Fetching…');
+
+    try {
+      const result = await api('/api/notion/fetch', {
+        method: 'POST',
+        body: JSON.stringify({ url: urlValue }),
+      });
+      if (result?.content) {
+        pasteTextarea.value = result.content;
+        notionSourcePageId = result.pageId || null; // Store the page ID
+        notionStatus.textContent = t('list.newPresentation.notion.fetched', 'Content loaded from: ') + (result.title || 'Notion page');
+      } else {
+        notionSourcePageId = null;
+        notionStatus.textContent = t('list.newPresentation.notion.empty', 'Page appears to be empty.');
+      }
+    } catch (e) {
+      notionSourcePageId = null;
+      notionStatus.textContent = String(e?.message || e || 'Failed to fetch');
+    } finally {
+      notionFetching = false;
+      notionFetchBtn.disabled = false;
+      notionInput.disabled = false;
+    }
+  });
+
+  // Allow Enter key in Notion input to trigger fetch
+  notionInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      notionFetchBtn.click();
+    }
+  });
+
   const pasteTextarea = h('textarea', {
     class: 'form-input form-textarea-lg',
     placeholder: t('list.newPresentation.pasteText.placeholder', 'Paste your notes here…'),
@@ -232,7 +307,7 @@ export function openNewPresentationModal({
   const pasteLang = createLangSelector();
   allLangSyncs.push(pasteLang.syncUi);
 
-  contentPaste.append(pasteHelp, pasteTheme.wrap, pasteLang.wrap, pasteTextarea);
+  contentPaste.append(pasteHelp, notionSection, pasteTheme.wrap, pasteLang.wrap, pasteTextarea);
 
   // ===== CONVERT FILE MODE =====
   let selectedConvertFile = null;
@@ -372,6 +447,8 @@ export function openNewPresentationModal({
     btnAction.disabled = busy;
     emptyTitleInput.disabled = busy;
     pasteTextarea.disabled = busy;
+    notionInput.disabled = busy;
+    notionFetchBtn.disabled = busy;
     convertFileInput.disabled = busy;
     importFileInput.disabled = busy;
     for (const sel of allThemeSelects) sel.disabled = busy;
@@ -468,6 +545,7 @@ export function openNewPresentationModal({
           stepParagraphs: true,
           transitions: { preset: 'fade' },
         },
+        notionSourcePageId: notionSourcePageId || null,
         onStatus: ({ message, progress }) => {
           if (!allStatusMessages.length) {
             loadingModal.update(message);
@@ -506,6 +584,7 @@ export function openNewPresentationModal({
               stepParagraphs: true,
               transitions: { preset: 'fade' },
             },
+            ...(notionSourcePageId ? { notionSourcePageId } : {}),
           }),
         });
         loadingModal.update(langMode === 'nl' ? 'Klaar!' : 'Done!');

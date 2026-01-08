@@ -1,9 +1,12 @@
 import { badRequest, json, serveJson } from '../../utils/http.js';
 import { getFeatureFlags } from '../../config/feature-flags.js';
 import {
+  extractPageId,
+  fetchNotionPage,
   getPlainTextFromPage,
   getPlainTextPreviewFromPage,
   notionEnabled,
+  publishEmbedToNotionPage,
   searchPages,
   searchRecentPages,
 } from '../../utils/notion.js';
@@ -92,8 +95,113 @@ export async function handleNotion({ req, res, url, authedUser } = {}) {
   const featureOn = !!flags?.enableNotion;
 
   // Lightweight UI capability detection.
+  // The "fetch" capability just requires NOTION_SECRET to be set.
+  // The full "subjects/compose" features require NOTION_FEATURE=1 as well.
   if (url.pathname === '/api/notion/status' && req.method === 'GET') {
-    serveJson(res, 200, { enabled: featureOn && notionEnabled() });
+    serveJson(res, 200, {
+      enabled: notionEnabled(),
+      fullFeatures: featureOn && notionEnabled(),
+    });
+    return true;
+  }
+
+  // Fetch a single Notion page by URL or ID.
+  // This endpoint is available even if the feature flag is off, as long as Notion is configured.
+  if (url.pathname === '/api/notion/fetch' && req.method === 'POST') {
+    if (!notionEnabled()) {
+      serveJson(res, 501, {
+        error: 'Notion not configured',
+        details: 'Set NOTION_SECRET on the server to enable this feature.',
+      });
+      return true;
+    }
+
+    const body = await json(req);
+    const urlOrId = typeof body?.url === 'string' ? body.url.trim() : '';
+    if (!urlOrId) {
+      return badRequest(res, 'Expected { url } with a Notion page URL or ID');
+    }
+
+    const pageId = extractPageId(urlOrId);
+    if (!pageId) {
+      return badRequest(res, 'Invalid Notion URL or page ID format');
+    }
+
+    try {
+      const result = await fetchNotionPage(urlOrId);
+      serveJson(res, 200, {
+        title: result.title,
+        content: result.content,
+        pageId: result.pageId,
+      });
+    } catch (e) {
+      const msg = String(e?.message || e || 'Unknown error');
+      const code = e?.statusCode || 500;
+      // Helpful error messages for common Notion API errors
+      if (msg.includes('Could not find') || code === 404) {
+        return badRequest(res, 'Page not found. Make sure the page is shared with your Notion integration.');
+      }
+      if (msg.includes('unauthorized') || code === 401 || code === 403) {
+        return badRequest(res, 'Access denied. Make sure the page is shared with your Notion integration.');
+      }
+      serveJson(res, code >= 400 && code < 600 ? code : 500, { error: msg });
+    }
+    return true;
+  }
+
+  // Publish to Notion: append embed blocks to the source page.
+  // Expects { pageId, embedUrl, title?, lang? }
+  if (url.pathname === '/api/notion/publish' && req.method === 'POST') {
+    if (!notionEnabled()) {
+      serveJson(res, 501, {
+        error: 'Notion not configured',
+        details: 'Set NOTION_SECRET on the server to enable this feature.',
+      });
+      return true;
+    }
+
+    const body = await json(req);
+    const pageId = typeof body?.pageId === 'string' ? body.pageId.trim() : '';
+    const embedUrl = typeof body?.embedUrl === 'string' ? body.embedUrl.trim() : '';
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const lang = body?.lang === 'en-GB' ? 'en-GB' : 'nl';
+
+    if (!pageId) {
+      return badRequest(res, 'Expected { pageId } - the Notion page ID to publish to');
+    }
+    if (!embedUrl) {
+      return badRequest(res, 'Expected { embedUrl } - the presentation embed URL');
+    }
+
+    const normalizedPageId = extractPageId(pageId);
+    if (!normalizedPageId) {
+      return badRequest(res, 'Invalid Notion page ID format');
+    }
+
+    try {
+      const result = await publishEmbedToNotionPage(normalizedPageId, {
+        embedUrl,
+        title,
+        lang,
+      });
+      serveJson(res, 200, {
+        success: true,
+        message: lang === 'nl'
+          ? 'Presentatie toegevoegd aan Notion-pagina'
+          : 'Presentation added to Notion page',
+        blocksAdded: result.blocksAdded,
+      });
+    } catch (e) {
+      const msg = String(e?.message || e || 'Unknown error');
+      const code = e?.statusCode || 500;
+      if (msg.includes('Could not find') || code === 404) {
+        return badRequest(res, 'Notion page not found. Make sure the page is shared with your Notion integration.');
+      }
+      if (msg.includes('unauthorized') || code === 401 || code === 403) {
+        return badRequest(res, 'Access denied. Make sure the page is shared with your Notion integration and has edit permissions.');
+      }
+      serveJson(res, code >= 400 && code < 600 ? code : 500, { error: msg });
+    }
     return true;
   }
 
