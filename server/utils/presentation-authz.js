@@ -19,12 +19,6 @@ export function canReadPresentation({ user, pres } = {}) {
   const owner = normalizeEmail(pres?.ownerEmail);
   if (owner && owner === userEmail) return true;
 
-  // Legacy / local-dev back-compat:
-  // When auth gets enabled after decks were created, older decks may be owned by "anonymous".
-  // In non-sandbox mode we treat these as "unowned legacy" and allow any authenticated user
-  // to access them (single-user local/dev stance).
-  if (!sandboxEnabled() && (owner === 'anonymous' || !owner)) return true;
-
   return false;
 }
 

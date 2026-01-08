@@ -263,4 +263,52 @@ export async function uploadImageKitBuffer({
   });
 }
 
+/**
+ * Upload an image from a URL to ImageKit.
+ * Fetches the image and uploads it to ImageKit.
+ * @param {string} imageUrl - The URL of the image to upload
+ * @param {string} fileName - The filename to use
+ * @param {object} options - Additional options
+ * @param {string} [options.folder] - Optional folder path
+ * @param {string[]} [options.tags] - Optional tags
+ * @returns {Promise<string>} - The uploaded image URL
+ */
+export async function uploadImageKitUrl(imageUrl, fileName, options = {}) {
+  const cfg = getImageKitConfigFromEnv();
+  if (!cfg.configured) {
+    console.log('[ImageKit] Not configured, returning original URL');
+    return imageUrl;
+  }
 
+  if (!imageUrl) {
+    throw new Error('imageUrl is required');
+  }
+
+  try {
+    // Fetch the image
+    const response = await fetch(imageUrl);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch image: ${response.status}`);
+    }
+
+    // Get the buffer and mime type
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const contentType = response.headers.get('content-type') || 'image/jpeg';
+
+    // Upload to ImageKit
+    const result = await uploadImageKitBuffer({
+      buffer,
+      fileName: cleanStr(fileName) || 'image.jpg',
+      mimeType: contentType,
+      folder: options.folder || '',
+      tags: options.tags || null,
+    });
+
+    return result?.url || imageUrl;
+  } catch (e) {
+    console.error(`[ImageKit] Failed to upload from URL: ${e.message}`);
+    // Return original URL as fallback
+    return imageUrl;
+  }
+}
