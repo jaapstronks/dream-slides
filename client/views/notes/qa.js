@@ -15,6 +15,7 @@ export function createNotesQaController({
   let questions = [];
   const expanded = new Set();
   let qaEnabled = true;
+  let qaRefreshTid = null;
 
   const renderQuestions = () => {
     qaBody.innerHTML = '';
@@ -200,7 +201,6 @@ export function createNotesQaController({
 
   const connect = () => {
     if (qaEs) return;
-    if (!qaEnabled) return;
     const presId = getPresentationId?.() || '';
     qaEs = new EventSource(
       `/api/follow/${encodeURIComponent(presId)}/questions/events`
@@ -208,23 +208,26 @@ export function createNotesQaController({
     qaEs.addEventListener('questions', (ev) => {
       try {
         const data = JSON.parse(ev.data || '{}');
-        if (data?.capabilities) {
-          qaEnabled = !!data.capabilities.canUseQa;
-          qaWrap.style.display = qaEnabled ? '' : 'none';
-          if (!qaEnabled) {
-            questions = [];
-            renderQuestions();
-            try {
-              qaEs?.close?.();
-            } catch {}
-            qaEs = null;
-            return;
-          }
-        }
         questions = Array.isArray(data?.questions) ? data.questions : [];
         renderQuestions();
       } catch (e) {
         debugLog('[notes][qa] bad questions event', { data: ev?.data, e });
+      }
+    });
+    qaEs.addEventListener('status', (ev) => {
+      try {
+        const data = JSON.parse(ev.data || '{}');
+        if (data?.capabilities) {
+          const canUseQa = !!data.capabilities.canUseQa;
+          qaEnabled = canUseQa;
+          qaWrap.style.display = canUseQa ? '' : 'none';
+          if (!canUseQa) {
+            questions = [];
+            renderQuestions();
+          }
+        }
+      } catch (e) {
+        debugLog('[notes][qa] bad status event', { data: ev?.data, e });
       }
     });
     qaEs.addEventListener('close', () => {
@@ -233,6 +236,24 @@ export function createNotesQaController({
       } catch {}
       qaEs = null;
     });
+    qaEs.addEventListener('error', () => {
+      // SSE connection dropped - close and retry after delay
+      try {
+        qaEs?.close?.();
+      } catch {}
+      qaEs = null;
+      setTimeout(() => {
+        if (!qaEs) connect();
+      }, 1200);
+    });
+
+    // Start polling fallback (for robustness if SSE misses events)
+    if (!qaRefreshTid) {
+      qaRefreshTid = setInterval(() => {
+        refresh().catch(() => {});
+      }, 8000);
+      qaRefreshTid.unref?.();
+    }
   };
 
   const destroy = () => {
@@ -241,6 +262,12 @@ export function createNotesQaController({
         qaEs.close();
       } catch {}
       qaEs = null;
+    }
+    if (qaRefreshTid) {
+      try {
+        clearInterval(qaRefreshTid);
+      } catch {}
+      qaRefreshTid = null;
     }
   };
 

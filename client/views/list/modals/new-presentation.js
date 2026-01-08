@@ -84,15 +84,33 @@ export function openNewPresentationModal({
   });
   btnModeImport.append(makeModeBtnContent('📥', t('list.newPresentation.mode.importJson', 'Import JSON')));
 
+  const btnModeNotion = h('button', {
+    class: 'btn btn-secondary new-pres-mode-btn',
+    type: 'button',
+  });
+  btnModeNotion.append(makeModeBtnContent('📘', t('list.newPresentation.mode.notion', 'Notion')));
+
   modeButtons.append(btnModeEmpty);
   if (!aiDisabled) modeButtons.append(btnModePaste, btnModeConvert);
   modeButtons.append(btnModeImport);
+  // Notion button added dynamically if Notion is available
   modeWrap.append(modeButtons);
+
+  // Check if Notion is available and show button
+  api('/api/notion/status')
+    .then((resp) => {
+      if (resp?.enabled && !aiDisabled) {
+        // Insert Notion button before Import JSON
+        modeButtons.insertBefore(btnModeNotion, btnModeImport);
+      }
+    })
+    .catch(() => {});
 
   // Conditional content areas
   const contentEmpty = h('div', { class: 'new-pres-content' });
   const contentPaste = h('div', { class: 'new-pres-content is-hidden' });
   const contentConvert = h('div', { class: 'new-pres-content is-hidden' });
+  const contentNotion = h('div', { class: 'new-pres-content is-hidden' });
   const contentImport = h('div', { class: 'new-pres-content is-hidden' });
 
   // ===== SHARED: Theme selector =====
@@ -221,80 +239,6 @@ export function openNewPresentationModal({
     ),
   });
 
-  // Notion URL fetch section
-  const notionSection = h('div', { class: 'stack is-field notion-fetch-section' });
-  const notionLabel = h('div', { class: 'field-label', text: t('list.newPresentation.notion.label', 'Or fetch from Notion') });
-  const notionRow = h('div', { class: 'row is-gap-sm' });
-  const notionInput = h('input', {
-    class: 'form-input',
-    placeholder: t('list.newPresentation.notion.placeholder', 'Paste Notion page URL…'),
-    style: 'flex: 1;',
-  });
-  const notionFetchBtn = h('button', {
-    class: 'btn btn-secondary',
-    type: 'button',
-    text: t('list.newPresentation.notion.fetch', 'Fetch'),
-  });
-  const notionStatus = h('div', { class: 'help', text: '' });
-  notionRow.append(notionInput, notionFetchBtn);
-  notionSection.append(notionLabel, notionRow, notionStatus);
-
-  // Hide Notion section initially; show if Notion is available
-  notionSection.style.display = 'none';
-  api('/api/notion/status')
-    .then((resp) => {
-      if (resp?.enabled) {
-        notionSection.style.display = '';
-      }
-    })
-    .catch(() => {});
-
-  // Handle Notion fetch
-  let notionFetching = false;
-  let notionSourcePageId = null; // Track the source page ID for "Publish to Notion" feature
-  notionFetchBtn.addEventListener('click', async () => {
-    const urlValue = String(notionInput.value || '').trim();
-    if (!urlValue) {
-      notionStatus.textContent = t('list.newPresentation.notion.enterUrl', 'Enter a Notion page URL first.');
-      return;
-    }
-    if (notionFetching) return;
-    notionFetching = true;
-    notionFetchBtn.disabled = true;
-    notionInput.disabled = true;
-    notionStatus.textContent = t('list.newPresentation.notion.fetching', 'Fetching…');
-
-    try {
-      const result = await api('/api/notion/fetch', {
-        method: 'POST',
-        body: JSON.stringify({ url: urlValue }),
-      });
-      if (result?.content) {
-        pasteTextarea.value = result.content;
-        notionSourcePageId = result.pageId || null; // Store the page ID
-        notionStatus.textContent = t('list.newPresentation.notion.fetched', 'Content loaded from: ') + (result.title || 'Notion page');
-      } else {
-        notionSourcePageId = null;
-        notionStatus.textContent = t('list.newPresentation.notion.empty', 'Page appears to be empty.');
-      }
-    } catch (e) {
-      notionSourcePageId = null;
-      notionStatus.textContent = String(e?.message || e || 'Failed to fetch');
-    } finally {
-      notionFetching = false;
-      notionFetchBtn.disabled = false;
-      notionInput.disabled = false;
-    }
-  });
-
-  // Allow Enter key in Notion input to trigger fetch
-  notionInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      notionFetchBtn.click();
-    }
-  });
-
   const pasteTextarea = h('textarea', {
     class: 'form-input form-textarea-lg',
     placeholder: t('list.newPresentation.pasteText.placeholder', 'Paste your notes here…'),
@@ -307,7 +251,30 @@ export function openNewPresentationModal({
   const pasteLang = createLangSelector();
   allLangSyncs.push(pasteLang.syncUi);
 
-  contentPaste.append(pasteHelp, notionSection, pasteTheme.wrap, pasteLang.wrap, pasteTextarea);
+  contentPaste.append(pasteHelp, pasteTheme.wrap, pasteLang.wrap, pasteTextarea);
+
+  // ===== NOTION IMPORT MODE =====
+  const notionHelp = h('div', {
+    class: 'help modal-hint',
+    text: t(
+      'list.newPresentation.notion.help',
+      'Import a Notion page as a presentation. Images, tables, and text structure will be converted to appropriate slides.'
+    ),
+  });
+
+  const notionUrlWrap = h('div', { class: 'stack is-field' });
+  const notionUrlLabel = h('div', { class: 'field-label', text: t('list.newPresentation.notion.urlLabel', 'Notion page URL') });
+  const notionUrlInput = h('input', {
+    class: 'form-input',
+    placeholder: t('list.newPresentation.notion.placeholder', 'Paste Notion page URL…'),
+  });
+  notionUrlWrap.append(notionUrlLabel, notionUrlInput);
+
+  const notionTheme = createThemeSelect();
+  allThemeSelects.push(notionTheme.select);
+  populateThemes(notionTheme.select);
+
+  contentNotion.append(notionHelp, notionUrlWrap, notionTheme.wrap);
 
   // ===== CONVERT FILE MODE =====
   let selectedConvertFile = null;
@@ -381,11 +348,13 @@ export function openNewPresentationModal({
     btnModeEmpty.classList.toggle('is-active', mode === 'empty');
     btnModePaste.classList.toggle('is-active', mode === 'paste-text');
     btnModeConvert.classList.toggle('is-active', mode === 'convert-file');
+    btnModeNotion.classList.toggle('is-active', mode === 'notion');
     btnModeImport.classList.toggle('is-active', mode === 'import-json');
 
     contentEmpty.classList.toggle('is-hidden', mode !== 'empty');
     contentPaste.classList.toggle('is-hidden', mode !== 'paste-text');
     contentConvert.classList.toggle('is-hidden', mode !== 'convert-file');
+    contentNotion.classList.toggle('is-hidden', mode !== 'notion');
     contentImport.classList.toggle('is-hidden', mode !== 'import-json');
 
     // Update action button text
@@ -399,6 +368,9 @@ export function openNewPresentationModal({
       case 'convert-file':
         btnAction.textContent = t('list.fileConverter.convert', 'Convert');
         break;
+      case 'notion':
+        btnAction.textContent = t('list.newPresentation.notion.import', 'Import');
+        break;
       case 'import-json':
         btnAction.textContent = t('list.importJson', 'Import');
         break;
@@ -408,6 +380,7 @@ export function openNewPresentationModal({
   btnModeEmpty.addEventListener('click', () => { mode = 'empty'; syncModeUi(); });
   btnModePaste.addEventListener('click', () => { mode = 'paste-text'; syncModeUi(); });
   btnModeConvert.addEventListener('click', () => { mode = 'convert-file'; syncModeUi(); });
+  btnModeNotion.addEventListener('click', () => { mode = 'notion'; syncModeUi(); });
   btnModeImport.addEventListener('click', () => { mode = 'import-json'; syncModeUi(); });
 
   // ===== STATUS AND ACTIONS =====
@@ -427,6 +400,7 @@ export function openNewPresentationModal({
   const isDirty = () => {
     if (mode === 'paste-text') return !!String(pasteTextarea.value || '').trim();
     if (mode === 'empty') return !!String(emptyTitleInput.value || '').trim();
+    if (mode === 'notion') return !!String(notionUrlInput.value || '').trim();
     return false;
   };
 
@@ -447,14 +421,14 @@ export function openNewPresentationModal({
     btnAction.disabled = busy;
     emptyTitleInput.disabled = busy;
     pasteTextarea.disabled = busy;
-    notionInput.disabled = busy;
-    notionFetchBtn.disabled = busy;
+    notionUrlInput.disabled = busy;
     convertFileInput.disabled = busy;
     importFileInput.disabled = busy;
     for (const sel of allThemeSelects) sel.disabled = busy;
     btnModeEmpty.disabled = busy;
     btnModePaste.disabled = busy;
     btnModeConvert.disabled = busy;
+    btnModeNotion.disabled = busy;
     btnModeImport.disabled = busy;
   };
 
@@ -545,7 +519,7 @@ export function openNewPresentationModal({
           stepParagraphs: true,
           transitions: { preset: 'fade' },
         },
-        notionSourcePageId: notionSourcePageId || null,
+        notionSourcePageId: null,
         onStatus: ({ message, progress }) => {
           if (!allStatusMessages.length) {
             loadingModal.update(message);
@@ -584,7 +558,6 @@ export function openNewPresentationModal({
               stepParagraphs: true,
               transitions: { preset: 'fade' },
             },
-            ...(notionSourcePageId ? { notionSourcePageId } : {}),
           }),
         });
         loadingModal.update(langMode === 'nl' ? 'Klaar!' : 'Done!');
@@ -788,6 +761,152 @@ export function openNewPresentationModal({
     }
   };
 
+  const handleNotion = async () => {
+    const notionUrl = String(notionUrlInput.value || '').trim();
+    if (!notionUrl) {
+      status.textContent = t('list.newPresentation.notion.urlRequired', 'Please enter a Notion page URL.');
+      notionUrlInput.focus();
+      return;
+    }
+    setBusy(true);
+    backdrop.style.display = 'none';
+
+    const initialMessage = uiLang === 'nl' ? 'Notion-pagina wordt geïmporteerd...' : 'Importing Notion page...';
+    const loadingModal = showLoadingModal({
+      h,
+      root,
+      initialMessage,
+      title: uiLang === 'nl' ? 'Notion importeren' : 'Importing from Notion',
+    });
+    loadingModal.setProgress(5);
+
+    let allStatusMessages = [];
+    let currentMessageIndex = 0;
+    let messageRotationTimer = null;
+    const MESSAGE_INTERVAL = 6500;
+
+    const rotateMessages = () => {
+      if (currentMessageIndex < allStatusMessages.length) {
+        loadingModal.update(allStatusMessages[currentMessageIndex]);
+        const progress = Math.min(10 + Math.round((currentMessageIndex / allStatusMessages.length) * 75), 85);
+        loadingModal.setProgress(progress);
+        currentMessageIndex++;
+        messageRotationTimer = setTimeout(rotateMessages, MESSAGE_INTERVAL);
+      }
+    };
+
+    const stopRotation = () => {
+      if (messageRotationTimer) {
+        clearTimeout(messageRotationTimer);
+        messageRotationTimer = null;
+      }
+    };
+
+    try {
+      // Try streaming endpoint first
+      let useStreaming = true;
+      let streamBuffer = '';
+
+      try {
+        const response = await fetch('/api/notion/import/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: notionUrl,
+            lang: 'auto',
+            theme: themeId,
+          }),
+        });
+
+        if (!response.ok || !response.body) {
+          useStreaming = false;
+        } else {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            streamBuffer += decoder.decode(value, { stream: true });
+            const events = parseSSEChunk(streamBuffer);
+
+            const lastNewline = streamBuffer.lastIndexOf('\n\n');
+            if (lastNewline !== -1) streamBuffer = streamBuffer.slice(lastNewline + 2);
+
+            for (const evt of events) {
+              if (evt.event === 'status') {
+                const phase = evt.data?.phase || '';
+                if (phase === 'finalize' || phase === 'save' || !allStatusMessages.length) {
+                  stopRotation();
+                  loadingModal.update(evt.data?.message || '');
+                  if (evt.data?.progress) loadingModal.setProgress(evt.data.progress);
+                }
+              } else if (evt.event === 'messages') {
+                allStatusMessages = evt.data?.statusMessages || [];
+                if (allStatusMessages.length > 0) rotateMessages();
+              } else if (evt.event === 'complete') {
+                stopRotation();
+                const result = evt.data;
+                const detectedLang = result.detectedLang || result.presentation?.lang || 'nl';
+                loadingModal.update(uiLang === 'nl' ? 'Klaar!' : 'Done!');
+                loadingModal.setProgress(100);
+                await new Promise((r) => setTimeout(r, 800));
+                loadingModal.close();
+                close();
+                nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(detectedLang)}`);
+                return;
+              } else if (evt.event === 'error') {
+                stopRotation();
+                loadingModal.close();
+                backdrop.style.display = '';
+                status.textContent = evt.data?.error || t('list.newPresentation.notion.failed', 'Import failed.');
+                setBusy(false);
+                return;
+              }
+            }
+          }
+        }
+      } catch {
+        useStreaming = false;
+      }
+
+      // Fallback to non-streaming endpoint
+      if (!useStreaming) {
+        loadingModal.update(uiLang === 'nl' ? 'Notion-pagina importeren...' : 'Importing Notion page...');
+        const result = await api('/api/notion/import', {
+          method: 'POST',
+          body: JSON.stringify({
+            url: notionUrl,
+            lang: 'auto',
+            theme: themeId,
+          }),
+        });
+
+        if (result.success && result.presentation) {
+          const detectedLang = result.detectedLang || result.presentation?.lang || 'nl';
+          loadingModal.update(uiLang === 'nl' ? 'Klaar!' : 'Done!');
+          loadingModal.setProgress(100);
+          await new Promise((r) => setTimeout(r, 800));
+          loadingModal.close();
+          close();
+          nav?.(`/app/${result.presentation.id}?lang=${encodeURIComponent(detectedLang)}`);
+        } else {
+          loadingModal.close();
+          backdrop.style.display = '';
+          status.textContent = result.error || t('list.newPresentation.notion.failed', 'Import failed.');
+          setBusy(false);
+        }
+      }
+    } catch (e) {
+      stopRotation();
+      loadingModal.close();
+      backdrop.style.display = '';
+      status.textContent = String(e.message || e);
+      setBusy(false);
+    }
+  };
+
   const btnCancel = h('button', {
     class: 'btn btn-secondary',
     text: t('common.cancel', 'Cancel'),
@@ -808,6 +927,9 @@ export function openNewPresentationModal({
         case 'convert-file':
           await handleConvertFile();
           break;
+        case 'notion':
+          await handleNotion();
+          break;
         case 'import-json':
           await handleImportJson();
           break;
@@ -824,6 +946,7 @@ export function openNewPresentationModal({
     contentEmpty,
     contentPaste,
     contentConvert,
+    contentNotion,
     contentImport,
     status,
     actions

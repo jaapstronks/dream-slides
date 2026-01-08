@@ -155,6 +155,241 @@ function blockTextLine(block, indent = 0) {
   return txt ? `${pad}${txt}\n` : '';
 }
 
+/**
+ * Extract image URL from an image block.
+ * Notion images can be external URLs or hosted on Notion's CDN.
+ */
+function extractImageFromBlock(block) {
+  if (block?.type !== 'image') return null;
+  const imageData = block.image;
+  if (!imageData) return null;
+
+  let url = null;
+  if (imageData.type === 'external') {
+    url = imageData.external?.url;
+  } else if (imageData.type === 'file') {
+    url = imageData.file?.url;
+  }
+
+  if (!url) return null;
+
+  const caption = richTextToPlain(imageData.caption);
+  return { url, caption, blockId: block.id };
+}
+
+/**
+ * Extract table data from a table block.
+ * Returns { headers: string[], rows: string[][] }
+ */
+async function extractTableFromBlock(block) {
+  if (block?.type !== 'table') return null;
+
+  const tableData = block.table;
+  if (!tableData) return null;
+
+  const hasColumnHeader = tableData.has_column_header;
+  const hasRowHeader = tableData.has_row_header;
+
+  // Fetch table rows (they are child blocks)
+  let rows = [];
+  try {
+    const children = await fetchAllBlockChildren(block.id, { limit: 200 });
+    for (const child of children) {
+      if (child?.type !== 'table_row') continue;
+      const cells = child.table_row?.cells || [];
+      const rowData = cells.map((cell) => richTextToPlain(cell));
+      rows.push(rowData);
+    }
+  } catch (e) {
+    console.error('Failed to fetch table rows:', e);
+    return null;
+  }
+
+  if (rows.length === 0) return null;
+
+  // If has column header, first row is headers
+  const headers = hasColumnHeader ? rows[0] : [];
+  const dataRows = hasColumnHeader ? rows.slice(1) : rows;
+
+  return {
+    headers,
+    rows: dataRows,
+    hasColumnHeader,
+    hasRowHeader,
+    blockId: block.id,
+  };
+}
+
+/**
+ * Extract rich content from a Notion page.
+ * Returns structured data similar to PPTX parser output:
+ * {
+ *   title: string,
+ *   pageId: string,
+ *   sections: [{
+ *     heading: string | null,
+ *     textContent: string,
+ *     images: [{ url, caption }],
+ *     tables: [{ headers, rows }],
+ *   }],
+ *   metadata: { author?, lastEdited? }
+ * }
+ */
+export async function extractRichContentFromPage(pageId, { depth = 3, limit = 600 } = {}) {
+  const id = String(pageId || '').trim();
+  if (!id) {
+    const err = new Error('Page ID is required');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Fetch page metadata
+  const page = await notionFetchJson(`/pages/${id}`, { method: 'GET' });
+  const title = pageTitleFromProperties(page?.properties) || 'Untitled';
+  const lastEdited = page?.last_edited_time || null;
+
+  // Fetch all blocks
+  const blocks = await fetchAllBlockChildren(id, { limit });
+
+  const sections = [];
+  let currentSection = {
+    heading: null,
+    textContent: '',
+    images: [],
+    tables: [],
+  };
+
+  async function processBlock(block, indent = 0) {
+    const type = String(block?.type || '');
+
+    // New section on major heading
+    if (type === 'heading_1' || type === 'heading_2') {
+      // Save current section if it has content
+      if (currentSection.textContent.trim() || currentSection.images.length || currentSection.tables.length) {
+        sections.push(currentSection);
+      }
+      const headingText = richTextToPlain(block[type]?.rich_text);
+      currentSection = {
+        heading: headingText || null,
+        textContent: '',
+        images: [],
+        tables: [],
+      };
+      return;
+    }
+
+    // Extract image
+    if (type === 'image') {
+      const img = extractImageFromBlock(block);
+      if (img) {
+        currentSection.images.push(img);
+        if (img.caption) {
+          currentSection.textContent += `[Image: ${img.caption}]\n`;
+        }
+      }
+      return;
+    }
+
+    // Extract table
+    if (type === 'table') {
+      const table = await extractTableFromBlock(block);
+      if (table) {
+        currentSection.tables.push(table);
+        // Add table as text representation too
+        let tableText = '\n[Table]\n';
+        if (table.headers.length) {
+          tableText += `| ${table.headers.join(' | ')} |\n`;
+        }
+        for (const row of table.rows) {
+          tableText += `| ${row.join(' | ')} |\n`;
+        }
+        currentSection.textContent += tableText;
+      }
+      return;
+    }
+
+    // Regular text block
+    const line = blockTextLine(block, indent);
+    if (line) {
+      currentSection.textContent += line;
+    }
+
+    // Process children
+    if (block.has_children && depth > 0) {
+      try {
+        const children = await fetchAllBlockChildren(block.id, { limit: 100 });
+        for (const child of children) {
+          await processBlock(child, indent + 1);
+        }
+      } catch {
+        // Ignore child fetch errors
+      }
+    }
+  }
+
+  // Process all blocks
+  for (const block of blocks) {
+    await processBlock(block, 0);
+  }
+
+  // Don't forget the last section
+  if (currentSection.textContent.trim() || currentSection.images.length || currentSection.tables.length) {
+    sections.push(currentSection);
+  }
+
+  // Collect all images for easy access
+  const allImages = sections.flatMap((s) => s.images);
+
+  return {
+    title,
+    pageId: id,
+    sections,
+    allImages,
+    metadata: {
+      lastEdited,
+    },
+  };
+}
+
+/**
+ * Format rich Notion content for AI processing (similar to formatSlidesForAi).
+ * Creates a text representation suitable for the two-phase AI pipeline.
+ */
+export function formatNotionContentForAi(richContent) {
+  const lines = [];
+
+  lines.push(`NOTION PAGE: ${richContent.title}`);
+  lines.push('');
+  lines.push('=== CONTENT ===');
+  lines.push('');
+
+  for (const section of richContent.sections) {
+    if (section.heading) {
+      lines.push(`## ${section.heading}`);
+      lines.push('');
+    }
+
+    if (section.textContent.trim()) {
+      lines.push(section.textContent.trim());
+      lines.push('');
+    }
+
+    // Note images for AI context
+    if (section.images.length > 0) {
+      for (const img of section.images) {
+        if (img.caption) {
+          lines.push(`[IMAGE: ${img.caption}]`);
+        } else {
+          lines.push('[IMAGE]');
+        }
+      }
+      lines.push('');
+    }
+  }
+
+  return lines.join('\n').trim();
+}
+
 async function blocksToPlainTextPreview(blocks, {
   limit = 120,
   maxChildFetches = 4,
