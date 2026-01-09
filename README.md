@@ -2,6 +2,21 @@
 
 This repo contains a **self-hosted web app** for creating and presenting slide decks.
 
+## Overview
+
+A lightweight, self-hosted presentation system built with plain Node.js and vanilla ESM (no bundler required). Create, edit, and present slide decks directly from your browser with real-time preview, speaker notes, and audience follow-along capabilities.
+
+**Key features:**
+
+- **AI-powered slide generation** — Use the built-in wizard (OpenAI integration) to generate slide content
+- **Live presenting** — Full-screen presenter mode with keyboard navigation and speaker notes
+- **Companion views** — Presenter notes on your phone + audience follow-along with Q&A
+- **Bilingual support** — Create and present in Dutch (nl) or English (en-GB)
+- **Multiple export formats** — HTML (offline), JSON, and PDF via print
+- **Embeddable** — Iframe-friendly embed player with JS SDK
+- **Simple deployment** — File-based JSON storage, runs on any VPS with Docker
+- **No external dependencies** — Plain JavaScript on both client and server
+
 ## Docs (where to find what)
 
 - **Product docs (self-hosting)**: `docs/product/README.md`

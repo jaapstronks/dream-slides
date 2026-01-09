@@ -3,6 +3,7 @@ import { getLlmConfig } from '../llm/config.js';
 import { requestChatCompletionContent } from '../llm/index.js';
 import { extractJsonObject } from './json.js';
 import { labelForLang, normalizeLang } from './lang.js';
+import { generateTerminologyPrompt, getGuidelines } from 'ciiic-translation-rules';
 
 function translateKeysForSlideType(type) {
   const def = SLIDE_TYPES?.[type];
@@ -67,18 +68,10 @@ export async function translatePresentationStrings(
     '- Only translate string fields that are explicitly listed per slide in slideMeta.translateKeys and the top-level "title".',
     '- Preserve markdown structure in body fields (lists, headings, links).',
     '',
-    ...(toLang === 'en-GB'
-      ? [
-          'When translating into English, use British English spelling and phrasing (en-GB).',
-        ]
-      : []),
-    ...(toLang === 'nl'
-      ? [
-          'When translating into Dutch:',
-          '- Use natural Dutch.',
-          '- IMPORTANT: Titles must be in Dutch sentence case (only the first letter capitalized), e.g. "Dit is een mooie titel", not "Dit Is Een Mooie Titel".',
-        ]
-      : []),
+    '--- TERMINOLOGY RULES ---',
+    generateTerminologyPrompt(),
+    '',
+    getGuidelines(toLang === 'nl' ? 'nl' : 'en'),
     '',
     'Output format MUST be exactly:',
     '{',
@@ -213,9 +206,11 @@ export async function translateShortText(text, { from, to, vendor = null } = {})
     '- Preserve meaning and tone.',
     '- Keep it as one text (do not add quotes).',
     '- Do not add extra explanations.',
-    ...(toLang === 'en-GB'
-      ? ['- Use British English spelling (en-GB).']
-      : []),
+    '',
+    '--- TERMINOLOGY RULES ---',
+    generateTerminologyPrompt(),
+    '',
+    getGuidelines(toLang === 'nl' ? 'nl' : 'en'),
     '',
     'Output format MUST be exactly:',
     '{ "text": "..." }',
@@ -267,15 +262,11 @@ export async function translateFieldMap(fields, { from, to, vendor = null } = {}
     '- Translate each value string.',
     '- Preserve meaning and tone.',
     '- Preserve markdown formatting if present (lists, links).',
-    ...(toLang === 'en-GB'
-      ? ['- Use British English spelling (en-GB).']
-      : []),
-    ...(toLang === 'nl'
-      ? [
-          '- Use natural Dutch.',
-          '- IMPORTANT: For headings/titles, use Dutch sentence case where reasonable.',
-        ]
-      : []),
+    '',
+    '--- TERMINOLOGY RULES ---',
+    generateTerminologyPrompt(),
+    '',
+    getGuidelines(toLang === 'nl' ? 'nl' : 'en'),
     '',
     'Output format MUST be exactly:',
     '{ "translations": { "<key>": "<translated text>", ... } }',
@@ -351,18 +342,10 @@ export async function translatePresentationStringsFillMissing(
     '- Do NOT change any non-text values: URLs, icon names, enums like layout/background/imageSide/cardCount, booleans, numbers.',
     '- Preserve markdown structure in body fields (lists, headings, links).',
     '',
-    ...(toLang === 'en-GB'
-      ? [
-          'When translating into English, use British English spelling and phrasing (en-GB).',
-        ]
-      : []),
-    ...(toLang === 'nl'
-      ? [
-          'When translating into Dutch:',
-          '- Use natural Dutch.',
-          '- IMPORTANT: Any titles/headings should be Dutch sentence case (only the first letter capitalized), e.g. "Dit is een mooie titel", not "Dit Is Een Mooie Titel".',
-        ]
-      : []),
+    '--- TERMINOLOGY RULES ---',
+    generateTerminologyPrompt(),
+    '',
+    getGuidelines(toLang === 'nl' ? 'nl' : 'en'),
     '',
     'You will receive:',
     '- SOURCE presentation JSON (truth)',
