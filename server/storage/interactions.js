@@ -57,11 +57,13 @@ function serializeSession(s) {
     for (const [deviceId, idx] of st.votesByDevice.entries()) {
       votesByDevice[deviceId] = idx;
     }
+    // Compute totals from votesByDevice for storage (single source of truth)
+    const totals = computeTotalsFromVotes(st.votesByDevice, st.optionCount);
     slides[slideId] = {
       type: st.type,
       status: st.status,
       optionCount: st.optionCount,
-      totals: Array.isArray(st.totals) ? st.totals : [],
+      totals,
       votesByDevice,
       updatedAt: Number(st.updatedAt || 0) || now(),
       createdAt: Number(st.createdAt || 0) || now(),
@@ -131,15 +133,11 @@ async function loadSessionFromDisk(repoRoot, sessionId) {
         votes.set(di, clampInt(idx, 0, 100));
       }
       const optionCount = clampInt(st.optionCount, 0, 10);
-      const totalsIn = Array.isArray(st.totals) ? st.totals : [];
-      const totals = Array.from({ length: optionCount }, (_, i) =>
-        Math.max(0, Number(totalsIn[i] || 0) || 0)
-      );
+      // Note: totals is not stored in memory - it's computed on-the-fly from votesByDevice
       s.slides.set(String(slideId), {
         type: safeString(st.type) || 'poll',
         status: safeString(st.status) === 'closed' ? 'closed' : 'open',
         optionCount,
-        totals,
         votesByDevice: votes,
         updatedAt: Number(st.updatedAt || 0) || now(),
         createdAt: Number(st.createdAt || 0) || now(),
@@ -154,13 +152,25 @@ async function loadSessionFromDisk(repoRoot, sessionId) {
   return s;
 }
 
-function ensureTotals(st, optionCount) {
+/**
+ * Compute totals array from votesByDevice (single source of truth).
+ * This ensures totals always accurately reflect the actual votes.
+ */
+function computeTotalsFromVotes(votesByDevice, optionCount) {
+  const n = clampInt(optionCount, 0, 10);
+  const totals = Array.from({ length: n }, () => 0);
+  for (const idx of votesByDevice.values()) {
+    const i = clampInt(idx, 0, n - 1);
+    if (i >= 0 && i < n) {
+      totals[i] += 1;
+    }
+  }
+  return totals;
+}
+
+function ensureOptionCount(st, optionCount) {
   const n = clampInt(optionCount, 0, 10);
   st.optionCount = n;
-  const next = Array.from({ length: n }, (_, i) =>
-    Math.max(0, Number(st.totals?.[i] || 0) || 0)
-  );
-  st.totals = next;
   // If option count shrank, drop any votes pointing outside the range.
   for (const [deviceId, idx] of Array.from(st.votesByDevice.entries())) {
     if (idx < 0 || idx >= n) st.votesByDevice.delete(deviceId);
@@ -168,8 +178,9 @@ function ensureTotals(st, optionCount) {
 }
 
 function aggregateForDevice(st, deviceId) {
-  const totals = Array.isArray(st.totals) ? st.totals : [];
-  const total = totals.reduce((a, b) => a + (Number(b || 0) || 0), 0);
+  // Always compute totals from votesByDevice - single source of truth
+  const totals = computeTotalsFromVotes(st.votesByDevice, st.optionCount);
+  const total = totals.reduce((a, b) => a + b, 0);
   const myVote =
     deviceId && st.votesByDevice.has(deviceId)
       ? clampInt(st.votesByDevice.get(deviceId), 0, 100)
@@ -228,7 +239,6 @@ async function ensureInteractionForSlide(
       type: it,
       status: defaultStatus === 'closed' ? 'closed' : 'open',
       optionCount: 0,
-      totals: [],
       votesByDevice: new Map(),
       createdAt: now(),
       updatedAt: now(),
@@ -237,7 +247,7 @@ async function ensureInteractionForSlide(
   }
   st.slideId = sid;
   st.type = it;
-  ensureTotals(st, optionCount);
+  ensureOptionCount(st, optionCount);
   st.updatedAt = now();
   schedulePersist(s);
 
@@ -257,7 +267,7 @@ async function getInteractionAggregate(
   if (!sid) return null;
   const st = s.slides.get(sid);
   if (!st) return null;
-  if (optionCount != null) ensureTotals(st, optionCount);
+  if (optionCount != null) ensureOptionCount(st, optionCount);
   st.updatedAt = now();
   schedulePersist(s);
   return aggregateForDevice(st, deviceId);
@@ -293,7 +303,6 @@ async function voteInteraction(
       type: it,
       status: 'open',
       optionCount: 0,
-      totals: [],
       votesByDevice: new Map(),
       createdAt: now(),
       updatedAt: now(),
@@ -302,16 +311,13 @@ async function voteInteraction(
   }
 
   st.type = it;
-  ensureTotals(st, optionCount);
+  ensureOptionCount(st, optionCount);
   const idx = clampInt(optionIndex, 0, Math.max(0, st.optionCount - 1));
   if (st.status === 'closed') return { ok: false, reason: 'closed' };
 
-  const prev = st.votesByDevice.has(did) ? st.votesByDevice.get(did) : null;
-  if (prev != null && prev >= 0 && prev < st.optionCount) {
-    st.totals[prev] = Math.max(0, Number(st.totals[prev] || 0) - 1);
-  }
+  // votesByDevice is the single source of truth - just update it.
+  // Totals will be computed on-the-fly in aggregateForDevice.
   st.votesByDevice.set(did, idx);
-  st.totals[idx] = Math.max(0, Number(st.totals[idx] || 0) + 1);
   st.updatedAt = now();
   schedulePersist(s);
 
@@ -331,7 +337,7 @@ async function setInteractionStatus(
   if (!sid) return null;
   const st = s.slides.get(sid);
   if (!st) return null;
-  if (optionCount != null) ensureTotals(st, optionCount);
+  if (optionCount != null) ensureOptionCount(st, optionCount);
   st.status = String(status) === 'closed' ? 'closed' : 'open';
   st.updatedAt = now();
   schedulePersist(s);
@@ -347,9 +353,9 @@ async function resetInteraction(repoRoot, sessionId, { slideId = '', optionCount
   if (!sid) return null;
   const st = s.slides.get(sid);
   if (!st) return null;
-  if (optionCount != null) ensureTotals(st, optionCount);
+  if (optionCount != null) ensureOptionCount(st, optionCount);
+  // Clear all votes - totals will automatically be zeros when computed
   st.votesByDevice = new Map();
-  st.totals = Array.from({ length: st.optionCount }, () => 0);
   st.updatedAt = now();
   schedulePersist(s);
   const agg = aggregateForDevice(st, null);
@@ -405,10 +411,8 @@ export async function hasAnyInteractionResults(repoRoot, sessionId) {
   const s = await loadSessionFromDisk(repoRoot, sessionId);
   if (!s) return false;
   for (const st of s.slides.values()) {
-    const total = Array.isArray(st?.totals)
-      ? st.totals.reduce((a, b) => a + (Number(b || 0) || 0), 0)
-      : 0;
-    if (total > 0) return true;
+    // votesByDevice is the source of truth - check if any votes exist
+    if (st?.votesByDevice?.size > 0) return true;
   }
   return false;
 }

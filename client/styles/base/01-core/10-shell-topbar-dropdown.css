@@ -193,6 +193,67 @@
   background: hsl(var(--app-border-default));
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Topbar Responsive
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Narrow topbar: shrink title, hide secondary items progressively */
+@media (max-width: 1024px) {
+  .topbar-pres-title {
+    max-width: min(200px, 20vw);
+    flex: 0 1 200px;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Hide theme toggle and notes QR button */
+  .topbar .sb-segmented.is-toggle:not(.is-compact) {
+    display: none;
+  }
+  .topbar .topbar-notes-qr-btn {
+    display: none;
+  }
+  .topbar-presence {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar-pres-title {
+    max-width: 140px;
+    flex: 0 1 140px;
+    min-width: 80px;
+  }
+  /* Settings button hidden (available via More menu) */
+  .topbar .topbar-settings-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar-pres-title {
+    max-width: 100px;
+    flex: 0 1 100px;
+    min-width: 60px;
+  }
+  /* Hide language toggle at very narrow widths */
+  .topbar .sb-segmented.is-compact {
+    display: none;
+  }
+}
+
+/* Responsive overflow items in More menu - hidden on desktop, shown at narrow widths */
+.topbar-overflow-item {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Show theme toggle and notes QR in menu when hidden from topbar */
+  .topbar-overflow-item {
+    display: flex;
+  }
+}
+
 .pill {
   display: inline-flex;
   align-items: center;

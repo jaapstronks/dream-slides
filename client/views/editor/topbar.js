@@ -1,6 +1,10 @@
 import { openSettingsModal as openSettingsModalImpl } from './modals/settings-modal.js';
 import { openVersionsModal as openVersionsModalImpl } from './modals/versions-modal.js';
 import { createUiModeSwitcher } from '../ui-mode-switcher.js';
+import {
+  getUiModePreference,
+  setUiModePreference,
+} from '../../lib/ui-mode.js';
 import { logout } from '../../lib/auth.js';
 import { createEditorTopbarMoreMenu } from './topbar/more-menu.js';
 import { getSupportedLangs, isSupportedLang } from '../../lib/i18n.js';
@@ -329,13 +333,54 @@ export function createEditorTopbar({
   // Quick access: deck settings are used often while iterating (e.g. presenter transitions),
   // so keep them one click away.
   const btnSettingsQuick = h('button', {
-    class: 'btn btn-secondary btn-icon',
+    class: 'btn btn-secondary btn-icon topbar-settings-btn',
     type: 'button',
     text: '⚙',
     title: t('common.settings', 'Settings'),
     'aria-label': t('common.settings', 'Settings'),
     onclick: () => openSettings(),
   });
+
+  // Cycle through theme modes: system → light → dark → system
+  const toggleTheme = () => {
+    const current = getUiModePreference();
+    const next = current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system';
+    setUiModePreference(next);
+  };
+
+  // Notes QR handler for responsive overflow
+  const openNotesQr = () => {
+    const existing = getNotesSessionId?.();
+    if (existing) {
+      const u = new URL(`/notes-join/${existing}`, location.origin);
+      window.open(u.pathname + u.search, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const w = window.open('about:blank', '_blank');
+    try {
+      if (w) w.opener = null;
+    } catch {}
+
+    ensureNotesSession?.()
+      .then((sid) => {
+        const u = new URL(`/notes-join/${sid}`, location.origin);
+        const path = u.pathname + u.search;
+        try {
+          if (w && !w.closed) w.location.href = path;
+          else window.open(path, '_blank', 'noopener,noreferrer');
+        } catch {
+          location.href = path;
+        }
+      })
+      .catch((e) => {
+        try {
+          if (w && !w.closed) w.close();
+        } catch {}
+        // eslint-disable-next-line no-alert
+        alert(String(e?.message || e));
+      });
+  };
 
   const moreMenu = createEditorTopbarMoreMenu({
     h,
@@ -367,6 +412,9 @@ export function createEditorTopbar({
         openOverlayClosers,
       }),
     onLogout: () => logout(),
+    // Responsive overflow handlers
+    onToggleTheme: toggleTheme,
+    onNotesQr: openNotesQr,
   });
   detachers.push(moreMenu.detach);
   const moreDetails = moreMenu.el;
@@ -424,7 +472,7 @@ export function createEditorTopbar({
       },
     }),
     h('button', {
-      class: 'btn btn-secondary',
+      class: 'btn btn-secondary topbar-notes-qr-btn',
       text: t('editor.notesQr', 'Notes (QR)'),
       title:
         t(

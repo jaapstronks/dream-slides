@@ -42,6 +42,7 @@ import { attachEditorFindShortcut } from './find-shortcut.js';
 import { translatableKeysForType } from './translatable.js';
 import { focusSearchHitInEditor } from './search-focus.js';
 import { createOverlayRegistry } from './overlays.js';
+import { createResponsiveDrawers } from './responsive-drawers.js';
 
 export async function createEditorController({
   root,
@@ -93,6 +94,7 @@ export async function createEditorController({
   let detachLifecycle = () => {};
   let detachPresenceLock = () => {};
   let detachFindShortcut = () => {};
+  let detachResponsiveDrawers = () => {};
 
   const { openOverlayClosers, closeAll: closeAllOverlays } = createOverlayRegistry();
   let conflictModalShown = false;
@@ -300,6 +302,10 @@ export async function createEditorController({
   shell.append(layout);
   root.append(shell);
 
+  // Responsive drawers for narrow viewports (slides drawer + preview sheet)
+  const responsiveDrawers = createResponsiveDrawers({ h, root: shell });
+  detachResponsiveDrawers = responsiveDrawers.detach;
+
   detachFindShortcut = attachEditorFindShortcut({
     focusSearch: () => slidesPanel?.focusSearch?.(),
   });
@@ -503,6 +509,7 @@ export async function createEditorController({
       detachTopbarDropdown();
       detachSlideListKeys();
       detachFindShortcut();
+      detachResponsiveDrawers();
       // Keep the collapsed preference persisted, but don't leak the class outside the editor.
       slidesCollapsedPref.clearClass();
       previewCollapsedPref.clearClass();
