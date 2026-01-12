@@ -285,6 +285,23 @@ export function createEditorTopbar({
     }
   };
 
+  // Popover for "version does not exist" message
+  const langPopover = h('div', { class: 'lang-popover' });
+  let langPopoverTimeout = null;
+  const showLangPopover = (msg) => {
+    if (langPopoverTimeout) clearTimeout(langPopoverTimeout);
+    langPopover.textContent = msg;
+    langPopover.classList.add('is-visible');
+    langPopoverTimeout = setTimeout(() => {
+      langPopover.classList.remove('is-visible');
+    }, 4000);
+  };
+  const hideLangPopover = () => {
+    if (langPopoverTimeout) clearTimeout(langPopoverTimeout);
+    langPopover.classList.remove('is-visible');
+  };
+
+  const langSegWrapper = h('div', { class: 'lang-seg-wrapper' });
   const langSeg = h('div', {
     class: 'sb-segmented is-toggle is-compact',
     title: t('editor.langMode.title', 'Language mode (edit + present)'),
@@ -294,20 +311,37 @@ export function createEditorTopbar({
     type: 'button',
     text: 'NL',
     onclick: () =>
-      switchLanguageMode('nl', { onStatus: toastStatus }).catch((e) =>
-        onError?.(e)
-      ),
+      switchLanguageMode('nl', {
+        onStatus: (s) => {
+          // Show popover for "does not exist" messages, toast for others
+          if (s?.msg?.includes('does not exist') || s?.msg?.includes('bestaat nog niet')) {
+            showLangPopover(s.msg);
+          } else {
+            hideLangPopover();
+            toastStatus(s);
+          }
+        },
+      }).catch((e) => onError?.(e)),
   });
   const btnEn = h('button', {
     class: 'sb-segmented-btn',
     type: 'button',
     text: 'EN',
     onclick: () =>
-      switchLanguageMode('en-GB', { onStatus: toastStatus }).catch((e) =>
-        onError?.(e)
-      ),
+      switchLanguageMode('en-GB', {
+        onStatus: (s) => {
+          // Show popover for "does not exist" messages, toast for others
+          if (s?.msg?.includes('does not exist') || s?.msg?.includes('bestaat nog niet')) {
+            showLangPopover(s.msg);
+          } else {
+            hideLangPopover();
+            toastStatus(s);
+          }
+        },
+      }).catch((e) => onError?.(e)),
   });
   langSeg.append(btnNl, btnEn);
+  langSegWrapper.append(langSeg, langPopover);
   const supported = new Set(getSupportedLangs());
   const active = normalizeLang(pres?.i18n?.active);
   btnNl.hidden = !(supported.has('nl') || active === 'nl');
@@ -428,7 +462,7 @@ export function createEditorTopbar({
       onclick: () => nav?.('/app'),
     }),
     topbarTitleEl,
-    langSeg,
+    langSegWrapper,
     uiMode.el,
     h('div', { class: 'title-input' }, [presenceEl]),
     topbarPublishEl,
