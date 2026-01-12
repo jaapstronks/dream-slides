@@ -286,19 +286,29 @@ export function createEditorTopbar({
   };
 
   // Popover for "version does not exist" message
-  const langPopover = h('div', { class: 'lang-popover' });
+  const langPopoverMsg = h('div', { class: 'lang-popover-msg' });
+  const langPopoverBtn = h('button', {
+    class: 'btn btn-primary btn-sm lang-popover-btn',
+    type: 'button',
+    text: t('editor.translate', 'Translate'),
+  });
+  const langPopover = h('div', { class: 'lang-popover' }, [langPopoverMsg, langPopoverBtn]);
   let langPopoverTimeout = null;
   const showLangPopover = (msg) => {
     if (langPopoverTimeout) clearTimeout(langPopoverTimeout);
-    langPopover.textContent = msg;
+    langPopoverMsg.textContent = msg;
     langPopover.classList.add('is-visible');
     langPopoverTimeout = setTimeout(() => {
       langPopover.classList.remove('is-visible');
-    }, 4000);
+    }, 6000);
   };
   const hideLangPopover = () => {
     if (langPopoverTimeout) clearTimeout(langPopoverTimeout);
     langPopover.classList.remove('is-visible');
+  };
+  langPopoverBtn.onclick = () => {
+    hideLangPopover();
+    translateOtherLanguage({ onStatus: toastStatus });
   };
 
   const langSegWrapper = h('div', { class: 'lang-seg-wrapper' });

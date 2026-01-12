@@ -311,6 +311,14 @@
   border-bottom-color: hsl(var(--app-bg-overlay));
 }
 
+.lang-popover-msg {
+  margin-bottom: var(--ps-space-3);
+}
+
+.lang-popover-btn {
+  width: 100%;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
