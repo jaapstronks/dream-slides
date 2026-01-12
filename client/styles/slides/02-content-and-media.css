@@ -675,6 +675,16 @@
   color: rgba(11, 11, 11, 0.8);
 }
 
+/* Space between consecutive rows when no arrow is present */
+.slide-text-blocks .text-blocks-row + .text-blocks-row {
+  margin-top: 32px;
+}
+
+/* Space before row title when no arrow is present */
+.slide-text-blocks .text-blocks-row + .text-blocks-row-title {
+  margin-top: 32px;
+}
+
 /* Compact mode: 3 rows present */
 .slide-text-blocks .text-blocks-content[data-rows='3'] .text-blocks-arrow {
   margin: 8px 0;
@@ -683,6 +693,12 @@
 .slide-text-blocks .text-blocks-content[data-rows='3'] .text-blocks-row-title {
   font-size: 26px;
   margin: 0 0 10px;
+}
+.slide-text-blocks .text-blocks-content[data-rows='3'] .text-blocks-row + .text-blocks-row {
+  margin-top: 18px;
+}
+.slide-text-blocks .text-blocks-content[data-rows='3'] .text-blocks-row + .text-blocks-row-title {
+  margin-top: 18px;
 }
 .slide-text-blocks .text-blocks-content[data-rows='3'] .text-block {
   padding: 18px 22px;
