@@ -131,6 +131,7 @@ On a VPS, those directories can live on disk and you get predictable behavior, e
 
 ### Day‑to‑day operations (the part you’ll actually use)
 
+ssh root@51.158.116.31
 SSH in:
 
 ```bash
@@ -393,3 +394,4 @@ Because the editor fields, validation, preview/presenter rendering, and exports 
 ## Brand assets + base CSS
 
 See `docs/brand-foundation.md`.
+and wah

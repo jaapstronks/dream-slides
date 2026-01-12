@@ -22,6 +22,9 @@ export function createEditorTopbarMoreMenu({
   canTranslate = true,
   onVersions,
   onLogout,
+  // Responsive overflow items (shown at narrow widths via CSS)
+  onToggleTheme,
+  onNotesQr,
 } = {}) {
   const detachers = [];
 
@@ -174,6 +177,21 @@ export function createEditorTopbarMoreMenu({
     },
   });
 
+  // Responsive overflow items - visible only at narrow widths (CSS hides on desktop)
+  const btnThemeToggle = h('button', {
+    class: 'dropdown-item topbar-overflow-item',
+    type: 'button',
+    text: t('common.toggleTheme', 'Toggle dark/light mode'),
+    onclick: () => onToggleTheme?.(),
+  });
+
+  const btnNotesQr = h('button', {
+    class: 'dropdown-item topbar-overflow-item',
+    type: 'button',
+    text: t('editor.notesQr', 'Notes (QR)'),
+    onclick: () => onNotesQr?.(),
+  });
+
   const btnSettings = h('button', {
     class: 'dropdown-item',
     type: 'button',
@@ -208,6 +226,9 @@ export function createEditorTopbarMoreMenu({
     // Phase 1: "workspace sharing" is a deck-level action; keep it out of the list UI.
     btnShareToWorkspace,
     btnSettings,
+    // Responsive overflow items (visible only at narrow viewports)
+    btnThemeToggle,
+    btnNotesQr,
     h('div', { class: 'dropdown-sep' }),
     btnLogout,
   ]);
@@ -241,6 +262,8 @@ export function createEditorTopbarMoreMenu({
   closeMoreOnClick(btnDuplicateDeck);
   closeMoreOnClick(btnShareToWorkspace);
   closeMoreOnClick(btnSettings);
+  closeMoreOnClick(btnThemeToggle);
+  closeMoreOnClick(btnNotesQr);
   closeMoreOnClick(btnLogout);
 
   // Warm the notes session or other actions can happen outside; keep module focused.
