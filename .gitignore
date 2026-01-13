@@ -36,15 +36,15 @@ yarn-error.log*
 # 3. Commit your customizations
 
 # Custom themes (organization branding, colors, fonts)
-custom-themes/
+custom-themes/*
 !custom-themes/.gitkeep
 
 # Custom slide types (organization-specific slide layouts)
-custom-slide-types/
+custom-slide-types/*
 !custom-slide-types/.gitkeep
 
 # Custom assets (logos, fonts, images)
-custom-assets/
+custom-assets/*
 !custom-assets/.gitkeep
 
 
