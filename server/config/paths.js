@@ -14,6 +14,9 @@ export const SHARED_PUBLIC_DIRS = [
   { urlPrefix: '/shared/', dir: path.join(repoRoot, 'shared') },
   { urlPrefix: '/themes/', dir: path.join(repoRoot, 'themes') },
   { urlPrefix: '/uploads/', dir: uploadsDir(repoRoot) },
+  // Custom directories for fork-specific content
+  { urlPrefix: '/custom-assets/', dir: path.join(repoRoot, 'custom-assets') },
+  { urlPrefix: '/custom-themes/', dir: path.join(repoRoot, 'custom-themes') },
 ];
 
 

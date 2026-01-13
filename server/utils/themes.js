@@ -1,60 +1,121 @@
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const THEME_ID_RE = /^[a-z0-9-]{1,32}$/i;
 const cache = new Map(); // id -> theme object
 
+// Default theme for OSS version (can be overridden via DEFAULT_THEME env var)
+const DEFAULT_THEME = process.env.DEFAULT_THEME || 'dreamslides';
+
 export function resolveThemeId(raw) {
   const s = String(raw || '').trim();
-  if (!s) return 'ciiic';
+  if (!s) return DEFAULT_THEME;
   // Back-compat: older decks / code used "default" to mean the CIIIC theme.
-  if (s === 'default') return 'ciiic';
-  if (!THEME_ID_RE.test(s)) return 'ciiic';
+  // In OSS version, "default" now maps to the configured DEFAULT_THEME.
+  if (s === 'default') return DEFAULT_THEME;
+  if (!THEME_ID_RE.test(s)) return DEFAULT_THEME;
   return s.toLowerCase();
+}
+
+/**
+ * Find theme file path, checking both custom-themes/ and themes/ directories.
+ * Custom themes take precedence over core themes.
+ */
+function findThemeFile(repoRoot, themeId) {
+  // Check custom-themes/ first (fork-specific themes)
+  const customPath = path.join(repoRoot, 'custom-themes', `${themeId}.json`);
+  if (existsSync(customPath)) return customPath;
+
+  // Fall back to core themes/
+  const corePath = path.join(repoRoot, 'themes', `${themeId}.json`);
+  if (existsSync(corePath)) return corePath;
+
+  return null;
 }
 
 export async function loadTheme(repoRoot, rawThemeId) {
   const id = resolveThemeId(rawThemeId);
   if (cache.has(id)) return cache.get(id);
-  const abs = path.join(repoRoot, 'themes', `${id}.json`);
-  try {
-    const txt = await fs.readFile(abs, 'utf8');
-    const parsed = JSON.parse(txt);
-    const theme =
-      parsed && typeof parsed === 'object' ? parsed : null;
-    if (!theme || theme.id !== id) throw new Error('Invalid theme');
-    const normalized = normalizeTheme(theme);
-    cache.set(id, normalized);
-    return normalized;
-  } catch {
-    if (id !== 'ciiic') return loadTheme(repoRoot, 'ciiic');
-    // Final fallback: a minimal in-memory theme.
-    const fallback = {
-      id: 'ciiic',
-      label: 'CIIIC',
-      assets: { logo: '/assets/images/logo.svg', logoAlt: 'CIIIC' },
-      cssVars: {},
-      embedFonts: [],
-      hiddenSlideTypes: [],
-    };
-    const normalized = normalizeTheme(fallback);
-    cache.set('ciiic', normalized);
-    return normalized;
+
+  const themePath = findThemeFile(repoRoot, id);
+
+  if (themePath) {
+    try {
+      const txt = await fs.readFile(themePath, 'utf8');
+      const parsed = JSON.parse(txt);
+      const theme =
+        parsed && typeof parsed === 'object' ? parsed : null;
+      if (!theme || theme.id !== id) throw new Error('Invalid theme');
+      const normalized = normalizeTheme(theme);
+      cache.set(id, normalized);
+      return normalized;
+    } catch (err) {
+      console.warn(`[themes] Error loading theme ${id}:`, err.message);
+    }
   }
+
+  // Theme not found, try falling back to default theme
+  if (id !== DEFAULT_THEME) {
+    return loadTheme(repoRoot, DEFAULT_THEME);
+  }
+
+  // Final fallback: a minimal in-memory theme.
+  const fallback = {
+    id: DEFAULT_THEME,
+    label: 'Default',
+    assets: { logo: '/assets/images/dreamslides-mark.svg', logoAlt: 'DreamSlides' },
+    cssVars: {},
+    embedFonts: [],
+    hiddenSlideTypes: [],
+  };
+  const normalized = normalizeTheme(fallback);
+  cache.set(DEFAULT_THEME, normalized);
+  return normalized;
 }
 
 export async function listThemeIds(repoRoot) {
-  const dir = path.join(repoRoot, 'themes');
-  let files = [];
-  try {
-    files = await fs.readdir(dir);
-  } catch {
-    files = [];
+  const coreDir = path.join(repoRoot, 'themes');
+  const customDir = path.join(repoRoot, 'custom-themes');
+
+  const readThemeDir = async (dir) => {
+    try {
+      const files = await fs.readdir(dir);
+      return files
+        .filter((f) => String(f).toLowerCase().endsWith('.json'))
+        .map((f) => f.replace(/\.json$/i, ''))
+        .filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+
+  const [coreThemes, customThemes] = await Promise.all([
+    readThemeDir(coreDir),
+    readThemeDir(customDir),
+  ]);
+
+  // Combine and dedupe (custom themes can override core with same ID)
+  const seen = new Set();
+  const result = [];
+
+  // Add custom themes first (they take precedence in UI ordering)
+  for (const id of customThemes) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
   }
-  return files
-    .filter((f) => String(f).toLowerCase().endsWith('.json'))
-    .map((f) => f.replace(/\.json$/i, ''))
-    .filter(Boolean);
+
+  // Add core themes
+  for (const id of coreThemes) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+
+  return result;
 }
 
 function cleanStr(v) {

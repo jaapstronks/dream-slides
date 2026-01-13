@@ -12,7 +12,6 @@ import stockTeamOverviewSlide from './types/stock-team-overview-slide.js';
 import teamCardsSlide from './types/team-cards-slide.js';
 import logoWallSlide from './types/logo-wall-slide.js';
 import titleSlide from './types/title-slide.js';
-import ciiicTitleSlide from './types/ciiic-title-slide.js';
 import videoSlide from './types/video-slide.js';
 import pollSlide from './types/poll-slide.js';
 import likertSlide from './types/likert-slide.js';
@@ -25,6 +24,7 @@ import agendaTimelineSlide from './types/agenda-timeline-slide.js';
 import kpiMetricsSlide from './types/kpi-metrics-slide.js';
 import textBlocksSlide from './types/text-blocks-slide.js';
 import { addUiI18nKeysToSlideType } from '../ui-i18n-keys.js';
+import { loadCustomSlideTypes } from './custom-loader.js';
 
 function withGlobalA11yFields(def) {
   const d = def && typeof def === 'object' ? def : {};
@@ -57,9 +57,9 @@ function withGlobalA11yFields(def) {
   return { ...d, fields: [...fields, ...extra] };
 }
 
-const RAW_SLIDE_TYPES = {
+// Core slide types (always available in OSS version)
+const CORE_SLIDE_TYPES = {
   'title-slide': titleSlide,
-  'ciiic-title-slide': ciiicTitleSlide,
   'chapter-title-slide': chapterTitleSlide,
   'content-slide': contentSlide,
   'table-slide': tableSlide,
@@ -86,6 +86,16 @@ const RAW_SLIDE_TYPES = {
   'text-blocks-slide': textBlocksSlide,
 };
 
+// Load custom slide types from /custom-slide-types/ directory
+// Custom types are loaded at startup and override core types if same name
+const customTypes = await loadCustomSlideTypes();
+
+// Merge core and custom types (custom types take precedence)
+const RAW_SLIDE_TYPES = {
+  ...CORE_SLIDE_TYPES,
+  ...customTypes,
+};
+
 export const SLIDE_TYPES = Object.fromEntries(
   Object.entries(RAW_SLIDE_TYPES).map(([type, def]) => [
     type,
@@ -93,14 +103,12 @@ export const SLIDE_TYPES = Object.fromEntries(
   ])
 );
 
-// Back-compat: "default" historically meant the (CIIIC) default look.
-// New themes are resolved at runtime (server/client) from `/themes/*.json`.
+// Core themes included with the OSS version.
+// Additional themes can be added via custom-themes/ directory.
+// Note: Themes are discovered dynamically at runtime from /themes/*.json and /custom-themes/*.json
 export const THEMES = [
-  'default',
-  'ciiic',
-  'clicknl',
   'dreamslides',
-  // Neutral, non-branded themes intended for demos/sandbox instances.
+  // Neutral, non-branded themes for demos/sandbox instances
   'sandbox-minimal',
   'sandbox-night',
   'sandbox-mist',
